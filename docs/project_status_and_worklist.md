@@ -1,5 +1,13 @@
 # Threadbound current TODO list
 
+## November 28 Fine ink for the player hands and shield fittings
+
+Godot loaded the master hands under a newer mesh name and skipped the fine
+finger outline. The current hands now use the existing 22 percent width.
+Shield straps, pads and fasteners use the existing 35 percent hardware width.
+The shield plate keeps the outer contour. All 13 Forward+ checks passed on
+the live Blue player, including the exact material widths.
+
 ## November 28 Base boot cuff edge feedback
 
 The screenshot showed small brown wedges at the upper boot rims. With the

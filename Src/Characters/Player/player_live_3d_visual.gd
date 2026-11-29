@@ -1070,13 +1070,14 @@ func _install_object_outline(source: MeshInstance3D, pixels: float) -> void:
 			outline.skeleton = outline.get_path_to(skeleton_node)
 	var shell := ShaderMaterial.new()
 	shell.shader = MESH_OUTLINE_SHADER
-	# Small fingers and thread hardware need ink finer than the main silhouette.
-	if String(source.name).begins_with("Shared_Wooden_Hands"):
+	# Fingers, straps and other small hardware need finer ink than the main silhouette.
+	var part := String(source.name)
+	if source == _master_hand_mesh or part.begins_with("Shared_Wooden_Hands"):
 		pixels *= .22
-	elif "Grapple" in String(source.name):
+	elif "Grapple" in part or part.begins_with("Shield_wrist_") or part.begins_with("Shield_elbow_"):
 		pixels *= .35
 	shell.set_shader_parameter("outline_source_pixels", pixels)
-	shell.set_shader_parameter("fine_hat_detail", String(source.name).begins_with("blue_HeadChest"))
+	shell.set_shader_parameter("fine_hat_detail", part.begins_with("blue_HeadChest"))
 	if material_colored_outline:
 		shell.set_shader_parameter("outline_color", _material_outline_color(source.name))
 	outline.material_override = shell
