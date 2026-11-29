@@ -10,6 +10,7 @@ extends Node2D
 
 var _terrain_mask_material: ShaderMaterial
 var _terrain_mask_state := Vector3i.ZERO
+var _exploration_music_key: StringName
 
 
 func _ready() -> void:
@@ -42,6 +43,12 @@ func _bind_terrain_mask(sprite: Sprite2D, sampler: StringName, uv_prefix: String
 
 
 func _process(_delta: float) -> void:
+	if get_tree().current_scene == self:
+		var music_key := get_exploration_music_key()
+		if music_key != _exploration_music_key:
+			_exploration_music_key = music_key
+			AudioManager.play_exploration_music(1.0)
+
 	if _terrain_mask_material == null:
 		return
 	var swimming: bool = player.is_in_prototype_water()
@@ -69,6 +76,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func has_wet_footing(point: Vector2) -> bool:
 	return $Atmosphere.rain_amount > 0.18 and $Atmosphere.is_exposed(point, true)
+
+
+func get_exploration_music_key() -> StringName:
+	if east_house.is_player_inside(player):
+		return &"music_blue_terrace_shop"
+	var hour: float = $Atmosphere.hour
+	return &"music_blue_day" if hour >= 5.0 and hour <= 19.0 else &"music_blue_night"
 
 
 func return_to_spawn() -> void:

@@ -1,5 +1,18 @@
 # Threadbound current TODO list
 
+## November 28 Blue exploration and terrace music
+
+Blue Blockout plays Bamboo Battle 1 outdoors during the day and Bamboo
+Battle 2 at night. Cozy Fall Shop plays while the terrace house is occupied.
+The existing music players crossfade each change. Each cue starts with the
+matching intro and then loops the main track using the imported WAV markers.
+All three are Blue Lava tracks from the CC0 Melodic Autumn pack, downloaded
+from 3D Valley. [Composer and license](https://blue-lava.itch.io/melodic-autumn-free-music-pack)
+
+All 29 headless checks passed. They verified a non-silent signal on the Music
+bus for each track, the intro and loop points, terrace entry and exit, and
+pause and boss music handoffs. In-game listening and mix review are open.
+
 ## November 28 Fine ink for the player hands and shield fittings
 
 Godot loaded the master hands under a newer mesh name and skipped the fine

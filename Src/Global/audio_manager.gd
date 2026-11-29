@@ -129,7 +129,13 @@ func enter_gameplay_music() -> void:
 func play_exploration_music(fade_duration := 0.0) -> AudioStreamPlayer:
 	if _game_over_music_active or _pause_music_active or _boss_music_active:
 		return _music_player
-	return play_music(&"music_exploration", 0.0, maxf(fade_duration, DEFAULT_MUSIC_FADE_DURATION))
+	var music_key := &"music_exploration"
+	var scene := get_tree().current_scene
+	if scene and scene.has_method(&"get_exploration_music_key"):
+		if not scene.is_node_ready():
+			return _music_player
+		music_key = scene.get_exploration_music_key()
+	return play_music(music_key, 0.0, maxf(fade_duration, DEFAULT_MUSIC_FADE_DURATION))
 
 func play_boss_music(fade_duration := 0.0) -> AudioStreamPlayer:
 	if _game_over_music_active or _pause_music_active:

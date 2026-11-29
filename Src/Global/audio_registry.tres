@@ -30,6 +30,9 @@
 [ext_resource type="AudioStream" uid="uid://cndegq5udfsyc" path="res://Assets/Audio/SFX/UI Sounds/enter_world.mp3" id="25_enter_world"]
 [ext_resource type="AudioStream" uid="uid://1ts67vec44dl" path="res://Assets/Audio/Music/title.wav" id="26_music_title"]
 [ext_resource type="AudioStream" uid="uid://n8eit12x2dq6" path="res://Assets/Audio/Music/exploration.wav" id="27_music_exploration"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/Music/BlueLava/bamboo_battle_1.wav" id="music_blue_day"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/Music/BlueLava/bamboo_battle_2.wav" id="music_blue_night"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/Music/BlueLava/cozy_fall_shop.wav" id="music_blue_terrace_shop"]
 [ext_resource type="AudioStream" uid="uid://crs8xjtcf0n6c" path="res://Assets/Audio/Music/proto_weaver_fight_v2.wav" id="28_music_boss"]
 [ext_resource type="AudioStream" uid="uid://csk0dsse0tc2e" path="res://Assets/Audio/Music/pause_menu.wav" id="29_music_pause"]
 [ext_resource type="AudioStream" uid="uid://g554v2e14y5a" path="res://Assets/Audio/Music/game_over.wav" id="30_music_game_over"]
@@ -136,6 +139,24 @@ script = ExtResource("2_sound")
 stream = ExtResource("19_momentum_aura")
 bus = &"Ambient"
 volume_db = -16.0
+
+[sub_resource type="Resource" id="AudioSound_music_blue_day"]
+script = ExtResource("2_sound")
+stream = ExtResource("music_blue_day")
+bus = &"Music"
+volume_db = -4.0
+
+[sub_resource type="Resource" id="AudioSound_music_blue_night"]
+script = ExtResource("2_sound")
+stream = ExtResource("music_blue_night")
+bus = &"Music"
+volume_db = -4.0
+
+[sub_resource type="Resource" id="AudioSound_music_blue_terrace_shop"]
+script = ExtResource("2_sound")
+stream = ExtResource("music_blue_terrace_shop")
+bus = &"Music"
+volume_db = -4.0
 
 [sub_resource type="Resource" id="AudioSound_music_boss"]
 script = ExtResource("2_sound")
@@ -257,6 +278,9 @@ sounds = {
 &"loot_special_item": SubResource("AudioSound_loot_special"),
 &"menu_select": SubResource("AudioSound_menu_select"),
 &"momentum_aura": SubResource("AudioSound_momentum_aura"),
+&"music_blue_day": SubResource("AudioSound_music_blue_day"),
+&"music_blue_night": SubResource("AudioSound_music_blue_night"),
+&"music_blue_terrace_shop": SubResource("AudioSound_music_blue_terrace_shop"),
 &"music_boss_proto_weaver": SubResource("AudioSound_music_boss"),
 &"music_cotfw_background": SubResource("AudioSound_music_cotfw_background"),
 &"music_exploration": SubResource("AudioSound_music_exploration"),
