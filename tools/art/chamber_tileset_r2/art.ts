@@ -62,9 +62,16 @@ export const SEAM_WELD = 12;
  * them, which makes the edges identical (seam error 0) at the cost of a few px of
  * symmetry at the tile boundary.
  */
-let stoneTile: Img | null = null;
+/** Godot terrain peering name -> our mask bit (N=1, E=2, S=4, W=8, corners 16..128). */
+export const PEER_BITS: Record<string, number> = {
+  top_side: 1, right_side: 2, bottom_side: 4, left_side: 8,
+  top_right_corner: 16, bottom_right_corner: 32, bottom_left_corner: 64, top_left_corner: 128,
+};
+
+const stoneCache = new WeakMap<Img, Img>();
 export function seamlessStone(mat: Img): Img {
-  if (stoneTile) return stoneTile;
+  const cached = stoneCache.get(mat);
+  if (cached) return cached;
   const S = T;
   const px = (x: number, y: number, c: number) => mat.d[(y * mat.w + x) * 4 + c];
   let best = { ox: 0, oy: 0, score: Infinity };
@@ -91,7 +98,7 @@ export function seamlessStone(mat: Img): Img {
       for (let c = 0; c < 4; c++) t.d[di + c] = t.d[si + c];
     }
   }
-  stoneTile = t;
+  stoneCache.set(mat, t);
   return t;
 }
 
@@ -103,9 +110,10 @@ export function seamlessStone(mat: Img): Img {
  * of them. Any two variants therefore join with a zero seam while the interiors
  * differ, which is what stops a large wall reading as one repeating tile.
  */
-let bgVariants: Img[] | null = null;
+const variantCache = new WeakMap<Img, Img[]>();
 export function seamlessVariants(mat: Img, n = 6): Img[] {
-  if (bgVariants) return bgVariants;
+  const cached = variantCache.get(mat);
+  if (cached && cached.length === n) return cached;
   const base = seamlessStone(mat);
   const out: Img[] = [base];
   for (let v = 1; v < n; v++) {
@@ -120,16 +128,15 @@ export function seamlessVariants(mat: Img, n = 6): Img[] {
     }
     out.push(t);
   }
-  bgVariants = out;
+  variantCache.set(mat, out);
   return out;
 }
 
-export function materialFill(mat: Img, ox = 0, oy = 0): Img {
+export function materialFill(mat: Img): Img {
   const src = seamlessStone(mat);
   const t = newImg(T, T);
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const sx = ((ox + x) % src.w + src.w) % src.w, sy = ((oy + y) % src.h + src.h) % src.h;
-    const si = (sy * src.w + sx) * 4, di = (y * T + x) * 4;
+    const si = (y * src.w + x) * 4, di = (y * T + x) * 4;
     for (let c = 0; c < 4; c++) t.d[di + c] = src.d[si + c];
     t.d[di + 3] = 255;
   }

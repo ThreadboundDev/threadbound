@@ -117,8 +117,10 @@ layer 1, because that is what the player collides with.
 1. Open the project and let Godot import the three PNGs.
 2. Add a `TileMapLayer` and assign `cotfw_chamber_tileset_r2.tres`.
 3. In the tile palette pick source 0, terrain set "Chamber Stone", mode
-   *Match Corners and Sides*, and paint with the terrain tool. All 47 pieces
-   auto-select.
+   *Match Corners and Sides*, and paint with the terrain tool. 46 of the 47 pieces
+   auto-select. The exception is the isolated 1 × 1 block (mask 0): with no terrain
+   neighbours Godot has nothing to connect to and leaves the cell empty, so stamp
+   that one by hand from the palette.
 4. Place ramps, ledges and ceilings from source 1 by hand; stamp source 2 for
    backdrop and dress.
 5. The frame is drawn *inside* the tile, so the painted surface is the walkable
@@ -164,8 +166,9 @@ See `tools/art/chamber_tileset_r2/` and
 checks it against `layout.json`, the atlas dimensions and the atlas pixels:
 
 - 47 ground tiles, all masks canonical and unique;
-- the interior stone and every backdrop tile wrap with a 0.00 px seam, and different
-  backdrop tiles join with a 0.00 px seam;
+- the interior stone and every backdrop tile wrap with a 0.00 px seam, different
+  backdrop tiles join with a 0.00 px seam, and different ground masks join with a
+  0.00 px seam (not just a tile against itself);
 - every terrain peering bit present exactly when its mask bit is set;
 - a full 256 px collision box on every ground tile;
 - ramp polygons rasterised and compared with the painted alpha (IoU > 0.9);
@@ -175,11 +178,13 @@ checks it against `layout.json`, the atlas dimensions and the atlas pixels:
 ## In-engine check
 
 `tools/art/chamber_tileset_r2/godot_check.gd` loads this TileSet headlessly in Godot
-4.7.2 and paints a region with the terrain tool. Current result:
+4.7.2, asks the terrain tool for each of the 47 masks and compares the answer with
+`tileset_r2_layout.json`, then paints a larger region. Current result:
 
 ```
 tiles: 76 across 3 sources, size (256, 256)
-autotile: 143 cells, 13 distinct tiles, 0 peering mismatches
+masks: 46/47 auto-select at the layout cell with matching peering sides; 1 isolated block must be placed by hand
+bulk paint: 143 cells, 0 empty, 46 distinct tiles
 one-way strips: 3 at 64 px
 PASS: tileset loads and autotiles correctly in Godot
 ```
@@ -192,9 +197,10 @@ godot --headless --path . -s res://tools/art/chamber_tileset_r2/godot_check.gd
 
 ## Limits
 
-- Validated headlessly in Godot 4.7.2 (load, structure, collision, one-way thickness
-  and a 143-cell autotile paint), but it has not been painted into an actual scene
-  yet — that is the demo-level swap, which needs approval.
+- Validated headlessly in Godot 4.7.2: load, structure, collision, one-way thickness,
+  a per-mask autotile check of all 47 ground masks (cell and peering sides) and a
+  143-cell bulk paint. It has not been painted into an actual scene yet — that is the
+  demo-level swap, which needs approval.
 - No foreground-silhouette layer; the demo already has separate foreground atlases.
 - Interiors are one stone image by design; use `scatter_*` for variety.
 - All 47 terrain tiles share one interior stone image by design (Godot's terrain

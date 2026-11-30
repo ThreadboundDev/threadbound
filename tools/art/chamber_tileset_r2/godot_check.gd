@@ -5,12 +5,15 @@
 # (Close the editor first: Godot does not like two instances on one project.)
 #
 # It loads the shipped TileSet, asserts the source/tile/terrain/collision structure,
-# then paints a 12x12 region with a one-cell hole using the terrain tool and verifies
-# that every auto-chosen tile's peering bits match its actual neighbours. That is the
-# "does it autotile without gaps" check that cannot be done by reading the .tres.
+# then asks the terrain tool to paint every one of the 47 ground masks from
+# layout.json and compares what it chose — atlas cell and every peering side — with
+# what the layout says. Finally it paints a 12x12 region with a hole to confirm a
+# bulk paint works. That is the "does it autotile without gaps" check that cannot be
+# done by reading the .tres.
 extends SceneTree
 
 const TILESET_PATH := "res://Assets/chamber_of_first_weave/TilesR2/cotfw_chamber_tileset_r2.tres"
+const LAYOUT_PATH := "res://Assets/chamber_of_first_weave/TilesR2/tileset_r2_layout.json"
 const EXPECTED_TILE_SIZE := Vector2i(256, 256)
 const EXPECTED_SOURCES := [47, 12, 17]
 
@@ -70,74 +73,97 @@ func _initialize() -> void:
 			_fail("ground tile %s collision is not a full 256 box: %s" % [id, pts])
 			break
 
-	# paint with the terrain tool and read back what it chose
+	var layout_text := FileAccess.get_file_as_string(LAYOUT_PATH)
+	var layout = JSON.parse_string(layout_text)
+	if layout == null:
+		_fail("layout.json did not parse")
+		quit(1)
+		return
+	var ground: Array = layout["ground"]
+	if ground.size() != 47:
+		_fail("layout has %d ground tiles, expected 47" % ground.size())
+
 	var layer := TileMapLayer.new()
 	layer.tile_set = ts
 	get_root().add_child(layer)
 
-	var cells: Array[Vector2i] = []
-	for x in range(-6, 6):
-		for y in range(-6, 6):
-			if x == 2 and y == 2:  # one-cell hole: exercises concave corners
-				continue
-			cells.append(Vector2i(x, y))
-	layer.set_cells_terrain_connect(cells, 0, 0, true)
+	# our mask bit -> neighbour offset
+	var offsets := {
+		1: Vector2i(0, -1), 2: Vector2i(1, 0), 4: Vector2i(0, 1), 8: Vector2i(-1, 0),
+		16: Vector2i(1, -1), 32: Vector2i(1, 1), 64: Vector2i(-1, 1), 128: Vector2i(-1, -1),
+	}
+	# Godot's peering enum -> our mask bit
+	var peering := {
+		TileSet.CELL_NEIGHBOR_TOP_SIDE: 1, TileSet.CELL_NEIGHBOR_RIGHT_SIDE: 2,
+		TileSet.CELL_NEIGHBOR_BOTTOM_SIDE: 4, TileSet.CELL_NEIGHBOR_LEFT_SIDE: 8,
+		TileSet.CELL_NEIGHBOR_TOP_RIGHT_CORNER: 16, TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER: 32,
+		TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_CORNER: 64, TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER: 128,
+	}
 
-	var present := {}
-	for c in cells:
-		present[c] = true
-
-	var neighbours := [
-		TileSet.CELL_NEIGHBOR_RIGHT_SIDE, TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER,
-		TileSet.CELL_NEIGHBOR_BOTTOM_SIDE, TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_CORNER,
-		TileSet.CELL_NEIGHBOR_LEFT_SIDE, TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER,
-		TileSet.CELL_NEIGHBOR_TOP_SIDE, TileSet.CELL_NEIGHBOR_TOP_RIGHT_CORNER,
-	]
-
-	var missing := 0
-	var mismatch := 0
-	var wrong_source := 0
-	var used := {}
-	for c in cells:
-		var sid := layer.get_cell_source_id(c)
-		var co := layer.get_cell_atlas_coords(c)
-		if sid == -1:
-			missing += 1
+	# ask the terrain tool for each neighbourhood and compare the answer with layout.json
+	var checked := 0
+	var isolated := 0
+	var coords_used := {}
+	for entry in ground:
+		var mask: int = entry["mask"]
+		var want := Vector2i(entry["x"], entry["y"])
+		var cells: Array[Vector2i] = [Vector2i.ZERO]
+		for bit in offsets:
+			if mask & bit:
+				cells.append(offsets[bit])
+		layer.clear()
+		layer.set_cells_terrain_connect(cells, 0, 0, true)
+		var sid := layer.get_cell_source_id(Vector2i.ZERO)
+		if mask == 0:
+			# an isolated 1x1 block has no terrain neighbours, so the tool leaves the
+			# cell empty even though the tile exists; it has to be placed by hand
+			isolated += 1
+			if sid != -1:
+				_fail("mask 0 unexpectedly painted (source %d)" % sid)
 			continue
 		if sid != 0:
-			wrong_source += 1
+			_fail("mask %d painted source %d, expected 0" % [mask, sid])
 			continue
-		used[co] = true
-		var set_n := present.has(c + Vector2i(0, -1))
-		var set_e := present.has(c + Vector2i(1, 0))
-		var set_s := present.has(c + Vector2i(0, 1))
-		var set_w := present.has(c + Vector2i(-1, 0))
-		var want := 0
-		if set_n: want += 1
-		if set_e: want += 1
-		if set_s: want += 1
-		if set_w: want += 1
-		if set_n and set_e and present.has(c + Vector2i(1, -1)): want += 1
-		if set_e and set_s and present.has(c + Vector2i(1, 1)): want += 1
-		if set_s and set_w and present.has(c + Vector2i(-1, 1)): want += 1
-		if set_w and set_n and present.has(c + Vector2i(-1, -1)): want += 1
+		var co := layer.get_cell_atlas_coords(Vector2i.ZERO)
+		if co != want:
+			_fail("mask %d painted cell %s, expected %s" % [mask, co, want])
+			continue
+		coords_used[co] = true
 		var td := (ts.get_source(sid) as TileSetAtlasSource).get_tile_data(co, 0)
-		var got := 0
-		for nb in neighbours:
-			if td.get_terrain_peering_bit(nb) >= 0:
-				got += 1
-		if got != want:
-			mismatch += 1
-			if mismatch <= 5:
-				print("  mismatch at ", c, " tile=", co, " peering=", got, " expected=", want)
+		for nb in peering:
+			var has := td.get_terrain_peering_bit(nb) >= 0
+			var should: bool = (mask & int(peering[nb])) != 0
+			if has != should:
+				_fail("mask %d: peering bit %d is %s" % [mask, nb, "set" if has else "missing"])
+				break
+		checked += 1
+	if isolated != 1:
+		_fail("%d unselectable masks, expected exactly 1 (the isolated block)" % isolated)
+	print("masks: ", checked, "/", ground.size(), " auto-select at the layout cell with matching peering sides; ",
+		isolated, " isolated block must be placed by hand")
 
+	# a bulk paint over a region with a hole: concave corners, long edges, interior
+	layer.clear()
+	var block: Array[Vector2i] = []
+	for x in range(-6, 6):
+		for y in range(-6, 6):
+			if x == 2 and y == 2:
+				continue
+			block.append(Vector2i(x, y))
+	layer.set_cells_terrain_connect(block, 0, 0, true)
+	var missing := 0
+	var wrong_source := 0
+	for c in block:
+		var sid := layer.get_cell_source_id(c)
+		if sid == -1:
+			missing += 1
+		elif sid != 0:
+			wrong_source += 1
 	if missing != 0:
 		_fail("%d painted cells came back empty" % missing)
 	if wrong_source != 0:
 		_fail("%d painted cells used a non-terrain source" % wrong_source)
-	if mismatch != 0:
-		_fail("%d painted cells have peering bits that do not match their neighbours" % mismatch)
-	print("autotile: ", cells.size(), " cells, ", used.size(), " distinct tiles, ", mismatch, " peering mismatches")
+	print("bulk paint: ", block.size(), " cells, ", missing, " empty, ", coords_used.size(), " distinct tiles")
 
 	# one-way strips must be exactly as thick as the art
 	var src1 := ts.get_source(ts.get_source_id(1)) as TileSetAtlasSource

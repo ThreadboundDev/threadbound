@@ -1,4 +1,4 @@
-import { ONEWAY_THICK } from './art';
+import { ONEWAY_THICK, PEER_BITS } from './art';
 import { writeText } from './img';
 /**
  * Writes the Godot 4 TileSet from tileset_r2_layout.json, so tile indices, terrain
@@ -8,18 +8,8 @@ const OUT = '../../../Assets/chamber_of_first_weave/TilesR2/';
 const layout = JSON.parse(await Bun.file(OUT + 'tileset_r2_layout.json').text());
 const T = layout.tileSize;
 
-const bitsToPeer = (bits: number): string[] => {
-  const out: string[] = [];
-  if (bits & 1) out.push('top_side');
-  if (bits & 2) out.push('right_side');
-  if (bits & 4) out.push('bottom_side');
-  if (bits & 8) out.push('left_side');
-  if (bits & 16) out.push('top_right_corner');
-  if (bits & 32) out.push('bottom_right_corner');
-  if (bits & 64) out.push('bottom_left_corner');
-  if (bits & 128) out.push('top_left_corner');
-  return out;
-};
+const bitsToPeer = (bits: number): string[] =>
+  Object.entries(PEER_BITS).filter(([, bit]) => bits & bit).map(([name]) => name);
 const rect = (x0: number, y0: number, x1: number, y1: number) => `PackedVector2Array(${x0}, ${y0}, ${x1}, ${y0}, ${x1}, ${y1}, ${x0}, ${y1})`;
 
 const lines: string[] = [];
@@ -95,6 +85,4 @@ lines.push('sources/2 = SubResource("TileSetAtlasSource_r2_detail")');
 lines.push('');
 
 writeText(OUT + 'cotfw_chamber_tileset_r2.tres', lines.join('\n'));
-console.log('tres written', lines.length, 'lines');
-;
 console.log('tres written', lines.length, 'lines');

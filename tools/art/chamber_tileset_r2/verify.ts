@@ -7,7 +7,7 @@
  *   bun run verify.ts
  */
 import { Jimp } from 'jimp';
-import { canonMask, ONEWAY_THICK } from './art';
+import { canonMask, ONEWAY_THICK, PEER_BITS } from './art';
 
 const OUT = '../../../Assets/chamber_of_first_weave/TilesR2/';
 const T = 256;
@@ -60,10 +60,6 @@ for (const p of extPaths) {
 }
 
 /* ---- per-tile entries ---- */
-const peerOf: Record<string, number> = {
-  top_side: 1, right_side: 2, bottom_side: 4, left_side: 8,
-  top_right_corner: 16, bottom_right_corner: 32, bottom_left_corner: 64, top_left_corner: 128,
-};
 const sections = tresText.split('[sub_resource type="TileSetAtlasSource"');
 ok(sections.length === 4, `expected 3 atlas sources, found ${sections.length - 1}`);
 const [groundSec, structSec, detailSec] = sections.slice(1);
@@ -90,7 +86,7 @@ for (const t of layout.ground) {
     `ground tile ${base} collision is not a full 256 box`);
   const popcount = (v: number) => [1, 2, 4, 8, 16, 32, 64, 128].filter((b) => v & b).length;
   let drawn = 0;
-  for (const [name, bit] of Object.entries(peerOf)) {
+  for (const [name, bit] of Object.entries(PEER_BITS)) {
     const has = groundSec.includes(`${base}/terrains_peering_bit/${name} = 0`);
     ok(has === Boolean(t.mask & bit), `mask ${t.mask}: peering bit ${name} is ${has ? 'set' : 'missing'}`);
     if (has) drawn++;
@@ -210,6 +206,30 @@ const crossSeam = (a: any, b: any, label: string) => {
 const sCross = crossSeam(layout.detail.background_0, layout.detail.background_1, 'backdrop 0|1');
 const sCross2 = crossSeam(layout.detail.background_3, layout.detail.background_4, 'backdrop 3|4');
 
+// A tile that wraps into itself still passes the checks above even if every tile were
+// offset differently. Tiles with all four sides connected carry no frame on any edge,
+// so placing one next to another is a real floor join, whatever the mask:
+// if the material base ever drifts per tile, this is what catches it.
+const byMask = new Map<number, any>(layout.ground.map((t: any) => [t.mask, t]));
+const fullSides = [255, 239, 223, 191, 127].filter((m) => byMask.has(m));
+ok(fullSides.length === 5, `expected 5 full-side ground masks, found ${fullSides.length}`);
+const gpx = (cell: any, x: number, y: number) => {
+  const i = ((cell.y * T + y) * groundImg.bitmap.width + (cell.x * T + x)) * 4;
+  return [groundImg.bitmap.data[i], groundImg.bitmap.data[i + 1], groundImg.bitmap.data[i + 2]];
+};
+let worstJoin = 0;
+for (let i = 0; i < fullSides.length; i++) {
+  const a = byMask.get(fullSides[i]);
+  const b = byMask.get(fullSides[(i + 1) % fullSides.length]);
+  let e = 0;
+  for (let k = 0; k < T; k++) {
+    const p = gpx(a, T - 1, k), q = gpx(b, 0, k);
+    e += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+  }
+  worstJoin = Math.max(worstJoin, e / (T * 3));
+}
+ok(worstJoin <= 1, `different ground masks join at ${worstJoin.toFixed(2)} px (a tile join is not seamless)`);
+
 /* ---- report ---- */
 if (fails.length) {
   console.error(`FAIL (${fails.length})`);
@@ -221,3 +241,4 @@ console.log(`      ${totalTiles} tile entries, 3 atlas sources, textures present
 if (sGround) console.log(`      seamless: interior stone wrap ${sGround.col.toFixed(2)} / ${sGround.row.toFixed(2)} px (interior variation ${sGround.colRef.toFixed(2)} / ${sGround.rowRef.toFixed(2)})`);
 console.log(`      seamless: backdrop wrap ${sBackdrop.col.toFixed(2)} / ${sBackdrop.row.toFixed(2)} px (interior variation ${sBackdrop.colRef.toFixed(2)} / ${sBackdrop.rowRef.toFixed(2)})`);
 console.log(`      seamless: backdrop variants join at ${sCross.toFixed(2)} and ${sCross2.toFixed(2)} px`);
+console.log(`      seamless: different ground masks join at ${worstJoin.toFixed(2)} px`);
