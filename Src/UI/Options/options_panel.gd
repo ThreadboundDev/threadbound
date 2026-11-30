@@ -367,8 +367,11 @@ func _mark_graphics_dirty() -> void:
 
 func _open_controls_overlay(input_family: StringName) -> void:
 	var was_paused := get_tree().paused
-	var controls_menu := GAME_MENU_SCENE.instantiate()
+	var controls_menu := GAME_MENU_SCENE.instantiate() as CanvasLayer
 	get_tree().root.add_child(controls_menu)
+	var parent_layer := get_parent() as CanvasLayer
+	if parent_layer:
+		controls_menu.layer = maxi(controls_menu.layer, parent_layer.layer + 1)
 	visible = false
 	controls_menu.tree_exited.connect(_on_controls_overlay_closed.bind(was_paused))
 	if controls_menu.has_method("open_controls_only"):

@@ -385,7 +385,7 @@ offset_right = -1217.0
 offset_bottom = -43.0
 grow_horizontal = 0
 grow_vertical = 0
-text = "ENTER  CONFIRM        ESC  BACK"
+text = "[ENTER]  CONFIRM        [ESC]  BACK"
 label_settings = SubResource("LabelSettings_footer")
 vertical_alignment = 1
 
@@ -402,7 +402,7 @@ offset_right = -201.0
 offset_bottom = -46.0
 grow_horizontal = 0
 grow_vertical = 0
-text = "LEFT RIGHT  ADJUST"
+text = "[LEFT] [RIGHT]  ADJUST"
 label_settings = SubResource("LabelSettings_footer")
 horizontal_alignment = 2
 vertical_alignment = 1

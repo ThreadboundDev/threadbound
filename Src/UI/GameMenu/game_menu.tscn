@@ -2660,7 +2660,7 @@ anchor_bottom = 0.5
 offset_left = -790.0
 offset_top = 160.0
 offset_right = 790.0
-offset_bottom = 350.0
+offset_bottom = 440.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -2722,7 +2722,7 @@ anchors_preset = 0
 offset_left = 30.0
 offset_top = 18.0
 offset_right = 1550.0
-offset_bottom = 174.0
+offset_bottom = 264.0
 mouse_filter = 2
 
 [node name="MoveLeft" type="Control" parent="MenuRoot/Pages/ControlsPage/ControlsLayout/CalloutLayouts/KeyboardMouse/BindingPanel/Bindings" unique_id=54547520]
