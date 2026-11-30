@@ -246,27 +246,39 @@
   "structure": {
     "slope_45_ur": {
       "x": 0,
-      "y": 0
+      "y": 0,
+      "y0": 256,
+      "y1": 0
     },
     "slope_45_ul": {
       "x": 1,
-      "y": 0
+      "y": 0,
+      "y0": 0,
+      "y1": 256
     },
     "slope_gentle_ur_low": {
       "x": 2,
-      "y": 0
+      "y": 0,
+      "y0": 256,
+      "y1": 128
     },
     "slope_gentle_ur_high": {
       "x": 3,
-      "y": 0
+      "y": 0,
+      "y0": 128,
+      "y1": 0
     },
     "slope_gentle_ul_low": {
       "x": 4,
-      "y": 0
+      "y": 0,
+      "y0": 0,
+      "y1": 128
     },
     "slope_gentle_ul_high": {
       "x": 5,
-      "y": 0
+      "y": 0,
+      "y0": 128,
+      "y1": 256
     },
     "one_way_l": {
       "x": 0,
@@ -344,6 +356,22 @@
     },
     "hanging_vine": {
       "x": 0,
+      "y": 2
+    },
+    "scatter_0": {
+      "x": 1,
+      "y": 2
+    },
+    "scatter_1": {
+      "x": 2,
+      "y": 2
+    },
+    "scatter_2": {
+      "x": 3,
+      "y": 2
+    },
+    "scatter_3": {
+      "x": 4,
       "y": 2
     }
   }

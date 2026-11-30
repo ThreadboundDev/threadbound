@@ -1,3 +1,4 @@
+import { writeText } from './img';
 /**
  * Writes the Godot 4 TileSet from tileset_r2_layout.json, so tile indices, terrain
  * peering bits and collision polygons can never drift apart.
@@ -52,22 +53,17 @@ const slopeShape = (y0: number, y1: number) => {
   const ly = y0 - T / 2, ry = y1 - T / 2;
   return `PackedVector2Array(${lx}, ${ly}, ${rx}, ${ry}, ${rx}, ${T / 2}, ${lx}, ${T / 2})`;
 };
-const slopePts: Record<string, string> = {
-  slope_45_ur: slopeShape(0, T),
-  slope_45_ul: slopeShape(T, 0),
-  slope_gentle_ur_low: slopeShape(0, 128),
-  slope_gentle_ur_high: slopeShape(128, 0),
-  slope_gentle_ul_low: slopeShape(T, 128),
-  slope_gentle_ul_high: slopeShape(128, T),
-};
 for (const [name, at] of Object.entries<any>(layout.structure)) {
   const base = `${at.x}:${at.y}/0`;
   lines.push(`${base} = 0`);
   if (name.startsWith('slope_')) {
-    const pts = slopePts[name];
-    if (pts) lines.push(`${base}/physics_layer_0/polygon_0/points = ${pts}`);
+    // y0/y1 come from layout.json, i.e. from the same values that painted the ramp,
+    // so the polygon can never be mirrored relative to the art
+    if (typeof at.y0 === 'number' && typeof at.y1 === 'number') {
+      lines.push(`${base}/physics_layer_0/polygon_0/points = ${slopeShape(at.y0, at.y1)}`);
+    }
   } else if (name.startsWith('one_way_')) {
-    lines.push(`${base}/physics_layer_0/polygon_0/points = ${rect(-124, -124, 124, -84)}`);
+    lines.push(`${base}/physics_layer_0/polygon_0/points = ${rect(-124, -128, 124, -88)}`);
     lines.push(`${base}/physics_layer_0/polygon_0/one_way = true`);
     lines.push(`${base}/physics_layer_0/polygon_0/one_way_margin = 8.0`);
   } else if (name.startsWith('ceiling_')) {
@@ -96,5 +92,5 @@ lines.push('sources/1 = SubResource("TileSetAtlasSource_r2_structures")');
 lines.push('sources/2 = SubResource("TileSetAtlasSource_r2_detail")');
 lines.push('');
 
-await Bun.write(OUT + 'cotfw_chamber_tileset_r2.tres', lines.join('\n'));
+writeText(OUT + 'cotfw_chamber_tileset_r2.tres', lines.join('\n'));
 console.log('tres written', lines.length, 'lines');

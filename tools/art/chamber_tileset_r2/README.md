@@ -6,6 +6,7 @@ the generated stone material.
 ```bash
 bun install
 bun run all       # motifs -> material -> atlases -> preview -> .tres
+bun run verify    # structural + art-vs-collision check of what was written
 ```
 
 `bun run build` alone rebuilds the atlases, preview and TileSet from the existing
@@ -19,7 +20,9 @@ material, which is the usual loop when tuning the frame, tile shapes or decor.
 | `material.ts` | `stone_material_source.jpg` | `stone_material_seamless.png` |
 | `build.ts` | motifs + material | 3 atlases + `tileset_r2_layout.json` |
 | `preview.ts` | atlases + layout | `tileset_r2_preview.png` |
+| `sheet.ts` | atlases | `tileset_r2_reference_sheet.png` |
 | `tres.ts` | layout | `cotfw_chamber_tileset_r2.tres` |
+| `verify.ts` | atlases + layout + `.tres` | pass/fail report |
 
 `img.ts` is a small RGBA buffer helper (no canvas); `art.ts` holds the compositor:
 the 78 px moulding frame, blob terrain, ramps, ledges, ceilings and backdrop.
@@ -32,6 +35,11 @@ the 78 px moulding frame, blob terrain, ramps, ledges, ceilings and backdrop.
   which is what makes 47 tiles cover all 256 neighbour combinations.
 - The TileSet is generated from `layout.json`, never hand-edited, so indices,
   peering bits and collision cannot drift.
+- Ramp polygons are built from the same `y0`/`y1` values that painted the ramp, and
+  `verify.ts` rasterises them against the atlas alpha (IoU > 0.9) instead of only
+  checking that a polygon exists.
+- Text outputs go through `writeText` (temp file + rename): on Windows a truncating
+  write can fail with `EUNKNOWN` while another process holds the file.
 
 ## Tuning
 

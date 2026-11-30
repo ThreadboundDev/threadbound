@@ -17,11 +17,15 @@ Chase's approval first (see `AGENTS.md`).
 | --- | --- |
 | `cotfw_tileset_r2_ground_256.png` | 8 × 6 atlas, 47 autotile terrain pieces (2048 × 1536) |
 | `cotfw_tileset_r2_structures_256.png` | 6 × 2 atlas: ramps, thin ledges, ceilings (1536 × 512) |
-| `cotfw_tileset_r2_detail_256.png` | 6 × 3 atlas: 6 background walls + 7 decor (1536 × 768) |
+| `cotfw_tileset_r2_detail_256.png` | 6 × 3 atlas: background walls, decor, floor scatter (1536 × 768) |
 | `cotfw_chamber_tileset_r2.tres` | Godot 4 TileSet: 3 atlas sources, terrain, collision |
 | `tileset_r2_layout.json` | Machine-readable cell index (mask → atlas cell) |
 | `tileset_r2_reference_sheet.png` | Every tile at 128 px for quick review |
 | `tileset_r2_preview.png` | A composed room using the kit (2304 × 1408) |
+
+The preview deliberately includes a 1-tile-wide slot, concave and convex corners, a
+bordered ceiling run, a one-way ledge, a floating 1 × 1 block, both ramp directions
+and floor scatter, so the whole vocabulary can be judged in context.
 
 ## Tile inventory
 
@@ -40,25 +44,32 @@ is recorded per cell in `tileset_r2_layout.json`.
 | 2:0 / 3:0 | gentle ramp (lower half), up-right / up-left |
 | 4:0 / 5:0 | gentle ramp (upper half), up-right / up-left |
 | 0:1 / 1:1 / 2:1 | thin one-way ledge, left / middle / right |
-| 3:1 / 4:1 / 5:1 | ceiling soffit, left / middle (with arch) / right |
+| 3:1 / 4:1 / 5:1 | ceiling soffit, left / middle (with blind arch) / right |
 
-Use a gentle ramp's *lower* tile then its *upper* tile to climb one 256 px step over
-512 px. The 45° ramp climbs one step per tile.
+The moss edge is the walkable line: a ramp's collision polygon is generated from the
+same two surface heights that painted it, so the player stands on the moss rather
+than sinking into it or hitting an invisible wall. Use a gentle ramp's *lower* tile
+then its *upper* tile to climb one 256 px step over 512 px; the 45° ramp climbs one
+step per tile.
 
-**Source 2 — detail (13 tiles in a 6 × 3 atlas).** Six background walls (0:0–5:0, no
-collision) and seven decor pieces: three moss/fern clumps, the demo's brass arch
-bracket, a brass stud, a rubble patch and a hanging vine. The five empty cells in the
-bottom row are reserved for future decor.
+**Source 2 — detail (17 tiles in a 6 × 3 atlas).** Six background walls (0:0–5:0, no
+collision), seven decor pieces (three moss/fern clumps, the demo's brass arch bracket,
+a brass stud, a rubble patch, a hanging vine), and four floor scatter patches
+(`scatter_0..3`). The last cell of the bottom row is free.
 
 ## Collision
 
-`physics_layer_0`, collision layer 1 (the project's world layer).
+`physics_layer_0`, collision layer 1 — the project's world layer. The demo tileset
+also defined a second layer (4) for its own purposes; R2 intentionally ships only
+layer 1, because that is what the player collides with.
 
 - Ground tiles: full 256 × 256 box, so tiles never catch the player at a seam.
-- Ramps: triangles/quads matching the painted surface.
-- One-way ledges: 40 px strip at the top, `one_way = true`, 8 px margin.
+- Ramps: triangles/quads that match the painted surface (checked against the atlas
+  pixels, see *Verification*).
+- One-way ledges: 40 px strip starting on the painted top edge, `one_way = true`,
+  8 px margin.
 - Ceilings: full box.
-- Background and decor: no collision.
+- Background, decor and scatter: no collision.
 
 ## Using it in Godot
 
@@ -71,6 +82,9 @@ bottom row are reserved for future decor.
    backdrop and dress.
 5. The frame is drawn *inside* the tile, so the painted surface is the walkable
    line — no offset is needed.
+6. Scatter and decor go on a **second TileMapLayer above the terrain** (Godot allows
+   one tile per cell per layer). `scatter_*` exists because all 47 terrain tiles share
+   one interior stone image: on a large floor, stamp scatter to break the repeat.
 
 ## Art rules (for future additions)
 
@@ -80,6 +94,9 @@ bottom row are reserved for future decor.
 - Moss and ornament are separate decal tiles, not baked into the terrain, so they can
   be scattered without repeating.
 - Keep the ink contour at the outer silhouette — it is what ties the kit to the demo.
+- Background tiles must stay seamless under flipping: the base tile is mirror-welded
+  on all four borders, and the variants are flips of it. Do not add a per-tile
+  vignette or gradient — it shows as a grid where backdrop cells meet.
 
 ## How it was made
 
@@ -92,15 +109,28 @@ See `tools/art/chamber_tileset_r2/` and
 2. The hedge, brass ledger, arch bracket and moss clumps were extracted from the demo
    atlas itself, so the decorative language is the original art, not an imitation.
 3. A deterministic compositor builds every tile from one shared material origin and
-   one master moulding strip. That is why all 72 tiles match each other and why
+   one master moulding strip. That is why all 76 tiles match each other and why
    adjacent terrain never shows a stone seam.
-4. `tres.ts` writes the TileSet from `layout.json`, so tile indices, peering bits and
-   collision can never drift apart.
+4. `tres.ts` writes the TileSet from `layout.json`, including the ramp polygons, so
+   tile indices, peering bits and collision cannot drift apart.
+
+## Verification
+
+`bun run verify` (in `tools/art/chamber_tileset_r2/`) parses the shipped `.tres` and
+checks it against `layout.json`, the atlas dimensions and the atlas pixels:
+
+- 47 ground tiles, all masks canonical and unique;
+- every terrain peering bit present exactly when its mask bit is set;
+- a full 256 px collision box on every ground tile;
+- ramp polygons rasterised and compared with the painted alpha (IoU > 0.9);
+- one-way flag and margin, ceiling boxes, no collision on detail;
+- all three atlas textures present at 256 px.
 
 ## Limits
 
 - Not opened in Godot on this machine (no Godot executable found), so the resource is
-  validated structurally, not in-engine.
+  validated structurally and against the pixels, not in-engine.
 - No foreground-silhouette layer; the demo already has separate foreground atlases.
+- Interiors are one stone image by design; use `scatter_*` for variety.
 - One-way ledges use a single 40 px collision strip; adjust `one_way_margin` if the
   player's step-up tuning needs it.

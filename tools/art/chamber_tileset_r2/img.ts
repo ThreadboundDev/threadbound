@@ -70,3 +70,15 @@ export function hash(x: number, y: number, s = 0) {
   h = (h ^ (h >> 13)) * 1274126177;
   return ((h ^ (h >> 16)) >>> 0) / 4294967296;
 }
+
+/**
+ * Text writes go through a temp file + rename: on Windows a plain truncating write
+ * to a file the OS is still holding (sync client, indexer) fails with EUNKNOWN,
+ * while a rename replaces it atomically.
+ */
+import { writeFileSync, renameSync } from 'node:fs';
+export function writeText(path: string, data: string) {
+  const tmp = `${path}.tmp`;
+  writeFileSync(tmp, data);
+  renameSync(tmp, path);
+}

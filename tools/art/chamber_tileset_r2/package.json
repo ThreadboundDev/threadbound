@@ -4,10 +4,10 @@
   "type": "module",
   "description": "Builds the Chamber of the First Weave R2 tileset atlases, preview and Godot TileSet.",
   "scripts": {
-    "extract": "bun run extract_motifs.ts",
-    "material": "bun run material.ts",
-    "build": "bun run build.ts && bun run preview.ts && bun run sheet.ts && bun run tres.ts",
-    "all": "bun run extract_motifs.ts && bun run material.ts && bun run build.ts && bun run preview.ts && bun run tres.ts"
+    "extract": "bun ./extract_motifs.ts",
+    "material": "bun ./material.ts",
+    "build": "bun ./build.ts && bun ./preview.ts && bun ./sheet.ts && bun ./tres.ts",
+    "all": "bun ./extract_motifs.ts && bun ./material.ts && bun ./build.ts && bun ./preview.ts && bun ./sheet.ts && bun ./tres.ts"
   },
   "dependencies": {
     "jimp": "^2.2.2"

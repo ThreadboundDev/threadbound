@@ -12,10 +12,10 @@
  *   cotfw_tileset_r2_detail_256.png      backdrop walls, decor
  *   tileset_r2_layout.json               cell index consumed by tres.ts
  */
-import { Img, IT, newImg, crop, blit, save, load, smooth } from './img';
+import { Img, IT, newImg, crop, blit, save, load, smooth, writeText } from './img';
 import {
   buildPieces, renderSolid, renderSlope, renderOneWay, renderCeiling,
-  renderBackground, maskOf,
+  renderBackground, maskOf, canonMask, renderOverlay,
 } from './art';
 
 const ROOT = '../../../';
@@ -30,16 +30,8 @@ const mat = await load(MAT);
 const P = buildPieces(atlas);
 
 /* ---------------- 47-tile blob terrain ---------------- */
-const canon = (b: number) => {
-  const N = b & 1, E = b & 2, S = b & 4, W = b & 8;
-  if (!(N && E)) b &= ~16;
-  if (!(E && S)) b &= ~32;
-  if (!(S && W)) b &= ~64;
-  if (!(W && N)) b &= ~128;
-  return b;
-};
 const uniq: number[] = [];
-for (let i = 0; i < 256; i++) { const c = canon(i); if (!uniq.includes(c)) uniq.push(c); }
+for (let i = 0; i < 256; i++) { const c = canonMask(i); if (!uniq.includes(c)) uniq.push(c); }
 const pc = (v: number) => (v & 1 ? 1 : 0) + (v & 2 ? 1 : 0) + (v & 4 ? 1 : 0) + (v & 8 ? 1 : 0);
 const dc = (v: number) => (v & 16 ? 1 : 0) + (v & 32 ? 1 : 0) + (v & 64 ? 1 : 0) + (v & 128 ? 1 : 0);
 const order = uniq.slice().sort((a, b) => pc(b) - pc(a) || dc(b) - dc(a) || a - b);
@@ -70,7 +62,7 @@ const slopes = [
   { name: 'slope_gentle_ul_low', y0: 0, y1: 128, lower: 'none' as const },
   { name: 'slope_gentle_ul_high', y0: 128, y1: 256, lower: 'none' as const },
 ];
-slopes.forEach((s, i) => add(renderSlope(P, mat, s.y0, s.y1, s.lower), i, 0));
+slopes.forEach((s, i) => add(renderSlope(P, mat, s.y0, s.y1), i, 0));
 const oneWays = ['l', 'm', 'r'] as const;
 oneWays.forEach((p, i) => add(renderOneWay(P, mat, p), i, 1));
 const ceilings = ['l', 'm', 'r'] as const;
@@ -147,6 +139,8 @@ blit(C, crop(atlas, 468, 66, 44, 40), 4 * T + 106, 1 * T + 176);
   }
   blit(C, vine, 0 * T + 108, 2 * T + 40);
 }
+// worn-slab overlays for a second layer: they break up a floor made of one interior tile
+for (let k = 0; k < 4; k++) blit(C, renderOverlay(mat, k), (1 + k) * T, 2 * T);
 await save(C, OUT + 'cotfw_tileset_r2_detail_256.png');
 
 /* ---------------- layout index ---------------- */
@@ -160,7 +154,7 @@ const layout = {
   },
   ground: groundTiles,
   structure: Object.fromEntries([
-    ...slopes.map((s, i) => [s.name, { x: i, y: 0 }]),
+    ...slopes.map((s, i) => [s.name, { x: i, y: 0, y0: s.y0, y1: s.y1 }]),
     ...oneWays.map((p, i) => [`one_way_${p}`, { x: i, y: 1 }]),
     ...ceilings.map((p, i) => [`ceiling_${p}`, { x: 3 + i, y: 1 }]),
   ]),
@@ -170,7 +164,9 @@ const layout = {
     moss_fern: { x: 0, y: 1 }, moss_tuft: { x: 1, y: 1 }, moss_star: { x: 2, y: 1 },
     arch_bracket: { x: 3, y: 1 }, brass_stud: { x: 4, y: 1 }, rubble: { x: 5, y: 1 },
     hanging_vine: { x: 0, y: 2 },
+    scatter_0: { x: 1, y: 2 }, scatter_1: { x: 2, y: 2 },
+    scatter_2: { x: 3, y: 2 }, scatter_3: { x: 4, y: 2 },
   },
 };
-await Bun.write(OUT + 'tileset_r2_layout.json', JSON.stringify(layout, null, 2));
-console.log(`built ${order.length} ground + 12 structure + 18 detail tiles`);
+writeText(OUT + 'tileset_r2_layout.json', JSON.stringify(layout, null, 2));
+console.log(`built ${order.length} ground + 12 structure + 17 detail tiles`);

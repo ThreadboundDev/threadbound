@@ -1,13 +1,16 @@
 /**
  * Structural check of the delivered tileset. Godot is not required: this parses the
- * .tres and cross-checks it against layout.json and the atlas dimensions, so indices,
- * peering bits, collision and file paths cannot silently disagree.
+ * .tres and cross-checks it against layout.json, the atlas pixels and the atlas
+ * dimensions, so indices, peering bits and collision cannot silently disagree with
+ * the art.
  *
  *   bun run verify.ts
  */
 import { Jimp } from 'jimp';
+import { canonMask } from './art';
 
 const OUT = '../../../Assets/chamber_of_first_weave/TilesR2/';
+const T = 256;
 const fails: string[] = [];
 const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
 
@@ -20,25 +23,19 @@ const expected: [string, number, number][] = [
   ['cotfw_tileset_r2_structures_256.png', 6, 2],
   ['cotfw_tileset_r2_detail_256.png', 6, 3],
 ];
+const imgs: Record<string, any> = {};
 for (const [file, cols, rows] of expected) {
   const im = await Jimp.read(OUT + file);
-  ok(im.bitmap.width === cols * 256 && im.bitmap.height === rows * 256,
-    `${file} is ${im.bitmap.width}x${im.bitmap.height}, expected ${cols * 256}x${rows * 256}`);
+  imgs[file] = im;
+  ok(im.bitmap.width === cols * T && im.bitmap.height === rows * T,
+    `${file} is ${im.bitmap.width}x${im.bitmap.height}, expected ${cols * T}x${rows * T}`);
 }
 
 /* ---- ground masks ---- */
-const canon = (b: number) => {
-  const N = b & 1, E = b & 2, S = b & 4, W = b & 8;
-  if (!(N && E)) b &= ~16;
-  if (!(E && S)) b &= ~32;
-  if (!(S && W)) b &= ~64;
-  if (!(W && N)) b &= ~128;
-  return b;
-};
 const masks: number[] = layout.ground.map((t: any) => t.mask);
 ok(masks.length === 47, `ground has ${masks.length} tiles, expected 47`);
 ok(new Set(masks).size === 47, 'ground masks are not unique');
-for (const m of masks) ok(canon(m) === m, `mask ${m} is not canonical`);
+for (const m of masks) ok(canonMask(m) === m, `mask ${m} is not canonical`);
 
 const cells = new Set<string>();
 for (const t of layout.ground) {
@@ -51,7 +48,7 @@ ok(cells.size === 47, `ground occupies ${cells.size} cells, expected 47`);
 
 /* ---- .tres resource block ---- */
 ok(tresText.includes('[gd_resource type="TileSet" format=3]'), 'missing TileSet header');
-ok(tresText.includes('tile_size = Vector2i(256, 256)'), 'wrong tile_size');
+ok(tresText.includes(`tile_size = Vector2i(${T}, ${T})`), 'wrong tile_size');
 ok(tresText.includes('terrain_set_0/mode = 0'), 'terrain mode is not Match Corners and Sides');
 ok(tresText.includes('physics_layer_0/collision_layer = 1'), 'wrong collision layer');
 
@@ -103,10 +100,43 @@ for (const [name, at] of Object.entries<any>(layout.detail)) {
   ok(detailSec.includes(`${base} = 0`), `detail tile ${name} (${base}) missing`);
   ok(!detailSec.includes(`${base}/physics_layer_0`), `detail tile ${name} should have no collision`);
 }
-ok(Object.keys(layout.detail).length === 13, `detail has ${Object.keys(layout.detail).length} tiles, expected 13`);
+ok(Object.keys(layout.detail).length === 17, `detail has ${Object.keys(layout.detail).length} tiles, expected 17`);
 
 const totalTiles = (tresText.match(/^\d+:\d+\/0 = 0$/gm) || []).length;
-ok(totalTiles === 72, `${totalTiles} tile entries, expected 72 (47 + 12 + 13)`);
+ok(totalTiles === 76, `${totalTiles} tile entries, expected 76 (47 + 12 + 17)`);
+
+/* ---- collision matches the art ---- */
+// Rasterise each structure polygon and compare it with the tile's opaque pixels.
+const structureImg = imgs['cotfw_tileset_r2_structures_256.png'];
+const polyOf = (base: string): number[] | null => {
+  const m = structSec.match(new RegExp(`${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/physics_layer_0/polygon_0/points = PackedVector2Array\\(([^)]*)\\)`));
+  return m ? m[1].split(',').map((v) => Number(v.trim())) : null;
+};
+const inside = (poly: number[], px: number, py: number) => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i], yi = poly[i + 1], xj = poly[j], yj = poly[j + 1];
+    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+};
+for (const [name, at] of Object.entries<any>(layout.structure)) {
+  if (!name.startsWith('slope_')) continue;
+  const poly = polyOf(`${at.x}:${at.y}/0`);
+  ok(!!poly, `${name} has no parseable polygon`);
+  if (!poly) continue;
+  let inter = 0, union = 0;
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const px = x - T / 2 + 0.5, py = y - T / 2 + 0.5;
+    const inPoly = inside(poly, px, py);
+    const alpha = structureImg.bitmap.data[((at.y * T + y) * structureImg.bitmap.width + (at.x * T + x)) * 4 + 3];
+    const painted = alpha > 128;
+    if (inPoly && painted) inter++;
+    if (inPoly || painted) union++;
+  }
+  const iou = union ? inter / union : 0;
+  ok(iou > 0.9, `${name}: collision/art IoU ${iou.toFixed(2)} (polygon does not match the painted ramp)`);
+}
 
 /* ---- report ---- */
 if (fails.length) {
@@ -114,5 +144,5 @@ if (fails.length) {
   for (const f of fails) console.error('  -', f);
   process.exit(1);
 }
-console.log(`PASS  47 ground (all masks canonical, peers and 256 px collision)  |  12 structure (6 ramps, 3 one-way, 3 ceilings)  |  13 detail (no collision)`);
+console.log(`PASS  47 ground (canonical masks, peers, 256 px collision)  |  12 structure (ramps IoU > 0.9, 3 one-way, 3 ceilings)  |  17 detail (no collision)`);
 console.log(`      ${totalTiles} tile entries, 3 atlas sources, textures present at 256 px`);

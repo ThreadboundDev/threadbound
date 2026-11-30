@@ -10,10 +10,10 @@
     "output": "stone_material_seamless.png",
     "prompt_intent": "Seamless hand-painted stone texture viewed top-down: chipped angular slate cobbles packed tight, dark plum-charcoal values, heavy near-black ink in the crevices, faint olive lichen traces, no strong directional light. Square, tileable, painted game-art finish rather than photographic.",
     "candidates": [
-      { "id": "mat_a", "url": "https://…/889df93a-fabe-414c-945c-733535aa519d", "verdict": "rejected: stone scale too large, rounder cobbles" },
-      { "id": "mat_b", "url": "https://…/e5ba5f65-b03e-4e88-91b3-ff4de2a9a6b8", "verdict": "rejected: too smooth, reads as wet river rock" },
-      { "id": "mat_c", "url": "https://…/bab2cc46-7041-499f-a5ca-a29066886077", "verdict": "CHOSEN: angular chipped faces, ~50 px stones, correct ink density" },
-      { "id": "mat_d", "url": "https://…/4dd1b3de-f91c-4aa0-aea8-5e187a0f421e", "verdict": "rejected: flatter lighting, less crevice detail at tile scale" }
+      { "id": "889df93a-fabe-414c-945c-733535aa519d", "verdict": "rejected: stone scale too large, rounder cobbles" },
+      { "id": "e5ba5f65-b03e-4e88-91b3-ff4de2a9a6b8", "verdict": "rejected: too smooth, reads as wet river rock" },
+      { "id": "bab2cc46-7041-499f-a5ca-a29066886077", "verdict": "CHOSEN: angular chipped faces, ~50 px stones, correct ink density" },
+      { "id": "4dd1b3de-f91c-4aa0-aea8-5e187a0f421e", "verdict": "rejected: flatter lighting, less crevice detail at tile scale" }
     ],
     "processing": {
       "scale": 0.55,
@@ -34,6 +34,6 @@
     { "source": "atlas crop (468, 66, 44, 40)", "used_as": "brass_stud decal" },
     { "source": "atlas crop (365, 26, 128, 78), mirrored and rotated", "used_as": "the master moulding strip every exposed edge is built from" }
   ],
-  "verification": "tools/art/chamber_tileset_r2/verify.ts — 47 canonical masks, peering bits and 256 px collision per ground tile, ramp/one-way/ceiling collision, 13 no-collision detail tiles, 3 atlas sources present.",
+  "verification": "tools/art/chamber_tileset_r2/verify.ts — 47 canonical masks, peering bits and 256 px collision per ground tile, ramp polygons rasterised against the painted alpha (IoU > 0.9), one-way/ceiling collision, 17 no-collision detail tiles, 3 atlas sources present.",
   "not_verified": "Godot is not installed on this machine, so the TileSet has not been opened in-engine, and the demo level has not been repainted with it."
 }

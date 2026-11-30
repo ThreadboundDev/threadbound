@@ -65,6 +65,17 @@ export type Mask = { n: boolean; e: boolean; s: boolean; w: boolean; ne: boolean
 export const maskOf = (n: boolean, e: boolean, s: boolean, w: boolean): Mask =>
   ({ n, e, s, w, ne: n && e, se: s && e, sw: s && w, nw: w && n });
 
+/** Canonical neighbour mask: a corner only counts when both adjacent sides do.
+ *  This is what reduces 256 configurations to 47 distinct tiles. */
+export const canonMask = (b: number) => {
+  const n = b & 1, e = b & 2, s = b & 4, w = b & 8;
+  if (!(n && e)) b &= ~16;
+  if (!(e && s)) b &= ~32;
+  if (!(s && w)) b &= ~64;
+  if (!(w && n)) b &= ~128;
+  return b;
+};
+
 export function seat(t: Img, m: Mask, depth = 34) {
   const dark = (x: number, y: number, a: number) => {
     const i = (y * t.w + x) * 4; const k = 1 - a;
@@ -111,8 +122,9 @@ export function innerCorner(t: Img, cx: number, cy: number, sx: number, sy: numb
   }
 }
 
-// walkable ramp: y0 = surface at the left edge, y1 = surface at the right edge (0..256)
-export function renderSlope(P: Pieces, mat: Img, y0: number, y1: number, lower: 'none' | 's' | 'w' | 'e' | 'sw' | 'se'): Img {
+// walkable ramp: y0 = surface at the left edge, y1 = surface at the right edge (0..256).
+// The band starts exactly on that line, so the moss edge is the collision surface.
+export function renderSlope(P: Pieces, mat: Img, y0: number, y1: number): Img {
   const t = newImg(T, T);
   const f = (x: number) => y0 + (y1 - y0) * (x / (T - 1));
   for (let x = 0; x < T; x++) for (let y = 0; y < T; y++) {
@@ -122,7 +134,7 @@ export function renderSlope(P: Pieces, mat: Img, y0: number, y1: number, lower: 
     t.d[di + 3] = 255;
   }
   for (let x = 0; x < T; x++) {
-    const startY = Math.round(f(x)) - 16;
+    const startY = Math.round(f(x));
     for (let sy = 0; sy < P.topShort.h; sy++) {
       const ty = startY + sy; if (ty < 0 || ty >= T) continue;
       const si = (sy * P.topShort.w + x) * 4, di = (ty * T + x) * 4;
@@ -130,9 +142,29 @@ export function renderSlope(P: Pieces, mat: Img, y0: number, y1: number, lower: 
       t.d[di] = P.topShort.d[si]; t.d[di + 1] = P.topShort.d[si + 1]; t.d[di + 2] = P.topShort.d[si + 2]; t.d[di + 3] = 255 * a;
     }
   }
-  if (lower === 's' || lower === 'sw' || lower === 'se') blit(t, P.bottom, 0, T - TOP_H);
-  if (lower === 'w' || lower === 'sw') blit(t, P.left, 0, 0);
-  if (lower === 'e' || lower === 'se') blit(t, P.right, T - TOP_H, 0);
+  return t;
+}
+
+/** A transparent worn-slab patch. Stamped on a second layer over a floor, it breaks up
+ *  the repetition of the one interior stone tile without adding terrain variants. */
+export function renderOverlay(mat: Img, k: number): Img {
+  const t = newImg(T, T);
+  const cx = 128, cy = 150, rx = 78, ry = 54;
+  const ox = (k * 149 + 61) % (mat.w - 96), oy = (k * 97 + 37) % (mat.h - 96);
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const dx = (x - cx) / rx, dy = (y - cy) / ry;
+    const a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
+    const wob = 0.16 * Math.sin(a * 3 + k * 1.7) + 0.09 * Math.sin(a * 5 - k) + 0.05 * Math.sin(a * 7 + k * 3);
+    const alpha = 1 - smooth((d - (0.72 + wob)) / 0.28);
+    if (alpha <= 0.01) continue;
+    const si = ((oy + y) * mat.w + (ox + x)) * 4, di = (y * T + x) * 4;
+    // a raised slab: slight lift over the floor with a crisp dark rim, so it reads
+    // against stone of the same family instead of dissolving into it
+    const rim = smooth((d - 0.74) / 0.22) * 0.5;
+    const lift = 1 + 0.22 * (1 - smooth(d / 0.78));
+    for (let c = 0; c < 3; c++) t.d[di + c] = Math.min(255, mat.d[si + c] * lift * (1 - rim));
+    t.d[di + 3] = 255 * alpha;
+  }
   return t;
 }
 
@@ -172,20 +204,32 @@ export function renderCeiling(P: Pieces, mat: Img, part: 'l' | 'm' | 'r'): Img {
   return t;
 }
 
+/** A blind arch pressed into the ceiling stone, sitting on the bottom band. */
 function drawArch(t: Img) {
-  const cx = 128, base = T - TOP_H;
-  for (let x = 60; x < 196; x++) {
-    const half = (x - cx) / 68;
-    if (Math.abs(half) > 1) continue;
-    const y = base - Math.round(18 * (1 - Math.sqrt(1 - half * half)) + 4 * Math.sin(x * 0.3));
-    for (let k = 0; k < 5; k++) {
-      const yy = y + k; if (yy < 0) continue;
+  const cx = 128, base = T - TOP_H, rise = 46, half = 66;
+  // recessed opening: darken the stone under the arc, deepest in the middle
+  for (let x = cx - half; x <= cx + half; x++) {
+    const h = (x - cx) / half;
+    const y = base - Math.round(rise * Math.sqrt(Math.max(0, 1 - h * h)));
+    for (let k = 0; k < 40; k++) {
+      const yy = y + k; if (yy < 0 || yy >= T) continue;
+      const a = 0.42 * (1 - k / 40);
       const i = (yy * T + x) * 4;
-      t.d[i] *= 0.6; t.d[i + 1] *= 0.6; t.d[i + 2] *= 0.6;
+      t.d[i] *= 1 - a; t.d[i + 1] *= 1 - a; t.d[i + 2] *= 1 - a;
     }
-    const yy = y - 2; if (yy < 0) continue;
-    const i = (yy * T + x) * 4;
-    t.d[i] = 150; t.d[i + 1] = 118; t.d[i + 2] = 44;
+    // gold intrados line, 2 px, plus a dark shadow line beneath it
+    for (let k = -1; k <= 1; k++) {
+      const yy = y + k; if (yy < 0 || yy >= T) continue;
+      const i = (yy * T + x) * 4;
+      if (k === -1) { t.d[i] = t.d[i] * 0.45; t.d[i + 1] = t.d[i + 1] * 0.45; t.d[i + 2] = t.d[i + 2] * 0.45; }
+      else { t.d[i] = 152; t.d[i + 1] = 118; t.d[i + 2] = 44; }
+    }
+  }
+  // jambs: continue the arc down into the band as two short verticals
+  for (const x of [cx - half, cx + half]) for (let y = base - 14; y < base; y++) {
+    if (y < 0) continue;
+    const i = (y * T + x) * 4;
+    t.d[i] = 138; t.d[i + 1] = 106; t.d[i + 2] = 38;
   }
 }
 
