@@ -161,9 +161,14 @@ export function bodyLevel(x: number, y: number): number {
 
 /**
  * Concave corner seat: both sides solid and the diagonal empty, so the two neighbouring
- * cut faces stop dead at this tile. A diagonal wedge, quantised to two steps, seats them
- * into one inside turn. It is the only mask-keyed shading in the material, and it is why
- * the 47 masks are 47 images rather than 16 side combinations.
+ * cut faces stop dead at this tile. A two-step radial seat, ~20 px, seats them into one
+ * inside turn. It is the only mask-keyed shading in the material, and it is why the 47
+ * masks are 47 images rather than 16 side combinations.
+ *
+ * It is deliberately confined to the edge band (reach under 22 px, less than the 24 px
+ * band). Mask-keyed shading that reached further would sit against a join on one side
+ * only, where its neighbour cannot carry the matching half: that is a seam with a
+ * plausible excuse. Inside the band it belongs to the edge treatment, like the lip.
  */
 export function cornerSeat(x: number, y: number, m: Mask): number {
   let k = 0;
@@ -172,12 +177,12 @@ export function cornerSeat(x: number, y: number, m: Mask): number {
     const dx = (x - cx) * sx, dy = (y - cy) * sy;
     if (dx < 0 || dy < 0) return;
     const q = Math.hypot(dx, dy);
-    if (q > 48) return;
+    if (q > 20) return;
     // A circle would read as a drawn disc, and a 45 deg wedge reads as an arrowhead
     // against the joints. The edge is pushed in and out by a fixed wobble instead.
-    const r = q + 3.5 * Math.sin(Math.atan2(dy, dx) * 3 + 1.2);
-    if (r < 26) k = Math.max(k, 2);
-    else if (r < 44) k = Math.max(k, 1);
+    const r = q + 2.5 * Math.sin(Math.atan2(dy, dx) * 3 + 1.2);
+    if (r < 9) k = Math.max(k, 2);
+    else if (r < 19) k = Math.max(k, 1);
   };
   if (!m.n && !m.w && m.nw) seat(0, 0, 1, 1);
   if (!m.n && !m.e && m.ne) seat(TILE, 0, -1, 1);

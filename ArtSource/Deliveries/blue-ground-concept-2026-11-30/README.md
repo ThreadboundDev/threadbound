@@ -3,7 +3,8 @@
 **A proposal for review, not a delivery.** The board renders six masks at native 256.
 All 47 masks are rendered and checked by the verifier, but there is no Godot `TileSet`,
 no collision and no in-engine check, and nothing is wired into a scene. The existing
-`Assets/BlueBiome/Art/Ground/Tileset/` delivery is untouched.
+`Assets/BlueBiome/Art/Ground/Tileset/` delivery is untouched, and none of this replaces
+it until you say so.
 
 ## What it is
 
@@ -29,44 +30,57 @@ that the reference atlas carries, this is the wrong direction and should be reje
 | Value | whole-plate value from one broad period-256 field, so plates group into regions instead of a checkerboard; neighbours differ by at most one step |
 | Detail | two short chisel scars per tile, wrapped so a scar crossing a border finishes in the next tile |
 | Cut face | 2 px ink, chipped 4 px cool lip, the plate's own value two steps down with 4 px saw grooves, 2 px seating line, 4 px seated shadow |
-| Concave corner | both sides solid and the diagonal empty: a two-step radial seat, ~44 px, with a wobbled edge so it is not a drawn disc. This is the only mask-keyed shading |
+| Concave corner | both sides solid and the diagonal empty: a two-step radial seat, under 22 px, with a wobbled edge so it is not a drawn disc |
 | Underside | no bright lip: the bottom edge is an undercut, so it does not read as a second walkable edge |
 
-Body value, joints and scars are pure functions of position with period 256 in both
-axes. The cut face is phase-shifted by one pixel so its 4 px and 8 px rhythms land
-inside a tile rather than on the border; without that, every 256 px of walkable edge
-carried a one-pixel tone flip.
+Every body pixel is a function of position with period 256 in both axes. The cut face is
+phase-shifted by one pixel so its 4 px and 8 px rhythms land inside a tile rather than on
+the border; without that, every 256 px of walkable edge carried a one-pixel tone flip.
+
+All mask-keyed shading is confined to the **first 24 px**: the cut face and the corner
+seat. That is a rule, not a tuning: shading that reached further would sit against a join
+on one side only, where its neighbour cannot carry the matching half, which is a seam
+with a plausible excuse.
 
 ## Checks that were run
 
-`verify_tessera.ts` renders all 47 masks and exits non-zero on any failure. Latest run:
+`verify_tessera.ts` renders all 47 masks and exits non-zero on any failure:
 
 ```text
-PASS  47 masks, 256 px square, 10/10 palette colours used, 0 off-palette
-      body: 2728665 pixels and 29000 solid-side border pixels checked, 0 deviations
-      distinct: 47/47 images
-      joins: 952 legal pairs; body mean 0.65 vs 0.84 interior (0.77x), hard 1.7% vs 2.2% (0.77x)
-      joins: cut face over 40 joins, mean 0.00 vs 3.05 interior, hard 0.0% vs 2.1%
-      board: 1568x1616 decoded, 0 off-palette pixels
+board: 1568x1616 decoded, 0 off-palette pixels
+PASS  47 masks, 256 px square, 10/10 colours used, 0 off-palette
+      body: 2757677 pixels + 31408 solid-side border pixels, 0 deviations
+      distinct: 47/47 images; 16 side patterns, so anything beyond the sides is the corner seat
+      body joins: 2730 horizontal mean 0.37 (field p50 0.73, p95 2.69), 2762 vertical mean 1.39 (field p50 0.64, p95 3.99)
+      cut face: 549 horizontal joins, mean 0.00 vs 2.66 (0.00x), hard 0.0% vs 2.0%, worst 0.0
+      disclosed: full-span means 1.89 horizontal, 3.62 vertical - not scored, the span crosses rows where one tile owns an edge and the other does not
 ```
 
 - **Palette:** every pixel of all 47 tiles, and of the saved board decoded back off disk,
-  is one of the ten colours (seven-step body ramp + two lip steps + ink). Ten of ten are
-  used; there is no unused colour in the table.
-- **No per-tile shading:** every pixel beyond the cut face equals the shared body field,
-  and so does every border row or column whose side is solid. The concave-corner seat is
-  excluded by name, not by weakening the check.
-- **47 real images:** with the corner seat removed, the corner bits did nothing and the
-  47 masks collapsed to 16 distinct images. That is why the seat exists.
-- **Joins, measured the way `tools/art/blue_ground_tileset/verify.ts` measures them:**
-  952 legal pairs, join mean and hard-pixel rate against the same material's own interior
-  steps over the same rows, with the shipped 1.25x / 1.5x limits. The body join is
-  *quieter* than the interior (0.77x). The cut face is pixel-identical across all 40
-  band joins. Body sampling starts 54 px in from each end, beyond the corner seat's
-  reach, because two tiles with different corner states are meant to differ there.
+  is one of the ten colours (seven-step body ramp + two lip steps + ink). All ten are used.
+- **Body continuity is proven, not averaged.** Every border row or column whose side is
+  solid must equal the shared body field *exactly*: 31,408 such pixels, zero deviations,
+  plus 2,757,677 interior body pixels. Two solid tiles that meet are therefore the same
+  material one pixel further in, and a seam would have to be a deviation.
+- **Joins** are measured over 80 deterministic 10 × 10 painted grids, so only pairs a real
+  paint job can produce are scored. Enumerating all 47 × 47 masks instead admits pairs no
+  grid can produce — a tile with a solid south side beside one with an exposed south — and
+  because the corner seat is mask-keyed, those pairs differ by a seat across the join. That
+  reports a seam that cannot be painted.
+- **The body join is compared with the field's own distribution**, not with a mean interior:
+  plate interiors are flat, so "join mean ÷ interior mean" divides a structured row by a
+  mostly-flat average. Horizontal joins measure 0.37, below the field's own median of 0.73.
+  Vertical joins measure 1.39, between the median (0.64) and the 95th percentile (3.99) —
+  the 255 → 0 row pair is simply a joint-dense row of the material.
+- **The cut face is pixel-identical** across all 549 horizontal joins where both tiles own
+  a top edge: mean 0.00, worst 0.0.
+- **47 real images.** With the corner seat removed, the corner bits did nothing and the 47
+  masks collapsed to 16 distinct images; 16 side patterns is what the surface itself
+  carries, and the corner seat is what distinguishes the corner states.
 
-Not run, and not claimed: `.tres`, collision boxes, Godot load or autotile, a paint
-test, a 0.5-scale in-engine look, or any scene adoption.
+Not run, and not claimed: `.tres`, collision boxes, Godot load or autotile, a paint test,
+a 0.5-scale in-engine look, or any scene adoption. The board was not viewed in-engine;
+it was judged as a PNG.
 
 ## The board
 
@@ -80,8 +94,8 @@ can be judged in context.
 
 Mask geometry (`tiles.ts`), the `TileSet` writer (`tres.ts`) and the join methodology in
 `verify.ts` are reusable, but a 47-mask build is **not** a one-line swap: `build.ts`
-imports the cobble field and the moss pass, and `verify.ts` asserts the coping band
-width and reads its layout fields. It needs a new build entry point and a verify variant
+imports the cobble field and the moss pass, and `verify.ts` asserts the coping band width
+and reads its layout fields. It needs a new build entry point and a verify variant
 alongside the existing ones. Call it one build entry, one verify variant, one Godot
 check — not "a material swap".
 
