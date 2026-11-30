@@ -155,6 +155,61 @@ for (const [name, at] of Object.entries<any>(layout.structure)) {
   ok(iou > 0.9, `${name}: collision/art IoU ${iou.toFixed(2)} (polygon does not match the painted ramp)`);
 }
 
+/* ---- the tilemap must not show a grid ---- */
+// A tile used for large open areas is placed next to a copy of itself, so its right
+// edge must continue into its own left edge (and bottom into top). Measure that
+// wrap seam against an ordinary interior column/row pair: the seam has to be as
+// continuous as the middle of the tile, otherwise every tile boundary is a line.
+const wrapSeam = (img: any, cellX: number, cellY: number, label: string) => {
+  const px = (x: number, y: number) => {
+    const i = ((cellY * T + y) * img.bitmap.width + (cellX * T + x)) * 4;
+    return [img.bitmap.data[i], img.bitmap.data[i + 1], img.bitmap.data[i + 2]];
+  };
+  const diff = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  let colEdge = 0, colInner = 0, rowEdge = 0, rowInner = 0;
+  for (let k = 0; k < T; k++) {
+    colEdge += diff(px(T - 1, k), px(0, k));
+    colInner += diff(px(T / 2 - 1, k), px(T / 2, k));
+    rowEdge += diff(px(k, T - 1), px(k, 0));
+    rowInner += diff(px(k, T / 2 - 1), px(k, T / 2));
+  }
+  const col = colEdge / (T * 3), row = rowEdge / (T * 3);
+  const colRef = colInner / (T * 3), rowRef = rowInner / (T * 3);
+  ok(col <= 1, `${label}: vertical wrap seam ${col.toFixed(2)} (interior ${colRef.toFixed(2)})`);
+  ok(row <= 1, `${label}: horizontal wrap seam ${row.toFixed(2)} (interior ${rowRef.toFixed(2)})`);
+  ok(colRef > 2 && rowRef > 2, `${label}: seam check is vacuous, the tile is flat`);
+  return { col, row, colRef, rowRef };
+};
+
+const interior = layout.ground.find((t: any) => t.mask === 255);
+ok(!!interior, 'no fully interior terrain tile to test');
+const groundImg = imgs[layout.atlases.ground];
+const detailImg = imgs[layout.atlases.detail];
+const sGround = interior ? wrapSeam(groundImg, interior.x, interior.y, 'interior stone') : null;
+const bg = layout.detail.background_0;
+const sBackdrop = wrapSeam(detailImg, bg.x, bg.y, 'backdrop wall');
+
+// backdrop variants are placed next to each other, so different variants must join
+// just as cleanly as a tile joins itself
+const crossSeam = (a: any, b: any, label: string) => {
+  const px = (cell: any, x: number, y: number) => {
+    const i = ((cell.y * T + y) * detailImg.bitmap.width + (cell.x * T + x)) * 4;
+    return [detailImg.bitmap.data[i], detailImg.bitmap.data[i + 1], detailImg.bitmap.data[i + 2]];
+  };
+  let edge = 0, inner = 0;
+  for (let k = 0; k < T; k++) {
+    const p = px(a, T - 1, k), q = px(b, 0, k), r = px(b, 127, k), s = px(b, 128, k);
+    edge += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+    inner += Math.abs(r[0] - s[0]) + Math.abs(r[1] - s[1]) + Math.abs(r[2] - s[2]);
+  }
+  const e = edge / (T * 3);
+  ok(e <= 1, `${label}: cross-variant seam ${e.toFixed(2)}`);
+  ok(inner / (T * 3) > 2, `${label}: check is vacuous, the backdrop is flat`);
+  return e;
+};
+const sCross = crossSeam(layout.detail.background_0, layout.detail.background_1, 'backdrop 0|1');
+const sCross2 = crossSeam(layout.detail.background_3, layout.detail.background_4, 'backdrop 3|4');
+
 /* ---- report ---- */
 if (fails.length) {
   console.error(`FAIL (${fails.length})`);
@@ -162,4 +217,7 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(`PASS  47 ground (canonical masks, peers, 256 px collision)  |  12 structure (ramps IoU > 0.9, 3 one-way, 3 ceilings)  |  17 detail (no collision)`);
-console.log(`      ${totalTiles} tile entries, 3 atlas sources, textures present at 256 px`);
+console.log(`      ${totalTiles} tile entries, 3 atlas sources, textures present at ${T} px, tiles square`);
+if (sGround) console.log(`      seamless: interior stone wrap ${sGround.col.toFixed(2)} / ${sGround.row.toFixed(2)} px (interior variation ${sGround.colRef.toFixed(2)} / ${sGround.rowRef.toFixed(2)})`);
+console.log(`      seamless: backdrop wrap ${sBackdrop.col.toFixed(2)} / ${sBackdrop.row.toFixed(2)} px (interior variation ${sBackdrop.colRef.toFixed(2)} / ${sBackdrop.rowRef.toFixed(2)})`);
+console.log(`      seamless: backdrop variants join at ${sCross.toFixed(2)} and ${sCross2.toFixed(2)} px`);

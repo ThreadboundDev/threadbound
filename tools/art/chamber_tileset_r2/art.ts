@@ -50,12 +50,87 @@ export function buildPieces(atlas: Img): Pieces {
   };
 }
 
+/** Width of the mirrored band that closes the stone tile on itself. */
+export const SEAM_WELD = 12;
+
+/**
+ * One stone tile that is genuinely periodic at TILE px.
+ *
+ * A plain crop is not: column 255 and column 0 are unrelated, so a floor made of
+ * that tile shows a hard line every tile. This picks the 256 crop of the material
+ * whose opposite edges already match best, then mirror-welds a narrow band across
+ * them, which makes the edges identical (seam error 0) at the cost of a few px of
+ * symmetry at the tile boundary.
+ */
+let stoneTile: Img | null = null;
+export function seamlessStone(mat: Img): Img {
+  if (stoneTile) return stoneTile;
+  const S = T;
+  const px = (x: number, y: number, c: number) => mat.d[(y * mat.w + x) * 4 + c];
+  let best = { ox: 0, oy: 0, score: Infinity };
+  for (let oy = 0; oy + S <= mat.h; oy += 4) for (let ox = 0; ox + S <= mat.w; ox += 4) {
+    let score = 0;
+    for (let k = 0; k < S; k += 4) {
+      for (let c = 0; c < 3; c++) {
+        score += Math.abs(px(ox, oy + k, c) - px(ox + S - 1, oy + k, c));
+        score += Math.abs(px(ox + k, oy, c) - px(ox + k, oy + S - 1, c));
+      }
+    }
+    if (score < best.score) best = { ox, oy, score };
+  }
+  const t = crop(mat, best.ox, best.oy, S, S);
+  for (let d = 0; d < SEAM_WELD; d++) {
+    for (let y = 0; y < S; y++) {
+      const si = (y * S + d) * 4, di = (y * S + (S - 1 - d)) * 4;
+      for (let c = 0; c < 4; c++) t.d[di + c] = t.d[si + c];
+    }
+  }
+  for (let d = 0; d < SEAM_WELD; d++) {
+    for (let x = 0; x < S; x++) {
+      const si = (d * S + x) * 4, di = ((S - 1 - d) * S + x) * 4;
+      for (let c = 0; c < 4; c++) t.d[di + c] = t.d[si + c];
+    }
+  }
+  stoneTile = t;
+  return t;
+}
+
+/**
+ * Backdrop variants that can be placed next to each other.
+ *
+ * Each one is a different patch of stone, but the outer ring of every variant is
+ * blended onto the shared seamless base, so the edge pixels are identical across all
+ * of them. Any two variants therefore join with a zero seam while the interiors
+ * differ, which is what stops a large wall reading as one repeating tile.
+ */
+let bgVariants: Img[] | null = null;
+export function seamlessVariants(mat: Img, n = 6): Img[] {
+  if (bgVariants) return bgVariants;
+  const base = seamlessStone(mat);
+  const out: Img[] = [base];
+  for (let v = 1; v < n; v++) {
+    const c = crop(mat, (v * 149 + 37) % (mat.w - T), (v * 211 + 71) % (mat.h - T), T, T);
+    const t = newImg(T, T);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const d = Math.min(x, y, T - 1 - x, T - 1 - y);
+      const w = 1 - smooth((d - 2) / 26); // 1 on the edge, 0 past ~28 px
+      const i = (y * T + x) * 4;
+      for (let ch = 0; ch < 3; ch++) t.d[i + ch] = c.d[i + ch] * (1 - w) + base.d[i + ch] * w;
+      t.d[i + 3] = 255;
+    }
+    out.push(t);
+  }
+  bgVariants = out;
+  return out;
+}
+
 export function materialFill(mat: Img, ox = 0, oy = 0): Img {
+  const src = seamlessStone(mat);
   const t = newImg(T, T);
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const sx = ((ox + x) % mat.w + mat.w) % mat.w, sy = ((oy + y) % mat.h + mat.h) % mat.h;
-    const si = (sy * mat.w + sx) * 4, di = (y * T + x) * 4;
-    for (let c = 0; c < 4; c++) t.d[di + c] = mat.d[si + c];
+    const sx = ((ox + x) % src.w + src.w) % src.w, sy = ((oy + y) % src.h + src.h) % src.h;
+    const si = (sy * src.w + sx) * 4, di = (y * T + x) * 4;
+    for (let c = 0; c < 4; c++) t.d[di + c] = src.d[si + c];
     t.d[di + 3] = 255;
   }
   return t;
@@ -248,32 +323,12 @@ function drawArch(t: Img) {
   }
 }
 
-/** One seamless backdrop tile. Mirror-welding the outer band means any flip of it is
- *  still seamless, so backdrop cells never show a grid where tiles meet. */
-let bgBase: Img | null = null;
-function backgroundBase(mat: Img): Img {
-  if (bgBase) return bgBase;
-  const t = materialFill(mat);
-  const band = 40;
-  for (let d = 0; d < band; d++) for (let y = 0; y < T; y++) {
-    const si = (y * T + d) * 4, di = (y * T + (T - 1 - d)) * 4;
-    for (let c = 0; c < 4; c++) t.d[di + c] = t.d[si + c];
-  }
-  for (let d = 0; d < band; d++) for (let x = 0; x < T; x++) {
-    const si = (d * T + x) * 4, di = ((T - 1 - d) * T + x) * 4;
-    for (let c = 0; c < 4; c++) t.d[di + c] = t.d[si + c];
-  }
-  bgBase = t;
-  return t;
-}
-
 export function renderBackground(mat: Img, variant: number): Img {
-  const base = backgroundBase(mat);
+  const variants = seamlessVariants(mat);
+  const base = variants[variant % variants.length];
   const t = newImg(T, T);
-  const fx = variant === 1 || variant === 3 || variant === 5;
-  const fy = variant === 2 || variant === 3;
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const si = ((fy ? T - 1 - y : y) * T + (fx ? T - 1 - x : x)) * 4, di = (y * T + x) * 4;
+    const si = (y * T + x) * 4, di = si;
     for (let c = 0; c < 3; c++) t.d[di + c] = base.d[si + c];
     t.d[di + 3] = 255;
   }

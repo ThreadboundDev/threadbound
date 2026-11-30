@@ -29,6 +29,43 @@ directions, so the terrain and structure vocabulary can be judged in context.
 (The scatter patches are drawn on the floor but are deliberately subtle — judge them
 at 1:1 in engine, not in the downscaled preview.)
 
+## Tile size — 256 × 256, confirmed against the demo
+
+The kit is authored at **256 × 256 per tile**, and 256 is what the demo already uses
+natively:
+
+- `Assets/chamber_of_first_weave/Tiles/cotfw_chamber_tileset_256_current.tres`
+  declares `tile_size = Vector2i(256, 256)` and `texture_region_size = Vector2i(256, 256)`;
+  its atlas `new_tiles_atlas.png` is 1024 × 1600, i.e. a 4 × 6.25 grid of 256 px cells.
+- `ChamberTileMap` in `Src/Environment/World/Chamber Of The First Weave.tscn` sets no
+  `scale`, so those tiles render at 256 world units.
+- The project's 128 px tilesets are the parallax layers
+  (`Tiles/layer_atlases/*_tileset_128.tres`), not the walkable ground. That is most
+  likely the 128 that is remembered.
+
+So every tile here is 256 square, one of the allowed sizes, and it is a 1:1 drop-in for
+the demo's ground. Scaling is uniform if a different size is wanted: a `TileMapLayer`
+scale of 0.5 gives exactly 128 world units per tile (a clean 2:1 downsample of 256-native
+art), and the art is not authored above 256, so upscaling to 512 adds no detail.
+
+## Seamless across a whole tilemap
+
+A tile placed next to itself needs its right edge to continue into its own left edge.
+A plain crop of a texture does not have that property, and the resulting line shows on
+every single tile boundary. This kit closes the stone on itself:
+
+- The interior stone is one **256-periodic** tile: the best-matching 256 crop of the
+  material is chosen, then a 12 px band is mirrored across the wrap. `verify.ts`
+  measures the wrap seam at **0.00** px against an interior variation of 10.05 px, on
+  both axes.
+- The six backdrop tiles are **different stone patches that share identical edge
+  pixels**, so any two can be placed side by side with a 0.00 px seam while a large
+  wall still varies.
+- The 78 px frame is built from a strip that is itself periodic at 256, so a run of
+  framed tiles has a continuous hedge and ledger.
+
+`bun run verify` fails if any of those measurements regress.
+
 ## Tile inventory
 
 **Source 0 — Chamber Stone (47 tiles).** One tile for every reachable combination of
@@ -115,8 +152,9 @@ See `tools/art/chamber_tileset_r2/` and
 2. The hedge, brass ledger, arch bracket and moss clumps were extracted from the demo
    atlas itself, so the decorative language is the original art, not an imitation.
 3. A deterministic compositor builds every tile from one shared material origin and
-   one master moulding strip. That is why all 76 tiles match each other and why
-   adjacent terrain never shows a stone seam.
+   one master moulding strip, and the stone is closed into a 256-periodic tile before
+   it is used. That is why all 76 tiles match each other and why a full tilemap has no
+   seam at the tile boundaries.
 4. `tres.ts` writes the TileSet from `layout.json`, including the ramp polygons, so
    tile indices, peering bits and collision cannot drift apart.
 
@@ -126,6 +164,8 @@ See `tools/art/chamber_tileset_r2/` and
 checks it against `layout.json`, the atlas dimensions and the atlas pixels:
 
 - 47 ground tiles, all masks canonical and unique;
+- the interior stone and every backdrop tile wrap with a 0.00 px seam, and different
+  backdrop tiles join with a 0.00 px seam;
 - every terrain peering bit present exactly when its mask bit is set;
 - a full 256 px collision box on every ground tile;
 - ramp polygons rasterised and compared with the painted alpha (IoU > 0.9);
@@ -138,9 +178,11 @@ checks it against `layout.json`, the atlas dimensions and the atlas pixels:
   validated structurally and against the pixels, not in-engine.
 - No foreground-silhouette layer; the demo already has separate foreground atlases.
 - Interiors are one stone image by design; use `scatter_*` for variety.
-- The six backdrop tiles are flips of one seamless base, so a large empty wall shows
-  a mirrored pattern at tile scale. Acceptable behind the frame mass, but worth
-  knowing before using it as a hero surface.
+- All 47 terrain tiles share one interior stone image by design (Godot's terrain
+  painting picks one tile per mask), so a very large open floor still repeats that
+  256 px patch. It is seamless, not varied: stamp `scatter_*` on a second layer to
+  break it up. The backdrop does not have this limitation — its six tiles are
+  different patches.
 - One-way ledges use a single 64 px collision strip; adjust `one_way_margin` if the
   player's step-up tuning needs it.
 - The ledge band carries the moulding strip's ledger block at each tile edge, so a run

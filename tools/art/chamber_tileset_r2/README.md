@@ -27,6 +27,15 @@ material, which is the usual loop when tuning the frame, tile shapes or decor.
 `img.ts` is a small RGBA buffer helper (no canvas); `art.ts` holds the compositor:
 the 78 px moulding frame, blob terrain, ramps, ledges, ceilings and backdrop.
 
+## Seamlessness
+
+`seamlessStone()` picks the 256 crop of the material whose opposite edges already match
+best, then mirror-welds a 12 px band across the wrap, so the tile is exactly periodic
+and a large floor has no line at the tile boundary. `seamlessVariants()` builds six
+backdrop tiles from different patches, each blended onto that base near its edges, so
+their edge pixels are identical: any two variants join with no seam while the wall
+still varies. `verify.ts` measures both (wrap and cross-variant) and fails above 1 px.
+
 ## Rules the code enforces
 
 - Atlas mask bits mean "neighbour is solid" and are inverted before drawing, so the
