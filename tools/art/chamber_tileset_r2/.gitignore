@@ -1,3 +1,4 @@
 node_modules/
 *.tiled.png
 material_repeat_check.png
+*.import

@@ -1,0 +1,31 @@
+{
+  "mode": "built-in image_gen edits",
+  "edits": [
+    {
+      "references": [
+        "raw/run.png"
+      ],
+      "output": "raw/run-stowed.png",
+      "generated_file": "exec-05669710-b26c-4085-b672-b675f480aab2.png",
+      "prompt": "Edit the supplied 1536x1024 transparent Eave Runner 2D run sprite sheet. This is a precise continuity edit to the 8 existing drawings. Keep the exact 4-column by 2-row layout, real alpha, frame order, body position, foot placement, head position, scarf, proportions, angles, colors and strong black ink style. Do not regenerate poses or change gameplay camera. Match each original drawing as closely as possible. TWO local changes only, in EVERY one of the eight frames:\n1. Remove the handheld little silver dagger, its hilt and guard entirely. Where the weapon overlaps the clothing, restore the same charcoal cloth beneath. Make BOTH hands visibly empty, naturally bent in the original running stride. Nothing held, no visible metal blade or weapon in either hand, in any frame. Preserve the positions of the hands.\n2. Add one sheathed short sword fastened to his belt across the back of his hips just below the waist, behind his buttocks, the same physical attachment on all frames. Its covered blade runs almost horizontally backward (screen LEFT) behind the hip with the hilt nearer the right side of the waist. Compact but clearly longer than his old dagger. Wrapped dark indigo leather, two subdued brass ferrules, tan cord tie, little tan bound hilt. The sword tip stays covered, no gleaming metal, no scabbard motion independent of hips, no shoulder carry. Use subtle contrast but keep the trailing sheath silhouette readable. Keep all new art inside each cell, preserve transparent gutters, no added props, shadows, text or ground. Elegant crisp 2D inked artwork with the same Eave Runner identity."
+    },
+    {
+      "references": [
+        "raw/idle.png",
+        "raw/run-stowed.png"
+      ],
+      "output": "raw/idle-stowed.png",
+      "generated_file": "exec-f56faa2c-3816-4451-8436-0b0e78fd85df.png",
+      "prompt": "Precise local edit of IMAGE 1, the Eave Runner 8-frame idle sprite sheet. IMAGE 2 is the same character's corrected run sheet and is a reference only for the empty hands and the exact low horizontal sword sheath. Preserve image 1's 1536x1024 canvas, 4x2 layout, alpha transparency, frame order, pose and foot positions, sprite size, mask, indigo hood, scarf, texture, colors, linework, and breathing motion. In EVERY idle frame remove the small silver dagger including grip entirely and restore that hand as a relaxed, naturally half-closed empty hand with no prop. Both hands are empty. In EVERY frame add the same indigo leather covered short sword strapped to the back of the belt just below the waist as image 2, with covered tip extending horizontally screen left behind the hips and bound hilt at the right, with subtle brass caps and tan ties. This is one stowed sword per drawing, horizontally attached behind the hips, no exposed blade, no second weapon. Change only the two local areas. Eight full right-facing characters, 4x2 identical cell arrangement, true transparent alpha, no background, shadow, text, guides or labels."
+    },
+    {
+      "references": [
+        "raw/slash.png",
+        "raw/idle-stowed.png"
+      ],
+      "output": "raw/slash-sword.png",
+      "generated_file": "exec-5db08ada-a5d9-4790-bc62-14724ba281a1.png",
+      "prompt": "Edit image 1, the 1536x1024 8-frame right-facing 2D Eave Runner ground attack sheet, to animate a real draw, slash, and resheathe using the single longer hip sword in image 2. Image 2 shows the authoritative stowed starting position and scabbard. Preserve the original 4 columns x 2 rows, true alpha, foot baseline, lean body style, mask and garment, ink outlines and scale. Preserve each corresponding pose except for deliberate hand movement needed to draw and stow. Keep each entire pose fully in its cell, horizontal blade can point up or inward in wide frames to fit and should never touch neighboring art. Keep exact same blue black sheath fastened to the belt horizontally behind the hips on EVERY frame with the covered tip trailing left, even when it is empty. Only ONE sword; when the sword is drawn the empty scabbard has no second hilt projecting. Fist gripping the sword always belongs to the same near-side anatomical right arm, clearly traceable from the same visible brown bracer. Left arm's hand remains empty. Straight clean steel, roughly 1.5 times the original dagger blade length, compact one-handed sword. No new objects or effects. EXACT frame sequence: top left 1, neutral ready stance, both hands empty, short sword visibly SHEATHED behind hips, match image 2; top row frame 2, crouching anticipation, right hand grips the hilt on his hip and starts to draw, blade still mostly inside the cover; top row frame 3, fully drawn short sword held close by the right hip in low coiled stance, clearly empty sheath; top row frame 4, strong lunge to the right with the drawn sword extending forward, short contained cream blade stroke near tip; bottom row frame 5, follow through low with sword finishing downward in the same hand, no additional big effects; bottom row frame 6, settling, same sword held in close as the arm comes back; bottom row frame 7, scabbard and hilt aligned as the blade enters the sheath, fingers still on hilt, no exposed blade beyond its mouth; bottom row frame 8, no weapon in either hand, sword fully stowed, return to same neutral stance as frame1, image 2. Keep original style, body, face, scarf and registration. Eight clean full reposable game drawings, no background, shadows, labels, border or text."
+    }
+  ]
+}

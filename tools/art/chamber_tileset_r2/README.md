@@ -6,7 +6,13 @@ the generated stone material.
 ```bash
 bun install
 bun run all       # motifs -> material -> atlases -> preview -> .tres
-bun run verify    # structural + art-vs-collision check of what was written
+bun run verify    # structural + art-vs-collision + seam check of what was written
+```
+
+Then, with the Godot editor closed, confirm it autotiles for real:
+
+```bash
+godot --headless --path . -s res://tools/art/chamber_tileset_r2/godot_check.gd
 ```
 
 `bun run build` alone rebuilds the atlases, preview and TileSet from the existing
@@ -23,6 +29,7 @@ material, which is the usual loop when tuning the frame, tile shapes or decor.
 | `sheet.ts` | atlases | `tileset_r2_reference_sheet.png` |
 | `tres.ts` | layout | `cotfw_chamber_tileset_r2.tres` |
 | `verify.ts` | atlases + layout + `.tres` | pass/fail report |
+| `godot_check.gd` | the shipped `.tres` | in-engine autotile pass/fail |
 
 `img.ts` is a small RGBA buffer helper (no canvas); `art.ts` holds the compositor:
 the 78 px moulding frame, blob terrain, ramps, ledges, ceilings and backdrop.

@@ -172,10 +172,29 @@ checks it against `layout.json`, the atlas dimensions and the atlas pixels:
 - one-way flag and margin, ceiling boxes, no collision on detail;
 - all three atlas textures present at 256 px.
 
+## In-engine check
+
+`tools/art/chamber_tileset_r2/godot_check.gd` loads this TileSet headlessly in Godot
+4.7.2 and paints a region with the terrain tool. Current result:
+
+```
+tiles: 76 across 3 sources, size (256, 256)
+autotile: 143 cells, 13 distinct tiles, 0 peering mismatches
+one-way strips: 3 at 64 px
+PASS: tileset loads and autotiles correctly in Godot
+```
+
+Run it with the editor closed:
+
+```bash
+godot --headless --path . -s res://tools/art/chamber_tileset_r2/godot_check.gd
+```
+
 ## Limits
 
-- Not opened in Godot on this machine (no Godot executable found), so the resource is
-  validated structurally and against the pixels, not in-engine.
+- Validated headlessly in Godot 4.7.2 (load, structure, collision, one-way thickness
+  and a 143-cell autotile paint), but it has not been painted into an actual scene
+  yet — that is the demo-level swap, which needs approval.
 - No foreground-silhouette layer; the demo already has separate foreground atlases.
 - Interiors are one stone image by design; use `scatter_*` for variety.
 - All 47 terrain tiles share one interior stone image by design (Godot's terrain
