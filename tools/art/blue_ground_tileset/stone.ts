@@ -4,12 +4,12 @@ import { P } from './palette';
 /**
  * The stone body of every tile.
  *
- * The cobbles are a periodic Voronoi field: eight jittered points per axis on a
+ * The cobbles are a periodic Voronoi field: six jittered points per axis on a
  * 256 px wrap, each with its own radius table. Because the cell points wrap at the
- * tile size, the finished image is exactly periodic in both axes — a tile always
- * continues into the next copy of itself, and every one of the 47 masks samples the
- * same field, so any two solid tiles join at pixel equality rather than at a
- * "close enough" blend.
+ * tile size, the finished image is periodic in both axes — a tile always continues
+ * into the next copy of itself, and every one of the 47 masks samples the same
+ * field. Cracks and facet shading are wrapped as well, so a break that reaches the
+ * tile boundary carries on into the next tile instead of stopping at it.
  *
  * This is the fix for the mirrored/welded stone of the previous set: there is no
  * mirror band, no butterfly symmetry and no seam line at the tile boundary.
@@ -24,7 +24,7 @@ type Stone = {
   facets: number; facetRot: number; tones: number[];
 };
 
-export type StoneBase = { img: Img; field: Float32Array };
+export type StoneBase = { img: Img };
 
 function buildStones(seed: number): Stone[] {
   const rand = mulberry32(seed);
@@ -71,7 +71,7 @@ function buildStones(seed: number): Stone[] {
     // and the crease between two planes is drawn later. That is the slate read.
     const facets = 5 + Math.floor(rand() * 2);
     const facetRot = rand() * Math.PI * 2;
-    const tones = Array.from({ length: facets }, () => 0.94 + rand() * 0.10);
+    const tones = Array.from({ length: facets }, () => 0.90 + rand() * 0.18);
     stones.push({ cx, cy, base, tone: 0.88 + rand() * 0.24, table, cracks, tint: rand(), facets, facetRot, tones });
   }
   return stones;
@@ -152,8 +152,12 @@ export function stoneBase(seed = 7): StoneBase {
     c = mix(c, P.ink, 0.52 * clamp(-lit) * rim);
     // the broad top light is what makes it a broken slab rather than a bubble
     c = mix(c, P.slatePale, 0.10 * clamp(-nyv) * t);
-    // planar facets: the cobble is a broken block, not a bubble
-    const fa = Math.atan2(y - st.cy, x - st.cx) + st.facetRot;
+    // planar facets: the cobble is a broken block, not a bubble. The angle uses the
+    // wrapped offset, so the plane on one side of a tile boundary is the same plane
+    // that continues on the other side.
+    let fdx = x - st.cx; if (fdx > DIM / 2) fdx -= DIM; else if (fdx < -DIM / 2) fdx += DIM;
+    let fdy = y - st.cy; if (fdy > DIM / 2) fdy -= DIM; else if (fdy < -DIM / 2) fdy += DIM;
+    const fa = Math.atan2(fdy, fdx) + st.facetRot;
     const sector = Math.floor(((fa + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / st.facets)) % st.facets;
     const facet = st.tones[sector];
     c = [c[0] * facet, c[1] * facet, c[2] * facet];
@@ -164,7 +168,8 @@ export function stoneBase(seed = 7): StoneBase {
     // the biome's stone reads deep navy-slate, not chalk blue; keep the value down and
     // let the rims carry the contrast
     c = [c[0] * 0.80, c[1] * 0.87, c[2] * 0.96];
-    const tone = st.tone * (0.97 + 0.05 * Math.sin(x * 0.031 + y * 0.021));
+    // integer frequencies: the broad value drift closes exactly at the tile boundary
+    const tone = st.tone * (0.97 + 0.05 * Math.sin(((x / DIM) * 3 + (y / DIM) * 2) * Math.PI * 2 + 0.7));
     const grain = (hash(x, y, seed + 5) - 0.5) * 7;
     img.d[di] = c[0] * tone + grain;
     img.d[di + 1] = c[1] * tone + grain;
@@ -173,10 +178,11 @@ export function stoneBase(seed = 7): StoneBase {
   }
 
   // faceted crack network, the blue-slate feature from the biome reference
+  const wrap = (v: number) => ((v % DIM) + DIM) % DIM;
   const crease = (x: number, y: number, c: RGB, a: number) => {
-    if (x < 0 || y < 0 || x >= DIM || y >= DIM) return;
-    if (field[y * DIM + x] > -3) return;
-    const di = (y * DIM + x) * 4;
+    const wx = wrap(x), wy = wrap(y);
+    if (field[wy * DIM + wx] > -3) return;
+    const di = (wy * DIM + wx) * 4;
     img.d[di] = img.d[di] * (1 - a) + c[0] * a;
     img.d[di + 1] = img.d[di + 1] * (1 - a) + c[1] * a;
     img.d[di + 2] = img.d[di + 2] * (1 - a) + c[2] * a;
@@ -199,7 +205,45 @@ export function stoneBase(seed = 7): StoneBase {
     }
   }
 
-  return { img, field };
+  // The tile boundary is a column and a row of this material like any other, but a
+  // stone contact edge or a mortar line that happens to land exactly on it would read
+  // as a repeating groove every 256 px. Shift the field by a whole number of pixels so
+  // the boundary falls on an ordinary, mid-value part of a face instead. A circular
+  // shift cannot break periodicity.
+  const lum = (i: number) => img.d[i] * 0.2126 + img.d[i + 1] * 0.7152 + img.d[i + 2] * 0.0722;
+  const colPair = new Float32Array(DIM), rowPair = new Float32Array(DIM);
+  const colLum = new Float32Array(DIM), rowLum = new Float32Array(DIM);
+  let total = 0, totalLum = 0;
+  for (let y = 0; y < DIM; y++) for (let x = 0; x < DIM; x++) {
+    const i = (y * DIM + x) * 4;
+    total += Math.abs(lum(i) - lum(((y * DIM + (x + 1) % DIM) * 4)));
+    totalLum += lum(i);
+    colLum[x] += lum(i) / DIM;
+    rowLum[y] += lum(i) / DIM;
+  }
+  const avgLum = totalLum / (DIM * DIM);
+  for (let x = 0; x < DIM; x++) {
+    let s = 0;
+    for (let y = 0; y < DIM; y++) s += Math.abs(lum((y * DIM + (x + DIM - 1) % DIM) * 4) - lum((y * DIM + x) * 4));
+    colPair[x] = s / DIM;
+  }
+  for (let y = 0; y < DIM; y++) {
+    let s = 0;
+    for (let x = 0; x < DIM; x++) s += Math.abs(lum(((y + DIM - 1) % DIM * DIM + x) * 4) - lum((y * DIM + x) * 4));
+    rowPair[y] = s / DIM;
+  }
+  const score = (pair: number, l: number) => pair + Math.abs(l - avgLum) * 0.35;
+  let sx = 0, sy = 0, bestX = Infinity, bestY = Infinity;
+  for (let x = 0; x < DIM; x++) { const s = score(colPair[x], colLum[x]); if (s < bestX) { bestX = s; sx = x; } }
+  for (let y = 0; y < DIM; y++) { const s = score(rowPair[y], rowLum[y]); if (s < bestY) { bestY = s; sy = y; } }
+  const src = new Uint8ClampedArray(img.d);
+  for (let y = 0; y < DIM; y++) for (let x = 0; x < DIM; x++) {
+    const si = (((y + sy) % DIM) * DIM + ((x + sx) % DIM)) * 4;
+    const di = (y * DIM + x) * 4;
+    img.d[di] = src[si]; img.d[di + 1] = src[si + 1]; img.d[di + 2] = src[si + 2]; img.d[di + 3] = src[si + 3];
+  }
+
+  return { img };
 }
 
 export function cloneStone(base: StoneBase): Img {

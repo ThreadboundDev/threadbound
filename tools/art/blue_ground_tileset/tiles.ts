@@ -36,7 +36,7 @@ const JOINT = 2.2 * SS;
 
 type Side = 'n' | 'e' | 's' | 'w';
 
-function profile(p: number, side: Side): RGB | null {
+function profile(p: number, side: Side): RGB {
   if (p < 1.9) return P.ink;
   if (side === 's') {
     // the underside takes the shadow, with one cool lake bounce just under the ink
@@ -46,8 +46,7 @@ function profile(p: number, side: Side): RGB | null {
     if (p < 21) return mix(P.deep, P.slateDeep, (p - 14) / 7);
     if (p < 25) return P.deep;
     if (p < 27.6) return P.indigo;
-    if (p < 29.4) return P.ink;
-    return null;
+    return P.ink;
   }
   if (p < 3.1) return mix(P.coolPale, P.coolEdge, 0.35);
   if (p < 4.6) return mix(P.slatePale, P.slate, (p - 3.1) / 1.5);
@@ -57,8 +56,7 @@ function profile(p: number, side: Side): RGB | null {
   if (p < 21.5) return mix(P.slateDeep, P.indigo, (p - 16.6) / 4.9);
   if (p < 24.5) return mix(P.indigo, P.deep, (p - 21.5) / 3);
   if (p < 27.2) return P.deep;
-  if (p < 29.4) return P.ink;
-  return null;
+  return P.ink;
 }
 
 /** Convex corners come free from the min-distance band; this is the mitre highlight. */
@@ -77,15 +75,19 @@ function applyCoping(img: Img, m: Mask) {
     if (d < BAND) {
       const side: Side = d === dN ? 'n' : d === dS ? 's' : d === dW ? 'w' : 'e';
       let c = profile(p, side);
-      if (!c) c = P.indigo;
       // dressed block joints: a dark groove with a chiselled light on the far side
       if (p > 4.4 && p < 20) {
         const u = side === 'n' || side === 's' ? x : y;
-        const blockIndex = Math.floor((u + PHASE) / BLOCK);
+        // Four blocks per tile, and the block index wraps with the tile: the tone,
+        // the joint shift and the worn edge of a block that crosses the boundary are
+        // the same on both sides of it. Without this the coping changes tone at the
+        // tile edge and the join reads as a line along the whole band.
+        const uu = (u + PHASE) % DIM;
+        const blockIndex = Math.floor(uu / BLOCK);
         const hsh = (((blockIndex * 2654435761) >>> 0) % 1000) / 1000;
         // joints are not on a ruler: each one shifts and widens a little
         const shift = (hsh - 0.5) * 3 * SS;
-        const k = (u + PHASE + shift) % BLOCK;
+        const k = (uu + shift) % BLOCK;
         const joint = (1.1 + hsh * 1.5) * SS;
         if (k < joint && p > 3.6 && p < 23) c = mix(c, P.ink, 0.55);
         else if (k < joint + SS && p > 3.6 && p < 23) c = mix(c, P.slatePale, 0.2);
@@ -108,6 +110,9 @@ function applyCoping(img: Img, m: Mask) {
       }
       const dim = side === 'n' ? 1 : side === 'w' || side === 'e' ? 0.62 : 0.35;
       if (p > 1.9 && p < 5.5) c = mix(P.slate, c, dim);
+      // the dressed stone sits a step under the pale rim: the brightest thing on a
+      // ground tile is the walkable edge, not the whole band
+      if (p >= 4.6) c = [c[0] * 0.9, c[1] * 0.9, c[2] * 0.9];
       img.d[di] = c[0]; img.d[di + 1] = c[1]; img.d[di + 2] = c[2]; img.d[di + 3] = 255;
       continue;
     }

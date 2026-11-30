@@ -4,7 +4,6 @@
   "rows": 6,
   "atlas": "blue_ground_tileset_256.png",
   "copingBand": 30,
-  "tileCount": 47,
   "maskBits": {
     "top_side": 1,
     "right_side": 2,

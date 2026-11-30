@@ -52,11 +52,19 @@ The coping and moss are periodic too: blocks are 64 px with a half-block phase
 over the tile, and the moss bed and leaf clusters are mask-independent and drawn at
 `x`, `x-256` and `x+256`.
 
-`verify.ts` scores **952 legal solid-to-solid joins**. A join is the average
-difference between the facing edge pixels, compared with the tile's own
-adjacent-pixel variation measured on the same rows and away from the corners. The
-worst join is **1.44×** that reference horizontally and **1.45×** vertically — a
-tile boundary behaves like an ordinary column of the material, not like a line.
+`verify.ts` scores **952 legal solid-to-solid joins**, every pixel of the shared
+edge, with the 40 px corner pockets excluded. It compares the join with the same
+material's own interior columns in the same row band: the body seam averages
+**4.00** levels against **4.70** for an ordinary interior column, with **2.8%**
+hard steps against **8.7%**; the moss/coping band averages **4.11** against **6.07**,
+with **4.8%** against **13.2%**. A stone's contact edge that happens to cross the
+boundary is a normal stone edge, which is why the test compares rates and means
+rather than demanding identical pixels.
+
+The field is also phase-shifted by a whole number of pixels before it is cut into
+tiles, so the join falls in the middle of a stone face rather than exactly on a
+contact edge or a mortar line. A circular shift cannot break periodicity; it only
+chooses which column becomes the join.
 
 ### 3. Corner vs corner, and the height
 
@@ -65,13 +73,15 @@ tile boundary behaves like an ordinary column of the material, not like a line.
 - Concave corners are both sides solid and the diagonal empty. The two neighbours'
   copings stop at this tile's edge; a 40 px seated shadow pocket in the corner joins
   them into one inside turn.
-- **47/47 images are distinct.** The old set duplicated 31 masks by testing an
-  impossible corner condition; `verify.ts` hashes every image and also measures each
-  tile against its own horizontal and vertical flip. The closest tile is still
-  **15.4 levels** away from a mirrored copy, so no corner can read as a mirrored twin.
-- **Height:** the top treatment (coping + moss) ends at **87 px** of the 256. Every
-  mask is stone at rows 128 and 200, every pixel of every tile is fully opaque, and
-  the body runs to the bottom edge. The old tiles stopped around the middle.
+- **47/47 images are distinct.** The previous attempt reused one image for many
+  masks; `verify.ts` hashes every image and also measures each tile against its own
+  horizontal and vertical flip. The closest tile is still **19.5 levels** away from a
+  mirrored copy, so no corner can read as a mirrored twin.
+- **Height:** the top treatment (coping + moss) ends at **88 px** of the 256. From
+  there to the foot, every mask is at least **70%** stone by area and at least **71%**
+  in its lowest 16 body rows. Tiles exposed at the bottom wear a 30 px coping along
+  that edge, which is terrain, not empty space. Every pixel of every tile is fully
+  opaque. The old tiles stopped around the middle.
 
 ## Using it in Godot
 
@@ -84,9 +94,15 @@ tile boundary behaves like an ordinary column of the material, not like a line.
    (mask 0): with no terrain neighbours Godot has nothing to connect to and leaves the
    cell empty. Stamp that one from the palette by hand.
 4. Every ground tile carries a full 256 × 256 collision box on physics layer 1, so a
-   painted floor has no collision gap at a seam. The Blue blockout currently authors
-   its gameplay collision separately and uses a decorative art layer; leave that
-   collision alone unless the room is being rebuilt.
+   painted floor has no collision gap at a seam.
+
+This set is **not wired into a scene yet**. The Blue blockout still paints its ground
+from the older 128 px `Assets/BlueBiome/Art/Ground/blue_lake_slate_terrain_v2.png`
+atlas and takes its gameplay collision from `PaintedTerrain` polygons;
+`blue_blockout.tscn` has no `TileMapLayer` using this TileSet and no other scene
+references it. Adopting it means adding a `TileMapLayer` with
+`blue_ground_tileset_256.tres` and painting the room, or pointing an existing art
+layer at it.
 
 ## Art rules (for later additions)
 
@@ -114,10 +130,11 @@ bun run verify
 
 ```text
 PASS  47 ground masks, one 2048x1536 atlas, 256 px square, fully opaque
-      joins: 952 legal solid-to-solid pairs, worst horizontal 1.44x / vertical 1.45x the tile's own edge variation
       edges: every exposed edge is pure ink; no bright pixel on the silhouette
-      height: stone on every mask at rows 128 and 200; top treatment ends at 87 px
-      distinct: 47/47 images; every mask is at least 15.42 away from a mirror copy of itself
+      height: every mask is at least 70% stone across its body and 71% in its lowest 16 body rows; top treatment ends at 88 px
+      joins: 952 legal pairs; body seam mean 4.00 vs 4.70 interior, hard pixels 2.8% vs 8.7%, worst pixel 31.0
+      joins: 952 legal pairs; band seam mean 4.11 vs 6.07 interior, hard pixels 4.8% vs 13.2%, worst pixel 35.0
+      distinct: 47/47 images; every mask is at least 19.47 away from a mirror copy of itself
 ```
 
 It also checks the `.tres` against the layout: one source, 47 tiles, terrain mode,
@@ -165,8 +182,9 @@ godot --headless --path tmp/godot-blue -s res://godot_check.gd
 `tools/art/blue_ground_tileset/` builds it deterministically from the documented
 palette — no generated image is used as a source plate:
 
-- `stone.ts` — periodic rounded-polygon cobble field, 2× supersampled, with crack
-  networks and per-stone value/temperature variation.
+- `stone.ts` — periodic rounded-polygon cobble field, 2× supersampled, with wrapped
+  crack networks, per-stone value/temperature variation and a phase shift that keeps
+  the tile boundary off a stone edge.
 - `moss.ts` — the coping-joint moss bed, three leaf layers, blossom punctuation.
 - `tiles.ts` — the 47 exposure masks, mitred coping, concave pockets, ink silhouette.
 - `build.ts`, `tres.ts`, `preview.ts`, `sheet.ts`, `verify.ts`, `godot_check.gd`.

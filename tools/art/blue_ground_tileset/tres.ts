@@ -1,12 +1,11 @@
 import { writeText } from './img';
+import { OUT, RES } from './paths';
 import { PEER_BITS } from './tiles';
 
 /**
  * Writes the Godot 4 TileSet from the same layout.json the atlas was painted from,
  * so cell indices, peering bits and collision cannot drift away from the art.
  */
-const OUT = '../../../Assets/BlueBiome/Art/Ground/Tileset/';
-const RES = 'res://Assets/BlueBiome/Art/Ground/Tileset/';
 const layout = JSON.parse(await Bun.file(OUT + 'blue_ground_tileset_layout.json').text());
 const T = layout.tileSize;
 

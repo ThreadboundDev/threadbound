@@ -6,9 +6,9 @@
  * Writes blue_ground_tileset_preview.png and blue_ground_tileset_detail.png.
  */
 import { T, blit, crop, load, newImg, resize, save } from './img';
+import { OUT } from './paths';
 import { canonMask } from './tiles';
 
-const OUT = '../../../Assets/BlueBiome/Art/Ground/Tileset/';
 const layout = await Bun.file(OUT + 'blue_ground_tileset_layout.json').json();
 const atlas = await load(OUT + layout.atlas);
 const cell = new Map<number, { x: number; y: number }>();

@@ -21,7 +21,9 @@ bun run verify
 - `build.ts` — atlas + `blue_ground_tileset_layout.json`.
 - `tres.ts` — the Godot TileSet, generated from that same layout.
 - `preview.ts`, `sheet.ts` — review images, recomposed from the shipped atlas.
-- `verify.ts` — structural and pixel checks (edges, joins, height, distinctness).
+- `paths.ts` — the one delivery path every step writes to.
+- `verify.ts` — structural and pixel checks (ink edges, joins against the material's
+  own interior variation, body depth, distinctness).
 - `godot_check.gd` — headless in-engine autotile check.
 
 `node_modules/` is local; the lockfile is committed.

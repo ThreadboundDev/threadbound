@@ -104,7 +104,6 @@ export function smooth(t: number) { t = clamp(t); return t * t * (3 - 2 * t); }
 export function mix(a: RGB, b: RGB, t: number): RGB {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 }
-export function luma(c: RGB) { return c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722; }
 
 export function mulberry32(seed: number) {
   let a = seed >>> 0;

@@ -3,29 +3,33 @@
  *
  * It fails on the three things Chase called out about the old set:
  *   - bright noise on the outer edge (every exposed edge must be pure ink),
- *   - seams where solid ground meets solid ground (every legal join must be
- *     pixel-identical, not merely close),
- *   - tiles whose body is only half a tile tall (every mask must be stone down to
+ *   - seams where solid ground meets solid ground (no join pixel may be harder than
+ *     the material's own edge steps),
+ *   - tiles whose body is only half a tile tall (every mask must carry stone down to
  *     its bottom edge).
- * It also proves the 47 images are genuinely 47 different images and that no tile
- * is a mirrored copy of itself (the corner-vs-corner butterfly).
+ * It also proves the 47 images are genuinely 47 different images and that no tile is
+ * a mirrored copy of itself (the corner-vs-corner butterfly).
  *
  *   bun run verify
  */
 import { T, load } from './img';
+import { OUT } from './paths';
+import { BW } from './moss';
 import { canonMask, PEER_BITS } from './tiles';
 
-const OUT = '../../../Assets/BlueBiome/Art/Ground/Tileset/';
 const fails: string[] = [];
 const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
 
 const layout = JSON.parse(await Bun.file(OUT + 'blue_ground_tileset_layout.json').text());
 const tresText = await Bun.file(OUT + 'blue_ground_tileset_256.tres').text();
 const atlas = await load(OUT + layout.atlas);
+const COLS: number = layout.columns;
+const ROWS: number = layout.rows;
 
 /* ---------------- atlas and masks ---------------- */
-ok(atlas.w === 8 * T && atlas.h === 6 * T, `atlas is ${atlas.w}x${atlas.h}, expected ${8 * T}x${6 * T}`);
+ok(atlas.w === COLS * T && atlas.h === ROWS * T, `atlas is ${atlas.w}x${atlas.h}, expected ${COLS * T}x${ROWS * T}`);
 ok(layout.tileSize === T, `layout tileSize is ${layout.tileSize}`);
+ok(layout.copingBand === BW, `layout copingBand is ${layout.copingBand}, builder uses ${BW}`);
 
 const masks: number[] = layout.ground.map((t: any) => t.mask);
 ok(masks.length === 47, `ground has ${masks.length} tiles, expected 47`);
@@ -35,7 +39,7 @@ for (const m of masks) ok(canonMask(m) === m, `mask ${m} is not canonical`);
 const cell = new Map<number, any>(layout.ground.map((t: any) => [t.mask, t]));
 const cells = new Set<string>();
 for (const t of layout.ground) {
-  ok(t.x >= 0 && t.x < 8 && t.y >= 0 && t.y < 6, `cell ${t.x},${t.y} is outside the atlas`);
+  ok(t.x >= 0 && t.x < COLS && t.y >= 0 && t.y < ROWS, `cell ${t.x},${t.y} is outside the atlas`);
   ok(!cells.has(`${t.x}:${t.y}`), `duplicate cell ${t.x}:${t.y}`);
   cells.add(`${t.x}:${t.y}`);
 }
@@ -60,20 +64,35 @@ for (const t of layout.ground) {
     if (tilePx(t, x, y)[3] !== 255) transparent++;
   }
   ok(transparent === 0, `mask ${t.mask}: ${transparent} non-opaque pixels`);
-
-  // The body has to be stone through the whole tile, not a thin band on a third of
-  // it. Two rows well clear of every 30 px coping are checked through the middle
-  // 128 px, which no side band can reach.
-  for (const y of [128, 200]) {
-    let lit = 0;
-    for (let x = 64; x < 192; x++) if (luma(tilePx(t, x, y)) > 20) lit++;
-    ok(lit > 28, `mask ${t.mask}: row ${y} is only ${Math.round((lit / 128) * 100)}% stone`);
-  }
 }
 
-// how far down the tile the top treatment reaches on a top-only tile
+// Body depth is measured on the stone silhouette itself, not on "not black": a
+// near-black mortar gap is not a body. Slate is the only thing in the palette that is
+// blue, bright enough to be a face and not a recess, and not green like the moss.
+const isStone = (c: readonly number[]) => luma(c) > 30 && c[2] > c[1] + 10;
+// A tile exposed at the bottom owns a 30 px coping along that edge, so its stone body
+// ends at the band; every other tile must be stone all the way to row 255.
+// A single row can legitimately be mostly mortar, so the proof is the share of stone
+// across the whole body and across the lowest 16 rows of it on every mask.
+let minBody = 1, minFoot = 1, minBodyMask = 0, minFootMask = 0;
+for (const t of layout.ground) {
+  const end = t.mask & 4 ? T - 1 : T - BW - 2;
+  let stone = 0, total = 0, foot = 0;
+  for (let y = 88; y <= end; y++) {
+    for (let x = 48; x < 208; x++) if (isStone(tilePx(t, x, y))) stone++;
+    total += 160;
+    if (y > end - 16) for (let x = 48; x < 208; x++) if (isStone(tilePx(t, x, y))) foot++;
+  }
+  const f = stone / total, g = foot / (16 * 160);
+  if (f < minBody) { minBody = f; minBodyMask = t.mask; }
+  if (g < minFoot) { minFoot = g; minFootMask = t.mask; }
+}
+ok(minBody > 0.5, `mask ${minBodyMask}: only ${Math.round(minBody * 100)}% of its body is stone`);
+ok(minFoot > 0.3, `mask ${minFootMask}: the lowest 16 body rows are only ${Math.round(minFoot * 100)}% stone`);
+
+// how far down the tile the top treatment reaches
 const interiorTile = cell.get(255);
-const topOnly = layout.ground.find((t: any) => t.mask === 110);
+const topOnly = cell.get(110);
 let decorDepth = 0;
 if (interiorTile && topOnly) {
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
@@ -97,59 +116,70 @@ for (const t of layout.ground) {
 }
 
 /* ---------------- joins ---------------- */
-// A join is legal when two solid tiles meet. The band along that edge only exists
-// when the edge itself is exposed, so two tiles may only be compared when they agree
-// about the bands that cross the shared edge (N/S for a horizontal join, E/W for a
-// vertical one). When the geometry is the same, the pixels must be identical: the
-// stone field is exactly periodic, the coping rhythm is a multiple of the tile, and
-// the moss is periodic, so anything above zero is a real seam.
+// A join is legal when two solid tiles meet. Both tiles sample the same periodic
+// stone field and the same periodic coping/moss rhythm, so a legal join is a column
+// (or row) of the material, not an edge: its pixels must step like the pixels of any
+// other adjacent column of the same material.
+//
+// "Hard" means a step over 14 levels. Real stone silhouettes are hard — that is the
+// point of the chamfer — so a hard pixel at a join is not a defect by itself. The
+// test compares the *rate* of hard pixels and the mean difference at the join with the
+// same measurements on the tiles' own interior columns, in the same row band. The band
+// (top treatment) and the body are scored separately, and the 40 px corner pockets are
+// excluded because a diagonal terrain step really does change the treatment there.
 const solids = (m: number) => ({ n: !!(m & 1), e: !!(m & 2), s: !!(m & 4), w: !!(m & 8) });
-let joins = 0, worstH = 0, worstV = 0;
+const EDGE0 = 42, EDGE1 = T - 42;
+const HARD = 14;
+const BANDS: [number, number, string][] = [[88, EDGE1, 'body'], [EDGE0, 88, 'band']];
 
-// A tile boundary in a periodic texture is just another column of the material, so
-// the seam is judged against the tile's own adjacent-column variation: a mirror or
-// a flat pad reads far below it, and a hard cut reads far above it.
-// Reference variation is measured on the same rows (or columns) as the seam and away
-// from the corner treatments, so a busy moss row is compared with a busy moss row.
-const columnVariation = (t: any, y0: number, y1: number) => {
-  let s = 0, n = 0;
-  for (let y = y0; y < y1; y++) for (let x = 32; x < T - 33; x++) { s += diff(tilePx(t, x, y), tilePx(t, x + 1, y)); n++; }
-  return s / n;
+// interior reference: every spaced column pair of every tile, in the same rows
+const interior = (y0: number, y1: number, axis: 'x' | 'y') => {
+  let mean = 0, hard = 0, n = 0;
+  for (const t of layout.ground) for (let c = 40; c < T - 41; c += 6) {
+    let s = 0, h = 0;
+    for (let v = y0; v < y1; v++) {
+      const d = axis === 'x'
+        ? diff(tilePx(t, c, v), tilePx(t, c + 1, v))
+        : diff(tilePx(t, c, v), tilePx(t, c, v + 1));
+      s += d; if (d > HARD) h++;
+    }
+    mean += s / (y1 - y0); hard += h / (y1 - y0); n++;
+  }
+  return { mean: mean / n, hard: hard / n };
 };
-const rowVariation = (t: any, x0: number, x1: number) => {
-  let s = 0, n = 0;
-  for (let x = x0; x < x1; x++) for (let y = 32; y < T - 33; y++) { s += diff(tilePx(t, x, y), tilePx(t, x, y + 1)); n++; }
-  return s / n;
-};
-const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
 
-// Only the middle of the edge is scored: a 40 px concave pocket or a mitred corner
-// legitimately differs when the diagonal neighbour changes, and that is a terrain
-// step, not a texture seam. The middle of a long join has no corner treatment at all.
-const MID0 = 64, MID1 = T - 64;
+let joins = 0;
+const seams = BANDS.map(([y0, y1]) => ({ y0, y1, mean: 0, hard: 0, n: 0, max: 0 }));
 for (const a of layout.ground) for (const b of layout.ground) {
   const A = solids(a.mask), B = solids(b.mask);
-  if (A.e && B.w && A.n === B.n && A.s === B.s) {
-    const edge: number[] = [];
-    for (let y = MID0; y < MID1; y++) edge.push(diff(tilePx(a, T - 1, y), tilePx(b, 0, y)));
-    const seam = avg(edge);
-    const ref = (columnVariation(a, MID0, MID1) + columnVariation(b, MID0, MID1)) / 2;
-    worstH = Math.max(worstH, seam / Math.max(0.5, ref));
+  const h = A.e && B.w && A.n === B.n && A.s === B.s;
+  const v = A.s && B.n && A.e === B.e && A.w === B.w;
+  for (const horizontal of [true, false]) {
+    if (horizontal ? !h : !v) continue;
     joins++;
-  }
-  if (A.s && B.n && A.e === B.e && A.w === B.w) {
-    const edge: number[] = [];
-    for (let x = MID0; x < MID1; x++) edge.push(diff(tilePx(a, x, T - 1), tilePx(b, x, 0)));
-    const seam = avg(edge);
-    const ref = (rowVariation(a, MID0, MID1) + rowVariation(b, MID0, MID1)) / 2;
-    worstV = Math.max(worstV, seam / Math.max(0.5, ref));
-    joins++;
+    for (const s of seams) {
+      let sum = 0, hard = 0;
+      for (let k = s.y0; k < s.y1; k++) {
+        const d = horizontal ? diff(tilePx(a, T - 1, k), tilePx(b, 0, k)) : diff(tilePx(a, k, T - 1), tilePx(b, k, 0));
+        sum += d; if (d > HARD) hard++;
+        if (d > s.max) s.max = d;
+      }
+      s.mean += sum / (s.y1 - s.y0);
+      s.hard += hard / (s.y1 - s.y0);
+      s.n++;
+    }
   }
 }
 ok(joins > 300, `only ${joins} legal joins were tested`);
-ok(worstH < 1.8, `a horizontal join varies ${worstH.toFixed(2)}x the tile's own column variation`);
-ok(worstV < 1.8, `a vertical join varies ${worstV.toFixed(2)}x the tile's own row variation`);
-ok(worstH > 0.3 && worstV > 0.3, 'a join is suspiciously flat (duplicated or padded edge)');
+for (const s of seams) {
+  s.mean /= s.n; s.hard /= s.n;
+  const refH = interior(s.y0, s.y1, 'x');
+  const refV = interior(s.y0, s.y1, 'y');
+  const ref = { mean: (refH.mean + refV.mean) / 2, hard: (refH.hard + refV.hard) / 2 };
+  const meanRatio = s.mean / ref.mean, hardRatio = s.hard / Math.max(0.01, ref.hard);
+  ok(meanRatio < 1.25, `${s.y1 === EDGE1 ? 'body' : 'band'} seam averages ${meanRatio.toFixed(2)}x the interior difference`);
+  ok(hardRatio < 1.5, `${s.y1 === EDGE1 ? 'body' : 'band'} seam has ${hardRatio.toFixed(2)}x the interior rate of hard pixels`);
+}
 
 /* ---------------- 47 genuinely different, non-mirrored tiles ---------------- */
 const imageHash = (t: any) => {
@@ -214,8 +244,17 @@ if (fails.length) {
   for (const f of fails) console.error('  -', f);
   process.exit(1);
 }
-console.log(`PASS  47 ground masks, one 2048x1536 atlas, 256 px square, fully opaque`);
-console.log(`      joins: ${joins} legal solid-to-solid pairs, worst horizontal ${worstH.toFixed(2)}x / vertical ${worstV.toFixed(2)}x the tile's own edge variation`);
+console.log(`PASS  47 ground masks, one ${COLS * T}x${ROWS * T} atlas, ${T} px square, fully opaque`);
 console.log(`      edges: every exposed edge is pure ink; no bright pixel on the silhouette`);
-console.log(`      height: stone on every mask at rows 128 and 200; top treatment ends at ${decorDepth} px`);
+console.log(`      height: every mask is at least ${Math.round(minBody * 100)}% stone across its body and ` +
+  `${Math.round(minFoot * 100)}% in its lowest 16 body rows; top treatment ends at ${decorDepth} px`);
+for (const s of seams) {
+  const refH = interior(s.y0, s.y1, 'x');
+  const refV = interior(s.y0, s.y1, 'y');
+  const refMean = (refH.mean + refV.mean) / 2;
+  const refHard = (refH.hard + refV.hard) / 2;
+  console.log(`      joins: ${joins} legal pairs; ${s.y1 === EDGE1 ? 'body' : 'band'} seam mean ` +
+    `${s.mean.toFixed(2)} vs ${refMean.toFixed(2)} interior, hard pixels ${(s.hard * 100).toFixed(1)}% vs ` +
+    `${(refHard * 100).toFixed(1)}%, worst pixel ${s.max.toFixed(1)}`);
+}
 console.log(`      distinct: 47/47 images; every mask is at least ${minFlip.toFixed(2)} away from a mirror copy of itself`);

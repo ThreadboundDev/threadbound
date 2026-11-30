@@ -3,8 +3,8 @@
  * Writes blue_ground_tileset_reference_sheet.png
  */
 import { T, load, newImg, blit, crop, resize, save } from './img';
+import { OUT } from './paths';
 
-const OUT = '../../../Assets/BlueBiome/Art/Ground/Tileset/';
 const layout = await Bun.file(OUT + 'blue_ground_tileset_layout.json').json();
 const atlas = await load(OUT + layout.atlas);
 
