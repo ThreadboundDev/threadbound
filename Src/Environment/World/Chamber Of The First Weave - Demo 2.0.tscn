@@ -7,7 +7,7 @@
 
 [node name="Live3DVisual" parent="Player" index="0"]
 model_scene = ExtResource("2_doll")
-object_outline_width = 0.0
+object_outline_width = 1.0
 character_light_scale = 1.0
 receive_level_lighting = false
 
