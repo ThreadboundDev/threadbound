@@ -26,6 +26,8 @@ var _materials: Array[ShaderMaterial] = []
 var _source_visual: Node2D
 var _capture_cooldown := 0.0
 var _snapshot_textures: Array[ImageTexture] = []
+var _readback_pending := false
+var _capture_generation := 0
 
 func _ready() -> void:
 	top_level = true
@@ -59,6 +61,8 @@ func _physics_process(delta: float) -> void:
 		_materials[index].set_shader_parameter(&"progress", progress)
 
 func set_trail_active(is_active: bool) -> void:
+	if _enabled and not is_active:
+		_capture_generation += 1
 	_enabled = is_active
 	if not is_active:
 		_has_last_position = false
@@ -110,14 +114,98 @@ func _emit_stamp(
 	strength: float,
 	position_override := Vector2.INF
 ) -> bool:
-	if _capture_cooldown > 0.0:
+	if _capture_cooldown > 0.0 or _readback_pending:
 		return false
 	var frame_texture := _get_visual_texture(player_visual)
 	if frame_texture == null:
 		return false
+	if frame_texture is ViewportTexture and RenderingServer.get_rendering_device():
+		_readback_pending = true
+		_capture_cooldown = minimum_capture_interval
+		RenderingServer.frame_post_draw.connect(
+			_capture_rendered_pose.bind(
+				weakref(player_visual), strength, position_override, _capture_generation
+			),
+			CONNECT_ONE_SHOT
+		)
+		return true
+
 	var snapshot_image := frame_texture.get_image()
 	if snapshot_image == null or snapshot_image.is_empty():
 		return false
+	_stamp_image(snapshot_image, _capture_pose(player_visual, strength, position_override))
+	_capture_cooldown = minimum_capture_interval
+	return true
+
+func _capture_pose(visual: Node2D, strength: float, position_override: Vector2) -> Dictionary:
+	var pose := visual.global_transform
+	if position_override != Vector2.INF:
+		pose.origin = position_override
+	return {
+		"transform": pose,
+		"offset": _get_visual_offset(visual),
+		"centered": _get_visual_centered(visual),
+		"flip_h": _get_visual_flip_h(visual),
+		"flip_v": _get_visual_flip_v(visual),
+		"color": _trail_color,
+		"strength": strength,
+	}
+
+func _capture_rendered_pose(
+	source: WeakRef, strength: float, position_override: Vector2, generation: int
+) -> void:
+	var visual := source.get_ref() as Node2D
+	if generation != _capture_generation or not visual:
+		_readback_pending = false
+		return
+	var texture := _get_visual_texture(visual)
+	if not texture is ViewportTexture:
+		_readback_pending = false
+		return
+	var pose := _capture_pose(visual, strength, position_override)
+	RenderingServer.call_on_render_thread(_request_viewport_readback.bind(texture.get_rid(), pose, generation))
+
+func _request_viewport_readback(texture: RID, pose: Dictionary, generation: int) -> void:
+	var device := RenderingServer.get_rendering_device()
+	var rid := RenderingServer.texture_get_rd_texture(texture)
+	if not rid.is_valid():
+		_finish_viewport_capture.call_deferred(null, pose, generation)
+		return
+	var format := device.texture_get_format(rid)
+	var image_format: Image.Format
+	match format.format:
+		RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB:
+			image_format = Image.FORMAT_RGBA8
+		RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT:
+			image_format = Image.FORMAT_RGBAH
+		_:
+			_finish_viewport_capture.call_deferred(null, pose, generation)
+			return
+	var error := device.texture_get_data_async(rid, 0, _receive_viewport_readback.bind(
+		format.width, format.height, image_format, pose, generation
+	))
+	if error != OK:
+		_finish_viewport_capture.call_deferred(null, pose, generation)
+
+func _receive_viewport_readback(
+	data: PackedByteArray, width: int, height: int, format: Image.Format, pose: Dictionary, generation: int
+) -> void:
+	var image: Image
+	if not data.is_empty():
+		image = Image.create_from_data(width, height, false, format, data)
+	_finish_viewport_capture.call_deferred(image, pose, generation)
+
+func _finish_viewport_capture(image: Image, pose: Dictionary, generation: int) -> void:
+	_readback_pending = false
+	if (
+		generation == _capture_generation
+		and is_instance_valid(_source_visual)
+		and image
+		and not image.is_empty()
+	):
+		_stamp_image(image, pose)
+
+func _stamp_image(snapshot_image: Image, pose: Dictionary) -> void:
 	var sprite := _sprites[_write_index]
 	var snapshot := _snapshot_textures[_write_index]
 	if (
@@ -129,15 +217,14 @@ func _emit_stamp(
 	else:
 		snapshot.update(snapshot_image)
 	sprite.texture = snapshot
-	sprite.position = player_visual.global_position if position_override == Vector2.INF else position_override
-	sprite.rotation = player_visual.global_rotation
-	sprite.scale = player_visual.global_scale
-	sprite.offset = _get_visual_offset(player_visual)
-	sprite.centered = _get_visual_centered(player_visual)
-	sprite.flip_h = _get_visual_flip_h(player_visual)
-	sprite.flip_v = _get_visual_flip_v(player_visual)
-	sprite.modulate = _trail_color
-	sprite.modulate.a = maximum_opacity * clampf(strength, 0.45, 1.0)
+	sprite.global_transform = pose.transform
+	sprite.offset = pose.offset
+	sprite.centered = pose.centered
+	sprite.flip_h = pose.flip_h
+	sprite.flip_v = pose.flip_v
+	sprite.modulate = pose.color
+	sprite.modulate.a = maximum_opacity * clampf(pose.strength, 0.45, 1.0)
+	sprite.reset_physics_interpolation()
 	sprite.visible = true
 	_ages[_write_index] = 0.0
 	_lifetimes[_write_index] = stamp_lifetime * randf_range(0.9, 1.1)
@@ -148,8 +235,6 @@ func _emit_stamp(
 	_materials[_write_index].set_shader_parameter(&"progress", 0.0)
 	_materials[_write_index].set_shader_parameter(&"noise_seed", randf() * 100.0)
 	_write_index = (_write_index + 1) % capacity
-	_capture_cooldown = minimum_capture_interval
-	return true
 
 func _get_visual_texture(visual: Node2D) -> Texture2D:
 	if visual is Sprite2D:
