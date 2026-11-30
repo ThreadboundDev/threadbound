@@ -206,8 +206,10 @@ export function innerCorner(t: Img, cx: number, cy: number, sx: number, sy: numb
     const a = Math.pow(1 - d, 0.85), i = (py * T + px) * 4;
     const k = 1 - 0.85 * a;
     t.d[i] *= k; t.d[i + 1] *= k; t.d[i + 2] *= k;
-    if (d > 0.9) {
-      const q = (d - 0.9) / 0.1;
+    // the brass rim has to survive a 0.5 scale (128 px) tilemap, so it is a band
+    // ten pixels wide rather than a hairline
+    if (d > 0.8) {
+      const q = (d - 0.8) / 0.2;
       t.d[i] = t.d[i] * (1 - q) + 120 * q;
       t.d[i + 1] = t.d[i + 1] * (1 - q) + 92 * q;
       t.d[i + 2] = t.d[i + 2] * (1 - q) + 30 * q;
