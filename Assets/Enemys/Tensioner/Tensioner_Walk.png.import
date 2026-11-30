@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce36bdjt1wvpv"
-path="res://.godot/imported/Tensioner_Walk.png-740ebabca5c70ef7f8561d6bdcaa4e64.ctex"
+path.s3tc="res://.godot/imported/Tensioner_Walk.png-740ebabca5c70ef7f8561d6bdcaa4e64.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://Assets/Enemys/Tensioner/Tensioner_Walk.png"
-dest_files=["res://.godot/imported/Tensioner_Walk.png-740ebabca5c70ef7f8561d6bdcaa4e64.ctex"]
+dest_files=["res://.godot/imported/Tensioner_Walk.png-740ebabca5c70ef7f8561d6bdcaa4e64.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

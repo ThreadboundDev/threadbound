@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://db5qd0taewd11"
-path="res://.godot/imported/yellow_door_open.png-bda5774633102579d9bbcbd367c202a9.ctex"
+path.s3tc="res://.godot/imported/yellow_door_open.png-bda5774633102579d9bbcbd367c202a9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://Assets/Environment/Doors/yellow_door_open.png"
-dest_files=["res://.godot/imported/yellow_door_open.png-bda5774633102579d9bbcbd367c202a9.ctex"]
+dest_files=["res://.godot/imported/yellow_door_open.png-bda5774633102579d9bbcbd367c202a9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1okkqs7hdrr2"
-path="res://.godot/imported/proto_weaver_threadburst.png-b149eeb4a480fae0cfeb2f4d8ac309ea.ctex"
+path.s3tc="res://.godot/imported/proto_weaver_threadburst.png-b149eeb4a480fae0cfeb2f4d8ac309ea.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://Assets/Enemys/proto_weaver/proto_weaver_threadburst.png"
-dest_files=["res://.godot/imported/proto_weaver_threadburst.png-b149eeb4a480fae0cfeb2f4d8ac309ea.ctex"]
+dest_files=["res://.godot/imported/proto_weaver_threadburst.png-b149eeb4a480fae0cfeb2f4d8ac309ea.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

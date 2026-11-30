@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fan52pd6sfvt"
-path="res://.godot/imported/astro_globe_spritesheet.png-b83e3c63c88969593c2f66a51a71975e.ctex"
+path.s3tc="res://.godot/imported/astro_globe_spritesheet.png-b83e3c63c88969593c2f66a51a71975e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://Assets/chamber_of_first_weave/Yellow Wing/astro_globe_spritesheet.png"
-dest_files=["res://.godot/imported/astro_globe_spritesheet.png-b83e3c63c88969593c2f66a51a71975e.ctex"]
+dest_files=["res://.godot/imported/astro_globe_spritesheet.png-b83e3c63c88969593c2f66a51a71975e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
