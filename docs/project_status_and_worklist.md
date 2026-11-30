@@ -1,5 +1,132 @@
 # Threadbound current TODO list
 
+## Demo 2.0 launch checklist — November 30
+
+**Current priority.** Finish the Chamber as a cohesive introduction to
+Threadbound, with Red emphasizing combat, Blue traversal, and Yellow puzzles.
+This section is the current launch list and supersedes the November 12 plan
+and older task priorities below. Dated entries below retain delivery history.
+Gameplay layouts, combat changes and asset replacements receive file-specific
+approval before implementation.
+
+### Review of the work available
+
+Source review used the saved working tree at `b3017850`, its recent commits,
+and the linked delivery notes. Validation described here is recorded evidence.
+A fresh full-demo playthrough remains D2-01.
+
+| Area | What exists now | What remains for the demo |
+| --- | --- | --- |
+| Entry and menus | Blossom title starts Demo 2.0. Shared menu buttons, Pause, Options and centered doll inventory are installed. | Review the actual opening and all menu paths in the candidate, including saved loadouts and controller focus. |
+| Player | Modular wooden doll, Outfit A, approved idle clips, wrist-routed grapple, recent master hand/shin and shield-fit updates. November 28 notes record checks in both Blue and Demo 2.0. | Accept the fitted character at gameplay scale across each wing, attacks, hurt, death and respawn. |
+| Level | Demo 2.0 inherits the full Chamber, including tutorial, three wing objectives, merchant, Blossoms, Proto-Weaver and ending. | Author the wing changes in the intended Demo 2.0 scope and review which inherited resources they share. |
+| Red | Threadlings, Loomkin and Tensioners feed an enemy-clear Power objective. Existing props include fractured stone, shrine fragments, banners, spears and twisted roots. | Establish readable encounter beats and a material palette that previews Power. |
+| Blue | Three buttons share a timed objective with encounter spawns. Blue Blockout separately has painted terrain, woven wood/rope crossings, foliage, water, house art and local lighting tools. | Build a concise traversal route in the Chamber using the selected Blue pieces, then decide whether a short water section improves it. |
+| Yellow | Five portal pairs, an Essence pickup and an Essence-locked return pair. Existing props include books, scrolls, writing sets and round shrine fragments. | Turn portal routing into a puzzle with visible clues, predictable rules and an understandable solution. |
+| Atmosphere and audio | Blue has local time/weather, light occlusion, rain, wet-footstep layers and exploration/interior music. Delivery notes leave live mix and appearance review open. | Select suitable room lighting and sound for each wing, with measured player readability and performance. |
+
+The Demo 2.0 scene currently sets `receive_level_lighting = false` on its
+player visual. Verify that override alongside the new Blue lighting treatment
+during D2-02 and D2-07. Blue's scene-local weather and music trial is a source
+of reusable work to evaluate for the Chamber.
+
+### Shared art direction and proposed wing identities
+
+Use the wooden Threadborne as the visual reference. Carry one contour treatment,
+gameplay scale, material detail level and readable light hierarchy across the
+Chamber. Use region colors at points of interaction and emphasis. Give each
+wing a distinct material family, silhouette, landmark and rhythm of play.
+
+The following directions are proposals for the wing sketches in D2-03.
+
+| Wing | Activity and sequence | Visual direction | What it previews |
+| --- | --- | --- | --- |
+| Red / Power | Read a committed attack, use positioning or defense to create an opening, then combine those decisions in a short encounter. Provide room to reposition and visible recovery windows. | Angular fractured stone, weight-bearing frames, tensioned bindings, worn banners and restrained ember-red accents. Start from the current Red prop family. | Force, pressure and the consequences of commitment. |
+| Blue / Balance | Learn a grapple or landing sequence safely, combine it across a gap, and offer a faster expressive route with a recoverable miss. Trial water as a short entry, swim and exit sequence. | Slate, warm woven timber, rope spans, indigo cloth and still-water reflections. Fit selected painted Blue pieces to the Chamber's architecture. | Flow, spacing, balance and the wider lakeside region. |
+| Yellow / Essence | Show one portal relationship clearly, let the player infer the next connection from a repeated clue, then combine the learned rule to reach Essence and recognize the return route. | Round loom/shrine forms, ivory stone, aged brass, books or inscriptions, and gold accents tied consistently to puzzle state. | Perception, knowledge and manipulation of space. |
+
+Start each wing's asset review with one entrance treatment, one landmark, one
+repeatable structure and the required interactive cues. Choose or adapt existing
+pieces first. Make the terrain, prop placement and clue language support the
+playable route.
+
+References are the [environment style guide](art/environment_art_style.md),
+[region level principles](design/level_design_guidelines.md),
+[Blue direction](design/blue_biome_direction.md), and
+[current painted Blue materials](../ArtSource/BlueBiome/Krita/Blue_One_Pass_Art.md).
+Use the [canon index](narrative/CANON.md) for any proposed story interpretation.
+
+### Ordered work toward launch
+
+- [ ] **D2-01 — Establish the current demo baseline.** Save editor and art work.
+  Review the pending source and archive changes, then record the dependencies
+  needed to reproduce the candidate. Replay from F5 / New Journey through all
+  wings and the ending, including Continue and a fresh profile. Capture a small
+  route map, wing timings, three strongest moments and the top three
+  reproducible blockers. Finish with an agreed candidate revision and bug list.
+- [ ] **D2-02 — Accept the shared player and presentation baseline.** Check the
+  current doll, Outfit A, weapons and grapple through idle/run/jump/land, both
+  facings, attacks, guard, ledges, hurt and respawn in the Chamber. Compare the
+  player lighting override and camera framing in all wings. Record keep/change
+  decisions and resolve release-blocking contact or readability faults.
+- [ ] **D2-03 — Review one sketch and asset shortlist per wing.** On the D2-01
+  route map, mark entry, safe introduction, main challenge, reward and return.
+  Define each wing's reusable visual kit and missing assets. For Yellow, draw
+  portal connections and clue meanings. For Red, map encounter groups, tells
+  and recovery space. For Blue, compare the current timed-button route with
+  traversal and water options. List exact scene, script and asset paths for
+  approval before building each change. Agree how completion and retries work.
+- [ ] **D2-04 — Build and accept Blue's traversal sample.** Start with the
+  existing movement, grapple and water tools and the strongest reusable art.
+  Test a readable surface boundary, camera transition, safe exit and a return
+  path if water is selected. Check wet/dry state, grapple cancellation, landing
+  and visibility. Complete the baseline with the starting kit and demonstrate
+  an optional faster route. Include water only after the comparison is accepted.
+- [ ] **D2-05 — Build and accept Red's encounter pass.** Stage the chosen enemy
+  roles around readable approach, attack, reposition and recovery decisions.
+  Check all required enemies remain findable and reachable, the Power reward
+  appears reliably, and death/reset restores the encounter. Judge the result
+  at normal speed before any approved tuning follow-up.
+- [ ] **D2-06 — Build and accept Yellow's puzzle pass.** Teach the approved
+  portal rule in a small example, then combine it once. Make destination and
+  state clues legible from the camera, and distinguish interactive clues from
+  decoration. Have a tester explain the solution from the cues they saw.
+  Verify wrong choices, revisiting, save/reload and the Essence return route.
+- [ ] **D2-07 — Finish the three wing art, lighting, VFX and audio passes.**
+  Apply the accepted kits with consistent edges, scale and material treatment.
+  Verify each wing reads from its entrance and supports its main activity.
+  Keep combat tells, puzzle state and landing surfaces visible under the actual
+  player effects. Audition room ambience, footsteps, portal, grapple, guard
+  and impact cues in context. Measure frame times at repeatable settings.
+- [ ] **D2-08 — Complete the connected demo regression.** Test tutorial, all
+  wing orders allowed by the game, rewards and return paths, merchant,
+  Blossoms, Proto-Weaver, ending and Keep Exploring. Exercise New/Continue,
+  death/Knot recovery, inventory, upgrades, menu cancellation, remapped input
+  and saved loadouts on keyboard/mouse and controller. Run relevant existing
+  checks and add focused regression coverage where a real defect needs it.
+- [ ] **D2-09 — Export and accept the Windows release candidate.** Align the
+  final version across project, executable, ZIP and page. Export the main-menu
+  build from a recorded source revision with matching engine/templates.
+  Verify required local doll, gear, textures and licenses are packaged.
+  Test a clean install and copied old saves on the exported executable.
+  Resolve or clearly record diagnostics and known issues. Have an E31 tester
+  complete the candidate, record Chase's acceptance, and retain rollback files.
+- [ ] **D2-10 — Publish and introduce Demo 2.0.** After release approval, upload
+  to the existing itch.io project and verify the player-facing download.
+  Refresh screenshots and description, make a short gameplay clip showing all
+  three wing identities, and publish an update explaining what players can try.
+  Share to the selected communities after Chase approves the posts. Review
+  downloads and concrete feedback after the first week and prioritize fixes.
+
+Each completed item records its commit, exercised build or scene, validation,
+Chase's decision and next action. Source checks and automated results accompany
+hands-on acceptance. Commit each coherent delivery and push its branch.
+
+**First task is D2-01.** Review the complete current demo before choosing the
+exact geometry, enemy and portal changes. D2-03 supplies the scoped approval
+proposals. The earlier Blue milestone and dated deliveries below provide
+reference material for this release.
+
 ## November 28 Blue exploration and terrace music
 
 Blue Blockout plays Bamboo Battle 1 outdoors during the day and Bamboo
