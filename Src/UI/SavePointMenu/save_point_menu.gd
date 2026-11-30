@@ -77,7 +77,10 @@ func _ready() -> void:
 	_ensure_row_count(WEAVE_OPTIONS.size())
 	_demo_style = MenuStyle.enabled(self)
 	if _demo_style:
-		MenuStyle.plate($MenuRoot/TextBox)
+		var title_plate := $MenuRoot/TextBox as Control
+		title_plate.position.y -= 24.0
+		MenuStyle.plate(title_plate)
+		selector.hide()
 		for row in rows:
 			MenuStyle.row(row)
 	for i in rows.size():
