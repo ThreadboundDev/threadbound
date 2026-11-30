@@ -17,11 +17,17 @@ from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
-# The modular body blend keeps its covered regions as separate meshes, so its
-# Threadborne_Doll has the hip band stripped out. The game-ready doll is the
-# complete wooden body standing with its feet at z=0, which is what fitting needs.
-MANNEQUIN = os.path.join(ROOT, "ArtSource/Player/Blender/PaleDollStudy/GameReadyDoll/Threadborne_Doll_GameReady.blend")
-MANNEQUIN_SKIP = ("Threadborne_Sword", "Threadborne_Shield_Combined_Test")
+# The fixed base body: the November 7 shared-hands repair, which is the source the
+# fitted Base/Blue gear blends take their doll from. It is the naked wooden body with
+# welded wrists (zero non-manifold edges there), 44,082 verts on a 62-bone rig at rest.
+#
+# Not used, and why:
+# - Threadborne_Doll_GameReady.blend: full body but the wrists are unwelded (10 left /
+#   23 right non-manifold edges; palm and fingers float as separate capsules).
+# - Threadborne_Doll_Modular.blend: hip band and hands stripped into Doll_Covered_*
+#   meshes, so it is a partial body, not a mannequin.
+MANNEQUIN = os.path.join(ROOT, "LocalOnly/Equipment/FeedbackReview2026_11_07/Shared_Hands_Repair.blend")
+MANNEQUIN_SKIP = ("Threadborne_Sword", "Threadborne_Shield_Combined_Test", "Icosphere")
 MANNEQUIN_SKIP_PREFIX = ("Base_Grapple_Braided_Strand",)
 PARTS = [
     ("BlueChest", "LocalOnly/Equipment/BlueChest/Blue_Chest_Painted.blend", "Blue_Chest"),
@@ -188,6 +194,25 @@ def main() -> None:
         scene.render.filepath = os.path.join(out_dir, f"{name}.png")
         bpy.ops.render.render(write_still=True)
         print(f"wrote {scene.render.filepath}")
+
+    # Wrist close-ups, so the joint the mannequin was chosen for can be checked.
+    scene.render.resolution_x = 760
+    scene.render.resolution_y = 760
+    wrist_z = (lo.z + hi.z) * 0.5
+    for side, sign in (("L", 1), ("R", -1)):
+        target = doll_mesh.matrix_world @ Vector((sign * 0.73, 0.0, 1.50))
+        for view, yaw_deg, pitch_deg in (("front", 0.0, 0.0), ("inside", 62.0 * sign, 22.0)):
+            yaw = math.radians(yaw_deg)
+            pitch = math.radians(pitch_deg)
+            direction = Vector((math.sin(yaw) * math.cos(pitch),
+                                -math.cos(yaw) * math.cos(pitch),
+                                math.sin(pitch)))
+            cam.data.ortho_scale = 0.30
+            cam.location = target + direction * 2.0
+            cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+            scene.render.filepath = os.path.join(out_dir, f"wrist_{side}_{view}.png")
+            bpy.ops.render.render(write_still=True)
+            print(f"wrote {scene.render.filepath}")
 
 
 main()
