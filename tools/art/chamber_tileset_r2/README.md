@@ -1,0 +1,43 @@
+# Chamber Tileset R2 builder
+
+Rebuilds `Assets/chamber_of_first_weave/TilesR2/` from the demo's painted atlas plus
+the generated stone material.
+
+```bash
+bun install
+bun run all       # motifs -> material -> atlases -> preview -> .tres
+```
+
+`bun run build` alone rebuilds the atlases, preview and TileSet from the existing
+material, which is the usual loop when tuning the frame, tile shapes or decor.
+
+## Stages
+
+| Script | In | Out |
+| --- | --- | --- |
+| `extract_motifs.ts` | demo atlas | `ArtSource/Chamber/TilesetR2/moss_*.png` |
+| `material.ts` | `stone_material_source.jpg` | `stone_material_seamless.png` |
+| `build.ts` | motifs + material | 3 atlases + `tileset_r2_layout.json` |
+| `preview.ts` | atlases + layout | `tileset_r2_preview.png` |
+| `tres.ts` | layout | `cotfw_chamber_tileset_r2.tres` |
+
+`img.ts` is a small RGBA buffer helper (no canvas); `art.ts` holds the compositor:
+the 78 px moulding frame, blob terrain, ramps, ledges, ceilings and backdrop.
+
+## Rules the code enforces
+
+- Atlas mask bits mean "neighbour is solid" and are inverted before drawing, so the
+  frame lands on exposed sides.
+- Corner bits are canonicalised: a corner only exists when both adjacent sides do,
+  which is what makes 47 tiles cover all 256 neighbour combinations.
+- The TileSet is generated from `layout.json`, never hand-edited, so indices,
+  peering bits and collision cannot drift.
+
+## Tuning
+
+- Frame weight: `TOP_H` / `BAND_H` in `art.ts` (also update `tileset_r2_layout.json`'s
+  `frameBand`).
+- Stone: rerun `material.ts` with a different `SCALE` / `SHARP`, or replace
+  `stone_material_source.jpg`.
+- Lighting: the `tone()` target percentiles in `material.ts` are the demo's measured
+  values. Change them only if the demo's art changes.

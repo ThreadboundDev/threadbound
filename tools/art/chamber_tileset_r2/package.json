@@ -1,0 +1,15 @@
+{
+  "name": "chamber-tileset-r2",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Chamber of the First Weave R2 tileset atlases, preview and Godot TileSet.",
+  "scripts": {
+    "extract": "bun run extract_motifs.ts",
+    "material": "bun run material.ts",
+    "build": "bun run build.ts && bun run preview.ts && bun run sheet.ts && bun run tres.ts",
+    "all": "bun run extract_motifs.ts && bun run material.ts && bun run build.ts && bun run preview.ts && bun run tres.ts"
+  },
+  "dependencies": {
+    "jimp": "^2.2.2"
+  }
+}

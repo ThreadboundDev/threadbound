@@ -1,0 +1,39 @@
+{
+  "tileset": "Chamber Tileset R2",
+  "delivery": "Assets/chamber_of_first_weave/TilesR2/",
+  "date": "2026-11-30",
+  "reference_art": "Assets/chamber_of_first_weave/Tiles/new_tiles_atlas.png",
+  "reference_note": "The demo level's painted 3x3 panel. Kept untouched; used as the source of motifs and as the palette/scale target.",
+  "method": "One generated stone plate supplies the material for every tile. All geometry, framing, collision and the TileSet are composed deterministically from that plate plus motifs cropped out of the demo atlas, which is what keeps 72 tiles consistent.",
+  "stone_material": {
+    "source": "stone_material_source.jpg",
+    "output": "stone_material_seamless.png",
+    "prompt_intent": "Seamless hand-painted stone texture viewed top-down: chipped angular slate cobbles packed tight, dark plum-charcoal values, heavy near-black ink in the crevices, faint olive lichen traces, no strong directional light. Square, tileable, painted game-art finish rather than photographic.",
+    "candidates": [
+      { "id": "mat_a", "url": "https://…/889df93a-fabe-414c-945c-733535aa519d", "verdict": "rejected: stone scale too large, rounder cobbles" },
+      { "id": "mat_b", "url": "https://…/e5ba5f65-b03e-4e88-91b3-ff4de2a9a6b8", "verdict": "rejected: too smooth, reads as wet river rock" },
+      { "id": "mat_c", "url": "https://…/bab2cc46-7041-499f-a5ca-a29066886077", "verdict": "CHOSEN: angular chipped faces, ~50 px stones, correct ink density" },
+      { "id": "mat_d", "url": "https://…/4dd1b3de-f91c-4aa0-aea8-5e187a0f421e", "verdict": "rejected: flatter lighting, less crevice detail at tile scale" }
+    ],
+    "processing": {
+      "scale": 0.55,
+      "unsharp": 0.5,
+      "retile": "1024 x 1024 (256 aligned)",
+      "seam_heal": "offset by half, mirror-weld a 90 px band",
+      "moss_removal": "green-dominant pixels desaturated; moss is delivered as decals instead",
+      "hue": "pulled 58% toward neutral, then +2/+1/+3 plum cast",
+      "palette_target_p05_p50_p95": [[6, 38, 88], [5, 34, 80], [2, 27, 52]],
+      "palette_note": "Measured from the demo panel, so the generated stone sits in the same value range as the original paint."
+    }
+  },
+  "motifs_extracted_from_demo": [
+    { "file": "moss_fern.png", "source": "demo atlas moss band", "used_as": "detail tile moss_fern" },
+    { "file": "moss_tuft.png", "source": "demo atlas moss band", "used_as": "detail tile moss_tuft" },
+    { "file": "moss_star.png", "source": "demo atlas moss band", "used_as": "detail tile moss_star" },
+    { "source": "atlas crop (520, 862, 210, 128)", "used_as": "arch_bracket decal" },
+    { "source": "atlas crop (468, 66, 44, 40)", "used_as": "brass_stud decal" },
+    { "source": "atlas crop (365, 26, 128, 78), mirrored and rotated", "used_as": "the master moulding strip every exposed edge is built from" }
+  ],
+  "verification": "tools/art/chamber_tileset_r2/verify.ts — 47 canonical masks, peering bits and 256 px collision per ground tile, ramp/one-way/ceiling collision, 13 no-collision detail tiles, 3 atlas sources present.",
+  "not_verified": "Godot is not installed on this machine, so the TileSet has not been opened in-engine, and the demo level has not been repainted with it."
+}

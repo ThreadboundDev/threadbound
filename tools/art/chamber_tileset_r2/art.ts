@@ -1,0 +1,239 @@
+import { Img, IT, newImg, crop, flipX, flipY, blit, smooth, shade } from './img';
+
+const T = IT;
+export const TOP_H = 78;
+export const BAND_H = 62;
+export const CAP = 128;
+
+export type Pieces = {
+  top: Img; bottom: Img; left: Img; right: Img; topShort: Img;
+  capTL: Img; capTR: Img; capBL: Img; capBR: Img;
+};
+
+function rotCCW(s: Img): Img {
+  const o = newImg(s.h, s.w);
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+    const si = (y * s.w + x) * 4, nx = y, ny = s.w - 1 - x, di = (ny * o.w + nx) * 4;
+    for (let c = 0; c < 4; c++) o.d[di + c] = s.d[si + c];
+  }
+  return o;
+}
+
+export function makeCap(top: Img, left: Img): Img {
+  const c = newImg(CAP, CAP), feather = 8;
+  for (let y = 0; y < CAP; y++) for (let x = 0; x < CAP; x++) {
+    const wTop = smooth((x - y) / feather + 0.5);
+    let r = 0, g = 0, b = 0, cov = 0;
+    const add = (img: Img, w: number) => {
+      if (x >= img.w || y >= img.h || w <= 0) return;
+      const i = (y * img.w + x) * 4; const a = (img.d[i + 3] / 255) * w;
+      r += img.d[i] * a; g += img.d[i + 1] * a; b += img.d[i + 2] * a; cov += a;
+    };
+    add(top, wTop); add(left, 1 - wTop);
+    const i = (y * CAP + x) * 4;
+    if (cov <= 0) continue;
+    c.d[i] = r / cov; c.d[i + 1] = g / cov; c.d[i + 2] = b / cov; c.d[i + 3] = Math.min(255, cov * 255);
+  }
+  return c;
+}
+
+export function buildPieces(atlas: Img): Pieces {
+  // one master moulding strip, mirrored so it repeats, then rotated for the other sides
+  const A = crop(atlas, 365, 26, 128, TOP_H);
+  const top = newImg(256, TOP_H);
+  blit(top, A, 0, 0); blit(top, flipX(A), 128, 0);
+  const left = rotCCW(top);
+  const capTL = makeCap(top, left);
+  return {
+    top, bottom: flipY(top), left, right: flipX(left), topShort: crop(top, 0, 0, 256, BAND_H),
+    capTL, capTR: flipX(capTL), capBL: flipY(capTL), capBR: flipX(flipY(capTL)),
+  };
+}
+
+export function materialFill(mat: Img, ox = 0, oy = 0): Img {
+  const t = newImg(T, T);
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const sx = ((ox + x) % mat.w + mat.w) % mat.w, sy = ((oy + y) % mat.h + mat.h) % mat.h;
+    const si = (sy * mat.w + sx) * 4, di = (y * T + x) * 4;
+    for (let c = 0; c < 4; c++) t.d[di + c] = mat.d[si + c];
+    t.d[di + 3] = 255;
+  }
+  return t;
+}
+
+export type Mask = { n: boolean; e: boolean; s: boolean; w: boolean; ne: boolean; se: boolean; sw: boolean; nw: boolean };
+export const maskOf = (n: boolean, e: boolean, s: boolean, w: boolean): Mask =>
+  ({ n, e, s, w, ne: n && e, se: s && e, sw: s && w, nw: w && n });
+
+export function seat(t: Img, m: Mask, depth = 34) {
+  const dark = (x: number, y: number, a: number) => {
+    const i = (y * t.w + x) * 4; const k = 1 - a;
+    t.d[i] *= k; t.d[i + 1] *= k; t.d[i + 2] *= k;
+  };
+  if (m.n) for (let y = TOP_H; y < TOP_H + depth; y++) for (let x = 0; x < T; x++) dark(x, y, 0.62 * (1 - (y - TOP_H) / depth));
+  if (m.s) for (let y = T - TOP_H - 1; y > T - TOP_H - depth; y--) for (let x = 0; x < T; x++) dark(x, y, 0.62 * (1 - (T - TOP_H - 1 - y) / depth));
+  if (m.w) for (let x = TOP_H; x < TOP_H + depth; x++) for (let y = 0; y < T; y++) dark(x, y, 0.5 * (1 - (x - TOP_H) / depth));
+  if (m.e) for (let x = T - TOP_H - 1; x > T - TOP_H - depth; x--) for (let y = 0; y < T; y++) dark(x, y, 0.5 * (1 - (T - TOP_H - 1 - x) / depth));
+}
+
+export function renderSolid(P: Pieces, mat: Img, m: Mask): Img {
+  const t = materialFill(mat);
+  seat(t, m);
+  if (m.n) blit(t, P.top, 0, 0);
+  if (m.s) blit(t, P.bottom, 0, T - TOP_H);
+  if (m.w) blit(t, P.left, 0, 0);
+  if (m.e) blit(t, P.right, T - TOP_H, 0);
+  if (m.n && m.w) blit(t, P.capTL, 0, 0);
+  if (m.n && m.e) blit(t, P.capTR, T - CAP, 0);
+  if (m.s && m.w) blit(t, P.capBL, 0, T - CAP);
+  if (m.s && m.e) blit(t, P.capBR, T - CAP, T - CAP);
+  if (m.n && m.w && !m.nw) innerCorner(t, 0, 0, 1, 1);
+  if (m.n && m.e && !m.ne) innerCorner(t, T, 0, -1, 1);
+  if (m.s && m.w && !m.sw) innerCorner(t, 0, T, 1, -1);
+  if (m.s && m.e && !m.se) innerCorner(t, T, T, -1, -1);
+  return t;
+}
+
+export function innerCorner(t: Img, cx: number, cy: number, sx: number, sy: number, r = 58) {
+  for (let dy = 0; dy < r; dy++) for (let dx = 0; dx < r; dx++) {
+    const d = Math.hypot(dx, dy) / r; if (d > 1) continue;
+    const px = cx + sx * (r - dx) - (sx > 0 ? 1 : 0), py = cy + sy * (r - dy) - (sy > 0 ? 1 : 0);
+    if (px < 0 || py < 0 || px >= T || py >= T) continue;
+    const a = Math.pow(1 - d, 0.85), i = (py * T + px) * 4;
+    const k = 1 - 0.85 * a;
+    t.d[i] *= k; t.d[i + 1] *= k; t.d[i + 2] *= k;
+    if (d > 0.9) {
+      const q = (d - 0.9) / 0.1;
+      t.d[i] = t.d[i] * (1 - q) + 120 * q;
+      t.d[i + 1] = t.d[i + 1] * (1 - q) + 92 * q;
+      t.d[i + 2] = t.d[i + 2] * (1 - q) + 30 * q;
+    }
+  }
+}
+
+// walkable ramp: y0 = surface at the left edge, y1 = surface at the right edge (0..256)
+export function renderSlope(P: Pieces, mat: Img, y0: number, y1: number, lower: 'none' | 's' | 'w' | 'e' | 'sw' | 'se'): Img {
+  const t = newImg(T, T);
+  const f = (x: number) => y0 + (y1 - y0) * (x / (T - 1));
+  for (let x = 0; x < T; x++) for (let y = 0; y < T; y++) {
+    if (y < f(x) - 1) continue;
+    const si = (y * mat.w + x) * 4, di = (y * T + x) * 4;
+    for (let c = 0; c < 4; c++) t.d[di + c] = mat.d[si + c];
+    t.d[di + 3] = 255;
+  }
+  for (let x = 0; x < T; x++) {
+    const startY = Math.round(f(x)) - 16;
+    for (let sy = 0; sy < P.topShort.h; sy++) {
+      const ty = startY + sy; if (ty < 0 || ty >= T) continue;
+      const si = (sy * P.topShort.w + x) * 4, di = (ty * T + x) * 4;
+      const a = P.topShort.d[si + 3] / 255; if (a <= 0) continue;
+      t.d[di] = P.topShort.d[si]; t.d[di + 1] = P.topShort.d[si + 1]; t.d[di + 2] = P.topShort.d[si + 2]; t.d[di + 3] = 255 * a;
+    }
+  }
+  if (lower === 's' || lower === 'sw' || lower === 'se') blit(t, P.bottom, 0, T - TOP_H);
+  if (lower === 'w' || lower === 'sw') blit(t, P.left, 0, 0);
+  if (lower === 'e' || lower === 'se') blit(t, P.right, T - TOP_H, 0);
+  return t;
+}
+
+export function renderOneWay(P: Pieces, mat: Img, part: 'l' | 'm' | 'r'): Img {
+  const m = maskOf(true, part === 'l', true, part === 'r');
+  const t = materialFill(mat);
+  seat(t, m, 16);
+  blit(t, P.top, 0, 0);
+  if (m.w) blit(t, P.left, 0, 0);
+  if (m.e) blit(t, P.right, T - TOP_H, 0);
+  if (m.w) blit(t, P.capTL, 0, 0);
+  if (m.e) blit(t, P.capTR, T - CAP, 0);
+  // thin slab: hard cut, inked lip, sparse hanging moss
+  const H = 150;
+  for (let x = 0; x < T; x++) {
+    const wob = 2.5 * Math.sin(x * 0.045 + 0.7) + 2 * Math.sin(x * 0.13);
+    const yb = Math.round(H + wob);
+    for (let y = yb; y < T; y++) { const i = (y * T + x) * 4; t.d[i + 3] = 0; }
+    for (let k = 0; k < 3; k++) {
+      const y = yb - k; if (y < 0) continue;
+      const i = (y * T + x) * 4; const a = 0.75 - k * 0.22;
+      t.d[i] *= 1 - a; t.d[i + 1] *= 1 - a; t.d[i + 2] *= 1 - a;
+    }
+    if ((x * 37) % 61 === 0) for (let k = 0; k < 14 + (x % 9); k++) {
+      const y = yb + k; if (y >= T) break;
+      const i = (y * T + x) * 4;
+      t.d[i] = 62; t.d[i + 1] = 70; t.d[i + 2] = 22; t.d[i + 3] = 255 * (1 - k / 16);
+    }
+  }
+  return t;
+}
+
+export function renderCeiling(P: Pieces, mat: Img, part: 'l' | 'm' | 'r'): Img {
+  const m = maskOf(false, part === 'l', true, part === 'r');
+  const t = renderSolid(P, mat, m);
+  if (part === 'm') drawArch(t);
+  return t;
+}
+
+function drawArch(t: Img) {
+  const cx = 128, base = T - TOP_H;
+  for (let x = 60; x < 196; x++) {
+    const half = (x - cx) / 68;
+    if (Math.abs(half) > 1) continue;
+    const y = base - Math.round(18 * (1 - Math.sqrt(1 - half * half)) + 4 * Math.sin(x * 0.3));
+    for (let k = 0; k < 5; k++) {
+      const yy = y + k; if (yy < 0) continue;
+      const i = (yy * T + x) * 4;
+      t.d[i] *= 0.6; t.d[i + 1] *= 0.6; t.d[i + 2] *= 0.6;
+    }
+    const yy = y - 2; if (yy < 0) continue;
+    const i = (yy * T + x) * 4;
+    t.d[i] = 150; t.d[i + 1] = 118; t.d[i + 2] = 44;
+  }
+}
+
+/** One seamless backdrop tile. Mirror-welding the outer band means any flip of it is
+ *  still seamless, so backdrop cells never show a grid where tiles meet. */
+let bgBase: Img | null = null;
+function backgroundBase(mat: Img): Img {
+  if (bgBase) return bgBase;
+  const t = materialFill(mat);
+  const band = 40;
+  for (let d = 0; d < band; d++) for (let y = 0; y < T; y++) {
+    const si = (y * T + d) * 4, di = (y * T + (T - 1 - d)) * 4;
+    for (let c = 0; c < 4; c++) t.d[di + c] = t.d[si + c];
+  }
+  for (let d = 0; d < band; d++) for (let x = 0; x < T; x++) {
+    const si = (d * T + x) * 4, di = ((T - 1 - d) * T + x) * 4;
+    for (let c = 0; c < 4; c++) t.d[di + c] = t.d[si + c];
+  }
+  bgBase = t;
+  return t;
+}
+
+export function renderBackground(mat: Img, variant: number): Img {
+  const base = backgroundBase(mat);
+  const t = newImg(T, T);
+  const fx = variant === 1 || variant === 3 || variant === 5;
+  const fy = variant === 2 || variant === 3;
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const si = ((fy ? T - 1 - y : y) * T + (fx ? T - 1 - x : x)) * 4, di = (y * T + x) * 4;
+    for (let c = 0; c < 3; c++) t.d[di + c] = base.d[si + c];
+    t.d[di + 3] = 255;
+  }
+  // cool cast, sitting a step behind the walkable stone
+  shade(t, (r, g, b) => [r * 0.62 + 7, g * 0.64 + 8, b * 0.70 + 11]);
+  // a blind arch on two of the six variants, well inside the tile so it tiles clean
+  if (variant >= 4) {
+    for (let x = 62; x < 194; x++) {
+      const half = (x - 128) / 66;
+      if (Math.abs(half) > 1) continue;
+      const y = 132 - Math.round(62 * Math.sqrt(1 - half * half));
+      for (let k = 0; k < 4; k++) {
+        const i = ((y + k) * T + x) * 4;
+        const k2 = 1 - k * 0.12;
+        t.d[i] *= 0.6 * k2; t.d[i + 1] *= 0.6 * k2; t.d[i + 2] *= 0.62 * k2;
+      }
+      const j = ((y - 2) * T + x) * 4;
+      if (y - 2 >= 0) { t.d[j] = t.d[j] * 0.5 + 52; t.d[j + 1] = t.d[j + 1] * 0.5 + 42; t.d[j + 2] = t.d[j + 2] * 0.5 + 20; }
+    }
+  }
+  return t;
+}
