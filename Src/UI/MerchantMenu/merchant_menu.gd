@@ -27,7 +27,7 @@ const ITEMS := [
 		"type": "LORE",
 		"cost": 5,
 		"icon_path": "",
-		"description": "A Follower's account of Eryndor. Adds a permanent entry to Lore."
+		"description": "The Follower's account of Eryndor. Adds a permanent entry to Lore."
 	},
 	{
 		"id": &"lore_threadling",
