@@ -43,6 +43,7 @@ func _verify_zone_exit_restores_follow() -> void:
 	player.name = "Player"
 	var remote_follow := RemoteTransform2D.new()
 	remote_follow.name = "RemoteTransform2D"
+	remote_follow.remote_path = ^"../../Camera2D"
 	player.add_child(remote_follow)
 	var camera := RoomCameraController.new()
 	camera.name = "Camera2D"
@@ -57,18 +58,45 @@ func _verify_zone_exit_restores_follow() -> void:
 	test_root.add_child(zone)
 	add_child(test_root)
 
-	player.global_position = Vector2(1000.0, 0.0)
-	camera._process(1.0 / 60.0)
+	var step := 1.0 / 60.0
+	player.global_position = Vector2(2010.0, 0.0)
+	camera.resume_player_follow()
+	var outside := camera.global_position
+	player.global_position = Vector2(1990.0, 0.0)
+	remote_follow.force_update_cache()
+	_expect(camera.global_position == outside, "Raw remote follow cannot overwrite the composed camera.")
+	camera._process(step)
 	_expect(camera.get_active_zone() == zone, "Camera activates the merchant-style room zone.")
+	_expect(
+		camera.global_position.distance_to(outside) < 30.0
+		and camera.global_position.distance_to(camera.get_follow_target()) > 30.0,
+		"Room entry begins a blend from the previous follow position."
+	)
+	for frame in 24:
+		camera._process(step)
+	var inside := camera.global_position
+	_expect(inside.is_equal_approx(camera.get_follow_target()), "Room entry settles at the clamped center.")
 
-	player.global_position = Vector2(5000.0, 0.0)
-	camera._process(1.0 / 60.0)
+	player.global_position = Vector2(2050.0, 0.0)
+	camera._process(step)
 	_expect(camera.get_active_zone() == null, "Camera releases a room zone when the player exits it.")
-	_expect(camera.global_position.x > 4000.0, "Camera resumes following the player outside the room zone.")
+	_expect(
+		camera.global_position.x > inside.x and camera.global_position.x < inside.x + 30.0,
+		"Room exit begins a blend from the clamped center."
+	)
+	var exit_position := camera.global_position
+	player.global_position = Vector2(1990.0, 0.0)
+	camera._process(step)
+	_expect(camera.global_position.distance_to(exit_position) < 30.0, "Re-entering mid-blend keeps the current framing.")
+	player.global_position = Vector2(5000.0, 0.0)
+	camera._process(step)
+	_expect(camera.global_position == player.global_position, "Teleport bypasses an in-progress room blend.")
 
 	remote_follow.update_position = false
 	camera.global_position = Vector2(-3000.0, -3000.0)
 	player.global_position = Vector2(6200.0, 400.0)
+	camera._process(step)
+	_expect(camera.global_position == Vector2(-3000.0, -3000.0), "Cinematic ownership suspends room follow.")
 	remote_follow.update_position = true
 	camera.resume_player_follow()
 	_expect(camera.global_position.is_equal_approx(player.global_position), "Camera immediately reacquires the player after cinematic ownership returns.")

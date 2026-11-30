@@ -5,6 +5,9 @@ extends Camera2D
 ## Boss and cinematic cameras retain exclusive control whenever the player's
 ## RemoteTransform2D has position updates disabled.
 
+const ROOM_TRANSITION_DURATION := 0.32
+const FOLLOW_DISCONTINUITY_DISTANCE := 512.0
+
 @export var player_path: NodePath = ^"../Player"
 @export var camera_follow_path: NodePath = ^"../Player/RemoteTransform2D"
 @export var retain_last_zone_between_rooms := false
@@ -27,6 +30,9 @@ extends Camera2D
 
 var _active_zone: RoomCameraZone2D
 var _follow_target := Vector2.ZERO
+var _last_player_position := Vector2.ZERO
+var _transition_origin := Vector2.ZERO
+var _transition_elapsed := ROOM_TRANSITION_DURATION
 var _current_look_ahead := Vector2.ZERO
 var _follow_initialized := false
 var _follow_was_suspended := false
@@ -38,8 +44,14 @@ var _follow_was_suspended := false
 
 
 func _ready() -> void:
-	# RemoteTransform2D updates during the regular process pass. Running later
-	# lets this controller constrain its result without replacing player follow.
+	# Cinematics still use the remote node's update flag to take ownership.
+	# Normal follow has one transform writer so a raw player position cannot
+	# interrupt room framing between camera updates.
+	if (
+		is_instance_valid(_camera_follow)
+		and _camera_follow.get_node_or_null(_camera_follow.remote_path) == self
+	):
+		_camera_follow.remote_path = NodePath()
 	process_priority = 100
 
 
@@ -54,13 +66,20 @@ func _process(delta: float) -> void:
 		return
 
 	var player_position := _player.global_position
-	if _follow_was_suspended or not _follow_initialized:
+	var reacquiring := _follow_was_suspended or not _follow_initialized
+	var teleported := (
+		not reacquiring
+		and player_position.distance_to(_last_player_position) > FOLLOW_DISCONTINUITY_DISTANCE
+	)
+	if reacquiring or teleported:
 		_reset_follow_state(player_position)
+	_last_player_position = player_position
 
 	var velocity := _get_player_velocity()
 	var desired_position := player_position + _update_look_ahead(velocity, delta)
 	_follow_target = _apply_dead_zone(_follow_target, desired_position)
 
+	var previous_zone := _active_zone
 	var matching_zone := _find_zone_for_position(player_position)
 	if matching_zone:
 		_active_zone = matching_zone
@@ -72,7 +91,14 @@ func _process(delta: float) -> void:
 			_follow_target,
 			_get_world_viewport_half_size()
 		)
-	global_position = _follow_target
+	if _active_zone != previous_zone and not reacquiring and not teleported:
+		_transition_origin = global_position
+		_transition_elapsed = 0.0
+	_transition_elapsed = minf(_transition_elapsed + delta, ROOM_TRANSITION_DURATION)
+	var weight := smoothstep(0.0, ROOM_TRANSITION_DURATION, _transition_elapsed)
+	global_position = _transition_origin.lerp(_follow_target, weight)
+	if teleported:
+		reset_smoothing()
 
 
 func get_active_zone() -> RoomCameraZone2D:
@@ -110,6 +136,8 @@ func is_follow_suspended() -> bool:
 
 func _reset_follow_state(player_position: Vector2) -> void:
 	_follow_target = player_position
+	_last_player_position = player_position
+	_transition_elapsed = ROOM_TRANSITION_DURATION
 	_current_look_ahead = Vector2.ZERO
 	_follow_initialized = true
 	_follow_was_suspended = false
