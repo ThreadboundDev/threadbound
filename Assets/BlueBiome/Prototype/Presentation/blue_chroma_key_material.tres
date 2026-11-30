@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" load_steps=2 format=3]
 
-[ext_resource type="Shader" path="res://Assets/BlueBiome/Prototype/CodexPass/blue_chroma_key.gdshader" id="1_key"]
+[ext_resource type="Shader" path="res://Assets/BlueBiome/Prototype/Presentation/blue_chroma_key.gdshader" id="1_key"]
 
 [resource]
 shader = ExtResource("1_key")

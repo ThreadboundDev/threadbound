@@ -1,8 +1,9 @@
-# Blue Chamber Exit / Rooftops — Codex Experimental Pass
+# Blue Chamber Exit / Rooftops — Rooftop Presentation Study
 
-This log covers only the removable experimental room at
-`Src/Environment/BlueBiome/Prototypes/Experiments/blue_chamber_exit_rooftops_codex_pass.tscn`.
-The original room remains the authority until this pass is approved.
+This log covers only the removable experimental room this study described; that
+room has since been retired, with its record preserved in history. The authored
+room at `Src/Environment/BlueBiome/Prototypes/Rooms/blue_chamber_exit_rooftops.tscn`
+remains the authority.
 
 ## 2026-08-24 — Pass 01: Layer Foundation
 
@@ -39,7 +40,7 @@ The original room remains the authority until this pass is approved.
 ## Revert Scope
 
 Remove the experimental scene, this changelog, and
-`Assets/BlueBiome/Prototype/CodexPass/`. No approved source asset is replaced.
+`Assets/BlueBiome/Prototype/Presentation/`. No approved source asset is replaced.
 
 ## 2026-08-24 — Pass 02: Full-Room Paint-Over Workflow
 

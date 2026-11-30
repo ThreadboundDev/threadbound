@@ -20,9 +20,9 @@ ray=wn.new('ShaderNodeLightPath');mix=wn.new('ShaderNodeMixShader')
 wl.new(ray.outputs['Is Camera Ray'],mix.inputs[0]);wl.new(ambient.outputs[0],mix.inputs[1]);wl.new(wn['Background'].outputs[0],mix.inputs[2]);wl.new(mix.outputs[0],wn['World Output'].inputs['Surface'])
 
 report={};roots=[];point_sets=[]
-for label,x in [('CODEX',-.65),('TRIPO',.65)]:
+for label,x in [('PAINTED',-.65),('TRIPO',.65)]:
     existing=set(bpy.data.objects)
-    if label=='CODEX':
+    if label=='PAINTED':
         bpy.ops.import_scene.gltf(filepath=str(D.parent/'Bellstriker_Painted_v1.glb'))
     else:
         bpy.ops.import_scene.fbx(filepath=str(D/'tripo_source/fantasy_insect_3d_model.fbx'))
@@ -75,7 +75,7 @@ def caption(name,text,x,z,size):
     font=bpy.data.curves.new(name,'FONT');font.body=text;font.align_x='CENTER';font.size=size
     ob=bpy.data.objects.new(name,font);scene.collection.objects.link(ob);ob.location=(x,-.42,z);ob.rotation_euler=(math.pi/2,0,0);font.materials.append(textmat)
     ob.hide_select=True
-caption('Left label','CODEX',-.65,.90,.065)
+caption('Left label','PAINTED',-.65,.90,.065)
 caption('Right label','TRIPO',.65,.90,.065)
 caption('Conditions','SAME SCALE  /  SAME LIGHTING  /  SAME MATERIAL SETTINGS',0,-.16,.025)
 
@@ -100,6 +100,6 @@ for screen in bpy.data.screens:
         elif area.type=='DOPESHEET_EDITOR':
             area.spaces.active.show_region_ui=False
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(D/'Bellstriker_Codex_vs_Tripo.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(D/'Bellstriker_Texture_Comparison.blend'),compress=True)
 (D/'comparison_report.json').write_text(json.dumps(report,indent=2)+'\n')
 print('COMPARISON_READY',json.dumps(report))

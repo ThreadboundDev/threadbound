@@ -280,6 +280,14 @@ changes still follow the approval requirements above.
 Do not merge, rewrite history, or publish a build merely to satisfy a Git
 checkpoint. Follow review and release approval requirements separately.
 
+## Naming and attribution
+
+Name project assets, folders, branches, scripts, scenes, documentation and
+commit messages after their purpose or content. Do not add assistant/model
+branding, promotional signatures, 'Generated with' footers or automatic AI
+co-author trailers. Keep required licenses, attribution and accurate provenance
+records intact.
+
 ## Blender working files
 
 Reuse one working .blend for an active art pass. Edit the open Blender file

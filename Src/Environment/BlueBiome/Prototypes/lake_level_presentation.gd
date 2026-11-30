@@ -152,7 +152,7 @@ func _rebuild_ground() -> void:
 			atlas.atlas = load("res://Assets/BlueBiome/Prototype/Placeables/Platforms/village_platform_kit_keyed.png")
 			atlas.region = Rect2(300,0,500,420)
 			sprite.texture = atlas
-			sprite.material = load("res://Assets/BlueBiome/Prototype/CodexPass/blue_chroma_key_material.tres")
+			sprite.material = load("res://Assets/BlueBiome/Prototype/Presentation/blue_chroma_key_material.tres")
 			sprite.scale = Vector2(length*128.0/420.0,.65)
 			sprite.position = Vector2(cell.x*128+length*64,cell.y*128+36*.65)
 			_decks.add_child(sprite)

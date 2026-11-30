@@ -1,9 +1,10 @@
-# Bellstriker: Codex versus Tripo
+# Bellstriker: Texture Comparison
 
 November 9, 2026. Chase requested a visible side-by-side comparison of the locally
 textured candidate and the newly downloaded Tripo textured model.
 
-Open `Bellstriker_Codex_vs_Tripo.blend`. Codex is on the left, Tripo on the right.
+Open `Bellstriker_Texture_Comparison.blend`. The painted pass is on the left, the
+Tripo import on the right.
 Both texture images are packed into the Blender file. The comparison opens at
 the angled view. Use the timeline's current-frame field or markers:
 
