@@ -7,7 +7,7 @@
  *   bun run verify.ts
  */
 import { Jimp } from 'jimp';
-import { canonMask } from './art';
+import { canonMask, ONEWAY_THICK } from './art';
 
 const OUT = '../../../Assets/chamber_of_first_weave/TilesR2/';
 const T = 256;
@@ -19,9 +19,9 @@ const tresText = await Bun.file(OUT + 'cotfw_chamber_tileset_r2.tres').text();
 
 /* ---- atlas geometry ---- */
 const expected: [string, number, number][] = [
-  ['cotfw_tileset_r2_ground_256.png', 8, 6],
-  ['cotfw_tileset_r2_structures_256.png', 6, 2],
-  ['cotfw_tileset_r2_detail_256.png', 6, 3],
+  [layout.atlases.ground, 8, 6],
+  [layout.atlases.structure, 6, 2],
+  [layout.atlases.detail, 6, 3],
 ];
 const imgs: Record<string, any> = {};
 for (const [file, cols, rows] of expected) {
@@ -68,6 +68,20 @@ const sections = tresText.split('[sub_resource type="TileSetAtlasSource"');
 ok(sections.length === 4, `expected 3 atlas sources, found ${sections.length - 1}`);
 const [groundSec, structSec, detailSec] = sections.slice(1);
 
+const structureImg = imgs[layout.atlases.structure];
+const polyOf = (base: string): number[] | null => {
+  const m = structSec.match(new RegExp(`${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/physics_layer_0/polygon_0/points = PackedVector2Array\\(([^)]*)\\)`));
+  return m ? m[1].split(',').map((v) => Number(v.trim())) : null;
+};
+const inside = (poly: number[], px: number, py: number) => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i], yi = poly[i + 1], xj = poly[j], yj = poly[j + 1];
+    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+};
+
 for (const t of layout.ground) {
   const base = `${t.x}:${t.y}/0`;
   ok(groundSec.includes(`${base} = 0`), `ground tile ${base} missing`);
@@ -91,6 +105,22 @@ for (const [name, at] of Object.entries<any>(layout.structure)) {
   if (name.startsWith('one_way_')) {
     ok(structSec.includes(`${base}/physics_layer_0/polygon_0/one_way = true`), `${name} is not one-way`);
     ok(structSec.includes(`${base}/physics_layer_0/polygon_0/one_way_margin`), `${name} has no one-way margin`);
+    // the slab must be as thick as the strip, or players pass through visible stone
+    const poly = polyOf(`${at.x}:${at.y}/0`);
+    ok(!!poly, `${name} has no parseable polygon`);
+    if (poly) {
+      const ys = poly.filter((_, i) => i % 2 === 1);
+      const height = Math.abs(Math.min(...ys) - Math.max(...ys));
+      ok(Math.abs(height - ONEWAY_THICK) <= 1, `${name}: pass-through strip is ${height} px, expected ${ONEWAY_THICK}`);
+    }
+    let lastRow = 0;
+    for (let x = 0; x < T; x++) {
+      for (let y = 0; y < T; y++) {
+        const a = structureImg.bitmap.data[((at.y * T + y) * structureImg.bitmap.width + (at.x * T + x)) * 4 + 3];
+        if (a > 40) lastRow = Math.max(lastRow, y);
+      }
+    }
+    ok(Math.abs(lastRow - ONEWAY_THICK) <= 6, `${name}: art is ${lastRow} px thick but the strip is ${ONEWAY_THICK}`);
   }
 }
 ok(Object.keys(layout.structure).length === 12, `structure has ${Object.keys(layout.structure).length} tiles, expected 12`);
@@ -107,19 +137,6 @@ ok(totalTiles === 76, `${totalTiles} tile entries, expected 76 (47 + 12 + 17)`);
 
 /* ---- collision matches the art ---- */
 // Rasterise each structure polygon and compare it with the tile's opaque pixels.
-const structureImg = imgs['cotfw_tileset_r2_structures_256.png'];
-const polyOf = (base: string): number[] | null => {
-  const m = structSec.match(new RegExp(`${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/physics_layer_0/polygon_0/points = PackedVector2Array\\(([^)]*)\\)`));
-  return m ? m[1].split(',').map((v) => Number(v.trim())) : null;
-};
-const inside = (poly: number[], px: number, py: number) => {
-  let hit = false;
-  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
-    const xi = poly[i], yi = poly[i + 1], xj = poly[j], yj = poly[j + 1];
-    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
-  }
-  return hit;
-};
 for (const [name, at] of Object.entries<any>(layout.structure)) {
   if (!name.startsWith('slope_')) continue;
   const poly = polyOf(`${at.x}:${at.y}/0`);

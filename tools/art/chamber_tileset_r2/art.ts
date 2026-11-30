@@ -1,4 +1,4 @@
-import { Img, IT, newImg, crop, flipX, flipY, blit, smooth, shade } from './img';
+import { Img, IT, newImg, crop, flipX, flipY, blit, smooth, shade, hash } from './img';
 
 const T = IT;
 export const TOP_H = 78;
@@ -160,38 +160,53 @@ export function renderOverlay(mat: Img, k: number): Img {
     const si = ((oy + y) * mat.w + (ox + x)) * 4, di = (y * T + x) * 4;
     // a raised slab: slight lift over the floor with a crisp dark rim, so it reads
     // against stone of the same family instead of dissolving into it
-    const rim = smooth((d - 0.74) / 0.22) * 0.5;
-    const lift = 1 + 0.22 * (1 - smooth(d / 0.78));
+    const rim = smooth((d - 0.74) / 0.22) * 0.55;
+    const lift = 1 + 0.32 * (1 - smooth(d / 0.78));
     for (let c = 0; c < 3; c++) t.d[di + c] = Math.min(255, mat.d[si + c] * lift * (1 - rim));
     t.d[di + 3] = 255 * alpha;
   }
   return t;
 }
 
+/** Thickness of the one-way slab in pixels; tres.ts uses the same number for the
+ *  pass-through strip so the visible mass and the collision agree. */
+export const ONEWAY_THICK = 64;
+
 export function renderOneWay(P: Pieces, mat: Img, part: 'l' | 'm' | 'r'): Img {
   const m = maskOf(true, part === 'l', true, part === 'r');
   const t = materialFill(mat);
   seat(t, m, 16);
-  blit(t, P.top, 0, 0);
+  // the short moulding strip is the whole ledge: hedge, ledger, then a hard cut
+  blit(t, P.topShort, 0, 0);
   if (m.w) blit(t, P.left, 0, 0);
   if (m.e) blit(t, P.right, T - TOP_H, 0);
   if (m.w) blit(t, P.capTL, 0, 0);
   if (m.e) blit(t, P.capTR, T - CAP, 0);
-  // thin slab: hard cut, inked lip, sparse hanging moss
-  const H = 150;
   for (let x = 0; x < T; x++) {
-    const wob = 2.5 * Math.sin(x * 0.045 + 0.7) + 2 * Math.sin(x * 0.13);
-    const yb = Math.round(H + wob);
-    for (let y = yb; y < T; y++) { const i = (y * T + x) * 4; t.d[i + 3] = 0; }
+    const wob = 2 * Math.sin(x * 0.045 + 0.7) + 1.4 * Math.sin(x * 0.13);
+    const yb = Math.round(ONEWAY_THICK + wob);
+    for (let y = yb; y < T; y++) t.d[(y * T + x) * 4 + 3] = 0;
+    // inked lip under the slab
     for (let k = 0; k < 3; k++) {
       const y = yb - k; if (y < 0) continue;
-      const i = (y * T + x) * 4; const a = 0.75 - k * 0.22;
+      const i = (y * T + x) * 4; const a = 0.72 - k * 0.2;
       t.d[i] *= 1 - a; t.d[i + 1] *= 1 - a; t.d[i + 2] *= 1 - a;
     }
-    if ((x * 37) % 61 === 0) for (let k = 0; k < 14 + (x % 9); k++) {
-      const y = yb + k; if (y >= T) break;
-      const i = (y * T + x) * 4;
-      t.d[i] = 62; t.d[i + 1] = 70; t.d[i + 2] = 22; t.d[i + 3] = 255 * (1 - k / 16);
+    // 2-3 px moss strands hanging off the underside
+    if (hash(x, 0, 3) > 0.84) {
+      const len = 9 + Math.floor(hash(x, 1, 5) * 20);
+      for (let k = 0; k < len; k++) {
+        const a = 1 - k / len;
+        for (let w = 0; w < 2 + (k % 2); w++) {
+          const xx = x + w, yy = yb + k;
+          if (xx >= T || yy >= T) break;
+          const i = (yy * T + xx) * 4;
+          t.d[i] = 60 * a + t.d[i] * (1 - a);
+          t.d[i + 1] = 70 * a + t.d[i + 1] * (1 - a);
+          t.d[i + 2] = 24 * a + t.d[i + 2] * (1 - a);
+          t.d[i + 3] = 255;
+        }
+      }
     }
   }
   return t;
@@ -263,7 +278,7 @@ export function renderBackground(mat: Img, variant: number): Img {
     t.d[di + 3] = 255;
   }
   // cool cast, sitting a step behind the walkable stone
-  shade(t, (r, g, b) => [r * 0.62 + 7, g * 0.64 + 8, b * 0.70 + 11]);
+  shade(t, (r, g, b) => [r * 0.46 + 5, g * 0.47 + 6, b * 0.53 + 9]);
   // a blind arch on two of the six variants, well inside the tile so it tiles clean
   if (variant >= 4) {
     for (let x = 62; x < 194; x++) {

@@ -43,7 +43,7 @@ is recorded per cell in `tileset_r2_layout.json`.
 | 0:0 / 1:0 | 45° ramp, up-right / up-left |
 | 2:0 / 3:0 | gentle ramp (lower half), up-right / up-left |
 | 4:0 / 5:0 | gentle ramp (upper half), up-right / up-left |
-| 0:1 / 1:1 / 2:1 | thin one-way ledge, left / middle / right |
+| 0:1 / 1:1 / 2:1 | one-way ledge, 64 px thick, left / middle / right |
 | 3:1 / 4:1 / 5:1 | ceiling soffit, left / middle (with blind arch) / right |
 
 The moss edge is the walkable line: a ramp's collision polygon is generated from the
@@ -66,8 +66,10 @@ layer 1, because that is what the player collides with.
 - Ground tiles: full 256 × 256 box, so tiles never catch the player at a seam.
 - Ramps: triangles/quads that match the painted surface (checked against the atlas
   pixels, see *Verification*).
-- One-way ledges: 40 px strip starting on the painted top edge, `one_way = true`,
-  8 px margin.
+- One-way ledges: a 64 px strip starting on the painted top edge, `one_way = true`,
+  8 px margin. `art.ts` exports `ONEWAY_THICK` and `tres.ts` builds the strip from it,
+  so the slab is exactly as thick as the collision: you can jump up through a ledge
+  without passing through stone that looks solid (asserted in `verify.ts`).
 - Ceilings: full box.
 - Background, decor and scatter: no collision.
 
@@ -84,7 +86,9 @@ layer 1, because that is what the player collides with.
    line — no offset is needed.
 6. Scatter and decor go on a **second TileMapLayer above the terrain** (Godot allows
    one tile per cell per layer). `scatter_*` exists because all 47 terrain tiles share
-   one interior stone image: on a large floor, stamp scatter to break the repeat.
+   one interior stone image: on a large floor, stamp scatter every few tiles to break
+   the repeat. It is a subtle raised patch, not a decal — it should read as more of the
+   same stone, not as an object.
 
 ## Art rules (for future additions)
 
@@ -132,5 +136,8 @@ checks it against `layout.json`, the atlas dimensions and the atlas pixels:
   validated structurally and against the pixels, not in-engine.
 - No foreground-silhouette layer; the demo already has separate foreground atlases.
 - Interiors are one stone image by design; use `scatter_*` for variety.
+- The six backdrop tiles are flips of one seamless base, so a large empty wall shows
+  a mirrored pattern at tile scale. Acceptable behind the frame mass, but worth
+  knowing before using it as a hero surface.
 - One-way ledges use a single 40 px collision strip; adjust `one_way_margin` if the
   player's step-up tuning needs it.

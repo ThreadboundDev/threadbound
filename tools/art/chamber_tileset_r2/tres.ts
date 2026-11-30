@@ -1,3 +1,4 @@
+import { ONEWAY_THICK } from './art';
 import { writeText } from './img';
 /**
  * Writes the Godot 4 TileSet from tileset_r2_layout.json, so tile indices, terrain
@@ -24,9 +25,10 @@ const rect = (x0: number, y0: number, x1: number, y1: number) => `PackedVector2A
 const lines: string[] = [];
 lines.push('[gd_resource type="TileSet" format=3]');
 lines.push('');
-lines.push('[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/TilesR2/cotfw_tileset_r2_ground_256.png" id="1_ground"]');
-lines.push('[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/TilesR2/cotfw_tileset_r2_structures_256.png" id="2_structures"]');
-lines.push('[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/TilesR2/cotfw_tileset_r2_detail_256.png" id="3_detail"]');
+const RES = 'res://Assets/chamber_of_first_weave/TilesR2/';
+lines.push(`[ext_resource type="Texture2D" path="${RES}${layout.atlases.ground}" id="1_ground"]`);
+lines.push(`[ext_resource type="Texture2D" path="${RES}${layout.atlases.structure}" id="2_structures"]`);
+lines.push(`[ext_resource type="Texture2D" path="${RES}${layout.atlases.detail}" id="3_detail"]`);
 lines.push('');
 
 /* ---- ground source ---- */
@@ -63,7 +65,7 @@ for (const [name, at] of Object.entries<any>(layout.structure)) {
       lines.push(`${base}/physics_layer_0/polygon_0/points = ${slopeShape(at.y0, at.y1)}`);
     }
   } else if (name.startsWith('one_way_')) {
-    lines.push(`${base}/physics_layer_0/polygon_0/points = ${rect(-124, -128, 124, -88)}`);
+    lines.push(`${base}/physics_layer_0/polygon_0/points = ${rect(-124, -128, 124, -128 + ONEWAY_THICK)}`);
     lines.push(`${base}/physics_layer_0/polygon_0/one_way = true`);
     lines.push(`${base}/physics_layer_0/polygon_0/one_way_margin = 8.0`);
   } else if (name.startsWith('ceiling_')) {
@@ -93,4 +95,6 @@ lines.push('sources/2 = SubResource("TileSetAtlasSource_r2_detail")');
 lines.push('');
 
 writeText(OUT + 'cotfw_chamber_tileset_r2.tres', lines.join('\n'));
+console.log('tres written', lines.length, 'lines');
+;
 console.log('tres written', lines.length, 'lines');
