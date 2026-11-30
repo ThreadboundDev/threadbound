@@ -15,7 +15,7 @@
 import { Img, IT, newImg, crop, blit, save, load, smooth, writeText } from './img';
 import {
   buildPieces, renderSolid, renderSlope, renderOneWay, renderCeiling,
-  renderBackground, maskOf, canonMask, renderOverlay,
+  renderBackground, maskFromBits, canonMask, renderOverlay,
 } from './art';
 
 const ROOT = '../../../';
@@ -43,9 +43,7 @@ const groundTiles: { x: number; y: number; mask: number }[] = [];
 order.forEach((bits, i) => {
   const x = i % COLS, y = Math.floor(i / COLS);
   // mask flags mean "exposed", the bits mean "neighbour solid"
-  const m = maskOf(!(bits & 1), !(bits & 2), !(bits & 4), !(bits & 8));
-  m.ne = !(bits & 16); m.se = !(bits & 32); m.sw = !(bits & 64); m.nw = !(bits & 128);
-  blit(A, renderSolid(P, mat, m), x * T, y * T);
+  blit(A, renderSolid(P, mat, maskFromBits(bits)), x * T, y * T);
   groundTiles.push({ x, y, mask: bits });
 });
 await save(A, OUT + 'cotfw_tileset_r2_ground_256.png');

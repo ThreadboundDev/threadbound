@@ -143,9 +143,18 @@ export function materialFill(mat: Img): Img {
   return t;
 }
 
+/** `true` means that side or corner is exposed (no neighbour). */
 export type Mask = { n: boolean; e: boolean; s: boolean; w: boolean; ne: boolean; se: boolean; sw: boolean; nw: boolean };
 export const maskOf = (n: boolean, e: boolean, s: boolean, w: boolean): Mask =>
   ({ n, e, s, w, ne: n && e, se: s && e, sw: s && w, nw: w && n });
+
+/** Build the exposure mask straight from the neighbour bits, corners included, so a
+ *  concave corner (both sides solid, diagonal empty) survives instead of being
+ *  folded back to its side-only equivalent. */
+export const maskFromBits = (bits: number): Mask => ({
+  n: !(bits & 1), e: !(bits & 2), s: !(bits & 4), w: !(bits & 8),
+  ne: !(bits & 16), se: !(bits & 32), sw: !(bits & 64), nw: !(bits & 128),
+});
 
 /** Canonical neighbour mask: a corner only counts when both adjacent sides do.
  *  This is what reduces 256 configurations to 47 distinct tiles. */
@@ -180,10 +189,12 @@ export function renderSolid(P: Pieces, mat: Img, m: Mask): Img {
   if (m.n && m.e) blit(t, P.capTR, T - CAP, 0);
   if (m.s && m.w) blit(t, P.capBL, 0, T - CAP);
   if (m.s && m.e) blit(t, P.capBR, T - CAP, T - CAP);
-  if (m.n && m.w && !m.nw) innerCorner(t, 0, 0, 1, 1);
-  if (m.n && m.e && !m.ne) innerCorner(t, T, 0, -1, 1);
-  if (m.s && m.w && !m.sw) innerCorner(t, 0, T, 1, -1);
-  if (m.s && m.e && !m.se) innerCorner(t, T, T, -1, -1);
+  // a concave corner is the opposite of an exposed one: both sides run on (no frame),
+  // but the diagonal is empty, so the two frames have to turn into each other here
+  if (!m.n && !m.w && m.nw) innerCorner(t, 0, 0, 1, 1);
+  if (!m.n && !m.e && m.ne) innerCorner(t, T, 0, -1, 1);
+  if (!m.s && !m.w && m.sw) innerCorner(t, 0, T, 1, -1);
+  if (!m.s && !m.e && m.se) innerCorner(t, T, T, -1, -1);
   return t;
 }
 

@@ -70,9 +70,9 @@ every single tile boundary. This kit closes the stone on itself:
 
 **Source 0 — Chamber Stone (47 tiles).** One tile for every reachable combination of
 solid neighbours. Each tile turns its exposed sides into the chamber frame: 78 px of
-moss hedge, brass ledger and seated shadow, mitred at convex corners, with a darkened
-notch at concave corners. Interior tiles are plain stone. This is what the Godot
-terrain paints with. The mask index (N=1, E=2, S=4, W=8, NE=16, SE=32, SW=64, NW=128)
+moss hedge, brass ledger and seated shadow, mitred at convex corners, with a brass
+notched arc and shadow pocket at concave corners. Only the fully enclosed tile is plain
+stone. This is what the Godot terrain paints with. The mask index (N=1, E=2, S=4, W=8, NE=16, SE=32, SW=64, NW=128)
 is recorded per cell in `tileset_r2_layout.json`.
 
 **Source 1 — structures (12 tiles).**
@@ -165,7 +165,8 @@ See `tools/art/chamber_tileset_r2/` and
 `bun run verify` (in `tools/art/chamber_tileset_r2/`) parses the shipped `.tres` and
 checks it against `layout.json`, the atlas dimensions and the atlas pixels:
 
-- 47 ground tiles, all masks canonical and unique;
+- 47 ground tiles, all masks canonical and unique, and **47 distinct images** — no
+  mask silently renders as another (the concave corners are what used to collapse);
 - the interior stone and every backdrop tile wrap with a 0.00 px seam, different
   backdrop tiles join with a 0.00 px seam, and different ground masks join with a
   0.00 px seam (not just a tile against itself);

@@ -206,10 +206,25 @@ const crossSeam = (a: any, b: any, label: string) => {
 const sCross = crossSeam(layout.detail.background_0, layout.detail.background_1, 'backdrop 0|1');
 const sCross2 = crossSeam(layout.detail.background_3, layout.detail.background_4, 'backdrop 3|4');
 
+// 47 masks are only useful if they are 47 different images. Every mask is a crop of
+// the same material, so this is what catches a corner (or any other bit) that the
+// renderer drops: the count collapses to one image per side combination.
+const hashTile = (cell: any) => {
+  let h = 2166136261;
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const i = ((cell.y * T + y) * groundImg.bitmap.width + (cell.x * T + x)) * 4;
+    for (let c = 0; c < 3; c++) h = Math.imul(h ^ groundImg.bitmap.data[i + c], 16777619);
+  }
+  return h >>> 0;
+};
+const hashes = new Map<number, number>(layout.ground.map((t: any) => [t.mask, hashTile(t)]));
+const distinct = new Set(hashes.values()).size;
+ok(distinct === 47, `only ${distinct} distinct ground images for 47 masks`);
+
 // A tile that wraps into itself still passes the checks above even if every tile were
 // offset differently. Tiles with all four sides connected carry no frame on any edge,
-// so placing one next to another is a real floor join, whatever the mask:
-// if the material base ever drifts per tile, this is what catches it.
+// so placing different ones next to each other is a real floor join: compare the middle
+// of the edge (clear of the 58 px corner treatment) between *different* images.
 const byMask = new Map<number, any>(layout.ground.map((t: any) => [t.mask, t]));
 const fullSides = [255, 239, 223, 191, 127].filter((m) => byMask.has(m));
 ok(fullSides.length === 5, `expected 5 full-side ground masks, found ${fullSides.length}`);
@@ -221,12 +236,14 @@ let worstJoin = 0;
 for (let i = 0; i < fullSides.length; i++) {
   const a = byMask.get(fullSides[i]);
   const b = byMask.get(fullSides[(i + 1) % fullSides.length]);
+  ok(hashes.get(fullSides[i]) !== hashes.get(fullSides[(i + 1) % fullSides.length]),
+    `masks ${fullSides[i]} and ${fullSides[(i + 1) % fullSides.length]} are the same image, so their join proves nothing`);
   let e = 0;
-  for (let k = 0; k < T; k++) {
+  for (let k = T / 4; k < (3 * T) / 4; k++) {
     const p = gpx(a, T - 1, k), q = gpx(b, 0, k);
     e += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
   }
-  worstJoin = Math.max(worstJoin, e / (T * 3));
+  worstJoin = Math.max(worstJoin, e / ((T / 2) * 3));
 }
 ok(worstJoin <= 1, `different ground masks join at ${worstJoin.toFixed(2)} px (a tile join is not seamless)`);
 
@@ -242,3 +259,4 @@ if (sGround) console.log(`      seamless: interior stone wrap ${sGround.col.toFi
 console.log(`      seamless: backdrop wrap ${sBackdrop.col.toFixed(2)} / ${sBackdrop.row.toFixed(2)} px (interior variation ${sBackdrop.colRef.toFixed(2)} / ${sBackdrop.rowRef.toFixed(2)})`);
 console.log(`      seamless: backdrop variants join at ${sCross.toFixed(2)} and ${sCross2.toFixed(2)} px`);
 console.log(`      seamless: different ground masks join at ${worstJoin.toFixed(2)} px`);
+console.log(`      distinct: ${distinct}/47 ground images differ (corners render)`);
