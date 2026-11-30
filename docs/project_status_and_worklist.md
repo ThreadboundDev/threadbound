@@ -153,6 +153,31 @@ complete boss and ending run, and candidate acceptance are still open.
 | 18 · Vendor animation | The clip shows mostly an idle loop. Check which idle frames the existing ping-pong sequence uses and how the player sees it from both approaches. A short idle and interaction gesture are the proposed art scope. Candidate files are `Assets/Follower/follower_idle.png` and `Src/Environment/Merchants/follower_merchant.gd`. |
 | 19 · Follower copy | `e05633cd` makes the Eryndor shop blurb say “The Follower's account” to match existing shop entries. |
 
+#### Runtime follow-up
+
+- Report 17 · `5b4b57b7` adds a 0.32-second room transition and prevents the
+  remote player transform from overriding the camera. The room fixture covers
+  entry, exit, quick reversal, teleport and cinematic ownership.
+- Report 9 · `937c5f16` clears the stale Blossom pointer and moves the title
+  above the first row. The fixture covers both menu sides and the original
+  menu's pointer.
+- Report 6 · `6c628343` queues Flow afterimage readbacks after drawing in
+  Forward+ and resets interpolation when a stamp is reused. The controlled
+  768×864 viewport fixture reduced median time spent issuing a stamp from
+  2,600 µs to 15 µs. It checked captured position, facing, dimensions and stale
+  result cancellation. The Compatibility path also passed. The full Red route
+  still needs a live replay.
+- Report 14 · `fa77a8e2` raises the Loomkin sprite by five world pixels.
+  Sprite-sheet measurements found the feet below the collision floor. The
+  Godot fixture confirmed ground contact and matching walk and attack scale.
+- Report 4 · `1dc705d8` restores the existing one-world-pixel outline on the
+  Demo 2.0 doll. Forward+ loaded the Chamber copy and confirmed active
+  per-object outline meshes in both facings.
+- Report 11 · The current player passed all 67 headless capsule and ledge
+  checks. The recorded visual jitter still needs a rendered reproduction at
+  the Red ledges before assigning a cause. Seating, save-point enemy behavior,
+  the player lighting pass and the other approval scopes remain open.
+
 #### Proposals for approval
 
 - **Red room paintover.** Use the actual Demo 2.0 screenshot and camera scale for
