@@ -78,18 +78,21 @@ The coping and moss are periodic too: blocks are 64 px with a half-block phase
 over the tile, and the moss bed and leaf clusters are mask-independent and drawn at
 `x`, `x-256` and `x+256`.
 
-`verify.ts` scores **952 legal solid-to-solid joins**, over every pixel of the shared
-edge except 42 px at each end, where the concave corner pockets sit. It compares each
-join with the same material's own interior columns over the same rows. The body, which
-every legal join has, averages **4.00** levels against **4.70** for an ordinary
-interior column, with **2.8%** hard steps against **8.7%**. The coping/moss band
-exists only on horizontal joins where both tiles own their top edge: **40** such joins
-average **7.10** against **10.51** for an ordinary banded interior column, with
-**17.4%** hard steps against **26.8%**. The band is busier in absolute terms because
-it is moss over stone; the comparison that matters is with its own material, and there
-the join is quieter than the interior. A stone's contact edge that happens to cross
-the boundary is a normal stone edge, which is why the test compares rates and means
-rather than demanding identical pixels.
+`verify.ts` scores **952 legal solid-to-solid joins**. A horizontal join is sampled
+down the shared column pair and a vertical join across the shared row pair, and each is
+compared with the same material's own adjacent pixels over the same rows (or columns).
+The body sample runs below the measured top treatment and, on a vertical join, 42 px in
+from both ends, where the concave corner pockets sit: **4.08** levels against **4.87**
+for an ordinary interior step, with **2.9%** hard steps against **9.3%**. The
+coping/moss band exists only on horizontal joins where both tiles own their top edge.
+**40** such joins measure the whole coping face, from the first row below the ink,
+because a horizontal join is solid on both sides and no pocket can reach its shared
+edge: **4.62** against **7.06** for an ordinary banded interior step, with **10.5%**
+hard steps against **17.9%**. The band is busier in absolute terms because it is moss
+over stone; the comparison that matters is with its own material, and there the join is
+quieter than the interior. A stone's contact edge that happens to cross the boundary is
+a normal stone edge, which is why the test compares rates and means rather than
+demanding identical pixels.
 
 The field is also phase-shifted by a whole number of pixels before it is cut into
 tiles, so the join falls in the middle of a stone face rather than exactly on a
@@ -103,10 +106,11 @@ chooses which column becomes the join.
 - Concave corners are both sides solid and the diagonal empty. The two neighbours'
   copings stop at this tile's edge; a 40 px seated shadow pocket in the corner joins
   them into one inside turn.
-- **47/47 images are distinct.** The previous attempt reused one image for many
-  masks; `verify.ts` hashes every image and also measures each tile against its own
-  horizontal and vertical flip. The closest tile is still **19.5 levels** away from a
-  mirrored copy, so no corner can read as a mirrored twin.
+- **47/47 images are distinct.** The previous attempt passed its own distinctness
+  check, but its concave corners were near-mirror copies of each other. `verify.ts`
+  hashes every image and also measures each tile against its own horizontal and
+  vertical flip. The closest tile is still **19.5 levels** away from a mirrored copy,
+  so no corner can read as a mirrored twin.
 - **Height:** on a tile with a top edge the treatment (coping + moss) is measured to
   end at **88 px** of the 256; a tile with a neighbour above has no treatment and is
   stone from row 0. Across the body, every mask is at least **70%** stone by area and
@@ -163,8 +167,8 @@ bun run verify
 PASS  47 ground masks, one 2048x1536 atlas, 256 px square, fully opaque
       edges: every exposed edge is pure ink; no bright pixel on the silhouette
       height: every mask is at least 70% stone across its body and 71% in its lowest 16 body rows; top treatment ends at 88 px
-      joins: 952 legal pairs; body seam over 952 joins, mean 4.00 vs 4.70 interior, hard pixels 2.8% vs 8.7%, worst pixel 31.0
-      joins: 952 legal pairs; band seam over 40 joins, mean 7.10 vs 10.51 interior, hard pixels 17.4% vs 26.8%, worst pixel 35.0
+      joins: 952 legal pairs; body seam over 952 joins, mean 4.08 vs 4.87 interior, hard pixels 2.9% vs 9.3%, worst pixel 31.0
+      joins: 952 legal pairs; band seam over 40 joins, mean 4.62 vs 7.06 interior, hard pixels 10.5% vs 17.9%, worst pixel 35.0
       distinct: 47/47 images; every mask is at least 19.47 away from a mirror copy of itself
 ```
 
@@ -220,5 +224,5 @@ palette — no generated image is used as a source plate:
 - `tiles.ts` — the 47 exposure masks, mitred coping, concave pockets, ink silhouette.
 - `build.ts`, `tres.ts`, `preview.ts`, `sheet.ts`, `verify.ts`, `godot_check.gd`.
 
-The preview and reference sheet are regenerated from the shipped atlas, so they can
-never drift from the delivery.
+The preview and reference sheet are regenerated from the shipped atlas on every
+build, so they cannot drift from the delivery while the build is run.

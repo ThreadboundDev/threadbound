@@ -3,8 +3,8 @@
  *
  * It fails on the three things Chase called out about the old set:
  *   - bright noise on the outer edge (every exposed edge must be pure ink),
- *   - seams where solid ground meets solid ground (no join pixel may be harder than
- *     the material's own edge steps),
+ *   - seams where solid ground meets solid ground (a join must not be busier than the
+ *     same material's own interior),
  *   - tiles whose body is only half a tile tall (every mask must carry stone down to
  *     its bottom edge).
  * It also proves the 47 images are genuinely 47 different images and that no tile is
@@ -139,10 +139,13 @@ for (const t of layout.ground) {
 //     (no neighbour above). A vertical join has no band along the shared row, and a
 //     pair with a neighbour above has no band at all, so scoring either one would
 //     compare ordinary stone with dressed stone.
-// Both buckets skip 42 px at each end of the shared edge: that is where the concave
-// corner pockets sit, and a diagonal terrain step really does change the treatment
-// there. The reference is restricted to the same kind of tile as the bucket, so like
-// is compared with like.
+// The body is sampled across the middle of the shared edge: below the measured top
+// treatment on a horizontal join, and 42 px in from both ends on a vertical one, where
+// the concave corner pockets sit. The band is horizontal-only, and such a join is solid
+// on both of its sides, so no pocket can reach its shared edge and the whole coping
+// face is measured. Each orientation uses its own kind of interior step as the
+// reference, and the band's reference is restricted to tiles that carry the band, so
+// like is compared with like.
 const solids = (m: number) => ({ n: !!(m & 1), e: !!(m & 2), s: !!(m & 4), w: !!(m & 8) });
 const EDGE0 = 42, EDGE1 = T - 42;
 const HARD = 14;
@@ -168,29 +171,42 @@ const interior = (y0: number, y1: number, axis: 'x' | 'y', only?: (m: number) =>
   return { mean: mean / n, hard: hard / n };
 };
 
+type Range = [number, number];
 type Bucket = {
-  label: string; y0: number; y1: number;
+  label: string;
+  /** Rows of a horizontal join (a left of b), and of its reference. */
+  rows: Range;
+  /** Columns of a vertical join (a above b), and of its reference; absent = no such joins. */
+  cols?: Range;
   /** Tiles whose interior is the right reference for this bucket; all tiles when unset. */
   refOnly?: (m: number) => boolean;
-  n: number; mean: number; hard: number; max: number;
+  nH: number; nV: number;
+  mean: number; hard: number; max: number;
   ref: { mean: number; hard: number };
 };
-const buckets: Bucket[] = [
-  { label: 'body', y0: decorDepth, y1: EDGE1, n: 0, mean: 0, hard: 0, max: 0, ref: { mean: 0, hard: 0 } },
-  { label: 'band', y0: EDGE0, y1: decorDepth, refOnly: banded, n: 0, mean: 0, hard: 0, max: 0, ref: { mean: 0, hard: 0 } },
-];
+const body: Bucket = {
+  label: 'body', rows: [decorDepth, EDGE1], cols: [EDGE0, EDGE1],
+  nH: 0, nV: 0, mean: 0, hard: 0, max: 0, ref: { mean: 0, hard: 0 },
+};
+const band: Bucket = {
+  // A horizontal join is solid on both of its sides, so no concave pocket can reach
+  // its shared edge. The band therefore measures the whole coping face, from the first
+  // row below the 2 px ink outline.
+  label: 'band', rows: [2, decorDepth], refOnly: banded,
+  nH: 0, nV: 0, mean: 0, hard: 0, max: 0, ref: { mean: 0, hard: 0 },
+};
 
 const measure = (s: Bucket, a: any, b: any, horizontal: boolean) => {
+  const [lo, hi] = (horizontal ? s.rows : s.cols) as Range;
   let sum = 0, hard = 0;
-  for (let k = s.y0; k < s.y1; k++) {
+  for (let k = lo; k < hi; k++) {
     const d = horizontal ? diff(tilePx(a, T - 1, k), tilePx(b, 0, k)) : diff(tilePx(a, k, T - 1), tilePx(b, k, 0));
     sum += d; if (d > HARD) hard++;
     if (d > s.max) s.max = d;
   }
-  const len = s.y1 - s.y0;
-  s.mean += sum / len;
-  s.hard += hard / len;
-  s.n++;
+  s.mean += sum / (hi - lo);
+  s.hard += hard / (hi - lo);
+  if (horizontal) s.nH++; else s.nV++;
 };
 
 let joins = 0;
@@ -200,21 +216,31 @@ for (const a of layout.ground) for (const b of layout.ground) {
   const v = A.s && B.n && A.e === B.e && A.w === B.w;
   if (h) {
     joins++;
-    measure(buckets[0], a, b, true);
-    if (banded(a.mask) && banded(b.mask)) measure(buckets[1], a, b, true);
+    measure(body, a, b, true);
+    if (banded(a.mask) && banded(b.mask)) measure(band, a, b, true);
   }
   if (v) {
     joins++;
-    measure(buckets[0], a, b, false);
+    measure(body, a, b, false);
   }
 }
 ok(joins > 300, `only ${joins} legal joins were tested`);
-for (const s of buckets) {
-  ok(s.n > 0, `no ${s.label} joins were tested`);
-  s.mean /= s.n; s.hard /= s.n;
-  const refH = interior(s.y0, s.y1, 'x', s.refOnly);
-  const refV = interior(s.y0, s.y1, 'y', s.refOnly);
-  s.ref = { mean: (refH.mean + refV.mean) / 2, hard: (refH.hard + refV.hard) / 2 };
+for (const s of [body, band]) {
+  const n = s.nH + s.nV;
+  ok(n > 0, `no ${s.label} joins were tested`);
+  s.mean /= n; s.hard /= n;
+  // Each orientation is compared with its own kind of interior step, and the two
+  // references are weighted by how many joins of each kind were scored.
+  let refMean = 0, refHard = 0;
+  if (s.nH) {
+    const r = interior(s.rows[0], s.rows[1], 'x', s.refOnly);
+    refMean += r.mean * s.nH; refHard += r.hard * s.nH;
+  }
+  if (s.nV && s.cols) {
+    const r = interior(s.cols[0], s.cols[1], 'y', s.refOnly);
+    refMean += r.mean * s.nV; refHard += r.hard * s.nV;
+  }
+  s.ref = { mean: refMean / n, hard: refHard / n };
   const meanRatio = s.mean / s.ref.mean, hardRatio = s.hard / Math.max(0.01, s.ref.hard);
   ok(meanRatio < 1.25, `${s.label} seam averages ${meanRatio.toFixed(2)}x the interior difference`);
   ok(hardRatio < 1.5, `${s.label} seam has ${hardRatio.toFixed(2)}x the interior rate of hard pixels`);
@@ -287,8 +313,8 @@ console.log(`PASS  47 ground masks, one ${COLS * T}x${ROWS * T} atlas, ${T} px s
 console.log(`      edges: every exposed edge is pure ink; no bright pixel on the silhouette`);
 console.log(`      height: every mask is at least ${Math.round(minBody * 100)}% stone across its body and ` +
   `${Math.round(minFoot * 100)}% in its lowest 16 body rows; top treatment ends at ${decorDepth} px`);
-for (const s of buckets) {
-  console.log(`      joins: ${joins} legal pairs; ${s.label} seam over ${s.n} joins, mean ` +
+for (const s of [body, band]) {
+  console.log(`      joins: ${joins} legal pairs; ${s.label} seam over ${s.nH + s.nV} joins, mean ` +
     `${s.mean.toFixed(2)} vs ${s.ref.mean.toFixed(2)} interior, hard pixels ${(s.hard * 100).toFixed(1)}% vs ` +
     `${(s.ref.hard * 100).toFixed(1)}%, worst pixel ${s.max.toFixed(1)}`);
 }
