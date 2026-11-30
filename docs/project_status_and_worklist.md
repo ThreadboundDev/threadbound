@@ -127,6 +127,61 @@ exact geometry, enemy and portal changes. D2-03 supplies the scoped approval
 proposals. The earlier Blue milestone and dated deliveries below provide
 reference material for this release.
 
+### November 30 playtest evidence and next fixes
+
+Chase recorded reports 2–19 in `LocalOnly/Feedback/reports` while playing
+`Chamber Of The First Weave - Demo 2.0.tscn`. All reports identify source
+`83e3c793` with local changes and a Forward+ run. This review covers all 18
+screenshots, representative frames from all four recordings, the report JSON,
+and the recorded state around the events. The snapshots report zero tracked
+engine errors and warnings. Several logs contain missing glove animation notices.
+The run is useful D2-01 evidence. Fresh-profile New Journey, Continue, the
+complete boss and ending run, and candidate acceptance are still open.
+
+| Reports | Evidence and next action |
+| --- | --- |
+| 2–4 · Player readability, fingers, outline | The doll blends into the gold haze at normal zoom, and the close-ups show finger separation and a weak silhouette. The Demo 2.0 scene explicitly disables the object outline and level lighting response. Compare both facings at normal gameplay zoom under warm and dark backgrounds. Use the existing Blue outline as a reference. Check exposed and gloved hands on the active modular export before proposing a mesh edit. |
+| 5, 13 · Enemy identity and combat | Keep the painted silhouettes and start with a Tensioner encounter. Report 5 shows a Threadling against the gold backdrop. Report 13 places Tensioner2 beside the player in Red. The playtest notes identify sustained hit-stun as the dominant tactic. |
+| 6 · Flow afterimage and hitching | In the Red-door clip, half-second FPS samples were 117–195 with Flow active. After it ended, samples reached 207–233. Player motion and scene content also change, and F2 was recording. The trail synchronously calls `get_image()` on the visual texture, then uploads an `ImageTexture`. Replay the same route with capture off and the trail toggled for a frame-time comparison. Check whether the sampled transform and pose represent the same frame. Start in `Src/VFX/Flow/flow_multimesh_trail.gd` and `Src/Characters/Player/flow_state_aura.gd`. |
+| 7, 12 · Room grade and decor | The Red captures show repeated dense surfaces and decor with little separation between depth layers. Paint a Red Blossom-room comparison first. Compare the hue grade against authored colors during that trial before investing in `Src/Environment/World/room_hue_grade.gdshader`. A background vista can suggest the destination. The in-world explanation for those vistas needs a separate lore decision. |
+| 8–9 · Blossom seating and menu | The visual reports `Sit` while the model reads side-on and high in the Blossom. Verify the existing turn and sit clips, both approach facings and seat contact in `Src/Characters/Player/player_live_3d_visual.gd` and `Src/Environment/SavePoints/base_save_point.gd`. Give the title more room above Reflect and check pointer clearance against the current menu style in `Src/UI/SavePointMenu/save_point_menu.tscn` and `Src/UI/SavePointMenu/save_point_menu.gd`. |
+| 10 · Enemy over the Blossom | Red's `Loomkin4` was about 56 world units to the right of the player and descending above the save point. The capture shows the enemy approach. Try entering, rising and resting with the enemy alive and measure whether the approach interrupts or damages the player. Evaluate a local spawn adjustment in the inherited Chamber scene if the route confirms the problem. |
+| 11 · Ledge jitter | The recording includes real Wall_Cling and Ledge_Climb states around the Red platforms. Inspect catch, climb, landing and the displayed pose at the same ledges with interpolation on. The first repair should preserve the current climb. A corner jump refresh is a separate movement design proposal in `Src/Characters/Player/player.gd`. |
+| 14 · Loomkin floor contact | The screenshot and nearby-enemy state identify Red's `Loomkin3`. Compare the visible feet with its body collider on flat ground across idle, walk and attack. If the sprite sits low while the collider rests correctly, adjust the sprite registration in `Src/Enemies/Loomkin/loomkin.tscn`. |
+| 15–16 · Settings and Controls | The pause scrim was at layer 110 above Controls at layer 108. The keyboard rows also extended past their backing. `bb8ba45b` fixes the overlay order, fits the rows and distinguishes keys from actions in the footer. A rendered 1920×1080 fixture checked the keyboard layout, Escape back to paused Settings and controller Controls from the title screen. |
+| 17 · Focused camera | The recording shows a cut on repeated merchant-room entry and exit. One pair of half-second samples records the player moving about 223 units while the camera node moved about 1,328 horizontally and 227 vertically. Test a short bidirectional blend in `Src/Camera/room_camera_controller.gd` with `tools/camera/verify_room_camera.gd`. Keep intentional snap behavior for teleports and check boss and Blossom camera handoffs. |
+| 18 · Vendor animation | The clip shows mostly an idle loop. Check which idle frames the existing ping-pong sequence uses and how the player sees it from both approaches. A short idle and interaction gesture are the proposed art scope. Candidate files are `Assets/Follower/follower_idle.png` and `Src/Environment/Merchants/follower_merchant.gd`. |
+| 19 · Follower copy | `e05633cd` makes the Eryndor shop blurb say “The Follower's account” to match existing shop entries. |
+
+#### Proposals for approval
+
+- **Red room paintover.** Use the actual Demo 2.0 screenshot and camera scale for
+  the Red Blossom room. Paint stone masses and one large focal structure, place
+  foliage in small purpose-made groups, and use foreground and distant layers to
+  frame the route. Use Blue's recent grass work as a reference for density and
+  edge treatment. Proposed first file is a new
+  `ArtSource/Chamber/Demo20/Red_Blossom_Paintover.kra`. Review that paintover
+  before scoping runtime art, collision and any scene files.
+- **Tensioner combat pilot.** In one existing Red encounter, prototype a readable
+  ranged wind-up that the player can roll through or use to approach with grapple,
+  a short punish window, then a distinct close-range tell that invites retreat.
+  Check that continuous basic attacks cannot suppress the entire cycle and that
+  both approaches are viable. Proposed files are
+  `Src/Enemies/Tensioner/tensioner.gd`,
+  `Src/Enemies/Tensioner/tensioner.tscn`, and
+  `Src/Environment/World/Chamber Of The First Weave.tscn` for the single
+  Red instance's opt-in. Use the result to choose which cues Proto-Weaver can echo.
+  Defer wing-specific Loomkin and Threadling variants
+  until the pilot is playable.
+- **Proto-Weaver hanging phase.** The difficulty assessment comes from Chase's
+  playthrough notes. No boss clip is attached to this batch. Record one phase at
+  Normal and measure the longest uninterrupted approach window and overlapping
+  attacks. Then compare a clean attack gap and a once-per-phase vulnerable hit
+  that brings the boss down for a brief punish window. Proposed files are
+  `Src/Enemies/ProtoWeaver/proto_weaver.gd`,
+  `Src/Enemies/ProtoWeaver/proto_weaver.tscn`, and
+  `tools/boss_testing/verify_proto_weaver_boss.gd`.
+
 ## November 28 Blue exploration and terrace music
 
 Blue Blockout plays Bamboo Battle 1 outdoors during the day and Bamboo
