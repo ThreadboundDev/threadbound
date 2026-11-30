@@ -47,7 +47,7 @@ shape = SubResource("RectangleShape2D_body")
 visible = false
 
 [node name="Sprite2D" type="Sprite2D" parent="Visuals" index="1" unique_id=1099379997]
-position = Vector2(0, -67)
+position = Vector2(0, -72)
 scale = Vector2(0.36, 0.36)
 texture = ExtResource("4_walk")
 hframes = 6
