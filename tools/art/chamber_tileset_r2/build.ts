@@ -76,7 +76,7 @@ for (let v = 0; v < 4; v++) addC(renderBackground(mat, v), v, 0);
 addC(renderBackground(mat, 4), 4, 0);
 addC(renderBackground(mat, 5), 5, 0);
 
-async function placeSprite(file: string, cellX: number, cellY: number, size: number, registry: Record<string, Img>) {
+async function placeSprite(file: string, cellX: number, cellY: number, size: number) {
   const spr = await load(file);
   const scale = Math.min(size / Math.max(spr.w, spr.h), 1.6);
   const w = Math.round(spr.w * scale), h = Math.round(spr.h * scale);
@@ -87,13 +87,12 @@ async function placeSprite(file: string, cellX: number, cellY: number, size: num
     for (let c = 0; c < 4; c++) out.d[di + c] = spr.d[si + c];
   }
   blit(C, out, cellX * T + Math.round((T - w) / 2), cellY * T + (T - h));
-  registry[`sprite_${cellX}_${cellY}`] = out;
 }
 
 await Promise.all([
-  placeSprite(DECOR + 'moss_fern.png', 0, 1, 190, {}),
-  placeSprite(DECOR + 'moss_tuft.png', 1, 1, 190, {}),
-  placeSprite(DECOR + 'moss_star.png', 2, 1, 190, {}),
+  placeSprite(DECOR + 'moss_fern.png', 0, 1, 190),
+  placeSprite(DECOR + 'moss_tuft.png', 1, 1, 190),
+  placeSprite(DECOR + 'moss_star.png', 2, 1, 190),
 ]);
 
 // the demo's brass arch bracket, cropped to its own alpha

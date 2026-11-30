@@ -24,8 +24,10 @@ Chase's approval first (see `AGENTS.md`).
 | `tileset_r2_preview.png` | A composed room using the kit (2304 × 1408) |
 
 The preview deliberately includes a 1-tile-wide slot, concave and convex corners, a
-bordered ceiling run, a one-way ledge, a floating 1 × 1 block, both ramp directions
-and floor scatter, so the whole vocabulary can be judged in context.
+bordered ceiling run, a one-way ledge, a floating 1 × 1 block and both ramp
+directions, so the terrain and structure vocabulary can be judged in context.
+(The scatter patches are drawn on the floor but are deliberately subtle — judge them
+at 1:1 in engine, not in the downscaled preview.)
 
 ## Tile inventory
 
@@ -139,5 +141,8 @@ checks it against `layout.json`, the atlas dimensions and the atlas pixels:
 - The six backdrop tiles are flips of one seamless base, so a large empty wall shows
   a mirrored pattern at tile scale. Acceptable behind the frame mass, but worth
   knowing before using it as a hero surface.
-- One-way ledges use a single 40 px collision strip; adjust `one_way_margin` if the
+- One-way ledges use a single 64 px collision strip; adjust `one_way_margin` if the
   player's step-up tuning needs it.
+- The ledge band carries the moulding strip's ledger block at each tile edge, so a run
+  reads as jointed segments rather than one continuous beam. Consistent with the rest
+  of the brass language, but it is a repeat every 256 px.

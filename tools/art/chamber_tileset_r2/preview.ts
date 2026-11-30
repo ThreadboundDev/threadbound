@@ -107,7 +107,7 @@ blit(out, crop(ground, byMask.get(0)!.x * T, byMask.get(0)!.y * T, T, T), 4 * T,
   const o = layout.detail.scatter_2;
   blit(out, crop(detail, o.x * T, o.y * T, T, T), 6 * T, 10 * T);
   const o2 = layout.detail.scatter_0;
-  blit(out, crop(detail, o2.x * T, o2.y * T, T, T), 13 * T, 10 * T);
+  blit(out, crop(detail, o2.x * T, o2.y * T, T, T), 11 * T, 9 * T);
 }
 
 // decoration

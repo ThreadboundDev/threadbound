@@ -4,7 +4,7 @@
   "date": "2026-11-30",
   "reference_art": "Assets/chamber_of_first_weave/Tiles/new_tiles_atlas.png",
   "reference_note": "The demo level's painted 3x3 panel. Kept untouched; used as the source of motifs and as the palette/scale target.",
-  "method": "One generated stone plate supplies the material for every tile. All geometry, framing, collision and the TileSet are composed deterministically from that plate plus motifs cropped out of the demo atlas, which is what keeps 72 tiles consistent.",
+  "method": "One generated stone plate supplies the material for every tile. All geometry, framing, collision and the TileSet are composed deterministically from that plate plus motifs cropped out of the demo atlas, which is what keeps 76 tiles consistent.",
   "stone_material": {
     "source": "stone_material_source.jpg",
     "output": "stone_material_seamless.png",
