@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpxu605gs6hqk"
-path="res://.godot/imported/cotfw_tileset_r2_ground_256.png-ee5131b27c7fc25529ac0e54ee3d0b26.ctex"
+uid="uid://dghmped0ju2m3"
+path="res://.godot/imported/blue_ground_tileset_detail.png-2f11fcf457f8da8bf817ab6f65036c74.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/chamber_of_first_weave/TilesR2/cotfw_tileset_r2_ground_256.png"
-dest_files=["res://.godot/imported/cotfw_tileset_r2_ground_256.png-ee5131b27c7fc25529ac0e54ee3d0b26.ctex"]
+source_file="res://Assets/BlueBiome/Art/Ground/Tileset/blue_ground_tileset_detail.png"
+dest_files=["res://.godot/imported/blue_ground_tileset_detail.png-2f11fcf457f8da8bf817ab6f65036c74.ctex"]
 
 [params]
 

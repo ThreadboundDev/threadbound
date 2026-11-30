@@ -1,11 +1,21 @@
 {
   "tileSize": 256,
-  "frameBand": 78,
-  "atlases": {
-    "ground": "cotfw_tileset_r2_ground_256.png",
-    "structure": "cotfw_tileset_r2_structures_256.png",
-    "detail": "cotfw_tileset_r2_detail_256.png"
+  "columns": 8,
+  "rows": 6,
+  "atlas": "blue_ground_tileset_256.png",
+  "copingBand": 30,
+  "tileCount": 47,
+  "maskBits": {
+    "top_side": 1,
+    "right_side": 2,
+    "bottom_side": 4,
+    "left_side": 8,
+    "top_right_corner": 16,
+    "bottom_right_corner": 32,
+    "bottom_left_corner": 64,
+    "top_left_corner": 128
   },
+  "note": "A set bit means that neighbour is solid (connected). 47 canonical masks.",
   "ground": [
     {
       "x": 0,
@@ -242,137 +252,5 @@
       "y": 5,
       "mask": 0
     }
-  ],
-  "structure": {
-    "slope_45_ur": {
-      "x": 0,
-      "y": 0,
-      "y0": 256,
-      "y1": 0
-    },
-    "slope_45_ul": {
-      "x": 1,
-      "y": 0,
-      "y0": 0,
-      "y1": 256
-    },
-    "slope_gentle_ur_low": {
-      "x": 2,
-      "y": 0,
-      "y0": 256,
-      "y1": 128
-    },
-    "slope_gentle_ur_high": {
-      "x": 3,
-      "y": 0,
-      "y0": 128,
-      "y1": 0
-    },
-    "slope_gentle_ul_low": {
-      "x": 4,
-      "y": 0,
-      "y0": 0,
-      "y1": 128
-    },
-    "slope_gentle_ul_high": {
-      "x": 5,
-      "y": 0,
-      "y0": 128,
-      "y1": 256
-    },
-    "one_way_l": {
-      "x": 0,
-      "y": 1
-    },
-    "one_way_m": {
-      "x": 1,
-      "y": 1
-    },
-    "one_way_r": {
-      "x": 2,
-      "y": 1
-    },
-    "ceiling_l": {
-      "x": 3,
-      "y": 1
-    },
-    "ceiling_m": {
-      "x": 4,
-      "y": 1
-    },
-    "ceiling_r": {
-      "x": 5,
-      "y": 1
-    }
-  },
-  "detail": {
-    "background_0": {
-      "x": 0,
-      "y": 0
-    },
-    "background_1": {
-      "x": 1,
-      "y": 0
-    },
-    "background_2": {
-      "x": 2,
-      "y": 0
-    },
-    "background_3": {
-      "x": 3,
-      "y": 0
-    },
-    "background_4": {
-      "x": 4,
-      "y": 0
-    },
-    "background_5": {
-      "x": 5,
-      "y": 0
-    },
-    "moss_fern": {
-      "x": 0,
-      "y": 1
-    },
-    "moss_tuft": {
-      "x": 1,
-      "y": 1
-    },
-    "moss_star": {
-      "x": 2,
-      "y": 1
-    },
-    "arch_bracket": {
-      "x": 3,
-      "y": 1
-    },
-    "brass_stud": {
-      "x": 4,
-      "y": 1
-    },
-    "rubble": {
-      "x": 5,
-      "y": 1
-    },
-    "hanging_vine": {
-      "x": 0,
-      "y": 2
-    },
-    "scatter_0": {
-      "x": 1,
-      "y": 2
-    },
-    "scatter_1": {
-      "x": 2,
-      "y": 2
-    },
-    "scatter_2": {
-      "x": 3,
-      "y": 2
-    },
-    "scatter_3": {
-      "x": 4,
-      "y": 2
-    }
-  }
+  ]
 }

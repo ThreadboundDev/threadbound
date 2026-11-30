@@ -1,0 +1,27 @@
+# Blue ground tileset builder
+
+Deterministic builder for `Assets/BlueBiome/Art/Ground/Tileset/`.
+
+```bash
+bun install
+bun run build     # build.ts -> tres.ts -> preview.ts -> sheet.ts
+bun run verify
+```
+
+- `img.ts` — tile constants (256 native, 2× supersampling), image helpers, Windows-safe
+  text writes.
+- `palette.ts` — the Blue Biome anchors taken from
+  `docs/art/blue_biome_palette_and_rendering_rules.md`.
+- `stone.ts` — the periodic rounded-polygon cobble field. Every tile samples the same
+  field, which is what makes any two solid tiles meet at pixel-continuous edges.
+- `moss.ts` — the coping-joint moss bed, its leaf layers and blossoms. The bed and
+  clusters are mask-independent on purpose and drawn at ±one tile so they wrap.
+- `tiles.ts` — the 47 canonical masks, the mitred coping, the concave pockets and the
+  two-pixel ink silhouette.
+- `build.ts` — atlas + `blue_ground_tileset_layout.json`.
+- `tres.ts` — the Godot TileSet, generated from that same layout.
+- `preview.ts`, `sheet.ts` — review images, recomposed from the shipped atlas.
+- `verify.ts` — structural and pixel checks (edges, joins, height, distinctness).
+- `godot_check.gd` — headless in-engine autotile check.
+
+`node_modules/` is local; the lockfile is committed.

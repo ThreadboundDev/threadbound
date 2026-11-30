@@ -1,10 +1,8 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/TilesR2/cotfw_tileset_r2_ground_256.png" id="1_ground"]
-[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/TilesR2/cotfw_tileset_r2_structures_256.png" id="2_structures"]
-[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/TilesR2/cotfw_tileset_r2_detail_256.png" id="3_detail"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Ground/Tileset/blue_ground_tileset_256.png" id="1_ground"]
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_r2_ground"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_blue_ground"]
 texture = ExtResource("1_ground")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
@@ -337,67 +335,10 @@ texture_region_size = Vector2i(256, 256)
 6:5/0/terrain_set = 0
 6:5/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_r2_structures"]
-texture = ExtResource("2_structures")
-texture_region_size = Vector2i(256, 256)
-0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 128, 128, -128, 128, 128, -128, 128)
-1:0/0 = 0
-1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, 128, 128, 128, -128, 128)
-2:0/0 = 0
-2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 128, 128, 0, 128, 128, -128, 128)
-3:0/0 = 0
-3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 0, 128, -128, 128, 128, -128, 128)
-4:0/0 = 0
-4:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, 0, 128, 128, -128, 128)
-5:0/0 = 0
-5:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 0, 128, 128, 128, 128, -128, 128)
-0:1/0 = 0
-0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-124, -128, 124, -128, 124, -64, -124, -64)
-0:1/0/physics_layer_0/polygon_0/one_way = true
-0:1/0/physics_layer_0/polygon_0/one_way_margin = 8.0
-1:1/0 = 0
-1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-124, -128, 124, -128, 124, -64, -124, -64)
-1:1/0/physics_layer_0/polygon_0/one_way = true
-1:1/0/physics_layer_0/polygon_0/one_way_margin = 8.0
-2:1/0 = 0
-2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-124, -128, 124, -128, 124, -64, -124, -64)
-2:1/0/physics_layer_0/polygon_0/one_way = true
-2:1/0/physics_layer_0/polygon_0/one_way_margin = 8.0
-3:1/0 = 0
-3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
-4:1/0 = 0
-4:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
-5:1/0 = 0
-5:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_r2_detail"]
-texture = ExtResource("3_detail")
-texture_region_size = Vector2i(256, 256)
-0:0/0 = 0
-1:0/0 = 0
-2:0/0 = 0
-3:0/0 = 0
-4:0/0 = 0
-5:0/0 = 0
-0:1/0 = 0
-1:1/0 = 0
-2:1/0 = 0
-3:1/0 = 0
-4:1/0 = 0
-5:1/0 = 0
-0:2/0 = 0
-1:2/0 = 0
-2:2/0 = 0
-3:2/0 = 0
-4:2/0 = 0
-
 [resource]
 tile_size = Vector2i(256, 256)
 physics_layer_0/collision_layer = 1
 terrain_set_0/mode = 0
-terrain_set_0/terrain_0/name = "Chamber Stone"
-terrain_set_0/terrain_0/color = Color(0.42, 0.36, 0.22, 1)
-sources/0 = SubResource("TileSetAtlasSource_r2_ground")
-sources/1 = SubResource("TileSetAtlasSource_r2_structures")
-sources/2 = SubResource("TileSetAtlasSource_r2_detail")
+terrain_set_0/terrain_0/name = "Blue Slate Ground"
+terrain_set_0/terrain_0/color = Color(0.239, 0.388, 0.502, 1)
+sources/0 = SubResource("TileSetAtlasSource_blue_ground")
