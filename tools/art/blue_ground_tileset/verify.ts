@@ -70,36 +70,44 @@ for (const t of layout.ground) {
 // near-black mortar gap is not a body. Slate is the only thing in the palette that is
 // blue, bright enough to be a face and not a recess, and not green like the moss.
 const isStone = (c: readonly number[]) => luma(c) > 30 && c[2] > c[1] + 10;
+
+// How deep the top treatment goes is measured, not assumed. Mask 110 is the tile whose
+// only exposed side is the top; mask 255 has every neighbour and so carries no coping,
+// moss or ink outline at all. Every pixel where they differ is treatment, and the
+// deepest one is where the stone body begins on a tile that owns its top edge. A tile
+// with a neighbour above has no top treatment and is body from row 0.
+const enclosed = cell.get(255);
+const topOnly = cell.get(110);
+ok(Boolean(enclosed && topOnly), 'layout is missing mask 110 or 255, so the top treatment depth cannot be measured');
+let decorDepth = 0;
+if (enclosed && topOnly) {
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    if (diff(tilePx(topOnly, x, y), tilePx(enclosed, x, y)) > 14) decorDepth = Math.max(decorDepth, y + 1);
+  }
+  ok(decorDepth < 120, `the top coping and moss reach ${decorDepth} px into the tile (that is half a tile)`);
+}
+
 // A tile exposed at the bottom owns a 30 px coping along that edge, so its stone body
-// ends at the band; every other tile must be stone all the way to row 255.
-// A single row can legitimately be mostly mortar, so the proof is the share of stone
-// across the whole body and across the lowest 16 rows of it on every mask.
+// ends at the band; every other tile must be stone all the way to row 255. A single row
+// can legitimately be mostly mortar, so the proof is the share of stone across the whole
+// body and across the lowest 16 rows of it on every mask.
 let minBody = 1, minFoot = 1, minBodyMask = 0, minFootMask = 0;
 for (const t of layout.ground) {
+  const start = t.mask & 1 ? 0 : decorDepth;
   const end = t.mask & 4 ? T - 1 : T - BW - 2;
-  let stone = 0, total = 0, foot = 0;
-  for (let y = 88; y <= end; y++) {
+  const footStart = Math.max(start, end - 15);
+  let stone = 0, foot = 0;
+  for (let y = start; y <= end; y++) {
     for (let x = 48; x < 208; x++) if (isStone(tilePx(t, x, y))) stone++;
-    total += 160;
-    if (y > end - 16) for (let x = 48; x < 208; x++) if (isStone(tilePx(t, x, y))) foot++;
+    if (y >= footStart) for (let x = 48; x < 208; x++) if (isStone(tilePx(t, x, y))) foot++;
   }
-  const f = stone / total, g = foot / (16 * 160);
+  const f = stone / ((end - start + 1) * 160);
+  const g = foot / ((end - footStart + 1) * 160);
   if (f < minBody) { minBody = f; minBodyMask = t.mask; }
   if (g < minFoot) { minFoot = g; minFootMask = t.mask; }
 }
 ok(minBody > 0.5, `mask ${minBodyMask}: only ${Math.round(minBody * 100)}% of its body is stone`);
 ok(minFoot > 0.3, `mask ${minFootMask}: the lowest 16 body rows are only ${Math.round(minFoot * 100)}% stone`);
-
-// how far down the tile the top treatment reaches
-const interiorTile = cell.get(255);
-const topOnly = cell.get(110);
-let decorDepth = 0;
-if (interiorTile && topOnly) {
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    if (diff(tilePx(topOnly, x, y), tilePx(interiorTile, x, y)) > 14) decorDepth = Math.max(decorDepth, y + 1);
-  }
-  ok(decorDepth < 120, `the top coping and moss reach ${decorDepth} px into the tile (that is half a tile)`);
-}
 
 /* ---------------- the outer edge is ink and nothing else ---------------- */
 for (const t of layout.ground) {
@@ -124,61 +132,92 @@ for (const t of layout.ground) {
 // "Hard" means a step over 14 levels. Real stone silhouettes are hard — that is the
 // point of the chamfer — so a hard pixel at a join is not a defect by itself. The
 // test compares the *rate* of hard pixels and the mean difference at the join with the
-// same measurements on the tiles' own interior columns, in the same row band. The band
-// (top treatment) and the body are scored separately, and the 40 px corner pockets are
-// excluded because a diagonal terrain step really does change the treatment there.
+// same measurements on the tiles' own interior columns, over the same rows. Two
+// buckets are scored separately:
+//   - the body: every legal join, below the measured top treatment;
+//   - the band: horizontal joins only, and only where both tiles own their top edge
+//     (no neighbour above). A vertical join has no band along the shared row, and a
+//     pair with a neighbour above has no band at all, so scoring either one would
+//     compare ordinary stone with dressed stone.
+// Both buckets skip 42 px at each end of the shared edge: that is where the concave
+// corner pockets sit, and a diagonal terrain step really does change the treatment
+// there. The reference is restricted to the same kind of tile as the bucket, so like
+// is compared with like.
 const solids = (m: number) => ({ n: !!(m & 1), e: !!(m & 2), s: !!(m & 4), w: !!(m & 8) });
 const EDGE0 = 42, EDGE1 = T - 42;
 const HARD = 14;
-const BANDS: [number, number, string][] = [[88, EDGE1, 'body'], [EDGE0, 88, 'band']];
+const banded = (m: number) => !(m & 1);   // no neighbour above: this tile owns the top coping
 
-// interior reference: every spaced column pair of every tile, in the same rows
-const interior = (y0: number, y1: number, axis: 'x' | 'y') => {
+// Reference: adjacent columns and rows of the same material, over the same rows.
+// `only` narrows the sample to the tiles that carry the treatment being scored.
+const interior = (y0: number, y1: number, axis: 'x' | 'y', only?: (m: number) => boolean) => {
   let mean = 0, hard = 0, n = 0;
-  for (const t of layout.ground) for (let c = 40; c < T - 41; c += 6) {
-    let s = 0, h = 0;
-    for (let v = y0; v < y1; v++) {
-      const d = axis === 'x'
-        ? diff(tilePx(t, c, v), tilePx(t, c + 1, v))
-        : diff(tilePx(t, c, v), tilePx(t, c, v + 1));
-      s += d; if (d > HARD) h++;
+  for (const t of layout.ground) {
+    if (only && !only(t.mask)) continue;
+    for (let c = 40; c < T - 41; c += 6) {
+      let s = 0, h = 0;
+      for (let v = y0; v < y1; v++) {
+        const d = axis === 'x'
+          ? diff(tilePx(t, c, v), tilePx(t, c + 1, v))
+          : diff(tilePx(t, c, v), tilePx(t, c, v + 1));
+        s += d; if (d > HARD) h++;
+      }
+      mean += s / (y1 - y0); hard += h / (y1 - y0); n++;
     }
-    mean += s / (y1 - y0); hard += h / (y1 - y0); n++;
   }
   return { mean: mean / n, hard: hard / n };
 };
 
+type Bucket = {
+  label: string; y0: number; y1: number;
+  /** Tiles whose interior is the right reference for this bucket; all tiles when unset. */
+  refOnly?: (m: number) => boolean;
+  n: number; mean: number; hard: number; max: number;
+  ref: { mean: number; hard: number };
+};
+const buckets: Bucket[] = [
+  { label: 'body', y0: decorDepth, y1: EDGE1, n: 0, mean: 0, hard: 0, max: 0, ref: { mean: 0, hard: 0 } },
+  { label: 'band', y0: EDGE0, y1: decorDepth, refOnly: banded, n: 0, mean: 0, hard: 0, max: 0, ref: { mean: 0, hard: 0 } },
+];
+
+const measure = (s: Bucket, a: any, b: any, horizontal: boolean) => {
+  let sum = 0, hard = 0;
+  for (let k = s.y0; k < s.y1; k++) {
+    const d = horizontal ? diff(tilePx(a, T - 1, k), tilePx(b, 0, k)) : diff(tilePx(a, k, T - 1), tilePx(b, k, 0));
+    sum += d; if (d > HARD) hard++;
+    if (d > s.max) s.max = d;
+  }
+  const len = s.y1 - s.y0;
+  s.mean += sum / len;
+  s.hard += hard / len;
+  s.n++;
+};
+
 let joins = 0;
-const seams = BANDS.map(([y0, y1]) => ({ y0, y1, mean: 0, hard: 0, n: 0, max: 0 }));
 for (const a of layout.ground) for (const b of layout.ground) {
   const A = solids(a.mask), B = solids(b.mask);
   const h = A.e && B.w && A.n === B.n && A.s === B.s;
   const v = A.s && B.n && A.e === B.e && A.w === B.w;
-  for (const horizontal of [true, false]) {
-    if (horizontal ? !h : !v) continue;
+  if (h) {
     joins++;
-    for (const s of seams) {
-      let sum = 0, hard = 0;
-      for (let k = s.y0; k < s.y1; k++) {
-        const d = horizontal ? diff(tilePx(a, T - 1, k), tilePx(b, 0, k)) : diff(tilePx(a, k, T - 1), tilePx(b, k, 0));
-        sum += d; if (d > HARD) hard++;
-        if (d > s.max) s.max = d;
-      }
-      s.mean += sum / (s.y1 - s.y0);
-      s.hard += hard / (s.y1 - s.y0);
-      s.n++;
-    }
+    measure(buckets[0], a, b, true);
+    if (banded(a.mask) && banded(b.mask)) measure(buckets[1], a, b, true);
+  }
+  if (v) {
+    joins++;
+    measure(buckets[0], a, b, false);
   }
 }
 ok(joins > 300, `only ${joins} legal joins were tested`);
-for (const s of seams) {
+for (const s of buckets) {
+  ok(s.n > 0, `no ${s.label} joins were tested`);
   s.mean /= s.n; s.hard /= s.n;
-  const refH = interior(s.y0, s.y1, 'x');
-  const refV = interior(s.y0, s.y1, 'y');
-  const ref = { mean: (refH.mean + refV.mean) / 2, hard: (refH.hard + refV.hard) / 2 };
-  const meanRatio = s.mean / ref.mean, hardRatio = s.hard / Math.max(0.01, ref.hard);
-  ok(meanRatio < 1.25, `${s.y1 === EDGE1 ? 'body' : 'band'} seam averages ${meanRatio.toFixed(2)}x the interior difference`);
-  ok(hardRatio < 1.5, `${s.y1 === EDGE1 ? 'body' : 'band'} seam has ${hardRatio.toFixed(2)}x the interior rate of hard pixels`);
+  const refH = interior(s.y0, s.y1, 'x', s.refOnly);
+  const refV = interior(s.y0, s.y1, 'y', s.refOnly);
+  s.ref = { mean: (refH.mean + refV.mean) / 2, hard: (refH.hard + refV.hard) / 2 };
+  const meanRatio = s.mean / s.ref.mean, hardRatio = s.hard / Math.max(0.01, s.ref.hard);
+  ok(meanRatio < 1.25, `${s.label} seam averages ${meanRatio.toFixed(2)}x the interior difference`);
+  ok(hardRatio < 1.5, `${s.label} seam has ${hardRatio.toFixed(2)}x the interior rate of hard pixels`);
 }
 
 /* ---------------- 47 genuinely different, non-mirrored tiles ---------------- */
@@ -248,13 +287,9 @@ console.log(`PASS  47 ground masks, one ${COLS * T}x${ROWS * T} atlas, ${T} px s
 console.log(`      edges: every exposed edge is pure ink; no bright pixel on the silhouette`);
 console.log(`      height: every mask is at least ${Math.round(minBody * 100)}% stone across its body and ` +
   `${Math.round(minFoot * 100)}% in its lowest 16 body rows; top treatment ends at ${decorDepth} px`);
-for (const s of seams) {
-  const refH = interior(s.y0, s.y1, 'x');
-  const refV = interior(s.y0, s.y1, 'y');
-  const refMean = (refH.mean + refV.mean) / 2;
-  const refHard = (refH.hard + refV.hard) / 2;
-  console.log(`      joins: ${joins} legal pairs; ${s.y1 === EDGE1 ? 'body' : 'band'} seam mean ` +
-    `${s.mean.toFixed(2)} vs ${refMean.toFixed(2)} interior, hard pixels ${(s.hard * 100).toFixed(1)}% vs ` +
-    `${(refHard * 100).toFixed(1)}%, worst pixel ${s.max.toFixed(1)}`);
+for (const s of buckets) {
+  console.log(`      joins: ${joins} legal pairs; ${s.label} seam over ${s.n} joins, mean ` +
+    `${s.mean.toFixed(2)} vs ${s.ref.mean.toFixed(2)} interior, hard pixels ${(s.hard * 100).toFixed(1)}% vs ` +
+    `${(s.ref.hard * 100).toFixed(1)}%, worst pixel ${s.max.toFixed(1)}`);
 }
 console.log(`      distinct: 47/47 images; every mask is at least ${minFlip.toFixed(2)} away from a mirror copy of itself`);

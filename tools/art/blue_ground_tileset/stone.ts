@@ -36,7 +36,10 @@ function buildStones(seed: number): Stone[] {
     // are small filler, which is what stops the field reading as a regular grid.
     const roll = rand();
     const base = S * (roll > 0.9 ? 0.62 : roll > 0.12 ? 0.46 + rand() * 0.08 : 0.32 + rand() * 0.04);
-    const p1 = rand() * Math.PI * 2, p2 = rand() * Math.PI * 2, p3 = rand() * Math.PI * 2;
+    const p1 = rand() * Math.PI * 2, p2 = rand() * Math.PI * 2;
+    // The third phase is not used, but the draw stays: the random stream is what fixes
+    // every stone's shape, so dropping a call would re-roll the whole field.
+    rand();
     // A rounded polygon, not a disc: the polygon radius is blended back toward the
     // circle so the sides read flat and the corners stay worn, and a small harmonic
     // keeps every stone from having the same silhouette.
@@ -85,7 +88,7 @@ function buildStones(seed: number): Stone[] {
  */
 function nearest(stones: Stone[], x: number, y: number) {
   const gx0 = Math.floor(x / S), gy0 = Math.floor(y / S);
-  let best = Infinity, bi = 0, bdx = 0, bdy = 0;
+  let best = Infinity, bi = 0;
   for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
     const gx = (gx0 + ox + N) % N, gy = (gy0 + oy + N) % N;
     const st = stones[gy * N + gx];
@@ -95,9 +98,9 @@ function nearest(stones: Stone[], x: number, y: number) {
     const ang = Math.atan2(dy, dx);
     const idx = Math.round((ang / (Math.PI * 2) + 0.5) * 256) & 255;
     const s = dist - st.table[idx];
-    if (s < best) { best = s; bi = gy * N + gx; bdx = dx; bdy = dy; }
+    if (s < best) { best = s; bi = gy * N + gx; }
   }
-  return { bi, s: best, bdx, bdy };
+  return { bi, s: best };
 }
 
 export function stoneBase(seed = 7): StoneBase {
@@ -213,10 +216,9 @@ export function stoneBase(seed = 7): StoneBase {
   const lum = (i: number) => img.d[i] * 0.2126 + img.d[i + 1] * 0.7152 + img.d[i + 2] * 0.0722;
   const colPair = new Float32Array(DIM), rowPair = new Float32Array(DIM);
   const colLum = new Float32Array(DIM), rowLum = new Float32Array(DIM);
-  let total = 0, totalLum = 0;
+  let totalLum = 0;
   for (let y = 0; y < DIM; y++) for (let x = 0; x < DIM; x++) {
     const i = (y * DIM + x) * 4;
-    total += Math.abs(lum(i) - lum(((y * DIM + (x + 1) % DIM) * 4)));
     totalLum += lum(i);
     colLum[x] += lum(i) / DIM;
     rowLum[y] += lum(i) / DIM;

@@ -11,7 +11,7 @@ import { T, blit, newImg, save, writeText } from './img';
 import { BW } from './moss';
 import { OUT } from './paths';
 import { StoneBase, stoneBase } from './stone';
-import { canonMask, maskFromBits, renderTile } from './tiles';
+import { PEER_BITS, canonMask, maskFromBits, renderTile } from './tiles';
 
 const ATLAS = 'blue_ground_tileset_256.png';
 
@@ -44,10 +44,9 @@ writeText(OUT + 'blue_ground_tileset_layout.json', JSON.stringify({
   rows: ROWS,
   atlas: ATLAS,
   copingBand: BW,
-  maskBits: {
-    top_side: 1, right_side: 2, bottom_side: 4, left_side: 8,
-    top_right_corner: 16, bottom_right_corner: 32, bottom_left_corner: 64, top_left_corner: 128,
-  },
+  // Written from the same table the TileSet builder reads, so the delivered JSON and
+  // the .tres cannot disagree about which bit is which neighbour.
+  maskBits: PEER_BITS,
   note: 'A set bit means that neighbour is solid (connected). 47 canonical masks.',
   ground,
 }, null, 2));

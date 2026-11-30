@@ -91,7 +91,6 @@ func _initialize() -> void:
 
 	var checked := 0
 	var isolated := 0
-	var coords_used := {}
 	for entry in ground:
 		var mask: int = entry["mask"]
 		var want := Vector2i(entry["x"], entry["y"])
@@ -115,7 +114,6 @@ func _initialize() -> void:
 		if co != want:
 			_fail("mask %d painted cell %s, expected %s" % [mask, co, want])
 			continue
-		coords_used[co] = true
 		var td := (ts.get_source(sid) as TileSetAtlasSource).get_tile_data(co, 0)
 		for nb in peering:
 			var has := td.get_terrain_peering_bit(nb) >= 0

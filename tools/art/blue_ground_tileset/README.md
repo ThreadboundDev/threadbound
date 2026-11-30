@@ -13,7 +13,8 @@ bun run verify
 - `palette.ts` — the Blue Biome anchors taken from
   `docs/art/blue_biome_palette_and_rendering_rules.md`.
 - `stone.ts` — the periodic rounded-polygon cobble field. Every tile samples the same
-  field, which is what makes any two solid tiles meet at pixel-continuous edges.
+  field, so two solid tiles meet inside one continuous stone surface rather than on a
+  drawn edge.
 - `moss.ts` — the coping-joint moss bed, its leaf layers and blossoms. The bed and
   clusters are mask-independent on purpose and drawn at ±one tile so they wrap.
 - `tiles.ts` — the 47 canonical masks, the mitred coping, the concave pockets and the
@@ -22,8 +23,9 @@ bun run verify
 - `tres.ts` — the Godot TileSet, generated from that same layout.
 - `preview.ts`, `sheet.ts` — review images, recomposed from the shipped atlas.
 - `paths.ts` — the one delivery path every step writes to.
-- `verify.ts` — structural and pixel checks (ink edges, joins against the material's
-  own interior variation, body depth, distinctness).
+- `verify.ts` — structural and pixel checks: ink edges, joins against the same
+  material's own interior variation (body on every join, coping/moss band only on
+  horizontal joins between two top-edged tiles), measured body depth, distinctness.
 - `godot_check.gd` — headless in-engine autotile check.
 
 `node_modules/` is local; the lockfile is committed.

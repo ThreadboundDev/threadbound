@@ -53,16 +53,16 @@ export function blit(dst: Img, src: Img, dx: number, dy: number) {
 }
 
 /** Composite a straight colour over one pixel, keeping the destination alpha right. */
-export function blend(img: Img, x: number, y: number, c: RGB, a: number, additive = 0) {
+export function blend(img: Img, x: number, y: number, c: RGB, a: number) {
   if (x < 0 || y < 0 || x >= img.w || y >= img.h || a <= 0) return;
   const i = (y * img.w + x) * 4;
   const k = Math.min(1, a);
   const da = img.d[i + 3] / 255;
   const oa = k + da * (1 - k);
   const scale = da * (1 - k);
-  img.d[i] = (c[0] * k + img.d[i] * scale) / oa + additive;
-  img.d[i + 1] = (c[1] * k + img.d[i + 1] * scale) / oa + additive;
-  img.d[i + 2] = (c[2] * k + img.d[i + 2] * scale) / oa + additive;
+  img.d[i] = (c[0] * k + img.d[i] * scale) / oa;
+  img.d[i + 1] = (c[1] * k + img.d[i + 1] * scale) / oa;
+  img.d[i + 2] = (c[2] * k + img.d[i + 2] * scale) / oa;
   img.d[i + 3] = oa * 255;
 }
 

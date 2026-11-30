@@ -1,15 +1,40 @@
 # Blue Biome Ground Tileset — 256 px, 47 masks
 
 A single ground set for the Blue Biome: **47 terrain masks, one 256 px atlas, no
-structures or detail tiles.** It follows
+structures or detail tiles.** It is built from
 [the Blue palette and rendering rules](../../../../../docs/art/blue_biome_palette_and_rendering_rules.md):
 slate-blue stone as the gameplay terrain, indigo and near-black recesses, a thin cool
 walkable edge, living blue-green moss with a restrained leaf accent, and blossom pink
 only as sparse punctuation. No lantern amber is used on ground, because amber marks
-architecture in that document.
+architecture in that document. Two places deliberately depart from that document;
+they are listed in the next section.
 
 This replaces the withdrawn Chamber R2 experiment. That kit and its builder were
 deleted; nothing in this folder depends on it.
+
+## Two deliberate deviations from the rules doc
+
+The rules ask for two things this set does not do. Both are visible in the delivery,
+and both are choices rather than oversights:
+
+- **The stone is rendered through the whole body.** The rules say "Terrain interiors
+  group into quiet navy masses. Do not fully render stones throughout every solid
+  body" (`docs/art/blue_biome_palette_and_rendering_rules.md`, lines 34–35). A
+  47-mask autotile has no separate interior pass: every cell of solid ground is one of
+  these tiles, so a body that faded into a flat mass would leave the floor blank
+  wherever no edge or landmark sits on it. The body is kept quiet by value instead —
+  deep navy-slate, a narrow value range, no bright speckle — so the coping, the moss
+  and the walkable edge stay the loudest things on screen. A room that needs a truly
+  flat interior mass can still overlay one; the tileset does not prevent it.
+- **Moss and blossoms are baked into the tiles.** The rules say "Keep foliage,
+  blossoms, mushrooms, lanterns, and distinctive roots separate unless they define a
+  unique landmark" (same file, lines 48–49). The request was a single 47-piece ground
+  set with no structures or detail tiles, so a separate foliage layer would mean a
+  second 47-mask set or a decor pass nobody asked for. The growth is therefore part of
+  the coping treatment: it is periodic across every tile, it never crosses the
+  silhouette, and the only mask-keyed part is where the blossom sits. If foliage later
+  needs its own layer, these tiles can be rebuilt without the moss pass and the moss
+  shipped as the separate atlas the doc prefers.
 
 ## Contents
 
@@ -33,11 +58,12 @@ The palette, coping and cobble scale were drawn for 256 and read at 128.
 ### 1. Edge noise
 
 The outer silhouette is now drawn, not left to whatever the leaf shapes happened to
-do. After the coping and moss are painted, the exposed edges get **2 px of near-black
-ink** (the Blue palette's `#071522` value family), and nothing is drawn outside the
-tile. `verify.ts` walks every exposed edge of all 47 masks and fails if a single pixel
-has a luma above 32. The moss sits back in the joint under the coping, so it never
-breaks the contour.
+do. After the coping and moss are painted, every exposed edge gets **2 px of
+`#04090F` ink** — one step darker than the palette's `#071522` terrain void, so the
+outline reads as a boundary and not as another interior mass — and nothing is drawn
+outside the tile. `verify.ts` walks every exposed edge of all 47 masks and fails if a
+single pixel has a luma above 32. The moss sits back in the joint under the coping, so
+it never breaks the contour.
 
 ### 2. Seams on the ground
 
@@ -52,13 +78,17 @@ The coping and moss are periodic too: blocks are 64 px with a half-block phase
 over the tile, and the moss bed and leaf clusters are mask-independent and drawn at
 `x`, `x-256` and `x+256`.
 
-`verify.ts` scores **952 legal solid-to-solid joins**, every pixel of the shared
-edge, with the 40 px corner pockets excluded. It compares the join with the same
-material's own interior columns in the same row band: the body seam averages
-**4.00** levels against **4.70** for an ordinary interior column, with **2.8%**
-hard steps against **8.7%**; the moss/coping band averages **4.11** against **6.07**,
-with **4.8%** against **13.2%**. A stone's contact edge that happens to cross the
-boundary is a normal stone edge, which is why the test compares rates and means
+`verify.ts` scores **952 legal solid-to-solid joins**, over every pixel of the shared
+edge except 42 px at each end, where the concave corner pockets sit. It compares each
+join with the same material's own interior columns over the same rows. The body, which
+every legal join has, averages **4.00** levels against **4.70** for an ordinary
+interior column, with **2.8%** hard steps against **8.7%**. The coping/moss band
+exists only on horizontal joins where both tiles own their top edge: **40** such joins
+average **7.10** against **10.51** for an ordinary banded interior column, with
+**17.4%** hard steps against **26.8%**. The band is busier in absolute terms because
+it is moss over stone; the comparison that matters is with its own material, and there
+the join is quieter than the interior. A stone's contact edge that happens to cross
+the boundary is a normal stone edge, which is why the test compares rates and means
 rather than demanding identical pixels.
 
 The field is also phase-shifted by a whole number of pixels before it is cut into
@@ -77,11 +107,12 @@ chooses which column becomes the join.
   masks; `verify.ts` hashes every image and also measures each tile against its own
   horizontal and vertical flip. The closest tile is still **19.5 levels** away from a
   mirrored copy, so no corner can read as a mirrored twin.
-- **Height:** the top treatment (coping + moss) ends at **88 px** of the 256. From
-  there to the foot, every mask is at least **70%** stone by area and at least **71%**
-  in its lowest 16 body rows. Tiles exposed at the bottom wear a 30 px coping along
-  that edge, which is terrain, not empty space. Every pixel of every tile is fully
-  opaque. The old tiles stopped around the middle.
+- **Height:** on a tile with a top edge the treatment (coping + moss) is measured to
+  end at **88 px** of the 256; a tile with a neighbour above has no treatment and is
+  stone from row 0. Across the body, every mask is at least **70%** stone by area and
+  at least **71%** in its lowest 16 body rows. Tiles exposed at the bottom wear a
+  30 px coping along that edge, which is terrain, not empty space. Every pixel of
+  every tile is fully opaque. The old tiles stopped around the middle.
 
 ## Using it in Godot
 
@@ -132,8 +163,8 @@ bun run verify
 PASS  47 ground masks, one 2048x1536 atlas, 256 px square, fully opaque
       edges: every exposed edge is pure ink; no bright pixel on the silhouette
       height: every mask is at least 70% stone across its body and 71% in its lowest 16 body rows; top treatment ends at 88 px
-      joins: 952 legal pairs; body seam mean 4.00 vs 4.70 interior, hard pixels 2.8% vs 8.7%, worst pixel 31.0
-      joins: 952 legal pairs; band seam mean 4.11 vs 6.07 interior, hard pixels 4.8% vs 13.2%, worst pixel 35.0
+      joins: 952 legal pairs; body seam over 952 joins, mean 4.00 vs 4.70 interior, hard pixels 2.8% vs 8.7%, worst pixel 31.0
+      joins: 952 legal pairs; band seam over 40 joins, mean 7.10 vs 10.51 interior, hard pixels 17.4% vs 26.8%, worst pixel 35.0
       distinct: 47/47 images; every mask is at least 19.47 away from a mirror copy of itself
 ```
 
