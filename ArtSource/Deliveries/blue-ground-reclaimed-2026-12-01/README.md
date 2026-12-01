@@ -85,12 +85,22 @@ PASS  47 masks, 256 px square, 24/24 colours used, 0 off-palette, 0 transparent
       edge run: 8 tiles, 63 border pairs over 9 rows, worst step 18.0 vs that row's p99 74.0 (row 34)
       face end: across the shoulder join the face's 27 columns step up to 101 (27 of them over 12), while the same join elsewhere steps up to 39 on its own joints
       fittings: 466 growth pixels survive inside the corner plate's 24x24 footprint
-      board: 1568x2160 decoded, 0 off-palette pixels
-      tiles are 3.8% brass, 8.8% growth, 86.6% stone, 0.9% ink
+      floor: 2.28% growth on a plain tile; room 14+3 tiles in 3 pieces, 1 hole, 1 lone block
+      board: 1852x2592 decoded, 0 off-palette pixels
+      tiles are 3.8% brass, 8.6% growth, 86.8% stone, 0.9% ink
 ```
 
 - **Palette:** 24 colours, every one used, and every pixel of all 47 tiles and of the board
   decoded back off disk is one of them. Nothing is antialiased, so this is exact.
+- **The floor carries life.** A plain interior tile is 2.28% growth, and the gate refuses
+  anything under 1.5%. This one exists because the ferns spent the material's whole life
+  dying on their first pixel — `onFace` indexed the cell map with a float — and every other
+  gate passed, because the body gate compares the render against the same field the ferns are
+  baked into. Self-consistency is not the same as drawing something.
+- **The board's room is the room it claims.** Its grid is data in `room.ts`, and the checks
+  assert the shape the README describes: a 14-tile platform, one enclosed hole, one lone
+  block, three pieces. The previous panel split its platform into two islands with a gap and
+  nothing noticed, because the layout was only ever data inside a renderer.
 - **Body continuity is proven, not averaged.** Every interior pixel away from the band, the
   corner fittings and the growth is the shared body field exactly: 2,635,808 pixels. Every
   border row or column whose side is solid is the shared field exactly too: 26,656 pixels.
@@ -118,16 +128,16 @@ and asked for that weight. This is where the proposal lands:
 
 | | brass | growth | stone |
 | --- | --- | --- | --- |
-| The 47 tiles | 3.8% | 8.8% | 86.6% |
-| The painted room | 5.5% | 13.7% | 79.2% |
-| One plain interior tile | — | 2.5% | — |
+| The 47 tiles | 3.8% | 8.6% | 86.8% |
+| The painted room | 5.0% | 12.3% | 81.3% |
+| One plain interior tile | — | 2.28% | — |
 
-The room carries more green than the chamber's sheet and less gold, and that is the intended
-shape of the answer. Green is what was missing: a plain tile used to be 0.6% growth with one
-flat colour covering 42% of its face, and it is now 2.5% growth over four values that each
-stay under 30%. Gold is a rail on every side, 18 px deep, which is *thicker per edge* than
-the chamber's frame on its smaller tiles; the chamber's higher gold share comes from its
-tiles being nearly half frame, and matching that at 256 would be a gilded border rather than
+The room carries the chamber's green and less of its gold, and that is the intended shape of
+the answer. Green is what was missing: a plain tile used to be 0.6% growth with one flat
+colour covering 42% of its face, and it is now 2.28% growth over four values that each stay
+under 30%. Gold is a rail on every side, 18 px deep, which is *thicker per edge* than the
+chamber's frame on its smaller tiles; the chamber's higher gold share comes from its tiles
+being nearly half frame, and matching that at 256 would be a gilded border rather than
 bronze holding stone.
 
 ## The board
@@ -136,8 +146,11 @@ bronze holding stone.
 
 - **Panel A**, six masks at 1:1: enclosed floor, top edge, convex corner, thin strip, an
   interior tile whose north-west diagonal is empty, and a single block.
-- **Panel B**: a 6 × 4 room painted from the same masks, with a floating slab, an isolated
-  tile, and a one-tile shaft through the floor.
+- **Panel B**: one connected 14-tile platform with a single 1 × 1 shaft through it, a
+  separate two-tile ledge above it, and one lone block — all painted from the same masks, and
+  inside a drawn panel bound so the shaft and the gaps read as holes rather than as margin.
+  The shape is data in `room.ts` and the checks gate it: largest platform ≥ 12 tiles, exactly
+  one enclosed hole, exactly one lone block, three pieces in all.
 - **Panel C**: the same room at half size, to judge readability at gameplay zoom.
 - **Panel D**: two 2:1 crops — a top edge, and a convex corner — where the rail and the hedge
   actually live.

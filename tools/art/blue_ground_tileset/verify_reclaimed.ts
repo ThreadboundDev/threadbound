@@ -32,6 +32,7 @@ import {
   BAND, CORNER, GROWTH, GROWTH_COLOURS, INK, PALETTE, TILE, bodyIndex, matterOf,
   renderReclaimedTile,
 } from './reclaimed';
+import { describe } from './room';
 import { canonMask, maskFromBits, Mask } from './tiles';
 
 const BOARD = '../../../ArtSource/Deliveries/blue-ground-reclaimed-2026-12-01/concept_board.png';
@@ -149,6 +150,28 @@ for (const [, img] of tiles) {
 }
 ok(hashes.size === 47, `only ${hashes.size} distinct images for 47 masks`);
 const sidePatterns = new Set(masks.map((m) => m & 15)).size;
+
+/* ---------------- the floor carries life ---------------- */
+// The body gate compares the render against BODY, and BODY is the reference, so a material
+// whose decoration silently stopped drawing would pass every other gate here. The ferns once
+// died on their first pixel for exactly that reason and nothing noticed. This is the gate
+// that asks whether a plain tile has any growth on it at all.
+let plainGrowth = 0;
+{
+  const img = tiles.get(canonMask(255))!;
+  for (let i = 0; i < img.d.length; i += 4) {
+    if (matterOf(img.d[i], img.d[i + 1], img.d[i + 2]) === 'growth') plainGrowth++;
+  }
+}
+const plainShare = plainGrowth / (TILE * TILE);
+ok(plainShare > 0.015, `a plain interior tile carries only ${(plainShare * 100).toFixed(2)}% growth: the ferns are not drawing`);
+
+/* ---------------- the board's room is the room it claims ---------------- */
+const layout = describe();
+ok(layout.largest >= 12, `the room's largest platform is ${layout.largest} tiles, so it reads as islands rather than a room`);
+ok(layout.holes === 1, `the room has ${layout.holes} enclosed holes; the panel shows a one-tile shaft`);
+ok(layout.isolated === 1, `the room has ${layout.isolated} tiles with no neighbour; the panel shows one lone block`);
+ok(layout.components === 3, `the room is in ${layout.components} pieces; the panel shows a yard, a floating ledge and a lone block`);
 
 /* ---------------- the walkable line, on every side ---------------- */
 let inkPixels = 0, inkBad = 0, rimPixels = 0, rimDark = 0;
@@ -278,6 +301,7 @@ console.log(`      edge run: ${RUN} tiles, ${pairs} border pairs over ${rows.len
 console.log(`      face end: across the shoulder join the face's ${BAND} columns step up to ${faceWorst.toFixed(0)} ` +
   `(${faceStep} of them over 12), while the same join elsewhere steps up to ${ctrlWorst.toFixed(0)} on its own joints`);
 console.log(`      fittings: ${plateGrowth} growth pixels survive inside the corner plate's 24x24 footprint`);
+console.log(`      floor: ${(plainShare * 100).toFixed(2)}% growth on a plain tile; room ${layout.largest}+${layout.tiles - layout.largest} tiles in ${layout.components} pieces, ${layout.holes} hole, ${layout.isolated} lone block`);
 console.log(`      ${boardLine}`);
 console.log(`      tiles are ${((share.brass / total) * 100).toFixed(1)}% brass, ` +
   `${((share.growth / total) * 100).toFixed(1)}% growth, ${((share.stone / total) * 100).toFixed(1)}% stone, ` +

@@ -10,6 +10,7 @@
  */
 import { Img, blit, newImg, save } from './img';
 import { INK, PALETTE, TILE, matterOf, renderReclaimedTile } from './reclaimed';
+import { ROOM, ROOM_H, ROOM_W, roomMask, solid } from './room';
 import { canonMask, maskFromBits } from './tiles';
 
 const OUT = '../../../ArtSource/Deliveries/blue-ground-reclaimed-2026-12-01/';
@@ -57,17 +58,8 @@ const A_COLS = 3, A_ROWS = 2;
 const aW = A_COLS * TILE + (A_COLS + 1) * G;
 const aH = A_ROWS * TILE + (A_ROWS + 1) * G;
 
-/* ---------- panel B: painted room ---------- */
-const W = 6, H = 4;
-const grid: boolean[][] = Array.from({ length: H }, () => new Array<boolean>(W).fill(false));
-const set = (x: number, y: number) => { if (x >= 0 && y >= 0 && x < W && y < H) grid[y][x] = true; };
-set(1, 0); set(2, 0);                     // floating two-tile slab
-set(4, 1);                                // one isolated tile
-for (let x = 0; x < W; x++) { set(x, 2); set(x, 3); }
-grid[2][3] = false; grid[3][3] = false;   // a one-tile shaft through the floor
-
-const solid = (x: number, y: number) => (x < 0 || x >= W || y < 0 || y >= H ? false : grid[y][x]);
-const room = newImg(W * TILE, H * TILE, BACKDROP);
+/* ---------- panel B: the painted room ---------- */
+const room = newImg(ROOM_W * TILE, ROOM_H * TILE, BACKDROP);
 const share = { brass: 0, growth: 0, stone: 0, ink: 0 };
 const countMatter = (img: Img) => {
   for (let i = 0; i < img.d.length; i += 4) {
@@ -75,18 +67,9 @@ const countMatter = (img: Img) => {
     if (m) share[m]++;
   }
 };
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-  if (!grid[y][x]) continue;
-  let bits = 0;
-  if (solid(x, y - 1)) bits |= 1;
-  if (solid(x + 1, y)) bits |= 2;
-  if (solid(x, y + 1)) bits |= 4;
-  if (solid(x - 1, y)) bits |= 8;
-  if (solid(x + 1, y - 1)) bits |= 16;
-  if (solid(x + 1, y + 1)) bits |= 32;
-  if (solid(x - 1, y + 1)) bits |= 64;
-  if (solid(x - 1, y - 1)) bits |= 128;
-  const mask = canonMask(bits);
+for (let y = 0; y < ROOM_H; y++) for (let x = 0; x < ROOM_W; x++) {
+  if (!solid(x, y)) continue;
+  const mask = canonMask(roomMask(x, y));
   const img = tiles.get(mask);
   if (!img) throw new Error(`mask ${mask} missing`);
   blit(room, img, x * TILE, y * TILE);
@@ -94,13 +77,39 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 }
 const roomHalf = nearest(room, 2);
 
+/**
+ * A panel bound, so a hole in the platform reads as a hole rather than as the sheet's own
+ * margin. The board's background and a missing tile are the same colour; without this frame
+ * the eye cannot tell a shaft from a gap between panels.
+ */
+function framed(src: Img, margin: number): Img {
+  const o = newImg(src.w + margin * 2, src.h + margin * 2, BACKDROP);
+  const edge: [number, number, number, number] = [PALETTE[3][0], PALETTE[3][1], PALETTE[3][2], 255];
+  for (let y = 0; y < 3; y++) for (let x = 0; x < o.w; x++) {
+    for (const yy of [y, o.h - 1 - y]) {
+      const i = (yy * o.w + x) * 4;
+      for (let c = 0; c < 4; c++) o.d[i + c] = edge[c];
+    }
+  }
+  for (let y = 0; y < o.h; y++) for (let x = 0; x < 3; x++) {
+    for (const xx of [x, o.w - 1 - x]) {
+      const i = (y * o.w + xx) * 4;
+      for (let c = 0; c < 4; c++) o.d[i + c] = edge[c];
+    }
+  }
+  blit(o, src, margin, margin);
+  return o;
+}
+
 /* ---------- the two crops, where the frame and the hedge are ---------- */
 const edgeZoom = zoom(tiles.get(canonMask(254))!, 0, 0, TILE, 280, 2);   // top edge, 2:1
 const cornerZoom = zoom(tiles.get(canonMask(255 - 1 - 8))!, 0, 0, TILE, TILE, 2);
 
 /* ---------- compose ---------- */
-const bW = Math.max(aW, room.w, roomHalf.w + G + cornerZoom.w) + G * 2;
-const bH = G + aH + G + room.h + G + roomHalf.h + G;
+const roomPanel = framed(room, 14);
+const halfPanel = framed(roomHalf, 10);
+const bW = Math.max(aW, roomPanel.w, halfPanel.w + G + cornerZoom.w) + G * 2;
+const bH = G + aH + G + roomPanel.h + G + halfPanel.h + G;
 const board = newImg(upTo(bW), upTo(bH), BACKDROP);
 
 picks.forEach((mask, i) => {
@@ -108,12 +117,11 @@ picks.forEach((mask, i) => {
   if (!img) throw new Error(`mask ${mask} missing from the 47`);
   blit(board, img, G + (i % A_COLS) * (TILE + G), G + Math.floor(i / A_COLS) * (TILE + G));
 });
-const cH = cornerZoom.h;
 blit(board, edgeZoom, G + aW, G);
-blit(board, room, G, G + aH + G);
-const rowC = G + aH + G + room.h + G;
-blit(board, roomHalf, G, rowC);
-blit(board, cornerZoom, G + roomHalf.w + G, rowC + (roomHalf.h - cH) / 2);
+blit(board, roomPanel, G, G + aH + G);
+const rowC = G + aH + G + roomPanel.h + G;
+blit(board, halfPanel, G, rowC);
+blit(board, cornerZoom, G + halfPanel.w + G, rowC + Math.round((halfPanel.h - cornerZoom.h) / 2));
 
 await save(board, OUT + 'concept_board.png');
 const total = share.brass + share.growth + share.stone + share.ink;

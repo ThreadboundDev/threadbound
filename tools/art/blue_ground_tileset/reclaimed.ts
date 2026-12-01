@@ -422,7 +422,7 @@ function stamp(x: number, y: number, idx: number) {
   // dark core, a mid body, lit tips, six to eight fronds, and enough of them that the stone
   // reads as inhabited rather than decorated. Never on a joint, so no frond crosses a break.
   const rf = mulberry32(3307);
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < 7; k++) {
     let fx = 0, fy = 0, fc = 0, guard = 0;
     do {
       fx = 30 + Math.floor(rf() * 196); fy = 30 + Math.floor(rf() * 196);
@@ -449,7 +449,9 @@ function stamp(x: number, y: number, idx: number) {
         if (t > 2 && t % 2 === 0) {
           const side = (t / 2) & 1 ? 1 : -1;
           const lx = px + Math.cos(aa + side * 1.3), ly = py + Math.sin(aa + side * 1.3) * 0.9;
-          if (onFace(lx, ly, fc, 2.4)) stamp(lx, ly, t > len - 4 ? C.g2 : C.g1);
+          // Leaflets stay mid-green: the brightest thing on this floor has to be the brass,
+          // not the plants. Only the terminal pixel of a frond is lit.
+          if (onFace(lx, ly, fc, 2.4)) stamp(lx, ly, C.g1);
         }
       }
       const tx = fx + Math.cos(a + bend) * len, ty = fy + Math.sin(a + bend) * len * 0.9;
