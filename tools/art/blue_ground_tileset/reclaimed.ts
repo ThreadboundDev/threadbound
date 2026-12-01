@@ -6,9 +6,10 @@
  * and moss spilling out of the pavement's lip. The edge is an aged bronze rail under a
  * cool worn rim: the loom's frame, still holding after the cave grew back over it.
  *
- * This is not the reference atlas. There are no cobbles, no dressed kerb, no rectangular
- * frame per platform, no continuous hedge. The rock is dark faceted bedrock, the brass is
- * a dark rail with rivets and corner castings plus veins in the joints, and the growth is
+ * It frames each platform, because a frame is the chamber's structure; what it does not
+ * copy is the reference atlas's pale dressed kerb, cobbled field and continuous fringe. The
+ * rock is dark faceted bedrock, the brass is a dark rail with rivets and corner castings
+ * plus veins in the joints, and the growth is
  * tufts of fern hanging from the lip and rooting in the field.
  *
  * Engineering, unchanged from the previous proposals:
@@ -84,15 +85,34 @@ export const PALETTE: RGB[] = [
   INK,
 ];
 
+/**
+ * Indices into `PALETTE`, derived from it rather than copied beside it. The body is baked
+ * as these indices, so a hand-written table that drifted from the palette's order would
+ * silently repaint every tile; this cannot drift.
+ */
+const AT = new Map<RGB, number>(PALETTE.map((c, i) => [c, i]));
+const ix = (c: RGB): number => {
+  const i = AT.get(c);
+  if (i === undefined) throw new Error(`colour is not in PALETTE: ${c.join(',')}`);
+  return i;
+};
 const C = {
-  r0: 0, r1: 1, r2: 2, r3: 3, r4: 4, r5: 5, r6: 6,
-  br0: 7, br1: 8, br2: 9, br3: 10, br4: 11, br5: 12,
-  g0: 13, g1: 14, g2: 15, g3: 16,
-  pk0: 17, pk1: 18, pk2: 19,
-  rim0: 20,
-  cy: 21, vg: 22,
-  ink: 23,
+  r0: ix(R0), r1: ix(R1), r2: ix(R2), r3: ix(R3), r4: ix(R4), r5: ix(R5), r6: ix(R6),
+  br0: ix(BR0), br1: ix(BR1), br2: ix(BR2), br3: ix(BR3), br4: ix(BR4), br5: ix(BR5),
+  g0: ix(G0), g1: ix(G1), g2: ix(G2), g3: ix(G3),
+  pk0: ix(PK0), pk1: ix(PK1), pk2: ix(PK2),
+  rim0: ix(RIM0),
+  cy: ix(CY), vg: ix(VG),
+  ink: ix(INK),
 } as const;
+
+/** The one pixel writer. Every drawn mark goes through it, so alpha is never in question. */
+function plot(img: Img, x: number, y: number, idx: number) {
+  if (x < 0 || y < 0 || x >= img.w || y >= img.h) return;
+  const i = (y * img.w + x) * 4;
+  const c = PALETTE[idx];
+  img.d[i] = c[0]; img.d[i + 1] = c[1]; img.d[i + 2] = c[2]; img.d[i + 3] = 255;
+}
 
 /* ------------------------------------------------------------ slab lattice */
 
@@ -155,6 +175,7 @@ const SD = new Float32Array(N);          // distance to the nearest slab edge
 const TONE = new Int8Array(CELLS);
 const FOLD_A = new Float32Array(CELLS);
 const FOLD_ON = new Uint8Array(CELLS);
+const FOLD_R = new Float32Array(CELLS);
 const BODY = new Uint8Array(N);
 const CENTRE: Pt[] = [];
 
@@ -196,9 +217,15 @@ const CENTRE: Pt[] = [];
   for (let c = 0; c < CELLS; c++) {
     const h = hash(c, 3, 41);
     const t = 2 + (h < 0.26 ? -1 : h > 0.74 ? 1 : 0) + (h > 0.45 && h < 0.58 ? 1 : 0);
-    TONE[c] = clamp(t, 1, 3);
+    TONE[c] = clamp(t, 1, 4);
     FOLD_A[c] = hash(c, 5, 43) * Math.PI;
-    FOLD_ON[c] = h > 0.32 ? 1 : 0;
+    // Not every slab broke twice, and the break does not always cross the whole face: a
+    // crease that splits every cell end to end turns the floor into a quilt of identical
+    // petals. About half the slabs are one plane, and the rest are cut partway through.
+    FOLD_ON[c] = h > 0.55 ? 1 : 0;
+    // Long enough that most fractures run into a joint at one end: a crease that stops in
+    // the middle of a slab reads as a scratch, not as a break.
+    FOLD_R[c] = 38 + hash(c, 7, 47) * 30;
   }
 }
 
@@ -219,6 +246,13 @@ function vein(x: number, y: number): number {
  * joints read as cut paper; moving the contour in and out by a pixel or two is what makes
  * the break look like stone. Continuous and periodic in 256.
  */
+/**
+ * How far the wobble may move a joint. At 2.6 px the straight edges of the mesh bend into
+ * slow curves and every slab reads as a rounded blob; at 1 px the joint is a fracture with
+ * a hand-drawn edge, which is what the chamber's stone is.
+ */
+const WOBBLE = 1.1;
+
 function wobble(x: number, y: number): number {
   const u = (x / TILE) * Math.PI * 2, v = (y / TILE) * Math.PI * 2;
   return (
@@ -243,22 +277,26 @@ function grain(x: number, y: number): number {
  * whether the pixel is on the crease itself. Rock breaks into planes; a slab with one
  * flat value is a floor tile.
  */
-function foldAt(x: number, y: number, c: number): { side: number; crease: boolean; ridge: boolean } {
-  if (!FOLD_ON[c]) return { side: 0, crease: false, ridge: false };
+function foldAt(x: number, y: number, c: number): boolean {
+  if (!FOLD_ON[c]) return false;
   const dx = wrapD(x - CENTRE[c].x), dy = wrapD(y - CENTRE[c].y);
-  const t = Math.cos(FOLD_A[c]) * dx + Math.sin(FOLD_A[c]) * dy + wobble(x, y) * 2.6;
-  const a = Math.abs(t);
-  return { side: t > 0 ? 1 : 0, crease: a < 1.2, ridge: a >= 1.2 && a < 2.8 && t > 0 };
+  const ca = Math.cos(FOLD_A[c]), sa = Math.sin(FOLD_A[c]);
+  const t = ca * dx + sa * dy + wobble(x, y) * WOBBLE;
+  const s = -sa * dx + ca * dy;
+  // A fracture is a line, not a two-tone split: giving each side of the crease its own value
+  // turns every slab into a pair of pale petals, which is the one thing bedrock never looks
+  // like. The crease darkens; the plane stays one plane.
+  return Math.abs(s) <= FOLD_R[c] && Math.abs(t) < 1.2;
 }
 
 const JOINT_W = 1.15;
-const CREST_W = 2.2;
-const BEVEL_W = 3.7;
+const CREST_W = 1.9;
+const BEVEL_W = 3.0;
 
 /** Body colour index at a position. Depends on nothing but the position. */
 function bodyAt(x: number, y: number): number {
   const i = mod(y, TILE) * TILE + mod(x, TILE);
-  const d = SD[i] + wobble(x, y);
+  const d = SD[i] + wobble(x, y) * WOBBLE;
   const c = CELL[i];
 
   if (d < JOINT_W) {
@@ -274,13 +312,13 @@ function bodyAt(x: number, y: number): number {
     return C.r0;
   }
 
-  const f = foldAt(x, y, c);
-  const lvl = TONE[c] + f.side + grain(x, y);
+  const crease = foldAt(x, y, c);
+  const lvl = TONE[c] + grain(x, y);
 
   // The chamfer faces the joint. Where it faces up-light it catches the lamp; where it
   // faces away it falls into the joint. One rule at every slab, so the field is lit
   // consistently without a gradient anywhere.
-  const at = (xx: number, yy: number) => SD[mod(yy, TILE) * TILE + mod(xx, TILE)] + wobble(xx, yy);
+  const at = (xx: number, yy: number) => SD[mod(yy, TILE) * TILE + mod(xx, TILE)] + wobble(xx, yy) * WOBBLE;
   const gx = at(x + 1, y) - at(x - 1, y);
   const gy = at(x, y + 1) - at(x, y - 1);
   const mag = Math.hypot(gx, gy) || 1;
@@ -289,8 +327,7 @@ function bodyAt(x: number, y: number): number {
   let add: number;
   if (d < CREST_W) add = lit > 0.15 ? 2 : -1;
   else if (d < BEVEL_W) add = lit > 0.15 ? 1 : -1;
-  else if (f.crease) add = -2;
-  else if (f.ridge) add = 1;
+  else if (crease) add = -2;
   else add = 0;
 
   // One pixel of stipple where a value group ends. It is the difference between a
@@ -428,7 +465,13 @@ export const MATTER_SHARE = (() => {
 type Side = 'n' | 'e' | 's' | 'w';
 
 /** How far the edge treatment reaches in from an exposed side. */
-const BAND = 27;
+export const BAND = 27;
+/** How far growth can hang below a top edge. */
+export const GROWTH = 76;
+/** Radius within which the corner fittings and elbow braces are mask-keyed. */
+export const CORNER = 30;
+/** The colours a growth pixel can take, for the gates that bound it. */
+export const GROWTH_COLOURS: readonly RGB[] = [G0, G1, G2, G3, PK0, PK1, PK2];
 
 /**
  * The loom's edge. Reading inward from the silhouette: ink, a cool worn rim, a pale glint,
@@ -459,12 +502,12 @@ function railColour(d: number, side: Side, u: number): number {
   }
   if (d < 4) return C.rim0;          // replaced by the drawn rim on an exposed top
   if (d < 5) return C.br5;            // one pixel of specular on the rail's crown
-  if (d < 7) return C.br4;
-  if (d < 10) return C.br3;           // the rail's face, aged bronze
-  if (d < 11) return C.br2;
-  if (d < 13) return C.vg;            // the channel, gone green
-  if (d < 16) return C.br2;           // the rail's dark body
-  if (d < 17) return C.br1;
+  if (d < 8) return C.br4;
+  if (d < 12) return C.br3;           // the rail's face: eight pixels of warm brass
+  if (d < 13) return C.br2;
+  if (d < 15) return C.vg;            // the channel, gone green
+  if (d < 17) return C.br2;           // the rail's dark body
+  if (d < 18) return C.br1;
   return C.br0;
 }
 
@@ -486,7 +529,7 @@ function railClamp(u: number, d: number): number | null {
  */
 function underRail(d: number, side: Side, u: number): number {
   if (side === 'n') {
-    if (d < 21) return C.r1;
+    if (d < 20) return C.r1;
     if (d < 23) return C.r2;
     return -1;
   }
@@ -574,38 +617,39 @@ const TUFTS: Tuft[] = [
   // The first tuft keeps its leaves clear of the tile border: a blob clipped by x = 0
   // cannot be finished by the next tile, because the next tile owns the same layout, not
   // the continuation of this one.
-  { u: 30, half: 26, depth: 40, seed: 11 },
-  { u: 92, half: 18, depth: 30, seed: 23 },
-  { u: 150, half: 24, depth: 46, seed: 37 },
-  { u: 208, half: 20, depth: 34, seed: 51 },
+  // Spacing and depth are deliberately uneven: a row of same-sized bushes at regular
+  // intervals is the one thing that makes a repeating tile obvious, and the layout has to
+  // carry that job because every tile owns the same 256 px period.
+  { u: 24, half: 16, depth: 46, seed: 13 },
+  { u: 68, half: 22, depth: 34, seed: 29 },
+  { u: 124, half: 11, depth: 52, seed: 41 },
+  { u: 158, half: 26, depth: 30, seed: 7 },
+  { u: 214, half: 17, depth: 58, seed: 53 },
 ];
 
 /** A leaf: a small rounded blob with a lit shoulder, which is how a hedge is built. */
 function blob(img: Img, x: number, y: number, r: number, fill: number, seed: number) {
   const rr = Math.ceil(r) + 1;
+  // A blob the tile border would cut is not drawn at all: the next tile owns the same
+  // layout, not the continuation of this one, so a half leaf could never be finished.
+  if (x - rr < 3 || x + rr > TILE - 4) return;
   for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
     const a = Math.atan2(dy, dx);
     const edge = r * (1 + 0.24 * Math.sin(a * 3 + seed));
     if (Math.hypot(dx, dy) > edge) continue;
-    const px = Math.round(x + dx), py = Math.round(y + dy);
-    if (px < 0 || py < 0 || px >= TILE || py >= TILE) continue;
-    const i = (py * TILE + px) * 4;
-    const c = PALETTE[fill];
-    img.d[i] = c[0]; img.d[i + 1] = c[1]; img.d[i + 2] = c[2]; img.d[i + 3] = 255;
+    plot(img, Math.round(x + dx), Math.round(y + dy), fill);
   }
 }
 
 function leaf(img: Img, x: number, y: number, ang: number, len: number, wid: number, fill: number) {
+  // Same rule as a blob: no shape that a side border would cut.
+  const ext = len + wid + 2;
+  if (x - ext < 3 || x + ext > TILE - 4) return;
   const dx = Math.cos(ang), dy = Math.sin(ang);
   for (let t = 0; t <= len; t += 0.5) {
     const w = wid * (1 - t / len);
     for (let o = -w; o <= w; o += 0.7) {
-      const px = Math.round(x + dx * t - dy * o);
-      const py = Math.round(y + dy * t + dx * o);
-      if (px < 0 || py < 0 || px >= TILE || py >= TILE) continue;
-      const i = (py * TILE + px) * 4;
-      const c = PALETTE[fill];
-      img.d[i] = c[0]; img.d[i + 1] = c[1]; img.d[i + 2] = c[2]; img.d[i + 3] = 255;
+      plot(img, Math.round(x + dx * t - dy * o), Math.round(y + dy * t + dx * o), fill);
     }
   }
 }
@@ -618,9 +662,7 @@ function frond(img: Img, x: number, y: number, ang: number, len: number, seed: n
     const px = x + Math.cos(a) * t * 0.9;
     const py = y + Math.sin(a) * t * 0.98;
     if (px < 0 || py < 0 || px >= TILE || py >= TILE) break;
-    const i = (Math.round(py) * TILE + Math.round(px)) * 4;
-    const c = PALETTE[C.g0];
-    img.d[i] = c[0]; img.d[i + 1] = c[1]; img.d[i + 2] = c[2]; img.d[i + 3] = 255;
+    plot(img, Math.round(px), Math.round(py), C.g0);
 
     if (t % 2 === 0 && t > 2) {
       const taper = 1 - t / len;
@@ -672,11 +714,7 @@ function cushion(img: Img, t: Tuft) {
   if (t.seed % 2 === 1) {
     const sx = t.u + t.half * 0.66;
     for (let v = 4; v < 18 + (t.seed % 6); v++) {
-      const px = Math.round(sx + Math.sin(v * 0.55) * 1.6);
-      if (px < 0 || px >= TILE) break;
-      const i = (v * TILE + px) * 4;
-      const c = PALETTE[v > 16 ? C.g2 : C.g1];
-      img.d[i] = c[0]; img.d[i + 1] = c[1]; img.d[i + 2] = c[2]; img.d[i + 3] = 255;
+      plot(img, Math.round(sx + Math.sin(v * 0.55) * 1.6), v, v > 16 ? C.g2 : C.g1);
     }
   }
   if (t.seed % 3 === 1) {
@@ -700,7 +738,7 @@ function vines(img: Img) {
       u += Math.sin(v * 0.16 + seed) * 0.9 + (rc() - 0.5) * 0.5;
       const px = Math.round(u), py = v;
       if (px < 1 || px >= TILE - 1 || py >= TILE - 1) continue;
-      put(img, px, py, C.g0);
+      plot(img, px, py, C.g0);
       if (v % 11 === 0) {
         blob(img, px + (rc() > 0.5 ? 1.4 : -1.4), py, 1.5, C.g1, v);
         blob(img, px + (rc() > 0.5 ? 1.1 : -1.1), py - 0.5, 0.8, C.g2, v + 3);
@@ -727,12 +765,6 @@ function tipsOverRim(img: Img) {
 
 /* -------------------------------------------------------------------- render */
 
-function put(img: Img, x: number, y: number, idx: number) {
-  const i = (y * TILE + x) * 4;
-  const c = PALETTE[idx];
-  img.d[i] = c[0]; img.d[i + 1] = c[1]; img.d[i + 2] = c[2]; img.d[i + 3] = 255;
-}
-
 /** One step down a palette ramp, so shading stays inside the table. */
 function darken(idx: number, steps: number): number {
   if (steps <= 0) return idx;
@@ -751,12 +783,12 @@ export function renderReclaimedTile(m: Mask): Img {
     const dw = m.w ? x : INF, de = m.e ? TILE - 1 - x : INF;
     const d = Math.min(dn, ds, dw, de);
 
-    if (d >= BAND) { put(img, x, y, BODY[y * TILE + x]); continue; }
+    if (d >= BAND) { plot(img, x, y, BODY[y * TILE + x]); continue; }
 
     const side: Side = d === dn ? 'n' : d === ds ? 's' : d === dw ? 'w' : 'e';
     const u = side === 'n' || side === 's' ? x : y;
     let idx = railColour(d, side, u);
-    if (d >= 17) {
+    if (d >= 18) {
       const under = underRail(d, side, u);
       idx = under >= 0 ? under : darken(BODY[y * TILE + x], d < 25 ? 1 : 0);
     }
@@ -765,17 +797,17 @@ export function renderReclaimedTile(m: Mask): Img {
       if (cp !== null) idx = cp;
       // The thread that used to run in the rail's channel, still lying in the stretches
       // the clamps do not cover.
-      else if (d === 11 && mod(u - 55, 128) < 38) idx = C.cy;
+      else if (d >= 13 && d <= 14 && mod(u - 55, 128) < 38) idx = C.cy;
     }
-    put(img, x, y, idx);
+    plot(img, x, y, idx);
   }
 
   // The worn rim is laid before the growth, so the walkable line stays unbroken except
   // where a leaf tip crosses it on purpose.
   if (m.n) {
     for (let x = 0; x < TILE; x++) {
-      put(img, x, 2, C.r6);
-      put(img, x, 3, C.rim0);
+      plot(img, x, 2, C.r6);
+      plot(img, x, 3, C.rim0);
     }
     growNorth(img);
   }
@@ -783,9 +815,9 @@ export function renderReclaimedTile(m: Mask): Img {
   // Corner fittings go over the mitre; the elbow brace seats the inside of a turn.
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const plate = cornerPlate(x, y, m);
-    if (plate !== null) { put(img, x, y, plate); continue; }
+    if (plate !== null) { plot(img, x, y, plate); continue; }
     const brace = elbow(x, y, m);
-    if (brace !== null) put(img, x, y, brace);
+    if (brace !== null) plot(img, x, y, brace);
   }
 
   if (m.n) tipsOverRim(img);

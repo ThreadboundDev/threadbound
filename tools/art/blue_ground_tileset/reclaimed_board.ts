@@ -2,7 +2,7 @@
  * Concept board for the Reclaimed ground: six masks at 1:1, a room painted from the same
  * masks, and the same room shown at half size so the material can be judged at gameplay
  * zoom. The six are: enclosed floor, top edge, convex corner, thin strip, an interior
- * tile whose north-west diagonal is empty (no band, only the seated inside corner), and
+ * tile whose north-west diagonal is empty (no band of its own, only the elbow brace), and
  * a single block. Checks live in `verify_reclaimed.ts`; this file only composes and writes.
  *
  * Writes ArtSource/Deliveries/blue-ground-reclaimed-2026-12-01/concept_board.png
