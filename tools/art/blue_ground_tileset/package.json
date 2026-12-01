@@ -5,7 +5,8 @@
   "description": "Builds the Blue Biome 47-mask ground tileset, previews and Godot TileSet.",
   "scripts": {
     "build": "bun ./build.ts && bun ./tres.ts && bun ./preview.ts && bun ./sheet.ts",
-    "verify": "bun ./verify.ts"
+    "verify": "bun ./verify.ts",
+    "reclaimed": "bun ./reclaimed_board.ts && bun ./verify_reclaimed.ts"
   },
   "dependencies": {
     "jimp": "^2.2.2"
