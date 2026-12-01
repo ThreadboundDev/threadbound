@@ -263,9 +263,11 @@ function wobble(x: number, y: number): number {
  * them can be stippled, the way painted rock is.
  */
 function grain(x: number, y: number): number {
+  // Strong enough to move a slab through three values across its face: a floor where 40% of
+  // the pixels are the same blue is a flat colour with a crack drawn on it.
   const u = (x / TILE) * Math.PI * 2, v = (y / TILE) * Math.PI * 2;
-  return 0.5 * Math.sin(3 * u + 2 * v + 0.3) + 0.42 * Math.sin(2 * u - 5 * v + 1.7) +
-    0.3 * Math.sin(6 * u + 3 * v + 4.2);
+  return 0.78 * Math.sin(3 * u + 2 * v + 0.3) + 0.66 * Math.sin(2 * u - 5 * v + 1.7) +
+    0.44 * Math.sin(6 * u + 3 * v + 4.2);
 }
 
 /**
@@ -330,13 +332,15 @@ function bodyAt(x: number, y: number): number {
   // painted surface and a vector fill, and it is exactly periodic, so it joins cleanly.
   // Floors never reach the joint's black: a dark patch that matches the joint reads as
   // a hole in the floor rather than as shadow on stone.
-  const q = Math.round(lvl + add + (hash(x, y, 97) - 0.5) * 0.55);
+  const q = Math.round(lvl + add + (hash(x, y, 97) - 0.5) * 0.72);
   return C.r0 + clamp(q, 1, 6);
 }
 
 /** A pixel inside a slab face, used to keep decorations off the joints. */
 const onFace = (x: number, y: number, c: number, margin: number) => {
-  const i = mod(y, TILE) * TILE + mod(x, TILE);
+  // Rounded, not indexed raw: these are called with the float positions of a curved stem,
+  // and CELL[2.7] is undefined, which silently ended every frond on its first pixel.
+  const i = mod(Math.round(y), TILE) * TILE + mod(Math.round(x), TILE);
   return CELL[i] === c && SD[i] > margin;
 };
 
@@ -412,32 +416,44 @@ function stamp(x: number, y: number, idx: number) {
     }
   }
 
-  /* --- ferns rooted in the stone: small, dark, and never on a joint. */
+  /* --- fern rosettes rooted in the stone, the floor's own life. */
+  // The floor is where the player looks, and a calm blue plane with a bell of brass around
+  // it is still austere in the middle. A rosette is what the chamber's floor carries: a
+  // dark core, a mid body, lit tips, six to eight fronds, and enough of them that the stone
+  // reads as inhabited rather than decorated. Never on a joint, so no frond crosses a break.
   const rf = mulberry32(3307);
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 8; k++) {
     let fx = 0, fy = 0, fc = 0, guard = 0;
     do {
-      fx = 26 + Math.floor(rf() * 204); fy = 26 + Math.floor(rf() * 204);
+      fx = 30 + Math.floor(rf() * 196); fy = 30 + Math.floor(rf() * 196);
       fc = CELL[fy * TILE + fx];
       guard++;
-    } while (SD[fy * TILE + fx] < 15 && guard < 900);
+    } while (SD[fy * TILE + fx] < 18 && guard < 900);
+    stamp(fx, fy, C.g0);
     const fronds = 6 + Math.floor(rf() * 3);
     const base = rf() * Math.PI * 2;
+    const size = 0.65 + rf() * 0.75;
     for (let f = 0; f < fronds; f++) {
-      const a = base + (f / fronds) * Math.PI * 2 + (rf() - 0.5) * 0.4;
-      const len = 9 + rf() * 7;
+      const a = base + (f / fronds) * Math.PI * 2 + (rf() - 0.5) * 0.45;
+      const len = (15 + rf() * 7) * size;
+      // Fronds bend as they grow, and each one bends differently: a rosette of dead-straight
+      // rays is a starfish, and eight of them in a row is a pattern.
+      const bend = (rf() - 0.5) * 1.2;
       for (let t = 1; t <= len; t++) {
-        const px = fx + Math.cos(a) * t, py = fy + Math.sin(a) * t * 0.9;
-        if (!onFace(px, py, fc, 2.6)) break;
-        // Mid-green, not the joint's dark moss: a fern the value of the stone it grows from
-        // is a fern nobody sees. This is the one green that has to read against the rock.
-        stamp(px, py, C.g1);
+        const aa = a + bend * (t / len);
+        const px = fx + Math.cos(aa) * t, py = fy + Math.sin(aa) * t * 0.9;
+        if (!onFace(px, py, fc, 2.4)) break;
+        // Dark at the root, mid-green along the stem, lit at the tip: three values are what
+        // make a fern read as a plant rather than a green scratch on the stone.
+        stamp(px, py, t < 3 ? C.g0 : C.g1);
         if (t > 2 && t % 2 === 0) {
           const side = (t / 2) & 1 ? 1 : -1;
-          const lx = px + Math.cos(a + side * 1.3), ly = py + Math.sin(a + side * 1.3) * 0.9;
-          if (onFace(lx, ly, fc, 2.6)) stamp(lx, ly, t > len - 3 ? C.g2 : C.g1);
+          const lx = px + Math.cos(aa + side * 1.3), ly = py + Math.sin(aa + side * 1.3) * 0.9;
+          if (onFace(lx, ly, fc, 2.4)) stamp(lx, ly, t > len - 4 ? C.g2 : C.g1);
         }
       }
+      const tx = fx + Math.cos(a + bend) * len, ty = fy + Math.sin(a + bend) * len * 0.9;
+      if (onFace(tx, ty, fc, 1.6)) stamp(tx, ty, C.g2);
     }
   }
 }
@@ -490,29 +506,27 @@ export const GROWTH_COLOURS: readonly RGB[] = [G0, G1, G2, G3, PK0, PK1, PK2];
  * means a convex corner mitres through the same structure on both faces instead of switching
  * material, and it means the frame has the same weight on all four sides.
  */
-const RAIL_LIT = [
+/** The loom's edge: one profile eighteen pixels deep, in the light the north side catches. */
+const RAIL = [
   C.ink, C.ink, C.rim0, C.br5, C.br4, C.br4, C.br4, C.br4, C.br3, C.br3,
   C.br3, C.br3, C.br3, C.br3, C.vg, C.vg, C.br2, C.br1,
 ];
-const RAIL_SIDE = [
-  C.ink, C.ink, C.rim0, C.br4, C.br3, C.br3, C.br3, C.br3, C.br2, C.br2,
-  C.br2, C.br2, C.br2, C.br2, C.vg, C.vg, C.br1, C.br0,
-];
-const RAIL_DARK = [
-  C.ink, C.ink, C.r5, C.br2, C.br1, C.br1, C.br1, C.br1,
-  C.br1, C.br1, C.br1, C.br1, C.br0, C.r1, C.r1, C.br0, C.br0, C.r0,
-];
 
 function railColour(d: number, side: Side): number {
-  const p = side === 'n' ? RAIL_LIT : side === 's' ? RAIL_DARK : RAIL_SIDE;
-  return p[d];
+  if (d < 2) return C.ink;
+  const idx = RAIL[d];
+  if (side === 'n') return idx;
+  if (idx === C.rim0) return side === 's' ? C.r5 : C.rim0;
+  if (idx === C.vg) return side === 's' ? C.r1 : C.vg;
+  return shadeBrass(idx, side);
 }
 
-/** Brass on a shaded side is the same fitting, catching less light. */
+/** Brass on a shaded side is the same fitting catching less light: one step on the sides,
+ *  three on the underside, which is enough to read as the frame turning in shadow. */
 function shadeBrass(idx: number, side: Side): number {
   if (side === 'n') return idx;
-  const k = side === 's' ? 3 : 1;
-  return idx >= C.br0 && idx <= C.br5 ? Math.max(C.br0, idx - k) : idx;
+  if (idx < C.br0 || idx > C.br5) return idx;
+  return Math.max(C.br0, idx - (side === 's' ? 3 : 1));
 }
 
 /** A clamp every 128 px: the fitting that pins the rail to the slab. */
@@ -520,10 +534,12 @@ function railClamp(u: number, d: number): number | null {
   if (d < 4 || d > 13) return null;
   const k = mod(u - 33, 128);
   if (k > 15) return null;
-  if (k <= 1 || k >= 14) return C.br1;         // the clamp's own edges
+  if (k <= 1 || k >= 14) return C.br1;                     // the casting's dark edges
   if (k >= 6 && k <= 9 && d >= 6 && d <= 8) return C.br5;  // its rivet
-  if (d < 5) return C.br4;
-  if (d >= 12) return C.br2;
+  // Lighter than the rail it sits on, so it reads as a fitting clamped over the band rather
+  // than a notch cut out of it.
+  if (d < 5) return C.br5;
+  if (d < 9) return C.br4;
   return C.br3;
 }
 
@@ -831,16 +847,17 @@ export function renderReclaimedTile(m: Mask): Img {
     }
   }
 
-  // The hedge, turned to whatever edge is exposed: the cave grows back over all four.
-  for (const side of SIDES) if (m[side]) blitSide(img, HEDGE, side);
-
-  // Corner fittings go over the mitre; the elbow brace seats the inside of a turn.
+  // Fittings go over the mitre and under the growth: the frame is what the cave grew back
+  // over, so a hedge clump may bury a corner plate, never the other way round.
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const plate = cornerPlate(x, y, m);
     if (plate !== null) { plot(img, x, y, plate); continue; }
     const brace = elbow(x, y, m);
     if (brace !== null) plot(img, x, y, brace);
   }
+
+  // The hedge, turned to whatever edge is exposed: the cave grows back over all four.
+  for (const side of SIDES) if (m[side]) blitSide(img, HEDGE, side);
 
   // Two pixels of ink along every exposed side, and nothing beyond it.
   for (let i = 0; i < 2; i++) {

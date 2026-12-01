@@ -222,6 +222,19 @@ for (let x = TILE + BAND; x < 2 * TILE; x++) {
   if (d > ctrlWorst) ctrlWorst = d;
 }
 
+/* ---------------- the frame sits under the growth ---------------- */
+// A corner plate drawn after the hedge punches a straight-edged hole in the foliage. The
+// frame is what the cave grew back over, so the plate footprint must still carry growth.
+let plateGrowth = 0;
+{
+  const img = tiles.get(canonMask(255 - 1 - 8))!;
+  for (let y = 2; y < 26; y++) for (let x = 2; x < 26; x++) {
+    const c = px(img, x, y);
+    if (growthKeys.has(key(c))) plateGrowth++;
+  }
+}
+ok(plateGrowth > 20, `only ${plateGrowth} growth pixels reach the corner plate: the fitting is being drawn over the hedge`);
+
 /* ---------------- determinism ---------------- */
 const again = renderReclaimedTile(maskFromBits(canonMask(254)));
 let det = 0;
@@ -264,6 +277,7 @@ console.log(`      silhouette: ${inkPixels} edge pixels, ${inkBad} not ink; ${ri
 console.log(`      edge run: ${RUN} tiles, ${pairs} border pairs over ${rows.length} rows, worst step ${worstBorder.toFixed(1)} vs that row's p99 ${worstP99.toFixed(1)} (row ${worstRow})`);
 console.log(`      face end: across the shoulder join the face's ${BAND} columns step up to ${faceWorst.toFixed(0)} ` +
   `(${faceStep} of them over 12), while the same join elsewhere steps up to ${ctrlWorst.toFixed(0)} on its own joints`);
+console.log(`      fittings: ${plateGrowth} growth pixels survive inside the corner plate's 24x24 footprint`);
 console.log(`      ${boardLine}`);
 console.log(`      tiles are ${((share.brass / total) * 100).toFixed(1)}% brass, ` +
   `${((share.growth / total) * 100).toFixed(1)}% growth, ${((share.stone / total) * 100).toFixed(1)}% stone, ` +
