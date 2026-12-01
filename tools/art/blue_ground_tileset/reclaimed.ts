@@ -242,17 +242,13 @@ function vein(x: number, y: number): number {
 }
 
 /**
- * A slow wobble added to the joint distance. The lattice edges are straight, and straight
- * joints read as cut paper; moving the contour in and out by a pixel or two is what makes
- * the break look like stone. Continuous and periodic in 256.
- */
-/**
- * How far the wobble may move a joint. At 2.6 px the straight edges of the mesh bend into
- * slow curves and every slab reads as a rounded blob; at 1 px the joint is a fracture with
- * a hand-drawn edge, which is what the chamber's stone is.
+ * How far the wobble may move a joint. The lattice edges are straight, and a perfectly
+ * straight joint reads as cut paper; at 2.6 px the edges bend into slow curves and every
+ * slab reads as a rounded blob, at 1.1 px the joint is a fracture with a hand-drawn edge.
  */
 const WOBBLE = 1.1;
 
+/** A slow wobble added to the joint distance. Continuous and periodic in 256. */
 function wobble(x: number, y: number): number {
   const u = (x / TILE) * Math.PI * 2, v = (y / TILE) * Math.PI * 2;
   return (
@@ -584,13 +580,13 @@ function elbow(x: number, y: number, m: Mask): number | null {
   // `m.n` is true when the north side is exposed, so a concave corner is both sides solid.
   // Each corner is tested in turn: a tile can carry four of them, and an early return on
   // the first would leave the other three plain.
-  const corners: [boolean, boolean, number, number][] = [
-    [!m.n && !m.w && m.nw, true, x, y],
-    [!m.n && !m.e && m.ne, true, TILE - 1 - x, y],
-    [!m.s && !m.w && m.sw, true, x, TILE - 1 - y],
-    [!m.s && !m.e && m.se, true, TILE - 1 - x, TILE - 1 - y],
+  const corners: [boolean, number, number][] = [
+    [!m.n && !m.w && m.nw, x, y],
+    [!m.n && !m.e && m.ne, TILE - 1 - x, y],
+    [!m.s && !m.w && m.sw, x, TILE - 1 - y],
+    [!m.s && !m.e && m.se, TILE - 1 - x, TILE - 1 - y],
   ];
-  for (const [on, , px, py] of corners) {
+  for (const [on, px, py] of corners) {
     if (!on) continue;
     const c = arm(px, py);
     if (c !== null) return c;
