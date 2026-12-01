@@ -306,9 +306,9 @@ function bodyAt(x: number, y: number): number {
     const patch = Math.sin((x / TILE) * Math.PI * 2 * 5 + 1.1) +
       Math.sin((y / TILE) * Math.PI * 2 * 4 - 2.2);
     const w = damp(x, y);
-    if (w > 0.46 && patch > -0.4) return w > 0.82 && patch > 0.5 ? C.g1 : C.g0;
+    if (w > 0.38 && patch > -0.4) return w > 0.74 && patch > 0.5 ? C.g1 : C.g0;
     const m = vein(x, y);
-    if (m > 0.6 && patch < 0.6) return m > 0.88 ? C.br2 : C.br1;
+    if (m > 0.48 && patch < 0.6) return m > 0.78 ? C.br2 : C.br1;
     return C.r0;
   }
 
@@ -433,7 +433,9 @@ function stamp(x: number, y: number, idx: number) {
       for (let t = 1; t <= len; t++) {
         const px = fx + Math.cos(a) * t, py = fy + Math.sin(a) * t * 0.9;
         if (!onFace(px, py, fc, 2.6)) break;
-        stamp(px, py, C.g0);
+        // Mid-green, not the joint's dark moss: a fern the value of the stone it grows from
+        // is a fern nobody sees. This is the one green that has to read against the rock.
+        stamp(px, py, C.g1);
         if (t > 2 && t % 2 === 0) {
           const side = (t / 2) & 1 ? 1 : -1;
           const lx = px + Math.cos(a + side * 1.3), ly = py + Math.sin(a + side * 1.3) * 0.9;
@@ -449,16 +451,28 @@ export function bodyIndex(x: number, y: number): number {
   return BODY[mod(y, TILE) * TILE + mod(x, TILE)];
 }
 
-/** How much of a tile is brass, and how much is growth in joints and cracks. */
-export const MATTER_SHARE = (() => {
-  let brass = 0, moss = 0;
-  for (let i = 0; i < N; i++) {
-    const k = BODY[i];
-    if (k >= C.br0 && k <= C.br5) brass++;
-    else if (k >= C.g0 && k <= C.g3) moss++;
-  }
-  return { brass: brass / N, moss: moss / N };
-})();
+/** What a palette entry is, for the board's coverage readout. */
+export type Matter = 'brass' | 'growth' | 'stone' | 'ink';
+const MATTER: Matter[] = PALETTE.map((_, i) => {
+  if (i === C.ink) return 'ink';
+  if (i >= C.br0 && i <= C.br5) return 'brass';
+  if (i === C.cy || i === C.vg) return 'brass';
+  if (i >= C.g0 && i <= C.g3 || i >= C.pk0 && i <= C.pk2) return 'growth';
+  return 'stone';
+});
+
+const PACKED = new Map<number, number>(PALETTE.map((c, i) => [(c[0] << 16) | (c[1] << 8) | c[2], i]));
+
+/** Palette entry for an RGB triple, or -1. */
+export function paletteIndex(r: number, g: number, b: number): number {
+  return PACKED.get((r << 16) | (g << 8) | b) ?? -1;
+}
+
+/** What a rendered pixel counts as. */
+export function matterOf(r: number, g: number, b: number): Matter | null {
+  const i = paletteIndex(r, g, b);
+  return i < 0 ? null : MATTER[i];
+}
 
 /* -------------------------------------------------------------- edge profile */
 
@@ -467,48 +481,42 @@ type Side = 'n' | 'e' | 's' | 'w';
 /** How far the edge treatment reaches in from an exposed side. */
 export const BAND = 27;
 /** How far growth can hang below a top edge. */
-export const GROWTH = 76;
+export const GROWTH = 72;
 /** Radius within which the corner fittings and elbow braces are mask-keyed. */
 export const CORNER = 30;
 /** The colours a growth pixel can take, for the gates that bound it. */
 export const GROWTH_COLOURS: readonly RGB[] = [G0, G1, G2, G3, PK0, PK1, PK2];
 
 /**
- * The loom's edge. Reading inward from the silhouette: ink, a cool worn rim, a pale glint,
- * the brass rail's lit face, its groove, its dark body, then the seated stone. The rail
- * sits at the same depth on every side, so a convex corner mitres through identical
- * colours instead of switching material.
+ * The loom's edge, as one profile eighteen pixels deep on every exposed side. Reading inward:
+ * ink, a worn rim, the rail's lit face, a verdigris channel, the rail's dark body, then the
+ * seated stone. Only the ramp changes with the side, because only the light does. One profile
+ * means a convex corner mitres through the same structure on both faces instead of switching
+ * material, and it means the frame has the same weight on all four sides.
  */
-function railColour(d: number, side: Side, u: number): number {
-  if (d < 2) return C.ink;
-  if (side === 's') {
-    // The underside is mass, not a second walkable edge: no pale rim, dark brass.
-    if (d < 3) return C.r0;
-    if (d < 6) return C.br1;
-    if (d < 8) return C.br2;
-    if (d < 9) return C.vg;
-    if (d < 12) return C.r0;
-    return C.r1;
-  }
-  if (d < 3) return C.rim0;
-  if (side !== 'n') {
-    // A cut end gets a light strap, not the full rail: the weight belongs on the top,
-    // where the floor is walked and where the loom's frame actually runs.
-    if (d < 4) return C.br4;
-    if (d < 5) return C.br3;
-    if (d < 7) return C.br2;
-    if (d < 8) return C.br1;
-    return C.r1;
-  }
-  if (d < 4) return C.rim0;          // replaced by the drawn rim on an exposed top
-  if (d < 5) return C.br5;            // one pixel of specular on the rail's crown
-  if (d < 8) return C.br4;
-  if (d < 12) return C.br3;           // the rail's face: eight pixels of warm brass
-  if (d < 13) return C.br2;
-  if (d < 15) return C.vg;            // the channel, gone green
-  if (d < 17) return C.br2;           // the rail's dark body
-  if (d < 18) return C.br1;
-  return C.br0;
+const RAIL_LIT = [
+  C.ink, C.ink, C.rim0, C.br5, C.br4, C.br4, C.br4, C.br4, C.br3, C.br3,
+  C.br3, C.br3, C.br3, C.br3, C.vg, C.vg, C.br2, C.br1,
+];
+const RAIL_SIDE = [
+  C.ink, C.ink, C.rim0, C.br4, C.br3, C.br3, C.br3, C.br3, C.br2, C.br2,
+  C.br2, C.br2, C.br2, C.br2, C.vg, C.vg, C.br1, C.br0,
+];
+const RAIL_DARK = [
+  C.ink, C.ink, C.r5, C.br2, C.br1, C.br1, C.br1, C.br1,
+  C.br1, C.br1, C.br1, C.br1, C.br0, C.r1, C.r1, C.br0, C.br0, C.r0,
+];
+
+function railColour(d: number, side: Side): number {
+  const p = side === 'n' ? RAIL_LIT : side === 's' ? RAIL_DARK : RAIL_SIDE;
+  return p[d];
+}
+
+/** Brass on a shaded side is the same fitting, catching less light. */
+function shadeBrass(idx: number, side: Side): number {
+  if (side === 'n') return idx;
+  const k = side === 's' ? 3 : 1;
+  return idx >= C.br0 && idx <= C.br5 ? Math.max(C.br0, idx - k) : idx;
 }
 
 /** A clamp every 128 px: the fitting that pins the rail to the slab. */
@@ -516,30 +524,17 @@ function railClamp(u: number, d: number): number | null {
   if (d < 4 || d > 13) return null;
   const k = mod(u - 33, 128);
   if (k > 15) return null;
-  if (k <= 1 || k >= 14) return C.br1;
-  if (k >= 6 && k <= 9 && d >= 6 && d <= 8) return C.br5;
+  if (k <= 1 || k >= 14) return C.br1;         // the clamp's own edges
+  if (k >= 6 && k <= 9 && d >= 6 && d <= 8) return C.br5;  // its rivet
   if (d < 5) return C.br4;
-  if (d < 12) return C.br3;
-  return C.br1;
+  if (d >= 12) return C.br2;
+  return C.br3;
 }
 
-/**
- * Below the rail: the front face, or the strata a side exposes. The strata are level
- * bands, not a ruler: one seam every eighteen pixels, and only on the cut faces.
- */
-function underRail(d: number, side: Side, u: number): number {
-  if (side === 'n') {
-    if (d < 20) return C.r1;
-    if (d < 23) return C.r2;
-    return -1;
-  }
-  if (side === 's') {
-    if (d < 15) return C.r1;
-    if (d < 18) return C.r0;
-    return -1;
-  }
-  if (d < 12) return mod(u + 6, 18) === 0 ? C.r1 : C.r2;
-  if (d < 15) return C.r1;
+/** Below the rail: a seated shadow, then the stone's own value, slightly darkened. */
+function underRail(d: number): number {
+  if (d < 20) return C.r1;
+  if (d < 23) return C.r2;
   return -1;
 }
 
@@ -620,11 +615,10 @@ const TUFTS: Tuft[] = [
   // Spacing and depth are deliberately uneven: a row of same-sized bushes at regular
   // intervals is the one thing that makes a repeating tile obvious, and the layout has to
   // carry that job because every tile owns the same 256 px period.
-  { u: 24, half: 16, depth: 46, seed: 13 },
-  { u: 68, half: 22, depth: 34, seed: 29 },
-  { u: 124, half: 11, depth: 52, seed: 41 },
-  { u: 158, half: 26, depth: 30, seed: 7 },
-  { u: 214, half: 17, depth: 58, seed: 53 },
+  { u: 26, half: 15, depth: 38, seed: 13 },
+  { u: 98, half: 19, depth: 30, seed: 29 },
+  { u: 170, half: 12, depth: 42, seed: 41 },
+  { u: 224, half: 16, depth: 26, seed: 7 },
 ];
 
 /** A leaf: a small rounded blob with a lit shoulder, which is how a hedge is built. */
@@ -747,11 +741,6 @@ function vines(img: Img) {
   }
 }
 
-function growNorth(img: Img) {
-  vines(img);
-  for (const t of TUFTS) cushion(img, t);
-}
-
 /** Leaf tips crossing the pale rim: growth over the ledge, silhouette unbroken. */
 function tipsOverRim(img: Img) {
   const rc = mulberry32(4409);
@@ -766,13 +755,46 @@ function tipsOverRim(img: Img) {
 /* -------------------------------------------------------------------- render */
 
 /** One step down a palette ramp, so shading stays inside the table. */
-function darken(idx: number, steps: number): number {
-  if (steps <= 0) return idx;
-  if (idx <= 6) return Math.max(1, idx - steps);
-  if (idx <= 12) return Math.max(7, idx - steps);
-  if (idx <= 16) return Math.max(13, idx - steps);
-  if (idx === 21) return 20;
+function darken(idx: number): number {
+  if (idx <= 6) return Math.max(1, idx - 1);
+  if (idx <= 12) return Math.max(7, idx - 1);
+  if (idx <= 16) return Math.max(13, idx - 1);
+  if (idx === C.cy) return C.vg;
   return idx;
+}
+
+const SIDES: readonly Side[] = ['n', 'e', 's', 'w'];
+
+/** A point `d` pixels inward from `side`, `u` pixels along it. The one mapping used by the
+ *  rim, the hedge and the verifier, so a side cannot be treated two different ways. */
+function pointAt(side: Side, u: number, d: number): [number, number] {
+  if (side === 'n') return [u, d];
+  if (side === 's') return [u, TILE - 1 - d];
+  if (side === 'w') return [d, u];
+  return [TILE - 1 - d, u];
+}
+
+/**
+ * The hedge, drawn once in the north orientation and turned for every exposed edge. One
+ * drawing for all four sides keeps the growth identical wherever it appears, which is what
+ * makes a platform surrounded by cave look surrounded rather than decorated on one side.
+ */
+const HEDGE: Img = (() => {
+  const img = newImg(TILE, TILE, [0, 0, 0, 0]);
+  vines(img);
+  for (const t of TUFTS) cushion(img, t);
+  tipsOverRim(img);
+  return img;
+})();
+
+function blitSide(dst: Img, src: Img, side: Side) {
+  for (let v = 0; v < TILE; v++) for (let u = 0; u < TILE; u++) {
+    const si = (v * TILE + u) * 4;
+    if (src.d[si + 3] === 0) continue;
+    const [x, y] = pointAt(side, u, v);
+    const di = (y * TILE + x) * 4;
+    for (let c = 0; c < 4; c++) dst.d[di + c] = src.d[si + c];
+  }
 }
 
 export function renderReclaimedTile(m: Mask): Img {
@@ -787,30 +809,34 @@ export function renderReclaimedTile(m: Mask): Img {
 
     const side: Side = d === dn ? 'n' : d === ds ? 's' : d === dw ? 'w' : 'e';
     const u = side === 'n' || side === 's' ? x : y;
-    let idx = railColour(d, side, u);
-    if (d >= 18) {
-      const under = underRail(d, side, u);
-      idx = under >= 0 ? under : darken(BODY[y * TILE + x], d < 25 ? 1 : 0);
+    let idx: number;
+    if (d < 18) idx = railColour(d, side);
+    else {
+      const under = underRail(d);
+      idx = under >= 0 ? under : darken(BODY[y * TILE + x]);
     }
-    if (side === 'n') {
-      const cp = railClamp(u, d);
-      if (cp !== null) idx = cp;
-      // The thread that used to run in the rail's channel, still lying in the stretches
-      // the clamps do not cover.
-      else if (d >= 13 && d <= 14 && mod(u - 55, 128) < 38) idx = C.cy;
-    }
+    const cp = railClamp(u, d);
+    if (cp !== null) idx = shadeBrass(cp, side);
+    // The thread that used to run in the rail's channel, still lying in the stretches the
+    // clamps do not cover.
+    else if (side === 'n' && d >= 13 && d <= 14 && mod(u - 55, 128) < 38) idx = C.cy;
     plot(img, x, y, idx);
   }
 
-  // The worn rim is laid before the growth, so the walkable line stays unbroken except
-  // where a leaf tip crosses it on purpose.
-  if (m.n) {
-    for (let x = 0; x < TILE; x++) {
-      plot(img, x, 2, C.r6);
-      plot(img, x, 3, C.rim0);
+  // The worn rim runs the whole perimeter. Every edge is walkable, so every edge carries
+  // the lit lip, and the frame reads as a frame at 128 px rather than on the north side only.
+  for (const side of SIDES) {
+    if (!m[side]) continue;
+    for (let u = 0; u < TILE; u++) {
+      const [x2, y2] = pointAt(side, u, 2);
+      const [x3, y3] = pointAt(side, u, 3);
+      plot(img, x2, y2, C.r6);
+      plot(img, x3, y3, C.rim0);
     }
-    growNorth(img);
   }
+
+  // The hedge, turned to whatever edge is exposed: the cave grows back over all four.
+  for (const side of SIDES) if (m[side]) blitSide(img, HEDGE, side);
 
   // Corner fittings go over the mitre; the elbow brace seats the inside of a turn.
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
@@ -819,8 +845,6 @@ export function renderReclaimedTile(m: Mask): Img {
     const brace = elbow(x, y, m);
     if (brace !== null) plot(img, x, y, brace);
   }
-
-  if (m.n) tipsOverRim(img);
 
   // Two pixels of ink along every exposed side, and nothing beyond it.
   for (let i = 0; i < 2; i++) {

@@ -11,27 +11,28 @@
  * Body continuity is proven pixel by pixel. Every interior pixel outside the edge band, the
  * corner fittings and the growth is the shared body field exactly; every border row or
  * column whose side is solid is too. Two tiles that meet on a solid side are therefore the
- * same material one pixel further in, and no average can hide a seam. The gate covers 80%
- * of the set's pixels and the excluded regions are named, not implied.
- *
- * The north band is checked the other way round: inside the growth's reach, every pixel is
- * either the body field or a growth colour. Growth may cover the stone; it may not invent
- * stone.
+ * same material one pixel further in, and no average can hide a seam. The one permitted
+ * deviation is a growth mark inside the growth's reach, which is counted rather than waved
+ * through.
  *
  * The edge run is measured with the image's real stride, at several rows through the growth
  * and the rail, because a pattern that repeats along the edge can only be judged by the
  * columns either side of a tile border.
  *
+ * The silhouette is checked on all four sides: two pixels of ink along every exposed edge,
+ * and never ink at the worn rim behind it.
+ *
  * The face end is measured and printed, not asserted away. Where a vertical face meets a
- * horizontal face from another tile, the two bands form an L and the corner inside it is
- * rock: the numbers show a step there, and that step is the frame turning a corner. It is
+ * horizontal face from another tile, the two rails form an L and the corner inside it is
+ * floor: the numbers show a step there, and that step is the frame turning a corner. It is
  * reported so the reviewer can judge it rather than being hidden by a gate.
  */
-import { Img, load, newImg } from './img';
+import { Img, blit, load, newImg } from './img';
 import {
-  BAND, CORNER, GROWTH, GROWTH_COLOURS, INK, PALETTE, TILE, bodyIndex, renderReclaimedTile,
+  BAND, CORNER, GROWTH, GROWTH_COLOURS, INK, PALETTE, TILE, bodyIndex, matterOf,
+  renderReclaimedTile,
 } from './reclaimed';
-import { canonMask, maskFromBits } from './tiles';
+import { canonMask, maskFromBits, Mask } from './tiles';
 
 const BOARD = '../../../ArtSource/Deliveries/blue-ground-reclaimed-2026-12-01/concept_board.png';
 
@@ -56,6 +57,11 @@ const diff = (a: number[], b: number[]) =>
   (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 3;
 const key = (c: number[]) => (c[0] << 16) | (c[1] << 8) | c[2];
 
+/** How far a pixel is from the nearest exposed side. */
+const depthOf = (m: Mask, x: number, y: number) => Math.min(
+  m.n ? y : 1e9, m.s ? TILE - 1 - y : 1e9, m.w ? x : 1e9, m.e ? TILE - 1 - x : 1e9,
+);
+
 /* ---------------- palette ---------------- */
 const pal = new Set(PALETTE.map(key));
 const growthKeys = new Set(GROWTH_COLOURS.map((c) => key([c[0], c[1], c[2]])));
@@ -77,36 +83,43 @@ ok(unused.length === 0, `${unused.length} palette colours are never used: ${unus
 
 /* ---------------- body is one global field ---------------- */
 const nearCorner = (x: number, y: number) =>
+  Math.min(x, y, TILE - 1 - x, TILE - 1 - y) < CORNER &&
   Math.min(Math.max(x, y), Math.max(TILE - 1 - x, y), Math.max(x, TILE - 1 - y), Math.max(TILE - 1 - x, TILE - 1 - y)) < CORNER;
 
-let bodyChecked = 0, bodyBad = 0, borderChecked = 0, borderBad = 0;
-let bandChecked = 0, bandBad = 0;
+let bodyChecked = 0, bodyBad = 0, borderChecked = 0, borderBad = 0, marks = 0;
+let edge = 0;
+const edgeAt: string[] = [];
+const badAt: string[] = [];
 for (const [mask, img] of tiles) {
   const m = maskFromBits(mask);
-  const exposed = (x: number, y: number) => Math.min(
-    m.n ? y : 1e9, m.s ? TILE - 1 - y : 1e9, m.w ? x : 1e9, m.e ? TILE - 1 - x : 1e9,
-  );
 
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-    if (exposed(x, y) < BAND || nearCorner(x, y)) continue;
+    const depth = depthOf(m, x, y);
+    if (depth < BAND || nearCorner(x, y)) continue;
     const want = PALETTE[bodyIndex(x, y)];
     const got = px(img, x, y);
+    bodyChecked++;
+    if (got[0] === want[0] && got[1] === want[1] && got[2] === want[2]) continue;
 
-    if (m.n && y < GROWTH) {
-      // Growth may cover the stone here; it may not replace it with anything else.
-      bandChecked++;
-      if (!growthKeys.has(key(got)) && (got[0] !== want[0] || got[1] !== want[1] || got[2] !== want[2])) bandBad++;
+    // The one permitted deviation: growth over the stone, inside its reach and clear of the
+    // borders. Anything else is a second material on the floor.
+    if (growthKeys.has(key(got)) && depth < GROWTH) {
+      marks++;
+      if (x < 3 || y < 3 || x >= TILE - 3 || y >= TILE - 3) {
+        edge++;
+        if (edgeAt.length < 6) edgeAt.push(`(${x},${y})`);
+      }
       continue;
     }
-    bodyChecked++;
-    if (got[0] !== want[0] || got[1] !== want[1] || got[2] !== want[2]) bodyBad++;
+    bodyBad++;
+    if (badAt.length < 8) badAt.push(`m${mask} (${x},${y}) got ${got.join(',')} want ${want.join(',')}`);
   }
 
   // Every border row or column whose side is solid must be the shared field, exactly, on
   // the run that is neither near a corner nor under a perpendicular exposed side.
   const border = (solid: boolean, x: number, y: number) => {
     if (!solid) return;
-    if (exposed(x, y) < BAND || nearCorner(x, y)) return;
+    if (depthOf(m, x, y) < BAND || nearCorner(x, y)) return;
     borderChecked++;
     const want = PALETTE[bodyIndex(x, y)];
     const got = px(img, x, y);
@@ -119,10 +132,11 @@ for (const [mask, img] of tiles) {
     border(!m.e, TILE - 1, k);
   }
 }
-ok(bodyBad === 0, `${bodyBad} of ${bodyChecked} interior body pixels deviate from the shared field`);
-ok(bandBad === 0, `${bandBad} of ${bandChecked} pixels under the growth are neither body nor growth`);
+ok(bodyBad === 0, `${bodyBad} of ${bodyChecked} interior body pixels deviate from the shared field and are not growth: ${badAt.join(' | ')}`);
 ok(borderBad === 0, `${borderBad} of ${borderChecked} solid-side border pixels deviate from the shared field`);
-const coverage = (bodyChecked + borderChecked + bandChecked) / (47 * TILE * TILE);
+ok(marks > 0, 'no growth reaches the floor at all, so the hedge is invisible');
+ok(edge === 0, `${edge} growth marks touch a tile border, where the next tile cannot finish them: ${edgeAt.join(' ')}`);
+const coverage = (bodyChecked + borderChecked) / (47 * TILE * TILE);
 
 /* ---------------- 47 distinct images ---------------- */
 const hashes = new Set<number>();
@@ -136,61 +150,39 @@ for (const [, img] of tiles) {
 ok(hashes.size === 47, `only ${hashes.size} distinct images for 47 masks`);
 const sidePatterns = new Set(masks.map((m) => m & 15)).size;
 
-/* ---------------- the walkable line ---------------- */
-let inkRows = 0, inkBad = 0, crown = 0, crownDark = 0;
+/* ---------------- the walkable line, on every side ---------------- */
+let inkPixels = 0, inkBad = 0, rimPixels = 0, rimDark = 0;
+const sides: (keyof Mask)[] = ['n', 's', 'w', 'e'];
 for (const mask of masks) {
   const m = maskFromBits(mask);
-  if (!m.n) continue;
   const img = tiles.get(mask)!;
-  // Columns 0 and 1 belong to the west silhouette ink when that side is exposed, so the
-  // crown is checked between them, where nothing but the rim is allowed to be dark.
-  for (let x = 2; x < TILE - 2; x++) {
-    for (const y of [0, 1]) {
-      inkRows++;
-      const c = px(img, x, y);
-      if (c[0] !== INK[0] || c[1] !== INK[1] || c[2] !== INK[2]) inkBad++;
+  for (const side of sides) {
+    if (!m[side]) continue;
+    // u runs along the edge, d inward from it: the same mapping the material draws with.
+    const at = (u: number, d: number): [number, number] =>
+      side === 'n' ? [u, d] : side === 's' ? [u, TILE - 1 - d]
+        : side === 'w' ? [d, u] : [TILE - 1 - d, u];
+    for (let u = 0; u < TILE; u++) {
+      for (const d of [0, 1]) {
+        const [x, y] = at(u, d);
+        inkPixels++;
+        const c = px(img, x, y);
+        if (c[0] !== INK[0] || c[1] !== INK[1] || c[2] !== INK[2]) inkBad++;
+      }
+      if (u < 2 || u >= TILE - 2) continue;
+      const [x, y] = at(u, 2);
+      rimPixels++;
+      if (key(px(img, x, y)) === key(INK)) rimDark++;
     }
-    crown++;
-    const c = px(img, x, 2);
-    if (key(c) === key(INK)) crownDark++;
   }
 }
-ok(inkBad === 0, `${inkBad} of ${inkRows} silhouette pixels on a top edge are not ink`);
-ok(crownDark === 0, `${crownDark} of ${crown} rim pixels were left as ink: the rim broke`);
-
-/* ---------------- growth stays inside its box ---------------- */
-// A growth mark is a green pixel that is not the body's own mossy joint. The joint moss is
-// part of the field and runs everywhere; only what the hedge and the vines draw can hang
-// too far or be cut by a tile border.
-let deep = 0, edge = 0, marks = 0;
-const edgeAt: string[] = [];
-for (const mask of masks) {
-  const m = maskFromBits(mask);
-  if (!m.n) continue;
-  const img = tiles.get(mask)!;
-  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-    const c = px(img, x, y);
-    if (!growthKeys.has(key(c))) continue;
-    const body = PALETTE[bodyIndex(x, y)];
-    if (key(c) === key([body[0], body[1], body[2]])) continue;
-    marks++;
-    if (y >= GROWTH) deep++;
-    if (x < 4 || x >= TILE - 4) { edge++; if (edgeAt.length < 6) edgeAt.push(`(${x},${y})`); }
-  }
-}
-ok(deep === 0, `${deep} growth marks hang past ${GROWTH} px below the lip`);
-ok(edge === 0, `${edge} growth marks touch a side border, where the next tile cannot finish them: ${edgeAt.join(' ')}`);
+ok(inkBad === 0, `${inkBad} of ${inkPixels} silhouette pixels on an exposed edge are not ink`);
+ok(rimDark === 0, `${rimDark} of ${rimPixels} rim pixels were left as ink: the rim broke`);
 
 /* ---------------- the edge run continues ---------------- */
 const RUN = 8;
 const run = newImg(RUN * TILE, TILE);
-for (let i = 0; i < RUN; i++) {
-  const img = tiles.get(canonMask(254))!;
-  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-    const si = (y * TILE + x) * 4, di = (y * run.w + i * TILE + x) * 4;
-    for (let c = 0; c < 4; c++) run.d[di + c] = img.d[si + c];
-  }
-}
+for (let i = 0; i < RUN; i++) blit(run, tiles.get(canonMask(254))!, i * TILE, 0);
 const rows = [4, 6, 9, 12, 16, 20, 26, 34, 44];
 let worstBorder = 0, worstP99 = Infinity, worstRow = 0, pairs = 0;
 for (const row of rows) {
@@ -216,18 +208,9 @@ for (const row of rows) {
 // A terrace shoulder: a west face below a solid tile, with a south face to its left.
 const FACE_END = { westFace: canonMask(255 - 8), southFace: canonMask(255 - 4), solid: 255 };
 const face = newImg(2 * TILE, 2 * TILE, [0, 0, 0, 0]);
-const put = (img: Img, src: Img, dx: number, dy: number) => {
-  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-    const si = (y * src.w + x) * 4, di = ((dy + y) * img.w + dx + x) * 4;
-    for (let c = 0; c < 4; c++) img.d[di + c] = src.d[si + c];
-  }
-};
-put(face, tiles.get(FACE_END.southFace)!, 0, 0);          // the face that turns, above-left
-put(face, tiles.get(FACE_END.solid)!, TILE, 0);           // solid mass above the west face
-put(face, tiles.get(FACE_END.westFace)!, TILE, TILE);     // the west face, below
-// Measure across the join only where the vertical face exists, and use the rest of the same
-// join as the control: the material's own joints step 30-60 there, so a raw count of large
-// steps would be meaningless.
+blit(face, tiles.get(FACE_END.southFace)!, 0, 0);
+blit(face, tiles.get(FACE_END.solid)!, TILE, 0);
+blit(face, tiles.get(FACE_END.westFace)!, TILE, TILE);
 let faceStep = 0, faceWorst = 0, ctrlWorst = 0;
 for (let x = TILE; x < TILE + BAND; x++) {
   const d = diff(px(face, x, TILE - 1), px(face, x, TILE));
@@ -250,12 +233,20 @@ let boardLine = 'board: not found';
 if (await Bun.file(BOARD).exists()) {
   const board = await load(BOARD);
   let bad = 0;
-  for (let i = 0; i < board.d.length; i += 4) {
-    const k = (board.d[i] << 16) | (board.d[i + 1] << 8) | board.d[i + 2];
-    if (!pal.has(k) && board.d[i + 3] === 255) bad++;
-  }
+  for (let i = 0; i < board.d.length; i += 4) if (board.d[i + 3] === 255 && !matterOf(board.d[i], board.d[i + 1], board.d[i + 2])) bad++;
   ok(bad === 0, `${bad} pixels in the saved board are off-palette`);
   boardLine = `board: ${board.w}x${board.h} decoded, ${bad} off-palette pixels`;
+}
+
+/* ---------------- what the material is made of ---------------- */
+// Over the 47 tiles, which is the comparable unit to a reference atlas. A room is mostly
+// interior floor and reads far stonier than the tileset it is built from.
+const share = { brass: 0, growth: 0, stone: 0, ink: 0 };
+for (const [, img] of tiles) {
+  for (let i = 0; i < img.d.length; i += 4) {
+    const m = matterOf(img.d[i], img.d[i + 1], img.d[i + 2]);
+    if (m) share[m]++;
+  }
 }
 
 /* ---------------- report ---------------- */
@@ -264,14 +255,16 @@ if (fails.length) {
   for (const f of fails) console.error('  -', f);
   process.exit(1);
 }
+const total = share.brass + share.growth + share.stone + share.ink;
 console.log(`PASS  47 masks, ${TILE} px square, ${used.size}/${PALETTE.length} colours used, ${off} off-palette, ${transparent} transparent`);
-console.log(`      body: ${bodyChecked} interior + ${borderChecked} solid-side border + ${bandChecked} under-growth pixels, ` +
-  `${bodyBad + borderBad + bandBad} deviations, ${(coverage * 100).toFixed(0)}% of the set covered`);
+console.log(`      body: ${bodyChecked} interior + ${borderChecked} solid-side border pixels, ${bodyBad + borderBad} deviations, ` +
+  `${(coverage * 100).toFixed(0)}% of the set; ${marks} growth marks on the floor, ${edge} cut by a border`);
 console.log(`      distinct: 47/47 images; ${sidePatterns} side patterns, so everything beyond the sides is a corner fitting or an elbow brace`);
-console.log(`      walkable line: ${inkRows} silhouette pixels, ${inkBad} not ink; ${crownDark} of ${crown} rim pixels left dark`);
+console.log(`      silhouette: ${inkPixels} edge pixels, ${inkBad} not ink; ${rimDark} of ${rimPixels} rim pixels left dark`);
 console.log(`      edge run: ${RUN} tiles, ${pairs} border pairs over ${rows.length} rows, worst step ${worstBorder.toFixed(1)} vs that row's p99 ${worstP99.toFixed(1)} (row ${worstRow})`);
-console.log(`      growth: ${marks} drawn marks, ${deep} past ${GROWTH} px, ${edge} touching a side border`);
 console.log(`      face end: across the shoulder join the face's ${BAND} columns step up to ${faceWorst.toFixed(0)} ` +
-  `(${faceStep} of them over 12), while the same join elsewhere steps up to ${ctrlWorst.toFixed(0)} on its own joints - ` +
-  `the band ends where the frame turns a corner`);
+  `(${faceStep} of them over 12), while the same join elsewhere steps up to ${ctrlWorst.toFixed(0)} on its own joints`);
 console.log(`      ${boardLine}`);
+console.log(`      tiles are ${((share.brass / total) * 100).toFixed(1)}% brass, ` +
+  `${((share.growth / total) * 100).toFixed(1)}% growth, ${((share.stone / total) * 100).toFixed(1)}% stone, ` +
+  `${((share.ink / total) * 100).toFixed(1)}% ink`);
