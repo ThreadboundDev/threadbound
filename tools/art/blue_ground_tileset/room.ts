@@ -10,11 +10,11 @@
  * Rows are y, columns are x, `true` is floor.
  */
 export const ROOM: boolean[][] = [
-  [false, true, true, false, false, false, true],   // floating two-tile ledge, and a lone block
-  [false, false, false, false, false, false, false],
-  [false, true, true, true, true, true, false],     // the platform
-  [false, true, false, true, true, true, false],    // ...with one tile missing in the middle
-  [false, true, true, true, true, true, false],
+  [true, true, false, true, false],    // a separate two-tile ledge, and a lone block
+  [false, false, false, false, false],
+  [true, true, true, true, true],      // the platform
+  [true, false, true, true, true],     // ...with one tile missing in the middle
+  [true, true, true, true, true],
 ];
 
 export const ROOM_W = ROOM[0].length;

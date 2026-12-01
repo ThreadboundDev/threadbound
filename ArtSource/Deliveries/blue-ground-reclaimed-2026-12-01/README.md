@@ -25,7 +25,7 @@ over it. That is the whole recipe, and this floor is that recipe applied to the 
 | --- | --- |
 | Dark rock floor | Cool blue-slate bedrock, fractured into angular slabs with chiselled joints |
 | Bronze frame with clamps and cast corners | An 18 px bronze rail on **every** exposed edge: worn rim, 11 px of lit brass, verdigris channel, clamps every 128 px, cast plate at every convex corner |
-| The cave growing back | A hedge over the lip on all four sides, vines down the face, moss in the damp joints, eight fern rosettes on every tile's floor |
+| The cave growing back | A hedge over the lip on all four sides, vines down the face, moss in the damp joints, seven fern rosettes on every tile's floor |
 | Warm gold against cold stone | Warm brass on every side, brass veins in the joints, blossom in the hedge |
 
 It **does** frame each platform — that is the chamber's structure, and it is the one thing
@@ -41,12 +41,12 @@ growth is clumped rather than a border. No cobbles, no kerb, no continuous fring
 | Rock | Nine uneven slabs per tile, roughly 60–110 px, on a period-256 lattice whose vertices avoid the tile border; about half the slabs carry a short fracture that runs out of the face, and all of them carry broad painted grain strong enough to move a face through three values, plus embedded pebbles |
 | Joints | 1 px of near-black, with a lit crest on the up-light side and a shadowed chamfer on the other; crest and chamfer are tight so the slabs read as broken planes rather than rounded pebbles |
 | Brass in the stone | Veins in the joints where the old thread still runs, and moss where the cave is damp |
-| Growth in the stone | Eight fern rosettes per tile rooted in the slab faces: six to eight curved fronds each, a dark root, a mid-green stem and lit tips, sized from 10 to 26 px so the floor reads as ground cover rather than a pattern of identical plants. Plus moss in the damp joints and two vines off the lip and down the face |
+| Growth in the stone | Seven fern rosettes per tile rooted in the slab faces: six to eight curved fronds each, a dark root, a mid-green stem and one lit tip per frond, sized from 10 to 31 px so the floor reads as ground cover rather than a pattern of identical plants. Plus moss in the damp joints and two vines off the lip and down the face |
 | Rail | One 18 px profile on every exposed side: ink, worn rim, 11 px of warm brass with the clamps and the thread in it, a verdigris channel, then a seated shadow into the stone. Only the light ramp changes per side — full on the north, one step down on the sides, three on the south — so the frame is the same fitting all the way round |
 | Clamps | A raised fitting every 128 px, with a rivet, on every side; lighter than the rail it sits on, so it reads as clamped over the band rather than a notch cut in it |
 | Corner fittings | A cast plate at every convex corner, 24 px, with a raised boss and a rivet, drawn **under** the hedge: the frame is what the cave grew back over, so a clump may bury a plate, never the reverse |
 | Inside corners | An elbow brace inset 6 px, so neither arm touches a solid join |
-| Hedge | Four clumps per edge, period 256, at uneven spacing and depth (24–42 px) with clear brass showing between them; leaf mass with a lit crown, a mid body and a dark skirt, fern fronds, one strand, one blossom on some clumps. Drawn once and turned for each exposed side, so the growth is identical wherever it appears |
+| Hedge | Four clumps per edge, period 256, at uneven spacing and depth (26–42 px) with clear brass showing between them; leaf mass with a lit crown, a mid body and a dark skirt, fern fronds, one strand, one blossom on some clumps. Drawn once and turned for each exposed side, so the growth is identical wherever it appears |
 
 ## Rules that are enforced, not intended
 
@@ -79,14 +79,14 @@ growth is clumped rather than a border. No cobbles, no kerb, no continuous fring
 
 ```text
 PASS  47 masks, 256 px square, 24/24 colours used, 0 off-palette, 0 transparent
-      body: 2635808 interior + 26656 solid-side border pixels, 0 deviations, 86% of the set; 43442 growth marks on the floor, 0 cut by a border
+      body: 2635808 interior + 26656 solid-side border pixels, 0 deviations, 86% of the set; 43637 growth marks on the floor, 0 cut by a border
       distinct: 47/47 images; 16 side patterns, so everything beyond the sides is a corner fitting or an elbow brace
       silhouette: 26624 edge pixels, 0 not ink; 0 of 13104 rim pixels left dark
-      edge run: 8 tiles, 63 border pairs over 9 rows, worst step 18.0 vs that row's p99 74.0 (row 34)
+      edge run: 8 tiles, 63 border pairs over 9 rows, worst step 18.0 vs that row's p99 57.0 (row 34)
       face end: across the shoulder join the face's 27 columns step up to 101 (27 of them over 12), while the same join elsewhere steps up to 39 on its own joints
       fittings: 466 growth pixels survive inside the corner plate's 24x24 footprint
       floor: 2.28% growth on a plain tile; room 14+3 tiles in 3 pieces, 1 hole, 1 lone block
-      board: 1852x2592 decoded, 0 off-palette pixels
+      board: 1392x2592 decoded, 0 off-palette pixels
       tiles are 3.8% brass, 8.6% growth, 86.8% stone, 0.9% ink
 ```
 
@@ -111,9 +111,8 @@ PASS  47 masks, 256 px square, 24/24 colours used, 0 off-palette, 0 transparent
   brace is what makes them different images. It is the reason a 47-mask set is worth building
   here at all.
 - **The edge run is measured with the image's real stride.** Eight top-edge tiles are laid side
-  by side, and the join is measured on nine rows through the hedge and the rail — 63 border
-  column pairs. Every one steps 0.0, against an interior 99th percentile of up to 57.0 on the
-  same row. The growth's own leaf edges are far busier than the join.
+  by side, and the join is measured on nine rows through the hedge and the rail — 63       border column pairs, 63 of them. The worst steps 18.0, against an interior 99th percentile of
+  57.0 on the same row. The growth's own leaf edges are far busier than the join.
 - **The silhouette is checked on all four sides**, not just the top: 26,624 ink pixels and
   13,104 rim pixels. Ink is stroked last, so that gate proves no side was skipped rather than
   proving the ink is there because of the drawing; the rim gate behind it is the one that can

@@ -108,7 +108,7 @@ const cornerZoom = zoom(tiles.get(canonMask(255 - 1 - 8))!, 0, 0, TILE, TILE, 2)
 /* ---------- compose ---------- */
 const roomPanel = framed(room, 14);
 const halfPanel = framed(roomHalf, 10);
-const bW = Math.max(aW, roomPanel.w, halfPanel.w + G + cornerZoom.w) + G * 2;
+const bW = Math.max(aW + G + edgeZoom.w, roomPanel.w, halfPanel.w + G + cornerZoom.w) + G * 2;
 const bH = G + aH + G + roomPanel.h + G + halfPanel.h + G;
 const board = newImg(upTo(bW), upTo(bH), BACKDROP);
 
