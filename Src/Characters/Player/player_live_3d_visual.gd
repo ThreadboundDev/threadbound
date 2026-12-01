@@ -850,7 +850,8 @@ func _build_viewport() -> void:
 		equipment_visuals = EQUIPMENT_VISUALS.new()
 		equipment_visuals.name = "EquipmentVisuals"
 		_model_root.add_child(equipment_visuals)
-		if not equipment_visuals.initialize(_skeleton):
+		var bare_preview := Engine.is_editor_hint() and _player.owner == null
+		if not equipment_visuals.initialize(_skeleton, bare_preview):
 			push_error("Modular equipment could not bind to the player skeleton")
 		equipment_visuals.item_changed.connect(_on_visual_equipment_changed)
 	_apply_toon_materials(_model_root)

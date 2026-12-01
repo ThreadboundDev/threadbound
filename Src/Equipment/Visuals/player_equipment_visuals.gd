@@ -42,10 +42,13 @@ static func fitted_outfits_available() -> bool:
 	return true
 
 
-func initialize(target: Skeleton3D) -> bool:
+func initialize(target: Skeleton3D, bare_preview := false) -> bool:
 	skeleton = target
 	if not skeleton or not default_assets_available():
 		return false
+	if bare_preview:
+		_update_body_coverage()
+		return true
 	if fitted_outfits_available():
 		for index in 6:
 			register_variant(SLOTS[index % 3], index, FITTED_LOADOUT.get_meta("item_%d" % index) as EquipmentVisualDefinition)
