@@ -29,19 +29,31 @@ counts per material per region, and the coordinate source of every image node.
 | `Threadborne_Doll_Modular.blend` | 17,241 | none in band | — |
 | `Shared_Hands_Repair.blend` | **44,082** | 1,880 / 1,886 | **0 / 0** |
 | `BaseBlue_Fitted.blend` | 47,370 | 2,511 / 2,509 | 0 / 0 |
-| `Threadbound_Base_Armor_Fit.blend` | 17,338 | 1,530 / 1,565 | **10 / 23** |
+| `Threadbound_Base_Armor_Fit.blend` | 17,338 | 1,530 / 1,565 | 10 / 23 |
+| `Threadbound_Character_Master.blend` | 17,338 | 1,530 / 1,565 | 10 / 23 |
 
-The game-ready doll's wrist is unwelded: the palm and finger shells are separate
-capsules with visible gaps, and the band carries 10 left / 23 right non-manifold
-edges. The November 7 shared-hands repair is welded there — a carved ball joint
-with a tenon bridge into the forearm, rendering as one continuous piece.
+The non-manifold count alone does **not** mean broken: the character master and
+the armor-fit scene show the same 10 / 23, and Chase confirmed the master is the
+corrected character. Those edges are the palm shell intersecting the wrist ball
+inside the hand, where nothing is visible. The 34 / 35 open edges in the band are
+the rims of the finger sockets behind the rigid finger sections.
 
-`Threadbound_Base_Armor_Fit.blend` still carries the game-ready defects; the
-fitted Base/Blue blends carry the repaired body.
+What actually differs is where the joint sits. In the master the forearm ends under
+a seated wrist ball — socket, cap and palm read as one carved piece, and the
+forearm's open rim is hidden inside it. In `Threadborne_Doll_GameReady.blend` the
+palm sits forward of the forearm, so the forearm's open rim stays exposed as a torn,
+uneven collar with the palm floating clear of it. That exposed rim is what reads as
+a broken wrist in a render.
 
-## Why the hands read dark
+`Threadbound_Base_Armor_Fit.blend` is the master body itself — same 17,338 verts,
+same counts — so the armor fitting scene was already built on the correct one. The
+fitted Base/Blue blends carry the November 7 shared-hands repair.
 
-This is material assignment, not UVs:
+## Why the shared-hands repair's hands read dark
+
+This applies to `Shared_Hands_Repair.blend` (and the fitted blends built on it),
+not to the master, whose hands are pale carved wood. In the repair the colour is
+material assignment, not UVs:
 
 | Region | Faces on `b72b0e29_…` (body wood) | `Doll_Carved_Wood` | `Doll_Dark_Wood_Hinges` |
 | --- | --- | --- | --- |
@@ -67,16 +79,23 @@ carried into any blend.
 
 ## What changed
 
-`tools/art/assemble_blue_set.py` now appends its mannequin from
-`LocalOnly/Equipment/FeedbackReview2026_11_07/Shared_Hands_Repair.blend` — the
-fixed body (44,082 verts, welded wrists, 62-bone rig set to rest) — instead of the
-game-ready doll. Sword, shield, grapple strands and the stray Icosphere in that
-file are dropped rather than loaded. The Blue set assembly was rebuilt and now
-writes `wrist_L_front`, `wrist_L_inside`, `wrist_R_front`, `wrist_R_inside`
-close-ups beside the two assembly views.
+`tools/art/assemble_blue_set.py` now **opens
+`ArtSource/Player/Blender/Threadbound_Character_Master.blend`** and prunes it down
+to the character: `Threadborne_Doll` (17,338 verts), `Threadborne_Rig` (62 bones,
+110 actions, set to rest so the body stands in its T-pose), the 48 rigid finger
+sections and the three aligned carved-stitch objects. The sword, shield, mounts,
+review camera and lights are deleted, then the four painted pieces are appended in
+a row beside her, each in its own collection.
 
-The assembly's wrists now read as one carved piece with a hinged wrist block and
-articulated fingers, which is the joint the base model is supposed to have.
+A first attempt pointed this at `Shared_Hands_Repair.blend`, which had welded
+wrists but is the maker's hand repair on a different 44,082-vert body with dark
+hands and a different material set. Chase corrected that: the master is the
+character. It is now the only base body the set is assembled against.
+
+The assembly writes `wrist_L_front`, `wrist_L_inside`, `wrist_R_front` and
+`wrist_R_inside` close-ups beside the two assembly views, aimed at the `hand.L` and
+`hand.R` weight centres. The wrists render as a seated ball joint with a cap, and
+the fingers are the rigid sections with their dark hinges.
 
 ## Left open
 
@@ -85,11 +104,11 @@ articulated fingers, which is the joint the base model is supposed to have.
    finger shells to `Doll_Carved_Wood` and keeping `Doll_Dark_Wood_Hinges` on the
    joint bands only — an art change on the player body, so it needs Chase's call.
    It would look like pale carved hands with dark knuckles, matching the limbs.
-2. **One base body for every set.** `Threadbound_Base_Armor_Fit.blend` still holds
-   the old broken-wrist geometry, and `Threadborne_Doll_GameReady.blend` is the
-   original export that carries it. Aligning those to the repaired body is an
-   asset swap: replace the doll mesh in the armor-fit blend and point any rebuild
-   script at the repaired body as its source, then re-verify.
+2. **Every gear set on the master.** `Threadbound_Base_Armor_Fit.blend` already is
+   the master body, but `Threadborne_Doll_GameReady.blend` is still the older export
+   with the exposed forearm rim, and the fitted Base/Blue blends are built on the
+   shared-hands repair. Retargeting those is an asset swap: rebuild each fitting
+   scene from the master body and re-verify the coverage masks and bindings.
 3. The runtime body (`threadborne_doll_modular.glb`) already uses the repaired
    hands, so nothing there needs to change for this.
 

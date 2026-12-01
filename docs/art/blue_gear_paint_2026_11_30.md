@@ -111,11 +111,13 @@ re-exported FBX fails loudly instead of being mis-painted.
 
 `BlueSet_Assembly.blend` contains:
 
-- **The wooden mannequin**, appended from
-  `ArtSource/Player/Blender/PaleDollStudy/GameReadyDoll/Threadborne_Doll_GameReady.blend`
-  — `Threadborne_Doll` (25,022 verts, feet at z=0, 1.89 m to the top of the head)
-  plus `Threadborne_Rig`, set to **rest position** so the body is in its T-pose.
-  The sword, shield and grapple props in that file are dropped, not loaded.
+- **The character**, from `ArtSource/Player/Blender/Threadbound_Character_Master.blend`:
+  `Threadborne_Doll` (17,338 verts, feet at z=0, 1.884 m to the top of the head),
+  `Threadborne_Rig` (62 bones, 110 actions) set to **rest position** so the body is
+  in its T-pose, the 48 rigid finger sections and the three aligned carved-stitch
+  objects. The script deletes the sword, shield, mounts, review camera and lights
+  before appending the gear. This is the approved character and the base body every
+  gear set should be fitted against.
 - **The four painted pieces**, each in its own collection named for its folder
   (`BlueChest`, `BlueBoots`, `BlueGloves`, `BlueStaff`), laid out in a row beside
   the doll at chest height, materials live and editable.
@@ -123,10 +125,13 @@ re-exported FBX fails loudly instead of being mis-painted.
 Nothing is fitted: no rest-frame match, no parenting, no skin weights, no coverage
 masks. That is deliberate — it is the starting point for hand assembly.
 
-The modular body blend was **not** used for the mannequin: its `Threadborne_Doll`
-has the hip band stripped out (17,241 verts, a gap from 0.8 m to 1.3 m) because
-those regions live in the separate `Doll_Covered_*` meshes. Appending it alone
-gives a doll with no pelvis.
+Other candidates were **not** used. `Threadborne_Doll_GameReady.blend` (25,022
+verts) places the palm forward of the forearm, leaving the forearm's open rim
+exposed as a torn collar — the "broken wrist" look. `Shared_Hands_Repair.blend`
+(44,082 verts) has welded wrists but is the maker's hand repair, not the character,
+with a different height and dark hands. `Threadborne_Doll_Modular.blend` has the hip
+band stripped out (17,241 verts, a gap from 0.8 m to 1.3 m) into the separate
+`Doll_Covered_*` meshes, so appending it alone gives a doll with no pelvis.
 
 ## Verified
 
@@ -143,8 +148,10 @@ gives a doll with no pelvis.
 - GLB re-import: one mesh each, `UVMap` present, one material, three **packed**
   2048² textures, dimensions preserved (boots 0.409 × 0.989 × 1.000, glove
   1.000 × 0.562 × 0.621, staff 0.962 × 1.000 × 0.539).
-- Assembly scene: mannequin 25,022 verts with no z-band gaps (0.000–1.886), four
-  pieces present in their collections, scene bbox −0.95..5.22 on x.
+- Assembly scene: master body 17,338 verts + 48 finger sections, T-pose, 0.000–1.884
+  on z, four pieces present in their collections, scene bbox −0.93..5.20 on x.
+- Wrist close-ups from the assembly show the seated ball joint with its cap and the
+  rigid fingers with dark hinges; the exposed forearm rim of the old doll is gone.
 
 Not checked: nothing was viewed in Godot, and no fitting or deformation test was
 run, because none of these are fitted yet.

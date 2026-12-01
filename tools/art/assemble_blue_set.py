@@ -1,10 +1,12 @@
-"""Gather the painted Blue set and the wooden mannequin into one Blender scene.
+"""Gather the painted Blue set and the character master into one fitting scene.
 
-Appends the current modular wooden doll (mesh + rig) and the painted chest,
-boots, glove and staff, each in its own collection, laid out in a row beside the
-doll so they can be fitted by hand. Nothing is fitted, parented or skinned.
+Opens `ArtSource/Player/Blender/Threadbound_Character_Master.blend` — the approved
+wooden character, with its corrected wrist joints, rigid finger sections, one rig
+and the whole action library — strips the sword, shield and mount props, then
+appends the painted chest, boots, glove and staff in a row beside her, each in its
+own collection. Nothing is fitted, parented or skinned.
 
-Run with Blender 5.2 --background --factory-startup --python
+Run with Blender 5.2 --background --python
 tools/art/assemble_blue_set.py -- <out-blend>
 """
 
@@ -17,18 +19,22 @@ from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
-# The fixed base body: the November 7 shared-hands repair, which is the source the
-# fitted Base/Blue gear blends take their doll from. It is the naked wooden body with
-# welded wrists (zero non-manifold edges there), 44,082 verts on a 62-bone rig at rest.
+# The character master: the approved body and rig, and the only base body gear sets
+# should be fitted against. 17,338-vert doll plus 48 rigid finger sections on a
+# 62-bone rig, rest pose at the standard height.
 #
 # Not used, and why:
-# - Threadborne_Doll_GameReady.blend: full body but the wrists are unwelded (10 left /
-#   23 right non-manifold edges; palm and fingers float as separate capsules).
+# - Threadborne_Doll_GameReady.blend / Threadbound_Base_Armor_Fit.blend: the forearm
+#   ends in an open ragged edge under the palm and the joint is not seated; that is
+#   the "broken wrist" look.
+# - FeedbackReview2026_11_07/Shared_Hands_Repair.blend: welded, but it is the
+#   maker's hand repair on a 44,082-vert body at a different height, not the
+#   character.
 # - Threadborne_Doll_Modular.blend: hip band and hands stripped into Doll_Covered_*
 #   meshes, so it is a partial body, not a mannequin.
-MANNEQUIN = os.path.join(ROOT, "LocalOnly/Equipment/FeedbackReview2026_11_07/Shared_Hands_Repair.blend")
-MANNEQUIN_SKIP = ("Threadborne_Sword", "Threadborne_Shield_Combined_Test", "Icosphere")
-MANNEQUIN_SKIP_PREFIX = ("Base_Grapple_Braided_Strand",)
+MASTER = os.path.join(ROOT, "ArtSource/Player/Blender/Threadbound_Character_Master.blend")
+KEEP_BODY = ("Threadborne_Doll", "Threadborne_Rig")
+KEEP_COLLECTIONS = ("Rigid wooden finger sections", "Aligned carved stitches")
 PARTS = [
     ("BlueChest", "LocalOnly/Equipment/BlueChest/Blue_Chest_Painted.blend", "Blue_Chest"),
     ("BlueBoots", "LocalOnly/Equipment/BlueBoots/Blue_Boots_Painted.blend", "Blue_Boots"),
@@ -55,28 +61,45 @@ def append_objects(blend_path, names):
     return loaded
 
 
-def append_mannequin(path):
-    """Append only the doll body and its rig, never the sword/shield props."""
+def open_master(path):
+    """Open the character master and delete everything that is not the body itself."""
     path = os.path.abspath(path)
     if not os.path.isfile(path):
         raise SystemExit(f"missing blend: {path}")
-    with bpy.data.libraries.load(path, link=False) as (src, dst):
-        wanted = [n for n in src.objects
-                  if n not in MANNEQUIN_SKIP
-                  and not n.startswith(MANNEQUIN_SKIP_PREFIX)]
-        dst.objects = wanted
-    scene = bpy.context.scene
-    loaded = [ob for ob in dst.objects if ob is not None]
-    keep = [ob for ob in loaded
-            if ob.type == "ARMATURE" or ob.name.startswith("Threadborne_Doll")]
-    for ob in loaded:
-        if ob not in keep:
-            print(f"  dropping mannequin prop {ob.name}")
+    bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
+
+    keep = set(KEEP_BODY) | {ob.name for ob in bpy.data.objects if ob.name in KEEP_BODY}
+    for coll_name in KEEP_COLLECTIONS:
+        coll = bpy.data.collections.get(coll_name)
+        if coll is None:
+            raise SystemExit(f"{os.path.basename(path)}: missing collection {coll_name!r}")
+        keep |= {ob.name for ob in coll.objects}
+    for ob in bpy.data.objects:
+        if ob.parent and ob.parent.name in KEEP_BODY:
+            keep.add(ob.name)
+
+    dropped = []
+    for ob in list(bpy.data.objects):
+        if ob.name not in keep:
+            dropped.append(ob.name)
             bpy.data.objects.remove(ob, do_unlink=True)
-    for ob in keep:
-        if ob.name not in scene.collection.objects:
-            scene.collection.objects.link(ob)
-    return keep
+    print(f"kept {len(keep)} objects, dropped {len(dropped)} "
+          f"(e.g. {dropped[:6]}{' ...' if len(dropped) > 6 else ''})")
+
+    for coll in list(bpy.data.collections):
+        if coll.name not in KEEP_COLLECTIONS:
+            bpy.data.collections.remove(coll)
+
+    arm = bpy.data.objects["Threadborne_Rig"]
+    arm.data.pose_position = "REST"     # fitting pose; the action stays in the file
+    bpy.context.view_layer.update()
+
+    doll = bpy.data.objects["Threadborne_Doll"]
+    fingers = bpy.data.collections[KEEP_COLLECTIONS[0]].objects
+    print(f"doll: {len(doll.data.vertices)} verts, {len(fingers)} finger sections, "
+          f"rig {arm.name} {len(arm.data.bones)} bones at rest, "
+          f"actions {len(bpy.data.actions)}")
+    return doll, arm
 
 
 def world_bbox(ob):
@@ -85,6 +108,36 @@ def world_bbox(ob):
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     return lo, hi
+
+
+def body_bbox(arm, doll):
+    """Bbox over the doll and every finger part, not just the torso mesh."""
+    pts = []
+    bpy.context.view_layer.update()
+    members = [doll] + list(bpy.data.collections[KEEP_COLLECTIONS[0]].objects)
+    for ob in members:
+        if ob.type != "MESH":
+            continue
+        for v in ob.data.vertices:
+            pts.append(ob.matrix_world @ v.co)
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+
+def group_center(ob, name):
+    group = ob.vertex_groups.get(name)
+    if group is None:
+        return None
+    pts = []
+    for v in ob.data.vertices:
+        for g in v.groups:
+            if g.group == group.index and g.weight > 0.5:
+                pts.append(ob.matrix_world @ v.co)
+                break
+    if not pts:
+        return None
+    return sum(pts, Vector()) / len(pts)
 
 
 def move_to(ob, target):
@@ -100,22 +153,12 @@ def main() -> None:
     out_blend = os.path.abspath(argv[i + 1])
     os.makedirs(os.path.dirname(out_blend), exist_ok=True)
 
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
+    doll, arm = open_master(MASTER)
+    scene = bpy.context.scene   # open_mainfile replaces the scene datablock
 
-    # Wooden mannequin: the live modular body and its rig, nothing else.
-    doll = append_mannequin(MANNEQUIN)
-    doll_mesh = next(ob for ob in doll if ob.type == "MESH")
-    print(f"mannequin loads: {[(ob.type, ob.name) for ob in doll]}")
-    # The source blend keeps the doll in a pose; fitting needs the rest body.
-    for ob in doll:
-        if ob.type == "ARMATURE":
-            ob.data.pose_position = "REST"
-    bpy.context.view_layer.update()
-    print(f"mannequin: {doll_mesh.name} verts={len(doll_mesh.data.vertices)} "
-          f"materials={[m.name if m else None for m in doll_mesh.data.materials]}")
-    lo, hi = world_bbox(doll_mesh)
-    print(f"mannequin bbox z {lo.z:.3f}..{hi.z:.3f}")
+    lo, hi = body_bbox(arm, doll)
+    print(f"body bbox x {lo.x:.3f}..{hi.x:.3f} z {lo.z:.3f}..{hi.z:.3f} "
+          f"(height {hi.z - lo.z:.3f} m)")
 
     cursor_x = hi.x + 0.30
     mid_z = (lo.z + hi.z) * 0.5
@@ -133,6 +176,7 @@ def main() -> None:
         collection.objects.link(ob)
         placed.append(ob)
         print(f"{folder}: {ob.name} verts={len(ob.data.vertices)} "
+              f"dims={tuple(round(v, 3) for v in ob.dimensions)} "
               f"materials={[m.name if m else None for m in ob.data.materials]}")
 
     scene.world = bpy.data.worlds.new("AssemblyStudio")
@@ -141,14 +185,14 @@ def main() -> None:
     bg.inputs[0].default_value = (0.05, 0.055, 0.065, 1)
     bg.inputs[1].default_value = 1.0
 
-    every = [doll_mesh] + placed
-    los = [world_bbox(ob)[0] for ob in every]
-    his = [world_bbox(ob)[1] for ob in every]
-    lo = Vector((min(p.x for p in los), min(p.y for p in los), min(p.z for p in los)))
-    hi = Vector((max(p.x for p in his), max(p.y for p in his), max(p.z for p in his)))
-    center = (lo + hi) * 0.5
-    span = max(hi - lo)
-    print(f"scene bbox {tuple(round(v, 2) for v in lo)}..{tuple(round(v, 2) for v in hi)}")
+    every = [doll] + list(bpy.data.collections[KEEP_COLLECTIONS[0]].objects) + placed
+    los = [world_bbox(ob)[0] for ob in every if ob.type == "MESH"]
+    his = [world_bbox(ob)[1] for ob in every if ob.type == "MESH"]
+    lo_s = Vector((min(p.x for p in los), min(p.y for p in los), min(p.z for p in los)))
+    hi_s = Vector((max(p.x for p in his), max(p.y for p in his), max(p.z for p in his)))
+    center = (lo_s + hi_s) * 0.5
+    span = max(hi_s - lo_s)
+    print(f"scene bbox {tuple(round(v, 2) for v in lo_s)}..{tuple(round(v, 2) for v in hi_s)}")
 
     for name, offset, energy, size in (
         ("Key", (1.6, -2.4, 2.1), 900, 2.2),
@@ -195,19 +239,23 @@ def main() -> None:
         bpy.ops.render.render(write_still=True)
         print(f"wrote {scene.render.filepath}")
 
-    # Wrist close-ups, so the joint the mannequin was chosen for can be checked.
+    # Wrist close-ups, aimed at the hand bone groups so they land on the joint itself.
     scene.render.resolution_x = 760
     scene.render.resolution_y = 760
-    wrist_z = (lo.z + hi.z) * 0.5
-    for side, sign in (("L", 1), ("R", -1)):
-        target = doll_mesh.matrix_world @ Vector((sign * 0.73, 0.0, 1.50))
+    for side, group in (("L", "hand.L"), ("R", "hand.R")):
+        target = group_center(doll, group)
+        if target is None:
+            print(f"  no {group} weights; skipping the wrist close-up")
+            continue
+        sign = 1 if side == "L" else -1
+        print(f"wrist {side} target {tuple(round(v, 3) for v in target)}")
         for view, yaw_deg, pitch_deg in (("front", 0.0, 0.0), ("inside", 62.0 * sign, 22.0)):
             yaw = math.radians(yaw_deg)
             pitch = math.radians(pitch_deg)
             direction = Vector((math.sin(yaw) * math.cos(pitch),
                                 -math.cos(yaw) * math.cos(pitch),
                                 math.sin(pitch)))
-            cam.data.ortho_scale = 0.30
+            cam.data.ortho_scale = 0.34
             cam.location = target + direction * 2.0
             cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
             scene.render.filepath = os.path.join(out_dir, f"wrist_{side}_{view}.png")
