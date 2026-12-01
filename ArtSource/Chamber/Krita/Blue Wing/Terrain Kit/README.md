@@ -1,6 +1,6 @@
 # Chamber of the First Weave 2.0 · Blue terrain
 
-For current Blue wing painting, use the [graphic terrain kit](../Graphic%20Terrain%20Kit/README.md).
+For current Blue wing painting, use the [carved terrain kit](../Carved%20Terrain%20Kit/README.md).
 The painted slate resources below document the initial pass.
 
 The Blue wing uses the Chamber draw-over’s painted blue slate as its material

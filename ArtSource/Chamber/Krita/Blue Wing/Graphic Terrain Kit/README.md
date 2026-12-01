@@ -1,5 +1,7 @@
 # Chamber of the First Weave 2.0 · Blue graphic terrain
 
+For current Blue wing painting, use the [carved terrain kit](../Carved%20Terrain%20Kit/README.md).
+
 The faceted Blue kit takes its material cues from the Woven World blossom
 tree, folded foliage, and slate chunks. The slate uses broad angular planes
 with restrained directional grain. Warm cut stone and folded olive moss
