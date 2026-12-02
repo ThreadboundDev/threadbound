@@ -7,7 +7,7 @@ left edge -> fill: 4.6 vs internal 3.1
 drape bands tile across their own seam
 3x3 plate: 0 transparent px
 mask: 199870 growth px masked, 0 masked non-growth px, 0 growth px unmasked
-census: brass 2.4% / growth 23.7% / stone 73.2% / ink 0.7%; mean luminance 45.6
+census: brass 2.4% / growth 23.8% / stone 73.1% / ink 0.7%; mean luminance 45.8
 plain tile: mean luminance 39.3, growth 1.2%
 determinism: 0 differing bytes across two builds
 tres: 17 cells referenced, 0 empty

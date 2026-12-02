@@ -54,7 +54,7 @@ const gr2: RGB = [50, 62, 13];
 const gr3: RGB = [64, 94, 22];
 const gr4: RGB = [82, 118, 32];
 const gr5: RGB = [110, 148, 54];
-const gr6: RGB = [150, 184, 86];
+const gr6: RGB = [136, 166, 82];
 
 // moss, colder and darker than the hedge
 const ms0: RGB = [24, 31, 11];
@@ -84,6 +84,9 @@ const K = {
   gr5: ci(gr5), gr6: ci(gr6),
   ms0: ci(ms0), ms1: ci(ms1),
 };
+
+/** Palette indices the grass mask covers: every growth tone, so the two cannot drift. */
+export const GROWTH_IDS = new Set([K.gr0, K.gr1, K.gr2, K.gr3, K.gr4, K.gr5, K.gr6]);
 
 /* ------------------------------------------------------------------- canvas */
 
@@ -331,8 +334,8 @@ function rail(along: Dir, at: number) {
   // two beads and a groove, read as a casting rather than a flat strap
   const base = [
     K.ink, arris, arris, K.br6, K.br3, K.br3,
-    K.br5, K.br5, K.br5, K.br4, K.br3,
-    K.br5, K.br5, K.br5, K.br4, K.br3,
+    K.br5, K.br5, K.br6, K.br4, K.br3,
+    K.br5, K.br5, K.br6, K.br4, K.br3,
     K.br2, K.br3, K.br2, K.br1, K.br1,
     K.br0, K.br1, K.br0, K.ink, K.ink,
   ];
@@ -515,16 +518,18 @@ function renderMass() {
   for (const c of CLUMPS) {
     // body
     const ca = Math.cos(c.rot), sa = Math.sin(c.rot);
+    const light = -0.55 + (hash(Math.round(c.x), Math.round(c.y), 401) - 0.5) * 0.6;
+    const rimAt = 0.7 + hash(Math.round(c.x), Math.round(c.y), 409) * 0.14;
     for (let y = Math.floor(c.y - c.ry - 2); y <= Math.ceil(c.y + c.ry + 2); y++)
       for (let x = Math.floor(c.x - c.rx - 2); x <= Math.ceil(c.x + c.rx + 2); x++) {
         const dx = x - c.x, dy = y - c.y;
         const u = (dx * ca + dy * sa) / c.rx, v = (-dx * sa + dy * ca) / c.ry;
         const d = u * u + v * v;
         if (d > 1) continue;
-        if (d > 0.72) {
-          // rim only: a lit crown, a shadow underneath, a plain side
+        if (d > rimAt) {
+          // rim only, and each clump is lit from a slightly different angle
           const ang = Math.atan2(v, u);
-          pxm(x, y, ang < -0.55 ? (d > 0.9 ? K.gr5 : K.gr4) : ang > 0.4 ? K.gr1 : K.gr2);
+          pxm(x, y, ang < light ? (d > 0.92 ? K.gr5 : K.gr4) : ang > 0.4 ? K.gr1 : K.gr2);
         }
       }
     // a bright crest on the very top of the cushion
@@ -540,6 +545,24 @@ function renderMass() {
       pxm(x, y, K.gr1);
       pxm(x, y + 1, K.gr0);
     }
+  }
+
+  // single leaves over the clumps: a pointed blade, lit at the tip, dark underneath.
+  // This is what stops the union reading as a row of identical cushions.
+  for (let gy = 4; gy < T - 3; gy += 9) for (let gx = 3; gx < T - 3; gx += 9) {
+    const jx = gx + (hash(gx, gy, 421) - 0.5) * 7, jy = gy + (hash(gx, gy, 431) - 0.5) * 6;
+    if (!MASS[Math.round(jy) * T + Math.round(jx)]) continue;
+    if (hash(gx, gy, 433) < 0.45) continue;
+    const len = 5 + hash(gx, gy, 439) * 5;
+    const ang = -0.9 + hash(gx, gy, 443) * 1.8;
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    for (let t = 0; t < len; t++) {
+      const x = Math.round(jx + dx * t), y = Math.round(jy + dy * t);
+      pxm(x, y, t < len * 0.4 ? K.gr4 : K.gr3);
+      pxm(x, y + 1, K.gr1);
+      if (t > 1 && t < len - 1) pxm(x + (dy > 0 ? 1 : -1), y, K.gr3);
+    }
+    pxm(jx + dx * len, jy + dy * len, K.gr5);
   }
 
   // silhouette: a lit crown, a dark base, and a mid side

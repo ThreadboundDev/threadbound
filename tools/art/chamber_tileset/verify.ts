@@ -3,7 +3,7 @@
  * together, runs of edges, bands repeated, the mask sampled at the atlas's own UVs.
  * Prints the numbers that go into the delivery README.
  */
-import { build, T, AW, AH, PALETTE } from './remake';
+import { build, T, AW, AH, PALETTE, GROWTH_IDS } from './remake';
 import { readFileSync } from 'fs';
 
 const sheet = build();
@@ -133,7 +133,7 @@ console.log(`3x3 plate: ${holes} transparent px`);
 /* --- mask ----------------------------------------------------------------- */
 
 // the mask is the growth: every growth-coloured pixel masked, nothing else (ink excepted)
-const GROWTH = new Set(['20,24,7', '33,40,9', '50,62,13', '64,94,22', '82,118,32', '110,148,54', '150,184,86']);
+const GROWTH = new Set([...GROWTH_IDS].map((i) => PALETTE[i].join(',')));
 const INK = new Set(['5,4,3', '9,8,7']);
 let maskOn = 0, maskOnly = 0, growthUnmasked = 0;
 for (let i = 0; i < AW * AH; i++) {
