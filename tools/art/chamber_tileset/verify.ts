@@ -93,7 +93,7 @@ ok(edgeFillRow <= edgeInternal * 1.6 + 2, 'top edge does not continue into the f
 
 // two top-edge tiles side by side: the rail must not break at the join
 let railGap = 0;
-for (let y = 34; y < 60; y++) {
+for (let y = 24; y < 52; y++) {
   const a = cellPx(1, 0, 255, y), b = cellPx(1, 0, 0, y);
   if (a[3] === 0 || b[3] === 0) railGap++;
 }
@@ -142,7 +142,7 @@ console.log(`3x3 plate: ${holes} transparent px inside the lip`);
 
 // the mask is the growth: every growth-coloured pixel masked, nothing else (ink excepted)
 const GROWTH = new Set([...GROWTH_IDS].map((i) => PALETTE[i].join(',')));
-const INK = new Set(['5,4,3', '9,8,7']);
+const INK = new Set(['5,4,3']);
 let maskOn = 0, maskOnly = 0, growthUnmasked = 0;
 for (let i = 0; i < AW * AH; i++) {
   const m = sheet.mask[i] > 0;

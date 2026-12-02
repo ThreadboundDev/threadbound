@@ -6,8 +6,8 @@ top edge rail continuity: 0 empty rows at the join
 left edge -> fill: 4.6 vs internal 3.1
 drape bands tile across their own seam
 3x3 plate: 0 transparent px inside the lip
-mask: 266734 growth px masked, 0 masked non-growth px, 0 growth px unmasked
-census: brass 3.7% / growth 29.8% / stone 66.1% / ink 0.3%; mean luminance 48.2
+mask: 268464 growth px masked, 0 masked non-growth px, 0 growth px unmasked
+census: brass 3.6% / growth 29.1% / stone 67.0% / ink 0.3%; mean luminance 47.5
 plain tile: mean luminance 39.3, growth 1.2%
 determinism: 0 differing bytes across two builds
 tres: 17 cells referenced, 0 empty

@@ -44,7 +44,7 @@ Measured on the shipped file:
   `wing_grass_recolor.gdshader` samples it at atlas UV, so against the art it is
   meant to match it is squeezed about 0.8% across and 24% down.
 - **The frame is a small part of the sheet.** By one hue test for bronze, brass
-  fills 7.1% of the old sheet - a broad matte band that is the set's main
+  fills 7.9% of the old sheet - a broad matte band that is the set's main
   architectural element.
 
 ## What this is
@@ -108,8 +108,8 @@ top edge rail continuity: 0 empty rows at the join
 left edge -> fill: 4.6 vs internal 3.1
 drape bands tile across their own seam
 3x3 plate: 0 transparent px inside the lip
-mask: 266734 growth px masked, 0 masked non-growth px, 0 growth px unmasked
-census: brass 3.7% / growth 29.8% / stone 66.1% / ink 0.3%; mean luminance 48.2
+mask: 268464 growth px masked, 0 masked non-growth px, 0 growth px unmasked
+census: brass 3.6% / growth 29.1% / stone 67.0% / ink 0.3%; mean luminance 47.5
 plain tile: mean luminance 39.3, growth 1.2%
 determinism: 0 differing bytes across two builds
 tres: 17 cells referenced, 0 empty
@@ -151,8 +151,8 @@ To rebuild or re-check: `cd tools/art/chamber_tileset && bun ./remake.ts
   from world position, so the same bush reappears once per tile, and the three
   ferns in the field repeat with it. The old painting repeats too, but less
   visibly; a 512 px variant would need a second generator pass.
-- **The frame is a rail, not the old's broad cast surround.** 3.7% of the sheet
-  against 7.1% in the old painting by the same hue test, and it is modelled as
+- **The frame is a rail, not the old's broad cast surround.** 3.6% of the sheet
+  against 7.9% in the old painting by the same hue test, and it is modelled as
   two beads and a row of rivets rather than the reference's wide band with
   corner plates. If the frame should dominate the plate, that is a deliberate
   next step.

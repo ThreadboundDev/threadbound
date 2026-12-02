@@ -531,7 +531,7 @@ function renderMass() {
     for (let a = -2.9; a <= -0.25; a += 0.06) {
       const u = Math.cos(a), v = Math.sin(a);
       const x = c.x + (u * ca - v * sa) * c.rx, y = c.y + (u * sa + v * ca) * c.ry;
-      pxm(x, y, hash(Math.round(x), Math.round(y), 311) < 0.45 ? K.gr5 : K.gr4);
+      pxm(x, y, hash(Math.round(x), Math.round(y), 311) < 0.3 ? K.gr5 : K.gr3);
     }
     // and a hard shadow under it
     for (let a = 0.95; a <= 2.3; a += 0.05) {
@@ -544,7 +544,7 @@ function renderMass() {
 
   // single leaves over the clumps: a pointed blade, lit at the tip, dark underneath.
   // This is what stops the union reading as a row of identical cushions.
-  for (let gy = 4; gy < T - 3; gy += 9) for (let gx = 3; gx < T - 3; gx += 9) {
+  for (let gy = 4; gy < T - 3; gy += 11) for (let gx = 3; gx < T - 3; gx += 11) {
     const jx = gx + (hash(gx, gy, 421) - 0.5) * 7, jy = gy + (hash(gx, gy, 431) - 0.5) * 6;
     if (!MASS[Math.round(jy) * T + Math.round(jx)]) continue;
     if (hash(gx, gy, 433) < 0.45) continue;
@@ -555,6 +555,7 @@ function renderMass() {
       const x = Math.round(jx + dx * t), y = Math.round(jy + dy * t);
       pxm(x, y, t < len * 0.4 ? K.gr4 : K.gr3);
       pxm(x, y + 1, K.gr1);
+      pxm(x, y + 2, K.gr0);
       if (t > 1 && t < len - 1) pxm(x + (dy > 0 ? 1 : -1), y, K.gr3);
     }
     pxm(jx + dx * len, jy + dy * len, K.gr5);
@@ -772,22 +773,22 @@ function hangFrom(yTop: number, depth: number) {
 function tileDrape1() {
   rail('top', 2);
   hangFrom(24, 78);
-  corbel(52, 0, 78);
-  corbel(204, 0, 78);
+  corbel(52, 0, 52);
+  corbel(204, 0, 52);
 }
 function tileDrape2() {
   rail('top', 2);
   hangFrom(22, 80);
-  corbel(0, 0, 78);
-  corbel(256, 0, 78);
-  corbel(128, 2, 86);
+  corbel(0, 0, 54);
+  corbel(256, 0, 54);
+  corbel(128, 2, 60);
 }
 function tileDrape3() {
   rail('top', 2);
   hangFrom(26, 74);
-  corbel(34, 0, 66);
-  corbel(128, 0, 66);
-  corbel(222, 0, 66);
+  corbel(34, 0, 46);
+  corbel(128, 0, 50);
+  corbel(222, 0, 46);
 }
 /** 3,3: a single-cell platform. */
 function tileSingle() {
