@@ -1,13 +1,13 @@
-atlas 1024x1600; 27 colours; 823032 opaque px; 0 off-palette; 0 semi-alpha
+atlas 1024x1600; 26 colours; 877090 opaque px; 0 off-palette; 0 semi-alpha
 cells painted: 16/16
 fill seam: column 4.6 vs internal 3.2; row 5.7 vs 3.7
 top edge -> fill: 0.0 vs internal 6.2
 top edge rail continuity: 0 empty rows at the join
 left edge -> fill: 4.6 vs internal 3.1
 drape bands tile across their own seam
-3x3 plate: 0 transparent px
-mask: 199870 growth px masked, 0 masked non-growth px, 0 growth px unmasked
-census: brass 2.4% / growth 23.8% / stone 73.1% / ink 0.7%; mean luminance 45.8
+3x3 plate: 0 transparent px inside the lip
+mask: 266734 growth px masked, 0 masked non-growth px, 0 growth px unmasked
+census: brass 3.7% / growth 29.8% / stone 66.1% / ink 0.3%; mean luminance 48.2
 plain tile: mean luminance 39.3, growth 1.2%
 determinism: 0 differing bytes across two builds
 tres: 17 cells referenced, 0 empty

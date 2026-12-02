@@ -25,7 +25,6 @@ export const AH = 1600;
 type RGB = [number, number, number];
 
 const ink: RGB = [5, 4, 3];
-const voidC: RGB = [9, 8, 7];
 
 // cold cobbles: bed, six faces, catch light
 const st0: RGB = [16, 14, 11];
@@ -61,7 +60,7 @@ const ms0: RGB = [24, 31, 11];
 const ms1: RGB = [40, 51, 16];
 
 export const PALETTE: RGB[] = [
-  ink, voidC, st0, st1, st2, st3, st4, st5, st6, st7,
+  ink, st0, st1, st2, st3, st4, st5, st6, st7,
   br0, br1, br2, br3, br4, br5, br6, br7,
   gr0, gr1, gr2, gr3, gr4, gr5, gr6,
   ms0, ms1,
@@ -75,7 +74,7 @@ const ci = (x: RGB): number => {
 };
 
 const K = {
-  ink: ci(ink), void: ci(voidC),
+  ink: ci(ink),
   st0: ci(st0), st1: ci(st1), st2: ci(st2), st3: ci(st3), st4: ci(st4),
   st5: ci(st5), st6: ci(st6), st7: ci(st7),
   br0: ci(br0), br1: ci(br1), br2: ci(br2), br3: ci(br3), br4: ci(br4),
@@ -115,13 +114,6 @@ function px(x: number, y: number, k: number, wrap = false) {
 function get(x: number, y: number): number {
   if (x < 0 || y < 0 || x >= T || y >= T) return -1;
   return ((y * T + x) * 4);
-}
-
-function inkAt(x: number, y: number) {
-  const i = get(x, y);
-  if (i < 0) return;
-  S.img.d[i + 3] = 0;
-  S.mask[(y * T + x)] = 0;
 }
 
 function rect(x0: number, y0: number, w: number, h: number, k: number) {
@@ -322,8 +314,7 @@ type Dir = 'top' | 'left' | 'right' | 'bottom';
  * carries the arris light, so top and side runs read as the same casting at different
  * angles to the light.
  */
-function rail(along: Dir, at: number) {
-  const depth = 26;
+function rail(along: Dir, at: number, depth = 32) {
   const horizontal = along === 'top' || along === 'bottom';
   const inward = along === 'top' || along === 'left' ? 1 : -1;
   const put = (u: number, d: number, k: number) => {
@@ -332,12 +323,16 @@ function rail(along: Dir, at: number) {
   };
   const arris = along === 'top' ? K.br7 : along === 'left' ? K.br6 : K.br5;
   // two beads and a groove, read as a casting rather than a flat strap
+  // a 32 px casting: an arris roll, two beads split by grooves, then an undercut. The
+  // frame is meant to reach the shipped stand line at 57 px into the cell.
   const base = [
-    K.ink, arris, arris, K.br6, K.br3, K.br3,
+    K.ink, arris, arris, K.br6, K.br4, K.br3,
     K.br5, K.br5, K.br6, K.br4, K.br3,
-    K.br5, K.br5, K.br6, K.br4, K.br3,
-    K.br2, K.br3, K.br2, K.br1, K.br1,
-    K.br0, K.br1, K.br0, K.ink, K.ink,
+    K.br2, K.br1, K.br1,
+    K.br4, K.br5, K.br6, K.br4, K.br3,
+    K.br2, K.br1, K.br1,
+    K.br3, K.br4, K.br4, K.br3, K.br2,
+    K.br1, K.br0, K.br0,
   ];
   // the underside catches no light, so its profile is the same shape one step darker
   const map = along === 'bottom'
@@ -346,25 +341,30 @@ function rail(along: Dir, at: number) {
         : k === K.br4 ? K.br3 : k === K.br3 ? K.br2 : k
     : (k: number) => k;
 
-  for (let d = 0; d < base.length && d <= depth; d++)
+  // the profile is the depth: a shorter array would leave a line of stone inside the
+  // casting, which reads as a wooden plank rather than brass
+  const D = Math.min(depth, base.length);
+  for (let d = 0; d < D; d++)
     for (let u = 0; u < T; u++) put(u, d, map(base[d]));
   // contact shadow on the stone
-  for (let u = 0; u < T; u++) put(u, depth, K.ink);
-  for (let u = 0; u < T; u++) put(u, depth + 1, K.st0);
+  for (let u = 0; u < T; u++) put(u, D, K.ink);
+  for (let u = 0; u < T; u++) put(u, D + 1, K.st0);
 
   // joints on the 128 module: continue across tiles and mirror exactly
   for (const j of [0, 128]) {
-    for (let d = 0; d <= depth; d++) {
+    for (let d = 0; d <= D; d++) {
       put(j, d, K.ink);
       put(j + 1, d, K.br2);
-      if (d > 2 && d < depth - 2) put(j + 2, d, K.br1);
+      if (d > 2 && d < D - 2) put(j + 2, d, K.br1);
     }
   }
+  // rivets down the middle of the casting, where the hedge does not cover them
+  const mid = Math.floor(D * 0.62);
   for (let u = 16; u < T; u += 32) {
     if (u === 128) continue;
-    put(u, 4, K.br6); put(u + 1, 4, K.br6);
-    put(u, 5, K.br5); put(u + 1, 5, K.br5);
-    put(u, 6, K.br2); put(u + 1, 6, K.br2);
+    put(u, mid - 2, K.br6); put(u + 1, mid - 2, K.br6);
+    put(u, mid - 1, K.br5); put(u + 1, mid - 1, K.br5);
+    put(u, mid, K.br2); put(u + 1, mid, K.br2);
   }
 }
 
@@ -435,44 +435,49 @@ function leafBand(dir: Band, lip: number, thick: number, start = 2) {
   const d0 = sign < 0 ? -thick + start : start;
 
   const vertical = dir === 'left' || dir === 'right';
-  // three strata spanning the band, with gaps and uneven depth so the inner edge is ragged
+  // Three strata spanning the band, on a step that divides 256 and with the hash keyed to
+  // the index modulo the count, so the band is exactly 256-periodic and a run of cells
+  // joins without a cliff at the seam.
   const fr = [0.26, 0.56, 0.84];
+  const step = 32;
+  const count = T / step;
   for (let s = 0; s < fr.length; s++) {
     const baseD = d0 + thick * fr[s];
-    const step = 30 + s * 3;
-    for (let i = 0; i < Math.ceil(T / step) + 2; i++) {
-      if (hash(i, s, 311) < 0.15) continue;
-      const u = i * step + 4 + (hash(i, s, 313) - 0.5) * 16;
-      const wave = Math.sin(u * 0.028 + s * 1.7) * thick * 0.22;
-      const d = baseD + wave + (hash(i, s, 317) - 0.5) * thick * 0.3;
+    for (let i = 0; i < count; i++) {
+      const j = (i + s * 3) % count;
+      // phase the clumps off the seam: a clump centred on x=0 puts its hard light/shadow
+      // split exactly at the tile join, which shows as a vertical line every 256 px
+      const u = i * step + 20 + (hash(j, s, 313) - 0.5) * 16;
+      const wave = Math.sin((i / count) * Math.PI * 2 + s * 1.7) * thick * 0.22;
+      const d = baseD + wave + (hash(j, s, 317) - 0.5) * thick * 0.3;
       const [x, y] = map(u, d);
-      const rx = thick * 0.62 * (0.62 + hash(i, s, 319) * 0.95);
-      const ry = thick * 0.34 * (0.66 + hash(i, s, 323) * 0.8);
-      const rot = (hash(i, s, 331) - 0.5) * 0.7;
+      const rx = thick * 0.62 * (0.62 + hash(j, s, 319) * 0.95);
+      const ry = thick * 0.34 * (0.66 + hash(j, s, 323) * 0.8);
+      const rot = (hash(j, s, 331) - 0.5) * 0.7;
       massEllipse(x, y, vertical ? ry : rx, vertical ? rx : ry, rot, !vertical, vertical);
       CLUMPS.push({ x, y, rx: vertical ? ry : rx, ry: vertical ? rx : ry, rot });
       // a second lobe makes the clump read as leaves, not a ball
       const [x2, y2] = map(u + rx * 0.55, d - ry * 0.45);
       massEllipse(x2, y2, rx * 0.58, ry * 0.62,
-                  (hash(i, s, 337) - 0.5) * 1.0, !vertical, vertical);
+                  (hash(j, s, 337) - 0.5) * 1.0, !vertical, vertical);
       // and a third, smaller, further out
       const [x3, y3] = map(u - rx * 0.6, d + ry * 0.55);
       massEllipse(x3, y3, rx * 0.42, ry * 0.5,
-                  (hash(i, s, 347) - 0.5) * 1.2, !vertical, vertical);
+                  (hash(j, s, 347) - 0.5) * 1.2, !vertical, vertical);
     }
   }
-  // tendrils reaching past the band
-  for (let i = 0; i < 3; i++) {
-    const u = 20 + i * 82 + hash(i, 41, 353) * 30;
+  // tendrils reaching past the band, on a 64 px period
+  for (let i = 0; i < 4; i++) {
+    const u = 20 + i * 64 + hash(i, 41, 353) * 12;
     const [x, y] = map(u, d0 + thick * 1.15);
     const rx = thick * 0.42, ry = thick * 0.3;
     massEllipse(x, y, vertical ? ry : rx, vertical ? rx : ry, 0.3, !vertical, vertical);
   }
 
-  // leaf blades standing out of the top band
+  // leaf blades standing out of the top band, eight to the tile so they repeat at 256
   if (dir === 'top') {
-    for (let i = 0; i < 9; i++) {
-      const u = 12 + i * 28 + (hash(i, 17, 151) - 0.5) * 12;
+    for (let i = 0; i < 8; i++) {
+      const u = 12 + i * 32 + (hash(i, 17, 151) - 0.5) * 12;
       const h = 8 + hash(i, 18, 157) * 14;
       const lean = (hash(i, 19, 163) - 0.5) * 6;
       for (let s = 0; s < h; s++) {
@@ -493,16 +498,6 @@ function pxm(x: number, y: number, k: number) {
   if (xi < 0 || yi < 0 || xi >= T || yi >= T) return;
   if (!MASS[yi * T + xi]) return;
   px(xi, yi, k);
-}
-
-/** A disc clipped to the leaf mass. */
-function discm(cx: number, cy: number, r: number, k: number) {
-  const r2 = r * r;
-  for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
-    for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
-      const dx = x - cx, dy = y - cy;
-      if (dx * dx + dy * dy <= r2) pxm(x, y, k);
-    }
 }
 
 /**
@@ -572,7 +567,7 @@ function renderMass() {
     const dn = y < T - 1 ? MASS[(y + 1) * T + x] : 0;
     const lf = x > 0 ? MASS[y * T + x - 1] : 0;
     const rt = x < T - 1 ? MASS[y * T + x + 1] : 0;
-    if (!dn && !lf && !rt) { px(x, y, K.ink); continue; }
+    if (!dn && !lf && !rt) { px(x, y, K.ink); S.mask[y * T + x] = 0; continue; }
     if (!dn) { px(x, y, hash(x, y, 397) < 0.5 ? K.gr1 : K.gr0); continue; }
     if (!up) { px(x, y, hash(x, y, 167) < 0.3 ? K.gr5 : K.gr4); continue; }
     if (!lf || !rt) { px(x, y, K.gr3); continue; }
@@ -665,66 +660,92 @@ function brace(cx: number, cy: number, r: number, sx: number, sy: number) {
 
 /* --------------------------------------------------------------------- tiles */
 
-const TOP = 34;
+const TOP = 22;
+const SIDE = 22;
+const RIGHT = 234;
+
+/**
+ * Beyond a lip there is nothing: clear it rather than paint floor, so the hedge makes a
+ * ragged transparent silhouette instead of a cobble shelf hanging over the void.
+ */
+function lipVoid(dir: 'top' | 'left' | 'right' | 'bottom', depth = 18) {
+  const x = dir === 'left' ? 0 : dir === 'right' ? T - depth : 0;
+  const y = dir === 'top' ? 0 : dir === 'bottom' ? T - depth : 0;
+  const w = dir === 'left' || dir === 'right' ? depth : T;
+  const h = dir === 'top' || dir === 'bottom' ? depth : T;
+  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+    const i = (yy * T + xx) * 4;
+    S.img.d[i] = S.img.d[i + 1] = S.img.d[i + 2] = S.img.d[i + 3] = 0;
+    S.mask[yy * T + xx] = 0;
+  }
+}
 
 function tileTL() {
   drawField();
-  rail('top', TOP); rail('left', 0);
+  lipVoid('top'); lipVoid('left');
+  rail('top', TOP); rail('left', SIDE);
   boss(24, TOP + 14);
   brace(26, TOP + 26, 52, 1, 1);
-  crest2('top', TOP, 24, 10, 'left', 0, 30, 6);
+  crest2('top', 10, 30, 8, 'left', 10, 30, 8);
 }
 function tileT() {
   drawField();
+  lipVoid('top');
   rail('top', TOP);
-  crest('top', TOP, 24, 10);
+  crest('top', 10, 30, 8);
 }
 function tileTR() {
   drawField();
-  rail('top', TOP); rail('right', 255);
+  lipVoid('top'); lipVoid('right');
+  rail('top', TOP); rail('right', RIGHT);
   boss(231, TOP + 14);
   brace(229, TOP + 26, 52, -1, 1);
-  crest2('top', TOP, 24, 10, 'right', 255, 30, 6);
+  crest2('top', 10, 30, 8, 'right', 250, 30, 8);
 }
 function tileL() {
   drawField();
-  rail('left', 0);
-  crest('left', 0, 30, 6);
+  lipVoid('left');
+  rail('left', SIDE);
+  crest('left', 10, 30, 8);
 }
 function tileM() {
   drawField();
 }
 function tileR() {
   drawField();
-  rail('right', 255);
-  crest('right', 255, 30, 6);
+  lipVoid('right');
+  rail('right', RIGHT);
+  crest('right', 250, 30, 8);
 }
 function tileBL() {
   drawField();
-  rail('left', 0); rail('bottom', 212);
+  lipVoid('left'); lipVoid('bottom');
+  rail('left', SIDE); rail('bottom', 212, 26);
   boss(24, 190);
   brace(26, 190, 44, 1, -1);
-  crest('left', 0, 30, 6);
+  crest('left', 10, 30, 8);
   garland(214, 34);
 }
 function tileB() {
   drawField();
-  rail('bottom', 212);
+  lipVoid('bottom');
+  rail('bottom', 212, 26);
   garland(214, 38);
   corbel(128, 198, 54);
 }
 function tileBR() {
   drawField();
-  rail('right', 255); rail('bottom', 212);
+  lipVoid('right'); lipVoid('bottom');
+  rail('right', RIGHT); rail('bottom', 212, 26);
   boss(231, 190);
   brace(229, 190, 44, -1, -1);
-  crest('right', 255, 30, 6);
+  crest('right', 250, 30, 8);
   garland(214, 34);
 }
 /** 3,0: a heavier fascia for a platform that should read deeper. */
 function tileDeep() {
   drawField();
-  rail('bottom', 168);
+  rail('bottom', 168, 26);
   garland(170, 42);
   corbel(128, 148, 104);
 }
@@ -736,23 +757,34 @@ function tileLedge() {
   corbel(256, 0, 84);
   corbel(128, 6, 72);
 }
-/** 0,3-2,3: three drapes, all full width, so any order tiles. */
+/** A band of leaves hanging from yTop down to yTop + depth. */
+function hangFrom(yTop: number, depth: number) {
+  startMass();
+  leafBand('top', yTop + depth, depth, 0);
+  renderMass();
+}
+
+/**
+ * 0,3-2,3: three drapes, all full width, so any order tiles. They hang past y=142
+ * because the shipped polygons for these cells reach that far down (56.9 .. 142.2):
+ * the collision must sit inside the art, or the player stands on nothing.
+ */
 function tileDrape1() {
   rail('top', 2);
-  garland(24, 40);
+  hangFrom(24, 78);
   corbel(52, 0, 78);
   corbel(204, 0, 78);
 }
 function tileDrape2() {
   rail('top', 2);
-  garland(24, 40);
+  hangFrom(22, 80);
   corbel(0, 0, 78);
   corbel(256, 0, 78);
   corbel(128, 2, 86);
 }
 function tileDrape3() {
   rail('top', 2);
-  garland(24, 34);
+  hangFrom(26, 74);
   corbel(34, 0, 66);
   corbel(128, 0, 66);
   corbel(222, 0, 66);
