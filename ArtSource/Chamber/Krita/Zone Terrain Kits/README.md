@@ -13,6 +13,24 @@ The zone differences come from silhouette, material and lighting.
 | Red · Power | Ironstone and Oxblood Recess | Fractured Stone Top | Compressed, weighty ironstone ribs with deep breaks and descending points. |
 | Yellow · Essence | Honey Limestone and Amber Recess | Essence Stone Top | Nested limestone arcs with narrow recessed gold seams. |
 
+## Blue terrain test
+
+Import the [Blue Terrain Test bundle](Threadbound_Chamber_20_Blue_Terrain_Test.bundle)
+alongside the zone bundle and look under **Threadbound - Chamber 2.0 Blue Zone**.
+The test adds seven presets. [See the placement and shape preview](Blue_Terrain_Test_Preview.jpg).
+
+- Use **Walkway - Straight Stones**, **Gentle Rise**, or **Broken Edge** as a
+  short dab just inside the freehand outline. Paint them on the Texture Paint
+  layer with alpha lock enabled, or on a clipped layer above it, so the
+  stone follows the terrain silhouette. The dabs carry no black outline.
+  Keep the underlying lower face at native scale to match the grain.
+- The underlay uses unmodified pixels from the existing **Carved Slate**
+  pattern. Its sides and bottom feather over the painted rock. The chiseled
+  pavers add a lighter walking face in short stretches.
+- **Rock Knuckle**, **Split Step**, **Hook Shelf**, and **Saddle Rock** are
+  outlined platform alternatives with different silhouettes. Each has an
+  8 px outside black outline at the brush's native size.
+
 ## Krita
 
 Import [Threadbound Chamber 2.0 Zone Terrain](Threadbound_Chamber_20_Zone_Terrain.bundle)
