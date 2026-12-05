@@ -23,11 +23,17 @@ in Brush Presets and Patterns.
 - Each material has a 1024 × 1024 repeat and a feathered fill brush.
   Use **Edit → Fill with Pattern** for broad selected surfaces.
 - Each zone has platforms with 256, 448, 768 and 1024 px nominal color widths.
-  The ready-to-paint platform presets include a 14 px outside black outline.
+  The ready-to-paint platform presets include an 8 px outside black outline.
   Align the colored landing edge with the gameplay guide. The outside ink
   extends above that edge.
+- Each zone has an **Open Walkway Top** stamp with a 10 px black top line.
+  Stamp it over the matching main terrain fill. The sides carry the material
+  right to the edge, and the bottom feathers into the surface without ink.
+  At native size the 1024 px strips use one full repeat. Place consecutive
+  strips edge to edge at the same height for a continuous ink line. Use the
+  transparent PNGs for exact alignment.
 - For thickness comparisons, open the matching OpenRaster sheet in Krita.
-  Each of the four groups has its own color layer and separate 10, 14 and
+  Each of the four groups has its own color layer and separate 8, 10, 14 and
   20 px outline layers. Enable one outline at a time. Copy the group to your
   drawing to retain all choices at native scale.
   [Blue](Blue_Platform_Outlines.ora) · [Red](Red_Platform_Outlines.ora) · [Yellow](Yellow_Platform_Outlines.ora)
