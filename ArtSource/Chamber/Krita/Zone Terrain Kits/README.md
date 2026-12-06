@@ -15,6 +15,13 @@ The zone differences come from silhouette, material and lighting.
 
 ## Blue terrain test
 
+For a continuous walkway, import the
+[Blue Flat Slate bundle](Threadbound_Chamber_20_Blue_Flat_Slate.bundle).
+**Chamber Blue - Flat Slate Walkway** is a 1024 × 144 px flat strip with an
+opaque top, open ends and a long fade down into the original Carved Slate.
+Stamp it on alpha-locked Texture Paint just under the freehand line. The
+[placement preview](Blue_Flat_Slate_Walkway_Preview.jpg) uses 80% brush opacity.
+
 Import the [Blue Terrain Test bundle](Threadbound_Chamber_20_Blue_Terrain_Test.bundle)
 alongside the zone bundle and look under **Threadbound - Chamber 2.0 Blue Zone**.
 The test adds seven presets. [See the placement and shape preview](Blue_Terrain_Test_Preview.jpg).
