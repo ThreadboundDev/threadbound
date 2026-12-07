@@ -14,17 +14,32 @@ The 7424 × 5888 px crop keeps the original one pixel per Godot world unit.
 Its upper-left corner is Chamber canvas (11264, 768), or world (1280, -4864).
 The accepted lakeside concept sits on **Reference**. Toggle it for export.
 **Outline** carries the flattened landing edges and hand-drawn silhouettes.
-**Paint** contains the transferred slate. Use **On Top of Paint** for tread,
-brass and moss trials.
+**Paint** contains the transferred slate. Use **On Top of Paint** for brass
+and moss trials.
 
 Import the [Blue Walkway Kit](Threadbound_Chamber_Blue_Walkway_Kit.bundle).
-Its seven presets have a **Threadbound - Blue Walkway Kit** tag.
-Use the original **Carved Slate** fill on **Paint**. On **On Top of Paint**,
-stamp a 32 px deep **Slate Tread** above the front edge, line up the separate
-**Brass Lip** immediately below it, and place a left or right brass return
-where the path turns down the rock. Add **Moss Edge** in low patches and
-**Moss Breakthrough** over occasional spots on the tread or brass.
-[See the assembled top and individual tips](Blue_Wing_Walkway_Stamp_Preview.jpg).
+Use the **Threadbound - Blue Walkway Kit** tag. The six presets are
+**Carved Slate Fill**, **Moss Edge**, **Moss Breakthrough**, **Brass Bar Long**,
+**Brass Bar Short**, and **Brass Line**. The original 1024 px Carved Slate
+pattern is under the same tag in Patterns as **Chamber Blue - Carved Slate
+Ground**. The fill tip and the pattern contain the original slate pixels.
+
+For a brass run of any length, select **Brass Line**, choose Krita’s
+[Line Tool](https://docs.krita.org/en/reference_manual/tools/line.html),
+and keep **Use sensors** checked in Tool Options. Draw left to right to
+keep the highlight on the upper edge. The default brush size is 26 px.
+Use the two Brass Bar stamps when you want finished ends and surface wear.
+Moss Edge is a low rim and Moss Breakthrough is a thicker patch that can
+sit across the bar. [See the assembled kit and actual Krita test strokes](Blue_Wing_Walkway_Stamp_Preview.jpg).
+
+The built-in ImageGen prompts used the approved Blue concept and the
+original demo tile edge as references. Moss Edge calls for a wide, low
+strip of faceted olive cushions with tapered ends. Moss Breakthrough
+calls for an asymmetrical cluster with small lobes hanging over the edge.
+Brass Bar calls for a single straight side-on piece of aged brass with a
+light upper bevel, burnished face, darker lower bevel, and beveled ends.
+All three prompts call for transparent backgrounds and separate the moss
+from the brass. Brass Line uses a cross-section sampled from that bar.
 
 | Zone | Materials | Coping | Platform direction |
 | --- | --- | --- | --- |
