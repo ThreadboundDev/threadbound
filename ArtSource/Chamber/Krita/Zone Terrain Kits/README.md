@@ -7,6 +7,25 @@ The zone differences come from silhouette, material and lighting.
 
 [Compare the kits and outline widths](Zone_Terrain_Preview.jpg)
 
+## Blue Wing working file
+
+Open [Chamber 2.0 Blue Wing Working](Chamber_2_0_Blue_Wing_Working.kra).
+The 7424 × 5888 px crop keeps the original one pixel per Godot world unit.
+Its upper-left corner is Chamber canvas (11264, 768), or world (1280, -4864).
+The accepted lakeside concept sits on **Reference**. Toggle it for export.
+**Outline** carries the flattened landing edges and hand-drawn silhouettes.
+**Paint** contains the transferred slate. Use **On Top of Paint** for tread,
+brass and moss trials.
+
+Import the [Blue Walkway Kit](Threadbound_Chamber_Blue_Walkway_Kit.bundle).
+Its seven presets have a **Threadbound - Blue Walkway Kit** tag.
+Use the original **Carved Slate** fill on **Paint**. On **On Top of Paint**,
+stamp a 32 px deep **Slate Tread** above the front edge, line up the separate
+**Brass Lip** immediately below it, and place a left or right brass return
+where the path turns down the rock. Add **Moss Edge** in low patches and
+**Moss Breakthrough** over occasional spots on the tread or brass.
+[See the assembled top and individual tips](Blue_Wing_Walkway_Stamp_Preview.jpg).
+
 | Zone | Materials | Coping | Platform direction |
 | --- | --- | --- | --- |
 | Blue · Balance | Carved Slate and Deep Indigo | Cut Stone Top and Moss Lip Top | Long sweeping folds with cool highlights and slim undersides. |
