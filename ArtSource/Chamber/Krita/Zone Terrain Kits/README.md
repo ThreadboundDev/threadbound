@@ -41,6 +41,21 @@ light upper bevel, burnished face, darker lower bevel, and beveled ends.
 All three prompts call for transparent backgrounds and separate the moss
 from the brass. Brass Line uses a cross-section sampled from that bar.
 
+The [Blue Walkway Details bundle](Threadbound_Chamber_Blue_Walkway_Details.bundle)
+adds six brushes to the same tag. Center the **48 × 48 px Brass Square
+Collar** over a join or use it as a spacing accent. The left and right
+**Brass Curve** stamps turn down from the tread and match the **26 px**
+Brass Line profile. Use **Moss Island** for a compact patch on a straight
+ledge and **Moss Corner Left/Right** for the outside of a turn.
+[See the details assembled on slate](Blue_Wing_Walkway_Details_Preview.jpg).
+
+The built-in ImageGen moss prompts used the approved moss brushes and room
+concept. Moss Island calls for a compact, low, flat-bottomed olive cushion.
+Moss Corner calls for a narrow quarter-turn that tapers down the outside
+wall. A cleanup pass removed the soft halo before mirroring the corner.
+The brass curves and square collar sample the finish of the original kit's
+Brass Bar.
+
 | Zone | Materials | Coping | Platform direction |
 | --- | --- | --- | --- |
 | Blue · Balance | Carved Slate and Deep Indigo | Cut Stone Top and Moss Lip Top | Long sweeping folds with cool highlights and slim undersides. |
