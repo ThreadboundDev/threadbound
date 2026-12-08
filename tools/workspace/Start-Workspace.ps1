@@ -683,6 +683,12 @@ function Complete-GodotRun {
 [xml] $markup = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Workspace.xaml'))
 $reader = [Xml.XmlNodeReader]::new($markup)
 try { $Window = [Windows.Markup.XamlReader]::Load($reader) } finally { $reader.Dispose() }
+$iconPath = Join-Path $PSScriptRoot 'ThreadboundWorkspace.ico'
+if ([IO.File]::Exists($iconPath)) {
+    $Window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create(
+        [Uri]::new($iconPath), 'PreservePixelFormat', 'OnLoad'
+    )
+}
 $Ui = @{}
 foreach ($node in $markup.SelectNodes('//*[@*[local-name()="Name"]]')) {
     $name = $node.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml')
