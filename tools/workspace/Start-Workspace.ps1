@@ -3,15 +3,13 @@
 param(
     [string] $ProjectRoot,
     [string] $StateDirectory,
-    [switch] $Check
+    [switch] $Check,
+    [string] $WorkerRunId
 )
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-
-if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
-    throw 'Start the workspace in PowerShell with the -STA option.'
-}
+$workspaceScript = $PSCommandPath
+Import-Module (Join-Path $PSScriptRoot 'WorkspaceState.psm1')
 
 if (-not $ProjectRoot) {
     $directory = Get-Item -LiteralPath $PSScriptRoot
@@ -28,6 +26,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $ProjectRoot 'project.godot') -PathT
 if (-not $StateDirectory) { $StateDirectory = Join-Path $ProjectRoot 'LocalOnly/ThreadboundWorkspace' }
 $StateDirectory = [IO.Path]::GetFullPath($StateDirectory)
 $statePath = Join-Path $StateDirectory 'session.json'
+$positionPath = Join-Path $StateDirectory 'position.json'
 $config = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'workflows.json')) | ConvertFrom-Json
 if ($config.version -ne 1) { throw 'Unsupported workflow configuration version.' }
 
@@ -54,62 +53,27 @@ function Get-RelativeProjectPath([string] $FullPath) {
     return $full.Substring($rootPrefix.Length).Replace('\', '/')
 }
 
-function Get-BytesHash([byte[]] $Bytes) {
-    $sha = [Security.Cryptography.SHA256]::Create()
-    try { return [BitConverter]::ToString($sha.ComputeHash($Bytes)).Replace('-', '').ToLowerInvariant() }
-    finally { $sha.Dispose() }
-}
-
 function Read-Session {
-    $script:SavedStateHash = $null
-    if (Test-Path -LiteralPath $statePath -PathType Leaf) {
-        $bytes = [IO.File]::ReadAllBytes($statePath)
-        $script:State = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
-        if ($State.version -ne 1) { throw 'Unsupported session version.' }
-        $script:SavedStateHash = Get-BytesHash $bytes
-        return
-    }
-    $script:State = [pscustomobject]@{
-        version = 1
-        currentCard = 'demo-baseline'
-        currentStage = ''
-        currentCandidate = ''
-        cards = @()
-        attachments = @()
-        reviews = @()
-        links = @()
-        playtestProfile = ''
-        lastRun = $null
-    }
-}
-
-function Write-AtomicText([string] $Path, [string] $Text) {
-    $temporary = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
-    try {
-        [IO.File]::WriteAllText($temporary, $Text, [Text.UTF8Encoding]::new($false))
-        if ([IO.File]::Exists($Path)) {
-            [IO.File]::Replace($temporary, $Path, "$Path.previous")
-        } else {
-            [IO.File]::Move($temporary, $Path)
+    $script:SessionSnapshot = Read-WorkspaceSnapshot $statePath @(
+        'currentCard', 'currentStage', 'currentCandidate', 'cards', 'attachments', 'reviews', 'links', 'playtestProfile', 'lastRun'
+    )
+    $script:State = if ($SessionSnapshot.Data) { $SessionSnapshot.Data } else {
+        [pscustomobject]@{
+            version = 1; currentCard = 'demo-baseline'; currentStage = ''; currentCandidate = ''
+            cards = @(); attachments = @(); reviews = @(); links = @()
+            playtestProfile = ''; lastRun = $null
         }
-    } finally {
-        if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
+    }
+    $script:PositionSnapshot = Read-WorkspaceSnapshot $positionPath @('card', 'stage', 'candidate')
+    if ($PositionSnapshot.Data) {
+        $State.currentCard = $PositionSnapshot.Data.card
+        $State.currentStage = $PositionSnapshot.Data.stage
+        $State.currentCandidate = $PositionSnapshot.Data.candidate
     }
 }
 
 function Save-Session {
-    $null = [IO.Directory]::CreateDirectory($StateDirectory)
-    $lock = [IO.File]::Open("$statePath.lock", 'OpenOrCreate', 'ReadWrite', 'None')
-    try {
-        $diskHash = if ([IO.File]::Exists($statePath)) { (Get-FileHash -LiteralPath $statePath -Algorithm SHA256).Hash.ToLowerInvariant() }
-        if ($diskHash -ne $SavedStateHash) {
-            throw 'The session changed on disk. Keep a copy of any unsaved note, then use Refresh from disk.'
-        }
-        Write-AtomicText $statePath ($State | ConvertTo-Json -Depth 12)
-        $script:SavedStateHash = (Get-FileHash -LiteralPath $statePath -Algorithm SHA256).Hash.ToLowerInvariant()
-    } finally {
-        $lock.Dispose()
-    }
+    $script:SessionSnapshot = Write-WorkspaceSnapshot $statePath $State $SessionSnapshot
 }
 
 function Get-StageList($Card) {
@@ -192,17 +156,77 @@ function Find-Godot {
     throw "Godot $($config.godot.preferredVersion) was not found. Install it under Program Files\Godot or put Godot on PATH."
 }
 
+function ConvertTo-WindowsArguments([string[]] $Arguments) {
+    ($Arguments | ForEach-Object {
+        if ($_.Contains('"')) { throw 'A launch argument contains an invalid quote.' }
+        '"{0}"' -f ($_ -replace '(\\+)$', '$1$1')
+    }) -join ' '
+}
+
 function Get-GodotStartInfo([string[]] $Arguments, [switch] $Headless) {
     $start = [Diagnostics.ProcessStartInfo]::new()
     $start.FileName = Find-Godot
     $start.WorkingDirectory = $ProjectRoot
-    $start.Arguments = ($Arguments | ForEach-Object {
-        if ($_.Contains('"')) { throw 'A Godot argument contains an invalid quote.' }
-        '"{0}"' -f ($_ -replace '(\\+)$', '$1$1')
-    }) -join ' '
+    $start.Arguments = ConvertTo-WindowsArguments $Arguments
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $Headless.IsPresent
     return $start
+}
+
+function Invoke-GodotWorker([string] $Id) {
+    $run = Start-WorkspaceRunRecord $StateDirectory $Id
+    $engine = $null
+    try {
+        $headless = $run.kind -eq 'check'
+        $log = Get-WorkspaceRunLog $StateDirectory $run
+        $arguments = @('--path', $ProjectRoot, '--log-file', $log)
+        if ($headless) {
+            $scene = $config.godot.endingCheck
+            if (-not [IO.File]::Exists((Get-ProjectPath $scene))) { throw "Missing Godot verification scene: $scene" }
+            $arguments += @('--headless', "res://$scene")
+            $profile = Join-Path $StateDirectory "checks/$Id"
+        } else {
+            if ($run.profileId -notmatch '^[0-9a-f]{32}$') { throw 'Invalid workspace playtest profile.' }
+            $profile = Join-Path $StateDirectory "playtests/$($run.profileId)"
+        }
+        $start = Get-GodotStartInfo $arguments -Headless:$headless
+        $start.EnvironmentVariables['APPDATA'] = [IO.Directory]::CreateDirectory((Join-Path $profile 'Roaming')).FullName
+        $start.EnvironmentVariables['LOCALAPPDATA'] = [IO.Directory]::CreateDirectory((Join-Path $profile 'Local')).FullName
+        $engine = [Diagnostics.Process]::Start($start)
+        $run.enginePid = $engine.Id
+        $run.engineStamp = Get-WorkspaceProcessStamp $engine
+        Save-WorkspaceRunRecord $StateDirectory $run
+        if ($headless -and -not $engine.WaitForExit(90000)) {
+            if (-not $engine.HasExited) { $engine.Kill() }
+            $engine.WaitForExit()
+            $run.status = 'timedOut'
+            $run.result = 'Ending check timed out after 90 seconds. Open the log for details.'
+        } else {
+            $engine.WaitForExit()
+            $run.exitCode = $engine.ExitCode
+            if ($run.exitCode -ne 0) {
+                $run.status = 'failed'
+                $run.result = "Godot exited with code $($run.exitCode). Open the log for details."
+            } elseif (-not $headless) {
+                $run.status = 'completed'
+                $run.result = 'Playtest closed. The workspace test profile is saved.'
+            } elseif ([IO.File]::Exists($log) -and (Select-String -LiteralPath $log -SimpleMatch 'Demo ending verification passed.' -Quiet)) {
+                $run.status = 'passed'
+                $run.result = 'Demo ending check passed. The full D2-01 playthrough is still awaiting review.'
+            } else {
+                $run.status = 'failed'
+                $run.result = 'Ending check closed without its pass marker. Open the log for details.'
+            }
+        }
+    } catch {
+        if ($engine -and -not $engine.HasExited) { $engine.Kill() }
+        $run.status = 'failed'
+        $run.result = "Godot run failed: $($_.Exception.Message)"
+    } finally {
+        if ($engine) { $engine.Dispose() }
+        $run.finishedAt = [DateTimeOffset]::UtcNow.ToString('o')
+        Save-WorkspaceRunRecord $StateDirectory $run
+    }
 }
 
 function Open-GodotEditor([string] $Scene) {
@@ -258,7 +282,32 @@ function Set-Selection {
     $State.currentCandidate = if ($candidate) { $candidate.path } else { '' }
 }
 
+function Save-Position {
+    Set-Selection
+    $current = [pscustomobject]@{
+        version = 1; card = $State.currentCard; stage = $State.currentStage; candidate = $State.currentCandidate
+    }
+    $before = $PositionSnapshot.Data
+    if (-not $PositionSnapshot.Recovered -and $before.card -eq $current.card -and
+        $before.stage -eq $current.stage -and $before.candidate -eq $current.candidate) { return }
+    $script:PositionSnapshot = Write-WorkspaceSnapshot $positionPath $current $PositionSnapshot
+}
+
+function Save-PendingDraft {
+    $DraftTimer.Stop()
+    if (-not $DraftContext) { return }
+    $text = $Ui.ReviewNote.Text
+    $note = if ($text -cne $DraftContext.baseNote) { $text }
+    if ($text -cne $DraftContext.lastText) {
+        Write-WorkspaceDraft $StateDirectory $DraftContext $note
+        $DraftContext.lastText = $text
+    }
+    $Ui.DraftStatus.Text = if ($null -eq $note) { '' } else { 'Draft saved locally' }
+}
+
 function Read-Candidate {
+    Save-PendingDraft
+    $script:DraftContext = $null
     $card = $Ui.Cards.SelectedItem
     $stage = $Ui.Stages.SelectedItem
     $candidate = $Ui.Candidates.SelectedItem
@@ -268,6 +317,7 @@ function Read-Candidate {
     $Ui.EmptyPreview.Text = 'Select or add an image'
     $Ui.PreviewCaption.Text = ''
     $Ui.ReviewNote.Text = ''
+    $Ui.DraftStatus.Text = ''
     $Ui.ReviewNote.IsEnabled = $false
     $Ui.Approve.IsEnabled = $false
     $Ui.RequestChanges.IsEnabled = $false
@@ -288,7 +338,7 @@ function Read-Candidate {
     }
     $bytes = [IO.File]::ReadAllBytes($path)
     $Ui.PreviewImage.Source = Read-Bitmap $bytes
-    $script:PreviewHash = Get-BytesHash $bytes
+    $script:PreviewHash = Get-WorkspaceHash $bytes
     $Ui.EmptyPreview.Visibility = 'Collapsed'
     $Ui.PreviewCaption.Text = $candidate.title
     $Ui.OpenImage.IsEnabled = $true
@@ -312,6 +362,17 @@ function Read-Candidate {
     } elseif ($review) {
         $Ui.ReviewStatus.Text = 'The image changed. Review this revision before approving.'
     }
+    $context = [pscustomobject]@{
+        card = $card.id; stage = $stage.id; path = $candidate.path; hash = $PreviewHash
+        baseNote = $Ui.ReviewNote.Text; lastText = $Ui.ReviewNote.Text
+    }
+    $draft = Read-WorkspaceDraft $StateDirectory $context
+    if ($null -ne $draft.note -and $draft.note -cne $context.baseNote) {
+        $Ui.ReviewNote.Text = $draft.note
+        $context.lastText = $draft.note
+        $Ui.DraftStatus.Text = 'Draft restored'
+    }
+    $script:DraftContext = $context
 }
 
 function Show-Stage([string] $PreferredCandidate) {
@@ -350,6 +411,7 @@ function Show-Card([string] $PreferredStage, [string] $PreferredCandidate) {
     $Ui.CardTitle.Text = $card.title
     $Ui.CardSummary.Text = $card.summary
     $Ui.RunButtons.Visibility = if ($card.workflow -eq 'playtest') { 'Visible' } else { 'Collapsed' }
+    $Ui.NextStep.Visibility = if ($card.workflow -eq 'playtest') { 'Collapsed' } else { 'Visible' }
     $script:Updating = $true
     try {
         $stages = @(Get-StageList $card)
@@ -380,9 +442,12 @@ function Show-Cards {
 }
 
 function Save-Review([string] $Decision) {
+    Save-PendingDraft
     $card = $Ui.Cards.SelectedItem
     $stage = $Ui.Stages.SelectedItem
     $candidate = $Ui.Candidates.SelectedItem
+    if (-not $DraftContext -or $DraftContext.card -ne $card.id -or $DraftContext.stage -ne $stage.id -or
+        $DraftContext.path -ne $candidate.path) { throw 'Reload the image selection before saving feedback.' }
     $path = Get-ProjectPath $candidate.path
     if (-not $PreviewHash -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $PreviewHash) {
         Read-Candidate
@@ -422,8 +487,12 @@ function Save-Review([string] $Decision) {
     }) + @($entry)
     Set-Selection
     try { Save-Session } catch { $State.reviews = $previousReviews; throw }
+    $savedContext = $DraftContext
+    $script:DraftContext = $null
+    Write-WorkspaceDraft $StateDirectory $savedContext $null
     Show-Stage $candidate.path
     Update-Handoff
+    Save-Position
     Set-Status "Saved feedback on $($candidate.title)."
 }
 
@@ -449,6 +518,7 @@ function Add-ImageCandidates {
     $State.currentCandidate = $attachments[0].path
     try { Save-Session } catch { $State.attachments = $previous; throw }
     Show-Stage $State.currentCandidate
+    Save-Position
     Set-Status 'Images added to this review step.'
 }
 
@@ -470,7 +540,8 @@ function New-SpriteCard {
     $State.currentCandidate = ''
     try { Save-Session } catch { $State.cards = $previous; throw }
     Show-Cards
-    Update-Handoff
+    Update-Runs -Force
+    Save-Position
     Set-Status "Created $title."
 }
 
@@ -586,98 +657,110 @@ function Get-Handoff([string] $Provider) {
     }
     $lines += @('', '## Project links')
     foreach ($link in @($config.links) + @($State.links)) { $lines += "- $($link.title) - $($link.path)" }
-    if ($State.lastRun) { $lines += @('', "Latest Godot run: $($State.lastRun.result)", "Log: $($State.lastRun.log)") }
+    $latestRun = Get-CardRuns | Select-Object -First 1
+    if ($latestRun) {
+        $lines += @('', "Latest Godot run: $($latestRun.result)")
+        if ($latestRun.log) { $lines += "Log: $($latestRun.log)" }
+    }
     return $lines -join [Environment]::NewLine
 }
 
-function Update-Handoff { $Ui.HandoffPreview.Text = Get-Handoff 'Codex' }
+function Update-Handoff { $Ui.HandoffPreview.Text = Get-Handoff $HandoffProvider }
 
 function Copy-Handoff([string] $Provider) {
     $text = Get-Handoff $Provider
     $null = [IO.Directory]::CreateDirectory($StateDirectory)
     $destination = Join-Path $StateDirectory ('handoff-' + $Provider.ToLowerInvariant() + '.md')
-    Write-AtomicText $destination $text
+    Write-WorkspaceText $destination $text
     [Windows.Clipboard]::SetText($text)
+    $script:HandoffProvider = $Provider
     $Ui.HandoffPreview.Text = $text
     Set-Status "Copied the $Provider handoff and saved it to $destination."
 }
 
-function Show-RunStatus {
-    if ($State.lastRun) {
-        $Ui.RunStatus.Text = $State.lastRun.result
-        $Ui.OpenRunLog.IsEnabled = [IO.File]::Exists($State.lastRun.log)
-    } else {
-        $Ui.RunStatus.Text = 'No Godot runs from this workspace yet.'
-        $Ui.OpenRunLog.IsEnabled = $false
+function Get-CardRuns {
+    $card = $Ui.Cards.SelectedItem
+    foreach ($entry in ($RunReceipts | Where-Object card -EQ $card.id)) {
+        $date = ([DateTimeOffset]$entry.createdAt).LocalDateTime.ToString('MMM d, HH:mm:ss')
+        $kind = switch ($entry.kind) { 'check' { 'Ending check' }; 'fresh' { 'Fresh playtest' }; default { 'Playtest' } }
+        [pscustomobject]@{
+            id = $entry.id; label = "$date | $kind | $($entry.status)"
+            result = $entry.result; log = Get-WorkspaceRunLog $StateDirectory $entry
+        }
     }
+    if ($card.id -eq 'demo-baseline' -and $State.lastRun) {
+        $legacyLog = $null
+        if ([IO.Path]::IsPathRooted($State.lastRun.log)) {
+            $candidateLog = [IO.Path]::GetFullPath($State.lastRun.log)
+            $logsPrefix = (Join-Path $StateDirectory 'runs').TrimEnd('\') + '\'
+            if ($candidateLog.StartsWith($logsPrefix, [StringComparison]::OrdinalIgnoreCase)) { $legacyLog = $candidateLog }
+        }
+        [pscustomobject]@{ id = 'previous'; label = 'Run from the earlier workspace'; result = $State.lastRun.result; log = $legacyLog }
+    }
+}
+
+function Show-SelectedRun {
+    $run = $Ui.RunHistory.SelectedItem
+    $Ui.RunStatus.Text = if ($run) { $run.result } else { 'No Godot runs for this card yet.' }
+    $Ui.OpenRunLog.IsEnabled = [bool]($run -and [IO.File]::Exists($run.log))
+}
+
+function Update-Runs([switch] $Force) {
+    $script:RunReceipts = @(Get-WorkspaceRuns $StateDirectory | Sort-Object { [DateTimeOffset]$_.createdAt } -Descending)
+    $active = $RunReceipts | Where-Object status -In @('queued', 'running', 'orphaned') | Select-Object -First 1
+    $RunTimer.Interval = if ($active) { [TimeSpan]::FromSeconds(1.5) } else { [TimeSpan]::FromSeconds(5) }
+    foreach ($button in @($Ui.RunDemo, $Ui.FreshDemo, $Ui.RunCheck)) { $button.IsEnabled = -not $active }
+    $runs = @(Get-CardRuns)
+    $signature = ($runs | ForEach-Object { "$($_.id)|$($_.label)|$($_.result)" }) -join "`n"
+    if ($Force -or $signature -cne $RunSignature) {
+        $selectedId = $Ui.RunHistory.SelectedItem.id
+        $Ui.RunHistory.ItemsSource = $runs
+        $Ui.RunHistory.SelectedItem = $runs | Where-Object id -EQ $selectedId | Select-Object -First 1
+        if ($Ui.RunHistory.SelectedIndex -lt 0 -and $runs.Count) { $Ui.RunHistory.SelectedIndex = 0 }
+        $Ui.ReviewRunStatus.Text = if ($runs.Count) { $runs[0].result } else { '' }
+        $script:RunSignature = $signature
+        Update-Handoff
+    }
+    Show-SelectedRun
 }
 
 function Start-GodotRun([string] $Kind) {
-    if ($RunProcess -and -not $RunProcess.HasExited) { throw 'A workspace Godot run is already active.' }
-    $headless = $Kind -eq 'check'
-    $runId = [DateTime]::Now.ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
-    $logs = Join-Path $StateDirectory 'runs'
-    $null = [IO.Directory]::CreateDirectory($logs)
-    $log = Join-Path $logs "$Kind-$runId.log"
-    $arguments = @('--path', $ProjectRoot, '--log-file', $log)
-    if ($headless) {
-        $scene = $config.godot.endingCheck
-        if (-not [IO.File]::Exists((Get-ProjectPath $scene))) { throw "Missing Godot verification scene: $scene" }
-        $arguments += @('--headless', "res://$scene")
-        $profile = Join-Path $StateDirectory "checks/$runId"
-    } else {
-        $profileId = $State.playtestProfile
+    $profileId = ''
+    if ($Kind -ne 'check') {
+        $previous = $RunReceipts | Where-Object { $_.kind -ne 'check' -and $_.enginePid } | Select-Object -First 1
+        $profileId = if ($previous) { $previous.profileId } else { $State.playtestProfile }
         if ($Kind -eq 'fresh' -or $profileId -notmatch '^[0-9a-f]{32}$') { $profileId = [guid]::NewGuid().ToString('N') }
-        $profile = Join-Path $StateDirectory "playtests/$profileId"
     }
-    $start = Get-GodotStartInfo $arguments -Headless:$headless
-    $start.EnvironmentVariables['APPDATA'] = [IO.Directory]::CreateDirectory((Join-Path $profile 'Roaming')).FullName
-    $start.EnvironmentVariables['LOCALAPPDATA'] = [IO.Directory]::CreateDirectory((Join-Path $profile 'Local')).FullName
-    $previousRun = $State.lastRun
-    $previousProfile = $State.playtestProfile
-    $State.lastRun = [pscustomobject]@{ id = $runId; kind = $Kind; log = $log; result = "Started Godot $Kind."
-    }
-    if (-not $headless) { $State.playtestProfile = $profileId }
-    try { Save-Session } catch { $State.lastRun = $previousRun; $State.playtestProfile = $previousProfile; throw }
+    $run = New-WorkspaceRun $StateDirectory $Ui.Cards.SelectedItem.id $Kind $profileId
     try {
-        $script:RunProcess = [Diagnostics.Process]::Start($start)
-        $script:RunStarted = [DateTime]::UtcNow
-        $script:RunTimedOut = $false
-        $RunTimer.Start()
-        Set-Status $State.lastRun.result
+        $start = [Diagnostics.ProcessStartInfo]::new()
+        $start.FileName = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        $start.Arguments = ConvertTo-WindowsArguments @(
+            '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', $workspaceScript,
+            '-ProjectRoot', $ProjectRoot, '-StateDirectory', $StateDirectory, '-WorkerRunId', $run.id
+        )
+        $start.UseShellExecute = $false
+        $start.CreateNoWindow = $true
+        $worker = [Diagnostics.Process]::Start($start)
+        $worker.Dispose()
+        Set-Status 'Godot run queued. Its result will stay on this card.'
     } catch {
-        $State.lastRun.result = 'Godot failed to start. ' + $_.Exception.Message
-        Save-Session
+        Set-WorkspaceLaunchFailure $StateDirectory $run.id "Godot worker failed to start: $($_.Exception.Message)"
         throw
     } finally {
-        Show-RunStatus
-        Update-Handoff
+        Update-Runs
+        $Ui.RunHistory.SelectedItem = $Ui.RunHistory.Items | Where-Object id -EQ $run.id | Select-Object -First 1
     }
 }
 
-function Complete-GodotRun {
-    if (-not $RunProcess.HasExited) {
-        if ($State.lastRun.kind -eq 'check' -and ([DateTime]::UtcNow - $RunStarted).TotalSeconds -gt 90) {
-            $script:RunTimedOut = $true
-            $RunProcess.Kill()
-        }
-        Show-RunStatus
-        return
-    }
-    $RunTimer.Stop()
-    $exitCode = $RunProcess.ExitCode
-    $RunProcess.Dispose()
-    $script:RunProcess = $null
-    $State.lastRun.result = if ($RunTimedOut) { 'Ending check timed out after 90 seconds. Open the log for details.' }
-    elseif ($exitCode -ne 0) { "Godot $($State.lastRun.kind) exited with code $exitCode. Open the log for details." }
-    elseif ($State.lastRun.kind -ne 'check') { 'Playtest closed. The workspace test profile is saved.' }
-    elseif ([IO.File]::Exists($State.lastRun.log) -and (Select-String -LiteralPath $State.lastRun.log -SimpleMatch 'Demo ending verification passed.' -Quiet)) {
-        'Demo ending check passed. The full D2-01 playthrough is still awaiting review.'
-    } else { 'Ending check closed without its pass marker. Open the log for details.' }
-    Show-RunStatus
-    Update-Handoff
-    Save-Session
-    Set-Status $State.lastRun.result
+if ($WorkerRunId) {
+    Invoke-GodotWorker $WorkerRunId
+    return
+}
+
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
+    throw 'Start the workspace in PowerShell with the -STA option.'
 }
 
 [xml] $markup = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Workspace.xaml'))
@@ -696,27 +779,46 @@ foreach ($node in $markup.SelectNodes('//*[@*[local-name()="Name"]]')) {
 }
 
 $script:Updating = $false
-$script:RunProcess = $null
+$script:DraftContext = $null
+$script:HandoffProvider = 'Codex'
+$script:RunReceipts = @()
+$script:RunSignature = ''
+$script:DraftTimer = [Windows.Threading.DispatcherTimer]::new()
+$DraftTimer.Interval = [TimeSpan]::FromMilliseconds(650)
+$DraftTimer.Add_Tick({ Invoke-Ui { Save-PendingDraft } })
 $script:RunTimer = [Windows.Threading.DispatcherTimer]::new()
-$RunTimer.Interval = [TimeSpan]::FromSeconds(1)
-$RunTimer.Add_Tick({ Invoke-Ui { Complete-GodotRun } })
+$RunTimer.Interval = [TimeSpan]::FromSeconds(1.5)
+$RunTimer.Add_Tick({ Invoke-Ui { Update-Runs } })
 
-Read-Session
+try { Read-Session } catch {
+    if ($Check) { throw }
+    $null = [Windows.MessageBox]::Show($_.Exception.Message, 'Threadbound Workspace', 'OK', 'Error')
+    return
+}
 $Ui.ProjectPath.Text = $ProjectRoot
 Show-Cards
 Show-Links
 Show-Tree
-Show-RunStatus
-Update-Handoff
+Update-Runs -Force
+if ($SessionSnapshot.Recovered -or $PositionSnapshot.Recovered) {
+    Set-Status 'Recovered workspace data from the last readable copy.'
+}
 
 $Ui.Cards.Add_SelectionChanged({
-    if (-not $Updating) { Invoke-Ui { Show-Card; Update-Handoff } }
+    if (-not $Updating) { Invoke-Ui { Show-Card; Update-Runs -Force; Save-Position } }
 })
 $Ui.Stages.Add_SelectionChanged({
-    if (-not $Updating) { Invoke-Ui { Show-Stage; Update-Handoff } }
+    if (-not $Updating) { Invoke-Ui { Show-Stage; Update-Handoff; Save-Position } }
 })
 $Ui.Candidates.Add_SelectionChanged({
-    if (-not $Updating) { Invoke-Ui { Read-Candidate; Update-Handoff } }
+    if (-not $Updating) { Invoke-Ui { Read-Candidate; Update-Handoff; Save-Position } }
+})
+$Ui.ReviewNote.Add_TextChanged({
+    if ($DraftContext -and $Ui.ReviewNote.Text -cne $DraftContext.lastText) {
+        $Ui.DraftStatus.Text = 'Saving draft...'
+        $DraftTimer.Stop()
+        $DraftTimer.Start()
+    }
 })
 $Ui.CreateSprite.Add_Click({ Invoke-Ui { New-SpriteCard } })
 $Ui.AddImages.Add_Click({ Invoke-Ui { Add-ImageCandidates } })
@@ -748,37 +850,38 @@ $Ui.LaunchFreebuff.Add_Click({ Invoke-Ui { Open-NativeChat 'Freebuff' } })
 $Ui.RunDemo.Add_Click({ Invoke-Ui { Start-GodotRun 'demo' } })
 $Ui.FreshDemo.Add_Click({ Invoke-Ui { Start-GodotRun 'fresh' } })
 $Ui.RunCheck.Add_Click({ Invoke-Ui { Start-GodotRun 'check' } })
+$Ui.RunHistory.Add_SelectionChanged({ Invoke-Ui { Show-SelectedRun } })
 $Ui.OpenRunLog.Add_Click({
     Invoke-Ui {
-        $log = $State.lastRun.log
+        $log = $Ui.RunHistory.SelectedItem.log
         if ([IO.File]::Exists($log)) { Start-Process -FilePath 'notepad.exe' -ArgumentList ('"{0}"' -f $log) }
     }
 })
 $Ui.RefreshWorkspace.Add_Click({
     Invoke-Ui {
-        if ($RunProcess) { throw 'Wait for the current Godot run to finish before refreshing the session.' }
+        Save-PendingDraft
         Read-Session
         Show-Cards
         Show-Links
         Show-Tree
-        Show-RunStatus
-        Update-Handoff
-        Set-Status 'Reloaded workspace files.'
+        Update-Runs -Force
+        $message = if ($SessionSnapshot.Recovered -or $PositionSnapshot.Recovered) {
+            'Recovered workspace data from the last readable copy.'
+        } else { 'Reloaded workspace files.' }
+        Set-Status $message
     }
 })
 $Window.Add_Closing({
     param($sender, $event)
     if ($Check) { return }
-    $savedSelection = @($State.currentCard, $State.currentStage, $State.currentCandidate) -join '|'
-    Set-Selection
-    if ($savedSelection -ne (@($State.currentCard, $State.currentStage, $State.currentCandidate) -join '|')) {
-        try { Save-Session }
-        catch { $event.Cancel = $true; Set-Status $_.Exception.Message }
-    }
+    try { Save-PendingDraft }
+    catch { $event.Cancel = $true; Set-Status $_.Exception.Message }
 })
 
 if ($Check) {
     [pscustomobject]@{ ProjectRoot = $ProjectRoot; Controls = $Ui.Count; Cards = $Ui.Cards.Items.Count; SelectedCard = $Ui.CardTitle.Text }
     return
 }
-$null = $Window.ShowDialog()
+$RunTimer.Start()
+try { $null = $Window.ShowDialog() }
+finally { $RunTimer.Stop(); $DraftTimer.Stop() }

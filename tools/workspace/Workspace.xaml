@@ -195,6 +195,7 @@
                 <Button x:Name="FreshDemo" Content="Fresh profile"/>
                 <Button x:Name="RunCheck" Content="Check ending"/>
               </WrapPanel>
+              <Button x:Name="NextStep" Content="Next step" DockPanel.Dock="Right"/>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
                 <TextBlock Text="Step" Margin="0,7,7,0"/>
                 <ComboBox x:Name="Stages" MinWidth="160" Padding="5" DisplayMemberPath="title" AutomationProperties.Name="Review step"/>
@@ -215,28 +216,38 @@
                 <TextBlock Grid.Row="1" x:Name="PreviewCaption" Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
               </Grid>
               <Grid Grid.Column="2">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel Margin="0,0,0,5">
-                  <Button x:Name="AddImages" Content="Add images" DockPanel.Dock="Right" Margin="0"/>
-                  <TextBlock Text="Candidates" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
-                </DockPanel>
-                <ListBox Grid.Row="1" x:Name="Candidates" DisplayMemberPath="label" MinHeight="52"
-                         AutomationProperties.Name="Image candidates"/>
-                <TextBlock Grid.Row="2" x:Name="StageRule" Style="{StaticResource MutedText}" Margin="0,7,0,5"/>
-                <Label Grid.Row="3" Content="_Review note" Target="{Binding ElementName=ReviewNote}" Foreground="{StaticResource Ink}" Padding="0,0,0,4"/>
-                <TextBox Grid.Row="4" x:Name="ReviewNote" ToolTip="Review note for this candidate"
-                         AutomationProperties.Name="Review note" AcceptsReturn="True" TextWrapping="Wrap"
-                         VerticalScrollBarVisibility="Auto" Height="63" Margin="0,0,0,8"/>
-                <WrapPanel Grid.Row="5">
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,5">
+                      <Button x:Name="AddImages" Content="Add images" DockPanel.Dock="Right" Margin="0"/>
+                      <TextBlock Text="Candidates" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ListBox x:Name="Candidates" DisplayMemberPath="label" MinHeight="60" MaxHeight="136"
+                             AutomationProperties.Name="Image candidates"/>
+                    <TextBlock x:Name="StageRule" Style="{StaticResource MutedText}" Margin="0,7,0,5"/>
+                    <DockPanel Margin="0,0,0,4">
+                      <TextBlock x:Name="DraftStatus" DockPanel.Dock="Right" Style="{StaticResource MutedText}" FontSize="12"
+                                 VerticalAlignment="Center" Margin="6,0,0,0"/>
+                      <Label Content="_Review note" Target="{Binding ElementName=ReviewNote}" Foreground="{StaticResource Ink}" Padding="0"/>
+                    </DockPanel>
+                    <TextBox x:Name="ReviewNote" ToolTip="Review note for this candidate"
+                             AutomationProperties.Name="Review note" AcceptsReturn="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" Height="63" Margin="0,0,0,2"/>
+                  </StackPanel>
+                </ScrollViewer>
+                <WrapPanel Grid.Row="1" Margin="0,8,0,0">
                   <Button x:Name="Approve" Content="Approve" Style="{StaticResource PrimaryButton}"/>
                   <Button x:Name="RequestChanges" Content="Request changes"/>
                   <Button x:Name="SaveNote" Content="Save note"/>
                   <Button x:Name="OpenImage" Content="Open image"/>
-                  <Button x:Name="NextStep" Content="Next step"/>
                 </WrapPanel>
               </Grid>
             </Grid>
-            <TextBlock Grid.Row="3" x:Name="ReviewStatus" Style="{StaticResource MutedText}" Margin="0,5,0,0"/>
+            <StackPanel Grid.Row="3" Margin="0,5,0,0">
+              <TextBlock x:Name="ReviewStatus" Style="{StaticResource MutedText}"/>
+              <TextBlock x:Name="ReviewRunStatus" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
+            </StackPanel>
           </Grid>
         </TabItem>
         <TabItem Header="_Files &amp; links">
@@ -285,10 +296,16 @@
             </WrapPanel>
             <TextBox Grid.Row="2" x:Name="HandoffPreview" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                      AutomationProperties.Name="Handoff preview"/>
-            <DockPanel Grid.Row="3" Margin="0,8,0,0">
-              <Button x:Name="OpenRunLog" Content="Open latest log" DockPanel.Dock="Right"/>
-              <TextBlock x:Name="RunStatus" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,6"/>
-            </DockPanel>
+            <StackPanel Grid.Row="3" Margin="0,8,0,0">
+              <DockPanel>
+                <Button x:Name="OpenRunLog" Content="Open run log" DockPanel.Dock="Right"/>
+                <Label DockPanel.Dock="Left" Content="Godot _runs" Target="{Binding ElementName=RunHistory}"
+                       Foreground="{StaticResource Ink}" Padding="0,6,10,0"/>
+                <ComboBox x:Name="RunHistory" DisplayMemberPath="label" Margin="0,0,7,7"
+                          AutomationProperties.Name="Godot runs for this card"/>
+              </DockPanel>
+              <TextBlock x:Name="RunStatus" Style="{StaticResource MutedText}" Margin="0,0,8,0"/>
+            </StackPanel>
           </Grid>
         </TabItem>
       </TabControl>
