@@ -6,16 +6,18 @@ to a Codex or Freebuff chat.
 
 ## Open the workspace
 
-From the Threadbound checkout containing these files, run this with PowerShell 7.
+From the Threadbound checkout containing these files, run this with the
+Windows PowerShell included with Windows.
 
 ```powershell
-pwsh -NoProfile -STA -File .\tools\workspace\Start-Workspace.ps1
+powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tools\workspace\Start-Workspace.ps1
 ```
 
 If the workspace is in a separate checkout, pass the live Threadbound project
 with `-ProjectRoot 'C:\path\to\threadbound'`. The launcher also recognizes a
 Threadbound project in a parent directory, including a sparse checkout nested
-under its `LocalOnly` folder. The local state defaults to
+under its `LocalOnly` folder. The command's execution policy applies to that
+process. The local state defaults to
 `LocalOnly/ThreadboundWorkspace/` in the selected project.
 
 ## Resume a task

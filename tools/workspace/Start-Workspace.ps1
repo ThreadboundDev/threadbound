@@ -1,4 +1,4 @@
-#requires -Version 7.0
+#requires -Version 5.1
 [CmdletBinding()]
 param(
     [string] $ProjectRoot,
@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
-    throw 'Start the workspace in PowerShell 7 with the -STA option.'
+    throw 'Start the workspace in PowerShell with the -STA option.'
 }
 
 if (-not $ProjectRoot) {
@@ -177,13 +177,13 @@ function Read-SmallText([string] $Path) {
     }
 }
 
-function Find-Godot([switch] $Console) {
+function Find-Godot {
     $versionPattern = "*$($config.godot.preferredVersion)*"
     $installations = @($env:ProgramFiles, ${env:ProgramFiles(x86)} | Where-Object { $_ } |
         ForEach-Object { Join-Path $_ 'Godot' } | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
     foreach ($folder in $installations) {
         $engine = Get-ChildItem -LiteralPath $folder -Filter '*.exe' -Recurse -File | Where-Object {
-            $_.Name -like $versionPattern -and ($_.Name -like '*_console.exe') -eq $Console.IsPresent
+            $_.Name -like $versionPattern -and $_.Name -notlike '*_console.exe'
         } | Select-Object -First 1
         if ($engine) { return $engine.FullName }
     }
@@ -194,9 +194,12 @@ function Find-Godot([switch] $Console) {
 
 function Get-GodotStartInfo([string[]] $Arguments, [switch] $Headless) {
     $start = [Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = Find-Godot -Console:$Headless
+    $start.FileName = Find-Godot
     $start.WorkingDirectory = $ProjectRoot
-    foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
+    $start.Arguments = ($Arguments | ForEach-Object {
+        if ($_.Contains('"')) { throw 'A Godot argument contains an invalid quote.' }
+        '"{0}"' -f ($_ -replace '(\\+)$', '$1$1')
+    }) -join ' '
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $Headless.IsPresent
     return $start
@@ -322,13 +325,13 @@ function Show-Stage([string] $PreferredCandidate) {
             $entry = Get-Review $card $stage $_.path
             $tag = if ($entry) {
                 $path = Get-ProjectPath $_.path
-                if (-not [IO.File]::Exists($path)) { '  ·  Missing' }
-                elseif ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.hash) { '  ·  Updated' }
-                elseif ($entry.decision -eq 'approved' -and $entry.basis -ne $gate.basis) { '  ·  Reopen' }
-                elseif ($entry.decision -eq 'approved') { '  ·  Approved' }
-                elseif ($entry.decision -eq 'changes') { '  ·  Revise' }
-                elseif ($entry.decision -eq 'superseded') { '  ·  Superseded' }
-                else { '  ·  Note' }
+                if (-not [IO.File]::Exists($path)) { '  |  Missing' }
+                elseif ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.hash) { '  |  Updated' }
+                elseif ($entry.decision -eq 'approved' -and $entry.basis -ne $gate.basis) { '  |  Reopen' }
+                elseif ($entry.decision -eq 'approved') { '  |  Approved' }
+                elseif ($entry.decision -eq 'changes') { '  |  Revise' }
+                elseif ($entry.decision -eq 'superseded') { '  |  Superseded' }
+                else { '  |  Note' }
             }
             [pscustomobject]@{ path = $_.path; title = $_.title; label = $_.title + $tag }
         })
@@ -477,7 +480,7 @@ function New-FileTreeItem($Item) {
     $node.Tag = $Item.FullName
     $node.ToolTip = Get-RelativeProjectPath $Item.FullName
     if ($Item.PSIsContainer -and -not ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        $null = $node.Items.Add('Loading…')
+        $null = $node.Items.Add('Loading...')
         $node.Add_Expanded({
             param($treeNode, $event)
             if ($event.OriginalSource -ne $treeNode -or $treeNode.Items.Count -ne 1 -or $treeNode.Items[0] -isnot [string]) { return }
@@ -574,15 +577,15 @@ function Get-Handoff([string] $Provider) {
                 elseif ($review.decision -eq 'approved' -and $review.basis -ne $gate.basis) { $result = 'approval needs review' }
                 else { $result = $review.decision }
             }
-            $lines += "- $($candidate.path) — $result"
+            $lines += "- $($candidate.path) - $result"
             if ($review) {
-                $lines += "  SHA-256 $($review.hash) · $($review.at)"
+                $lines += "  SHA-256 $($review.hash) | $($review.at)"
                 if ($review.note) { $lines += ($review.note -split '\r?\n' | ForEach-Object { "  > $_" }) }
             }
         }
     }
     $lines += @('', '## Project links')
-    foreach ($link in @($config.links) + @($State.links)) { $lines += "- $($link.title) — $($link.path)" }
+    foreach ($link in @($config.links) + @($State.links)) { $lines += "- $($link.title) - $($link.path)" }
     if ($State.lastRun) { $lines += @('', "Latest Godot run: $($State.lastRun.result)", "Log: $($State.lastRun.log)") }
     return $lines -join [Environment]::NewLine
 }
@@ -656,7 +659,7 @@ function Complete-GodotRun {
     if (-not $RunProcess.HasExited) {
         if ($State.lastRun.kind -eq 'check' -and ([DateTime]::UtcNow - $RunStarted).TotalSeconds -gt 90) {
             $script:RunTimedOut = $true
-            $RunProcess.Kill($true)
+            $RunProcess.Kill()
         }
         Show-RunStatus
         return
