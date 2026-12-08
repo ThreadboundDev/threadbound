@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "links": [
+    { "title": "Project worklist", "path": "docs/project_status_and_worklist.md" },
+    { "title": "Documentation index", "path": "docs/README.md" },
+    { "title": "Demo credits resource", "path": "Src/UI/DemoEnding/threadbound_demo_ending.tres" },
+    { "title": "Chamber paint (Krita)", "path": "ArtSource/Chamber/Krita/Chamber_2_0_Simplified_Paint.kra" },
+    { "title": "Shared outfit fitting (Blender)", "path": "LocalOnly/Equipment/Gear-FBX-Handoff/Blender/Threadborne_Gear_Fitting.blend" },
+    { "title": "Shared outfit review notes", "path": "docs/art/shared_gear_review_2026_12_03.md" },
+    { "title": "Demo 2.0 scene (Godot)", "path": "Src/Environment/World/Chamber Of The First Weave - Demo 2.0.tscn" },
+    { "title": "Demo feedback reports", "path": "LocalOnly/Feedback/reports" }
+  ],
+  "cards": [
+    {
+      "id": "demo-baseline",
+      "title": "Demo 2.0 baseline",
+      "summary": "D2-01 · Run New Journey through the ending, then verify Continue from a checkpoint.",
+      "workflow": "playtest",
+      "candidates": [
+        { "stage": "evidence", "title": "Doll readability · report 2", "path": "LocalOnly/Feedback/reports/2026-11-30T19-20-33_27832_27038_2/screenshot.png" },
+        { "stage": "evidence", "title": "Hands and outline · report 3", "path": "LocalOnly/Feedback/reports/2026-11-30T19-21-36_27832_89968_3/screenshot.png" }
+      ]
+    },
+    {
+      "id": "eave-runner-study",
+      "title": "Eave Runner study",
+      "summary": "Example sprite workflow using the archived Eave Runner art study.",
+      "workflow": "sprite",
+      "candidates": [
+        { "stage": "concept", "title": "Woven Eave Runner concept", "path": "ArtSource/Deliveries/woven-blue-guardians-2026-10-20/EaveRunner_Woven_Concept.png" },
+        { "stage": "sprite", "title": "Idle, run and slash overview", "path": "ArtSource/Deliveries/eave-runner-sprite-study-2026-11-21/preview/overview.png" },
+        { "stage": "sprite", "title": "Idle in Godot", "path": "ArtSource/Deliveries/eave-runner-sprite-study-2026-11-21/preview/godot/idle.png" },
+        { "stage": "test", "title": "Godot study scene capture", "path": "ArtSource/Deliveries/eave-runner-sprite-study-2026-11-21/preview/godot/run.png" }
+      ]
+    }
+  ],
+  "types": {
+    "playtest": [
+      { "id": "evidence", "title": "Playtest evidence", "rule": "Mark useful captures and note reproducible issues. Record the full route and acceptance in D2-01." }
+    ],
+    "sprite": [
+      { "id": "concept", "title": "Concept", "rule": "Check silhouette, outline, palette and readability at gameplay size." },
+      { "id": "sprite", "title": "Sprite", "rule": "Check transparent background, frame dimensions, anchors, outline, palette and pose readability." },
+      { "id": "test", "title": "Godot test", "rule": "Attach a capture from an isolated test scene. Review at gameplay scale and speed." },
+      { "id": "accept", "title": "Acceptance", "rule": "Attach the final capture and record the scene and revision you reviewed." }
+    ]
+  },
+  "godot": {
+    "preferredVersion": "4.7.2",
+    "endingCheck": "tools/demo_ending/verify_demo_ending.tscn"
+  }
+}
