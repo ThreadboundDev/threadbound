@@ -15,13 +15,19 @@ from `docs/project_status_and_worklist.md` and refreshes when that file is saved
    agent, change checkpoints, or close the window. **Save plan** saves immediately.
 3. Use **Codex** to connect and send a message. The tab streams replies and
    surfaces supported command, file-change, and question prompts. Each area
-   remembers its local App Server thread. **Link thread ID** can attach an
-   existing thread available to the signed-in local Codex profile.
+   remembers its local App Server thread. **History** lists conversations for
+   the current checkout and signed-in Codex profile. Open a transcript, load
+   earlier messages if available, or resume it in the selected work area.
+   **Link thread ID** can also attach an existing local thread.
 4. In **Freebuff**, start the embedded CLI and respond to its own sign-in,
    permission, and message prompts. **Insert task brief** inserts the selected
-   plan and checkpoint context at the terminal prompt. Use **Link conversation
-   ID** with a Freebuff conversation ID to bind its resume target to that area.
-   The CLI's `/history` also opens its history inside the tab.
+   plan and checkpoint context at the terminal prompt. **History** offers
+   local CLI conversations that can be matched to this project and shows
+   existing Freebuff Desktop entries from Threadbound's read-only catalog.
+   Freebuff Desktop cloud conversations store their messages in the provider
+   cloud session. **Open CLI history** takes you to Freebuff's own `/history`
+   command for any additional CLI conversations. **Link conversation ID**
+   also binds a CLI conversation to the selected area.
 5. In **Evidence**, open captures, source files, or Godot logs. Attach a file
    and a decision note to accept a checkpoint. The workspace records the file's
    SHA-256 with that decision. Completion totals are read from the worklist.
@@ -62,7 +68,9 @@ dotnet run --project .\tests\ThreadboundWorkspace.Tests.csproj
 
 The test executable also accepts `--freebuff <path-to-freebuff.exe>` and
 `--codex <path-to-codex.exe>` for local provider checks. Adding
-`--codex-model-smoke` sends a short connectivity request in a test thread.
+`--codex-model-smoke` sends a short connectivity request in a test thread and
+checks the saved transcript. `--project-history <project-folder>` reports
+conversation counts for the selected checkout.
 
 ## Legacy image review workspace
 

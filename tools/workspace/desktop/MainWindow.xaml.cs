@@ -431,6 +431,22 @@ public partial class MainWindow : Window
     }
 
     private void ConnectCodex(object sender, RoutedEventArgs e) => _ = SafeAsync(() => GetCodexLaneAsync(_area));
+    private async void OpenCodexHistory(object sender, RoutedEventArgs e) => await SafeAsync(async () =>
+    {
+        if (!File.Exists(_codexPath)) throw new FileNotFoundException("Start the workspace from its desktop shortcut to locate Codex.");
+        var area = _area;
+        SetStatus("Loading Threadbound’s Codex conversations…");
+        using var browser = new CodexSession(_codexPath, _store.Root);
+        await browser.OpenAsync();
+        var entries = await browser.ListHistoryAsync();
+        var selection = ShowHistory("Codex history", "Local conversations for this Threadbound checkout.",
+            entries, _store.LoadSessions(area).CodexThread, (entry, earlier) => browser.ReadHistoryAsync(entry.Id, earlier));
+        SetStatus("");
+        if (selection?.Thread is not { } thread) return;
+        LinkCodexThread(area, thread.Id);
+        await GetCodexLaneAsync(area);
+    });
+
     private void LinkCodex(object sender, RoutedEventArgs e) => Safe(() =>
     {
         var id = AskText("Link Codex thread", "Local App Server thread ID for this work area. Leave blank to start a new thread.",
@@ -438,13 +454,20 @@ public partial class MainWindow : Window
         if (id is null) return;
         if (id.Length > 0 && !Regex.IsMatch(id, "^[A-Za-z0-9][A-Za-z0-9_-]{1,127}$", RegexOptions.CultureInvariant))
             throw new ArgumentException("Enter a Codex thread ID.");
-        if (_codex.TryGetValue(_area, out var session) && (session.Sending || session.Session.TurnId is not null || session.Prompts.Count > 0))
-            throw new InvalidOperationException("Finish or stop the current Codex turn before changing the linked thread.");
-        _store.SaveSessions(_area, previous => previous with { CodexThread = id.Length == 0 ? null : id });
-        if (_codex.Remove(_area, out var old)) old.Session.Dispose();
-        ShowCodexLane();
+        LinkCodexThread(_area, id.Length == 0 ? null : id);
         SetStatus($"Saved the Codex thread link for {_area}.");
     });
+
+    private void LinkCodexThread(string area, string? id)
+    {
+        if (id is not null && _codex.GetValueOrDefault(area)?.Session.ThreadId == id) return;
+        if (_codex.TryGetValue(area, out var session) &&
+            (!session.Connected.IsCompleted || session.Sending || session.Session.TurnId is not null || session.Prompts.Count > 0))
+            throw new InvalidOperationException("Finish or stop the current Codex turn before changing the linked thread.");
+        _store.SaveSessions(area, previous => previous with { CodexThread = id });
+        if (_codex.Remove(area, out var old)) old.Session.Dispose();
+        if (_area == area) ShowCodexLane();
+    }
 
     private void InterruptCodex(object sender, RoutedEventArgs e) => _ = SafeAsync(() =>
         _codex.TryGetValue(_area, out var lane) ? lane.Session.InterruptAsync() : Task.CompletedTask);
@@ -463,6 +486,9 @@ public partial class MainWindow : Window
             try
             {
                 await lane.Session.SendAsync(request, context);
+                var thread = lane.Session.ThreadId;
+                if (thread is not null && _store.LoadSessions(area).CodexThread != thread)
+                    _store.SaveSessions(area, previous => previous with { CodexThread = thread });
                 if (_area == area && CodexInput.Text.Trim() == request) CodexInput.Clear();
             }
             finally { lane.Sending = false; }
@@ -508,14 +534,15 @@ public partial class MainWindow : Window
         {
             lane.Connected = lane.Session.ConnectAsync(_store.LoadSessions(area).CodexThread);
             await lane.Connected;
-            _store.SaveSessions(area, previous => previous with { CodexThread = lane.Session.ThreadId });
             return lane;
         }
-        catch
+        catch (Exception error)
         {
             if (ReferenceEquals(_codex.GetValueOrDefault(area), lane)) _codex.Remove(area);
             lane.Session.Dispose();
             if (_area == area) ShowCodexLane();
+            if (error is IOException && error.Message.StartsWith("no rollout found for thread id", StringComparison.OrdinalIgnoreCase))
+                throw new IOException("The linked Codex thread has no saved conversation here. Choose another in History or clear its link to start fresh.", error);
             throw;
         }
     }
@@ -621,10 +648,12 @@ public partial class MainWindow : Window
         }
     });
 
-    private async void StartFreebuff(object sender, RoutedEventArgs e) => await SafeAsync(async () =>
+    private async void StartFreebuff(object sender, RoutedEventArgs e) => await SafeAsync(() =>
+        StartFreebuffAsync(_area, _store.LoadSessions(_area).FreebuffConversation));
+
+    private async Task StartFreebuffAsync(string area, string? conversationId)
     {
         await InitializeTerminalAsync();
-        var area = _area;
         if (_freebuff.GetValueOrDefault(area)?.Session is not null)
         {
             TerminalView.Focus();
@@ -634,8 +663,11 @@ public partial class MainWindow : Window
         _freebuffPath ??= PortableFreebuff() ?? FindOnPath("freebuff.exe");
         if (_freebuffPath is null || !File.Exists(_freebuffPath))
             throw new FileNotFoundException("Freebuff CLI was not found. Choose the official freebuff.exe with Choose CLI.");
-        var saved = _store.LoadSessions(area);
-        string[] arguments = saved.FreebuffConversation is { Length: > 0 } id ? ["--continue", id] : [];
+        if (conversationId is { Length: > 0 } linked &&
+            await Task.Run(() => new FreebuffHistory(_store.Root).FindCli(linked)) is null)
+            throw new IOException("The linked Freebuff conversation could not be verified for this checkout. Open CLI history to locate it in Freebuff.");
+        if (_freebuff.GetValueOrDefault(area)?.Session is not null) return;
+        string[] arguments = conversationId is { Length: > 0 } id ? ["--continue", id] : [];
         var lane = new FreebuffLane();
         _freebuff[area] = lane;
         ShowFreebuffLane();
@@ -659,6 +691,46 @@ public partial class MainWindow : Window
             TerminalView.Focus();
         }
         catch { _freebuff.Remove(area); ShowFreebuffLane(); throw; }
+    }
+
+    private async void OpenFreebuffHistory(object sender, RoutedEventArgs e) => await SafeAsync(async () =>
+    {
+        var area = _area;
+        var source = new FreebuffHistory(_store.Root);
+        SetStatus("Loading Threadbound’s Freebuff conversations…");
+        var (entries, archiveWarning) = await Task.Run(() =>
+        {
+            var histories = new List<ChatReference>(source.ListCli());
+            string? warning = null;
+            try { histories.AddRange(source.ListDesktop()); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
+            {
+                warning = error.Message;
+            }
+            return (histories.OrderByDescending(entry => entry.Updated).ToArray(), warning);
+        });
+        SetStatus(archiveWarning ?? "");
+        var choice = ShowHistory("Freebuff history", archiveWarning ?? "CLI conversations can resume here. Desktop entries show the history available on this PC.",
+            entries, _store.LoadSessions(area).FreebuffConversation, (entry, earlier) => entry.Source == ChatSource.FreebuffDesktop
+                ? Task.Run(() => source.ReadDesktop(entry, earlier))
+                : Task.FromResult(new ChatPage("Choose Resume to load the full conversation in the Freebuff tab.")), showCliHistory: true);
+        if (choice?.OpenCliHistory == true)
+        {
+            var active = _freebuff.GetValueOrDefault(area)?.Session is not null;
+            if (!active) await StartFreebuffAsync(area, null);
+            var inserted = active && _terminalReady;
+            if (inserted) PostTerminal(new { type = "paste", text = "/history" });
+            SetStatus(inserted
+                ? "Freebuff’s /history is in the terminal input. Press Enter at its message prompt."
+                : "When Freebuff reaches its message prompt, enter /history to open its conversation list.");
+            return;
+        }
+        if (choice?.Thread is not { } thread) return;
+        if (_freebuff.GetValueOrDefault(area)?.Session is not null)
+            throw new InvalidOperationException("Close the current Freebuff session before resuming an earlier conversation.");
+        await StartFreebuffAsync(area, thread.Id);
+        _store.SaveSessions(area, previous => previous with { FreebuffConversation = thread.Id });
+        SetStatus($"Resuming {thread.Title} in {area}.");
     });
 
     private void ShowFreebuffLane()
@@ -698,8 +770,8 @@ public partial class MainWindow : Window
         var id = AskText("Link Freebuff conversation", "Conversation ID for this work area. Leave blank to clear the link.",
             _store.LoadSessions(_area).FreebuffConversation);
         if (id is null) return;
-        if (id.Length > 0 && !Regex.IsMatch(id, "^[A-Za-z0-9][A-Za-z0-9_-]{1,127}$", RegexOptions.CultureInvariant))
-            throw new ArgumentException("Enter a Freebuff conversation ID from its history.");
+        if (id.Length > 0 && new FreebuffHistory(_store.Root).FindCli(id) is null)
+            throw new ArgumentException("Choose a Freebuff CLI conversation from this checkout’s History.");
         _store.SaveSessions(_area, previous => previous with { FreebuffConversation = id.Length == 0 ? null : id });
         ShowFreebuffLane();
         SetStatus($"Saved the Freebuff conversation link for {_area}.");
@@ -718,6 +790,122 @@ public partial class MainWindow : Window
         stack.Children.Add(save);
         dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
         return dialog.ShowDialog() == true ? input.Text.Trim() : null;
+    }
+
+    private sealed record HistoryChoice(ChatReference? Thread = null, bool OpenCliHistory = false);
+
+    private HistoryChoice? ShowHistory(string title, string caption, IReadOnlyList<ChatReference> entries, string? currentId,
+        Func<ChatReference, string?, Task<ChatPage>> read, bool showCliHistory = false)
+    {
+        Brush ink = (Brush)Resources["Ink"];
+        Brush muted = (Brush)Resources["Muted"];
+        var panel = new Grid { Margin = new Thickness(17) };
+        panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        panel.RowDefinitions.Add(new RowDefinition());
+        panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(292) });
+        panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+        panel.ColumnDefinitions.Add(new ColumnDefinition());
+        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        heading.Children.Add(new TextBlock { Text = title, FontSize = 23, FontWeight = FontWeights.SemiBold });
+        heading.Children.Add(new TextBlock { Text = caption, Foreground = muted, Margin = new Thickness(0, 4, 0, 0) });
+        panel.Children.Add(heading);
+        Grid.SetColumnSpan(heading, 3);
+        var list = new ListBox { ToolTip = "Saved project conversations", HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        System.Windows.Automation.AutomationProperties.SetName(list, "Saved conversations");
+        Grid.SetRow(list, 1);
+        panel.Children.Add(list);
+        foreach (var entry in entries)
+        {
+            var row = new StackPanel();
+            row.Children.Add(new TextBlock { Text = entry.Title, TextWrapping = TextWrapping.Wrap });
+            row.Children.Add(new TextBlock { Text = entry.Detail, Foreground = muted, FontSize = 12, Margin = new Thickness(0, 3, 0, 0) });
+            list.Items.Add(new ListBoxItem { Tag = entry, Content = row });
+        }
+        var preview = new TextBox
+        {
+            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Text = entries.Count == 0
+                ? (showCliHistory ? "Open CLI history to browse any earlier sessions recognized by Freebuff." : "There are no matching local Codex conversations for this checkout.")
+                : "Select a conversation."
+        };
+        System.Windows.Automation.AutomationProperties.SetName(preview, "Conversation transcript");
+        Grid.SetRow(preview, 1);
+        Grid.SetColumn(preview, 2);
+        panel.Children.Add(preview);
+        var actions = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+        Grid.SetRow(actions, 2);
+        Grid.SetColumnSpan(actions, 3);
+        panel.Children.Add(actions);
+        var resume = new Button { Content = $"Resume in {_area}", Style = (Style)Resources["Primary"], IsEnabled = false };
+        var older = new Button { Content = "Earlier messages", IsEnabled = false };
+        var close = new Button { Content = "Close", IsCancel = true };
+        actions.Children.Add(resume);
+        actions.Children.Add(older);
+        var dialog = new Window
+        {
+            Owner = this, Title = title, Content = panel, Resources = Resources, Background = Background, Foreground = ink,
+            FontFamily = FontFamily, FontSize = FontSize, Width = 900, Height = 610, MinWidth = 680, MinHeight = 420,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        HistoryChoice? result = null;
+        ChatReference? selected = null;
+        string? cursor = null;
+        var generation = 0;
+        var closed = false;
+        dialog.Closed += (_, _) => closed = true;
+        async Task ReadPageAsync(bool previous)
+        {
+            var entry = selected;
+            if (entry is null) return;
+            var revision = ++generation;
+            var start = previous ? cursor : null;
+            older.IsEnabled = false;
+            if (!previous) preview.Text = "Loading conversation…";
+            try
+            {
+                var page = await read(entry, start);
+                if (closed || revision != generation) return;
+                cursor = page.Earlier == start ? null : page.Earlier;
+                var text = page.Transcript.Length > 0 ? page.Transcript : "There are no stored messages in this view.";
+                preview.Text = previous ? text + "\n" + preview.Text : text;
+                if (!previous) preview.ScrollToEnd();
+                older.IsEnabled = cursor is not null;
+            }
+            catch (Exception error)
+            {
+                if (!closed && revision == generation) preview.Text = error.Message;
+            }
+        }
+        list.SelectionChanged += async (_, _) =>
+        {
+            selected = (list.SelectedItem as ListBoxItem)?.Tag as ChatReference;
+            resume.IsEnabled = selected?.CanResume == true;
+            cursor = null;
+            await ReadPageAsync(previous: false);
+        };
+        older.Click += async (_, _) => await ReadPageAsync(previous: true);
+        resume.Click += (_, _) =>
+        {
+            if (selected?.CanResume != true) return;
+            result = new HistoryChoice(selected);
+            dialog.DialogResult = true;
+        };
+        if (showCliHistory)
+        {
+            var cli = new Button { Content = "Open CLI history" };
+            cli.Click += (_, _) => { result = new HistoryChoice(OpenCliHistory: true); dialog.DialogResult = true; };
+            actions.Children.Add(cli);
+        }
+        actions.Children.Add(close);
+        dialog.Loaded += (_, _) =>
+        {
+            list.SelectedItem = list.Items.OfType<ListBoxItem>().FirstOrDefault(row => (row.Tag as ChatReference)?.Id == currentId)
+                ?? list.Items.OfType<ListBoxItem>().FirstOrDefault();
+        };
+        dialog.ShowDialog();
+        return result;
     }
 
     private void PostTerminal(object message)

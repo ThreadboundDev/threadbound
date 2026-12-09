@@ -39,6 +39,27 @@ internal sealed record TaskPlan
 internal sealed record AreaSessions(string? CodexThread = null, string? FreebuffConversation = null);
 internal sealed record WorkspacePosition(string Area = "Gameplay", string? Checkpoint = null);
 internal sealed record Activity(DateTimeOffset At, string Title, string? Reference = null);
+internal enum ChatSource { Codex, FreebuffCli, FreebuffDesktop }
+internal sealed record ChatReference(string Id, string Title, DateTimeOffset Updated, ChatSource Source, bool Cloud = false)
+{
+    public bool CanResume => Source != ChatSource.FreebuffDesktop;
+    public string Detail => $"{Source switch
+    {
+        ChatSource.Codex => "Codex",
+        ChatSource.FreebuffCli => "Freebuff CLI",
+        _ when Cloud => "Freebuff Desktop · Cloud",
+        _ => "Freebuff Desktop"
+    }} · {Updated.ToLocalTime():MMM d, yyyy HH:mm}";
+
+    public static string ShortTitle(string? title, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return fallback;
+        var line = title.ReplaceLineEndings(" ").Trim();
+        return line.Length <= 120 ? line : line[..117] + "…";
+    }
+}
+
+internal sealed record ChatPage(string Transcript, string? Earlier = null);
 
 internal sealed partial class ProjectStore
 {
@@ -203,6 +224,17 @@ internal sealed partial class ProjectStore
 
     private static bool IsInside(string file, string root) =>
         file.StartsWith(Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool SameFolder(string expected, string candidate)
+    {
+        if (!Path.IsPathFullyQualified(candidate)) return false;
+        try
+        {
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(expected)).Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate)), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException) { return false; }
+    }
 
     public IReadOnlyList<Evidence> EvidenceFor(Checkpoint checkpoint)
     {

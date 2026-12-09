@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text.Json;
 using ThreadboundWorkspace;
 
 [SupportedOSPlatform("windows10.0.17763")]
@@ -73,6 +75,30 @@ internal static class WorkspaceTests
         Assert(brief.Day == new DateOnly(2026, 12, 8) && brief.Yesterday.Single().Title == "Yesterday's review" &&
                brief.Suggestions.Single().Contains("D2-01"), "The daily brief uses the local calendar and suggests the next unresolved decision.");
         Assert(CodexSession.UserText("context\n\nChase's request:\nquestion") == "question", "Restored Codex chat shows the user's request.");
+        var freebuffConfig = Path.Combine(scratch, "freebuff-fixture");
+        var cliChats = Path.Combine(freebuffConfig, "projects", Path.GetFileName(scratch), "chats");
+        foreach (var (id, root) in new[] { ("project-chat", scratch), ("different-checkout", Path.Combine(scratch, "elsewhere")) })
+        {
+            var chat = Path.Combine(cliChats, id);
+            Directory.CreateDirectory(chat);
+            File.WriteAllText(Path.Combine(chat, "run-state.json"), JsonSerializer.Serialize(new
+            {
+                title = "Saved chat", sessionState = new { fileContext = new { projectRoot = root } }
+            }));
+        }
+        var freebuffHistory = new FreebuffHistory(scratch, freebuffConfig, Path.Combine(scratch, "unused-desktop"));
+        Assert(freebuffHistory.ListCli().Single() is { Id: "project-chat", CanResume: true },
+            "Freebuff history offers resumable CLI conversations only from the selected checkout.");
+        Assert(new ChatReference("cloud", "Cloud chat", now, ChatSource.FreebuffDesktop, Cloud: true).CanResume == false,
+            "A Freebuff Desktop cloud entry cannot be launched as a CLI conversation.");
+        VerifyDesktopHistory(scratch, freebuffConfig);
+        if (Parameter(args, "--project-history") is { } workspaceProject)
+        {
+            var catalog = new FreebuffHistory(workspaceProject);
+            var desktop = catalog.ListDesktop();
+            foreach (var entry in desktop.Take(3)) _ = catalog.ReadDesktop(entry);
+            Console.WriteLine($"READ Freebuff Desktop project catalog: {desktop.Count} conversations, {desktop.Count(entry => entry.Cloud)} cloud.");
+        }
 
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
         {
@@ -108,9 +134,29 @@ internal static class WorkspaceTests
                         "The installed Codex model streamed a real answer through the workspace client.");
                 }
             }
-            using var restored = new CodexSession(codex, scratch);
-            await restored.ConnectAsync(threadId);
-            Assert(restored.ThreadId == threadId, "The installed Codex App Server resumed that conversation.");
+            if (args.Contains("--codex-model-smoke"))
+            {
+                using var restored = new CodexSession(codex, scratch);
+                var restoredTranscript = new ConcurrentQueue<string>();
+                restored.Transcript += restoredTranscript.Enqueue;
+                await restored.ConnectAsync(threadId);
+                Assert(restored.ThreadId == threadId, "The installed Codex App Server resumed that conversation.");
+                Assert(string.Concat(restoredTranscript).Contains("Codex\r\nWORKSPACE-CONNECTION-OK"),
+                    "Resuming the Codex thread restores the actual earlier reply.");
+                using var browser = new CodexSession(codex, scratch);
+                await browser.OpenAsync();
+                Assert((await browser.ListHistoryAsync()).Any(entry => entry.Id == threadId),
+                    "The real Codex history browser finds the conversation in the selected checkout.");
+                Assert((await browser.ReadHistoryAsync(threadId)).Transcript.Contains("Codex\r\nWORKSPACE-CONNECTION-OK"),
+                    "Opening the saved Codex conversation previews its transcript without resuming it.");
+            }
+            if (Parameter(args, "--project-history") is { } project)
+            {
+                using var browser = new CodexSession(codex, project);
+                await browser.OpenAsync();
+                var entries = await browser.ListHistoryAsync();
+                Console.WriteLine($"READ Codex project catalog: {entries.Count} local conversations.");
+            }
         }
         Console.WriteLine("Workspace checks passed.");
         return 0;
@@ -126,4 +172,42 @@ internal static class WorkspaceTests
         var code = await end.Task.WaitAsync(TimeSpan.FromSeconds(25));
         return (code, string.Concat(output));
     }
+
+    private static void VerifyDesktopHistory(string project, string cliRoot)
+    {
+        var marker = Guid.NewGuid().ToString("D");
+        var projectMetadata = Path.Combine(project, ".freebuff");
+        var desktopRoot = Path.Combine(project, "desktop-fixture");
+        var archive = Path.Combine(desktopRoot, "projects", "workspace-" + marker);
+        Directory.CreateDirectory(projectMetadata);
+        Directory.CreateDirectory(archive);
+        File.WriteAllText(Path.Combine(projectMetadata, "project-id"), marker);
+        File.WriteAllText(Path.Combine(archive, "project.json"), JsonSerializer.Serialize(new { projectId = marker, projectPath = project }));
+        var dbPath = Path.Combine(archive, "desktop-v2.db");
+        var root = project.Replace("'", "''");
+        if (sqlite3_open_v2(dbPath, out var database, 6, nint.Zero) != 0) throw new IOException("Could not create the fixture database.");
+        try
+        {
+            var sql = $$"""
+                CREATE TABLE threads(id TEXT, project_id TEXT, project_path TEXT, title TEXT, updated_at INTEGER, execution_target TEXT, harness_id TEXT);
+                CREATE TABLE messages(seq INTEGER, thread_id TEXT, role TEXT, parts_json TEXT);
+                INSERT INTO threads VALUES('belongs-here','different-provider-id','{{root}}','Earlier Freebuff review',1765296000000,'local','codebuff');
+                INSERT INTO threads VALUES('other','different-provider-id','C:\\elsewhere','Other project',1765296000000,'local','codebuff');
+                INSERT INTO messages VALUES(1,'belongs-here','assistant','[{"type":"text","text":"LOCAL ARCHIVE REPLY"}]');
+                """;
+            if (sqlite3_exec(database, sql, nint.Zero, nint.Zero, nint.Zero) != 0) throw new IOException("Could not write the history fixture.");
+        }
+        finally { sqlite3_close(database); }
+        var history = new FreebuffHistory(project, cliRoot, desktopRoot);
+        var entry = history.ListDesktop().Single();
+        Assert(entry.Id == "belongs-here" && history.ReadDesktop(entry).Transcript.Contains("LOCAL ARCHIVE REPLY", StringComparison.Ordinal),
+            "Desktop history scopes by project path and can preview a locally stored transcript.");
+    }
+
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sqlite3_open_v2([MarshalAs(UnmanagedType.LPUTF8Str)] string filename, out nint database, int flags, nint vfs);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sqlite3_exec(nint database, [MarshalAs(UnmanagedType.LPUTF8Str)] string sql, nint callback, nint state, nint error);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sqlite3_close(nint database);
 }

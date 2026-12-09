@@ -24,9 +24,9 @@ internal sealed class CodexSession(string executable, string directory) : IDispo
     public event Action<CodexPrompt>? Prompt;
     public event Action? Closed;
 
-    public async Task ConnectAsync(string? savedThread)
+    public async Task OpenAsync()
     {
-        if (_process is not null) throw new InvalidOperationException("This Codex session is already connected.");
+        if (_process is not null) throw new InvalidOperationException("This Codex server is already connected.");
         var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
@@ -43,6 +43,11 @@ internal sealed class CodexSession(string executable, string directory) : IDispo
             clientInfo = new { name = "threadbound_workspace", title = "Threadbound Workspace", version = "0.3.0" }
         });
         await WriteAsync(new { method = "initialized" });
+    }
+
+    public async Task ConnectAsync(string? savedThread)
+    {
+        await OpenAsync();
         if (savedThread is null)
         {
             var response = await RequestAsync("thread/start", new { cwd = directory, serviceName = "threadbound-workspace" });
@@ -61,27 +66,68 @@ internal sealed class CodexSession(string executable, string directory) : IDispo
     {
         try
         {
-            var response = await RequestAsync("thread/turns/list",
-                new { threadId = ThreadId, limit = 15, sortDirection = "desc", itemsView = "full" });
-            foreach (var turn in response.GetProperty("data").EnumerateArray().Reverse())
+            if (ThreadId is not null)
             {
-                if (!turn.TryGetProperty("items", out var items)) continue;
-                foreach (var item in items.EnumerateArray())
-                {
-                    if (Text(item, "type") == "agentMessage") Transcript?.Invoke($"Codex\r\n{Text(item, "text")}\r\n\r\n");
-                    if (Text(item, "type") == "userMessage" && item.TryGetProperty("content", out var content))
-                    {
-                        var request = string.Join("\r\n", content.EnumerateArray()
-                            .Where(message => Text(message, "type") == "text").Select(message => UserText(Text(message, "text") ?? "")));
-                        Transcript?.Invoke($"You\r\n{request}\r\n\r\n");
-                    }
-                }
+                var page = await ReadHistoryAsync(ThreadId);
+                if (page.Transcript.Length > 0) Transcript?.Invoke(page.Transcript);
             }
         }
         catch (Exception error) when (error is IOException or JsonException or InvalidOperationException)
         {
             Transcript?.Invoke($"History unavailable for this connection. {error.Message}\r\n\r\n");
         }
+    }
+
+    public async Task<IReadOnlyList<ChatReference>> ListHistoryAsync()
+    {
+        var history = new List<ChatReference>();
+        string? cursor = null;
+        for (var page = 0; page < 4; page++)
+        {
+            var result = await RequestAsync("thread/list", new
+            {
+                cwd = directory, currentAccountOnly = true, sourceKinds = new[] { "appServer", "cli", "vscode", "exec", "unknown" },
+                sortKey = "updated_at", sortDirection = "desc", limit = 50, cursor
+            });
+            foreach (var thread in result.GetProperty("data").EnumerateArray())
+            {
+                var path = Text(thread, "cwd");
+                if (path is null || !ProjectStore.SameFolder(directory, path)) continue;
+                var id = RequiredString(thread, "id");
+                var title = Text(thread, "name");
+                if (string.IsNullOrWhiteSpace(title)) title = Text(thread, "preview");
+                var updated = thread.TryGetProperty("updatedAt", out var value) && value.TryGetInt64(out var seconds)
+                    ? DateTimeOffset.FromUnixTimeSeconds(seconds) : DateTimeOffset.UnixEpoch;
+                history.Add(new ChatReference(id, ChatReference.ShortTitle(title, "Untitled Codex conversation"), updated, ChatSource.Codex));
+            }
+            var next = Text(result, "nextCursor");
+            if (string.IsNullOrEmpty(next) || next == cursor) break;
+            cursor = next;
+        }
+        return history.DistinctBy(item => item.Id).ToArray();
+    }
+
+    public async Task<ChatPage> ReadHistoryAsync(string threadId, string? earlier = null)
+    {
+        var response = await RequestAsync("thread/turns/list",
+            new { threadId, cursor = earlier, limit = 20, sortDirection = "desc", itemsView = "full" });
+        var transcript = new StringBuilder();
+        foreach (var turn in response.GetProperty("data").EnumerateArray().Reverse())
+        {
+            if (!turn.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) continue;
+            foreach (var item in items.EnumerateArray())
+            {
+                if (Text(item, "type") == "agentMessage" && Text(item, "text") is { Length: > 0 } answer)
+                    transcript.AppendLine("Codex").AppendLine(answer).AppendLine();
+                if (Text(item, "type") == "userMessage" && item.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array)
+                {
+                    var request = string.Join("\r\n", content.EnumerateArray()
+                        .Where(message => Text(message, "type") == "text").Select(message => UserText(Text(message, "text") ?? "")));
+                    if (request.Length > 0) transcript.AppendLine("You").AppendLine(request).AppendLine();
+                }
+            }
+        }
+        return new ChatPage(transcript.ToString(), Text(response, "nextCursor"));
     }
 
     internal static string UserText(string payload)
