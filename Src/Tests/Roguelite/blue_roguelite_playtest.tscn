@@ -481,11 +481,11 @@ editor_description = "Start and retry position."
 position = Vector2(330, 745)
 
 [node name="ShoreStart" type="Marker2D" parent="Markers"]
-editor_description = "Crossing this X position starts the roaming encounter."
+editor_description = "Crossing this X position enters the shore and activates the placed-enemies comparison."
 position = Vector2(1100, 790)
 
 [node name="DockThreshold" type="Marker2D" parent="Markers"]
-editor_description = "Crossing this X position ends roaming pressure and starts the dock fight."
+editor_description = "Crossing this X position starts the dock Bell fight and changes the music."
 position = Vector2(4400, 790)
 
 [node name="DockGuard" type="Marker2D" parent="Markers"]
@@ -528,6 +528,15 @@ position = Vector2(3800, 472)
 [node name="Flyer6" type="Marker2D" parent="SpawnLanes/Flyer"]
 position = Vector2(4180, 525)
 
+[node name="FlyerLanding" type="Marker2D" parent="SpawnLanes/Flyer"]
+position = Vector2(825, 455)
+
+[node name="FlyerWestDock" type="Marker2D" parent="SpawnLanes/Flyer"]
+position = Vector2(4695, 445)
+
+[node name="FlyerEastDock" type="Marker2D" parent="SpawnLanes/Flyer"]
+position = Vector2(5700, 523)
+
 [node name="Bumper" type="Node2D" parent="SpawnLanes"]
 
 [node name="Bumper1" type="Marker2D" parent="SpawnLanes/Bumper"]
@@ -551,6 +560,15 @@ position = Vector2(3790, 735)
 [node name="Bumper7" type="Marker2D" parent="SpawnLanes/Bumper"]
 position = Vector2(4160, 735)
 
+[node name="BumperLanding" type="Marker2D" parent="SpawnLanes/Bumper"]
+position = Vector2(810, 741)
+
+[node name="BumperWestDock" type="Marker2D" parent="SpawnLanes/Bumper"]
+position = Vector2(4675, 736)
+
+[node name="BumperEastDock" type="Marker2D" parent="SpawnLanes/Bumper"]
+position = Vector2(5640, 735)
+
 [node name="Bell" type="Node2D" parent="SpawnLanes"]
 
 [node name="Bell1" type="Marker2D" parent="SpawnLanes/Bell"]
@@ -567,6 +585,15 @@ position = Vector2(3500, 716)
 
 [node name="Bell5" type="Marker2D" parent="SpawnLanes/Bell"]
 position = Vector2(4085, 712)
+
+[node name="BellLanding" type="Marker2D" parent="SpawnLanes/Bell"]
+position = Vector2(1065, 720)
+
+[node name="BellWestDock" type="Marker2D" parent="SpawnLanes/Bell"]
+position = Vector2(4475, 711)
+
+[node name="BellEastDock" type="Marker2D" parent="SpawnLanes/Bell"]
+position = Vector2(5800, 712)
 
 [node name="RunActors" type="Node2D" parent="."]
 

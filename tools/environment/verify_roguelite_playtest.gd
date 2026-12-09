@@ -35,26 +35,39 @@ func verify() -> void:
 	roaming = room.get_node("RunActors/Roaming")
 	await frames(32)
 	check(player.is_on_floor() and room.stage == room.Stage.ENTRY, "The real player starts on the west landing.")
-	check(roaming.get_child_count() == 0, "The landing is quiet.")
+	check(roaming.get_child_count() == 0, "The first arrival has a short lead-in.")
 	verify_paint_and_lake()
 	verify_music("bamboo_battle_1.wav")
 	await capture("blue-roguelite-entry")
 
+	var normal_health: int = health.max_health
+	health.configure(10000)
+	await frames(32)
+	check(room.stage == room.Stage.ENTRY and room.total_spawned > 0, "Escalating spawns start on the west landing.")
 	Input.action_press(&"move_right")
-	await frames(127)
+	for frame in 210:
+		if room.stage == room.Stage.SHORE:
+			break
+		await physics_frame
 	Input.action_release(&"move_right")
-	check(room.stage == room.Stage.SHORE, "Walking out of the landing starts shore pressure.")
+	check(room.stage == room.Stage.SHORE, "Walking out of the landing continues into the shore.")
 	await frames(110)
 	check(room.total_spawned > 0, "Pressure spawns enemies in reach.")
 	check(roaming.get_child_count() <= room.live_cap(), "The live cap is respected.")
 
 	var early_interval: float = room.spawn_interval()
+	room.pressure_time = 39.0
+	await move_to(Vector2(2240, 730))
+	await frames(600)
+	check(room.pressure_time > 42.0 and roaming.get_child_count() == room.live_cap(), "The roster fills its cap after 42 seconds.")
+	var full_roster_count: int = room.total_spawned
+	await frames(260)
+	check(room.total_spawned > full_roster_count and roaming.get_child_count() <= room.live_cap(),
+		"New enemies keep arriving with a full roster past the reported stall.")
 	room.pressure_time = 74.0
 	check(room.spawn_interval() < early_interval and room.live_cap() == 5, "Pressure reaches a bounded faster rate.")
-	await move_to(Vector2(2240, 730))
-	await frames(610)
-	check(room.total_spawned >= 5 and roaming.get_child_count() == 5,
-		"Escalation fills its budget and respects the cap (spawned %d, live %d)." % [room.total_spawned, roaming.get_child_count()])
+	await verify_spawn_controls()
+	verify_spawn_fallback()
 	await capture("blue-roguelite-shore")
 	var distant_enemy := roaming.get_child(0) as Node2D
 	distant_enemy.global_position = Vector2(1510, 730)
@@ -63,7 +76,7 @@ func verify() -> void:
 
 	await move_to(Vector2(4470, 730))
 	var dock := room.get_node("RunActors/Dock") as Node2D
-	check(room.stage == room.Stage.DOCK and roaming.get_child_count() == 0, "Crossing the dock threshold ends roaming spawns.")
+	check(room.stage == room.Stage.DOCK, "Crossing the dock threshold starts the authored fight.")
 	check(dock.get_child_count() == 1, "The dock has one authored guard.")
 	verify_music("bamboo_battle_2.wav")
 	var guard: Node2D = dock.get_child(0)
@@ -73,15 +86,22 @@ func verify() -> void:
 	await capture("blue-roguelite-bell")
 	var dock_spawned: int = room.total_spawned
 	await frames(100)
-	check(dock_spawned == room.total_spawned, "Roaming pressure stays off in the dock fight.")
+	check(room.total_spawned > dock_spawned and roaming.get_child_count() <= room.live_cap(), "Roaming spawns continue during the dock fight.")
 	check(hit(guard.get_node("Hurtbox"), 1000, player), "The guard receives normal player damage.")
 	await frames(2)
 	check(room.stage == room.Stage.CLEAR, "Beating the dock Bell clears the level.")
+	var cleared_spawned: int = room.total_spawned
+	await move_to(Vector2(5780, 730))
+	await frames(110)
+	check(room.total_spawned > cleared_spawned and room.stage == room.Stage.CLEAR,
+		"Pressure keeps spawning at the far end after the Bell is defeated.")
 
+	health.configure(normal_health)
 	key(KEY_B)
 	await frames(32)
 	check(room.placed_enemies and room.stage == room.Stage.ENTRY and health.current_health == health.max_health,
 		"B changes mode and starts a fresh attempt.")
+	check(room.SPAWN_SPEEDS[room.spawn_speed_index] == 3.0, "Changing modes preserves the selected spawn speed.")
 	verify_music("bamboo_battle_1.wav")
 	await move_to(Vector2(2210, 730))
 	check(roaming.get_child_count() == 3, "Placed mode gives one of each enemy role.")
@@ -125,6 +145,55 @@ func verify() -> void:
 	await frames(3)
 	print("ROGUELITE PLAYTEST: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func verify_spawn_controls() -> void:
+	var default_interval: float = room.spawn_interval()
+	key(KEY_EQUAL)
+	key(KEY_KP_ADD)
+	key(KEY_EQUAL)
+	key(KEY_EQUAL)
+	await frames(2)
+	var fast_interval: float = room.spawn_interval()
+	check(room.SPAWN_SPEEDS[room.spawn_speed_index] == 3.0 and is_equal_approx(fast_interval * 3.0, default_interval),
+		"Plus and keypad plus increase cadence to the supported maximum.")
+	key(KEY_MINUS)
+	await frames(2)
+	check(room.spawn_interval() > fast_interval, "Minus slows the cadence during the same attempt.")
+	key(KEY_EQUAL)
+	key(KEY_P)
+	await frames(2)
+	var stopped_clock: float = room.pressure_time
+	var stopped_timer: float = room.next_wave
+	var stopped_count: int = room.total_spawned
+	await frames(100)
+	check(room.spawns_paused and is_equal_approx(room.pressure_time, stopped_clock) and
+		is_equal_approx(room.next_wave, stopped_timer) and room.total_spawned == stopped_count,
+		"P freezes the spawn clock and pending arrival.")
+	key(KEY_P)
+	await frames(80)
+	check(not room.spawns_paused and room.total_spawned > stopped_count, "P resumes arrivals at the selected rate.")
+
+	paused = true
+	stopped_clock = room.pressure_time
+	stopped_count = room.total_spawned
+	await frames(85)
+	check(is_equal_approx(room.pressure_time, stopped_clock) and room.total_spawned == stopped_count,
+		"Pausing the game also freezes arrivals.")
+	paused = false
+
+
+func verify_spawn_fallback() -> void:
+	var preferred_role: int = room.Enemy.Role.BUMPER
+	var originals: Dictionary = {}
+	for marker: Marker2D in room.spawn_lanes[preferred_role].get_children():
+		originals[marker] = marker.position
+		marker.global_position = player.global_position
+	var fallback: Marker2D = room._pick_spawn_marker(preferred_role)
+	for marker: Marker2D in originals:
+		marker.position = originals[marker]
+	check(fallback != null and fallback.get_parent().get_index() != preferred_role,
+		"An unavailable preferred lane falls back to another enemy role.")
 
 
 func verify_enemy(role: int) -> void:

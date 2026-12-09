@@ -1,12 +1,16 @@
 # Blue Shore Roguelite Playtest
 
-Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. The scene uses the Threadborne's existing movement, grapple, swimming, and attacks. **R** starts a fresh attempt. **B** restarts in the other encounter mode so you can try the same route with placed enemies or escalating spawns.
+Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. The scene uses the Threadborne's existing movement, grapple, swimming, and attacks.
+
+- **+ / −** adjust spawn speed from **0.5× to 3×** during an attempt. The HUD shows the current rate.
+- **P** pauses or resumes spawning and its timer while play continues. The normal game pause also freezes spawning.
+- **R** restarts the attempt at the selected speed. **B** switches between escalating spawns and the placed-enemy comparison.
 
 ## Route
 
-The west landing gives you room to warm up. Follow the lower pier, take the upper gantries for an aerial approach, or dive through the pier gap for a cache that restores health and AP. Swim east from the cache to reach a dry pocket and a ramp back to the dock approach.
+Start on the west landing. Follow the lower pier, take the upper gantries for an aerial approach, or dive through the pier gap for a cache that restores health and AP. Swim east from the cache to reach a dry pocket and a ramp back to the dock approach.
 
-Roaming pressure starts where the landing gives way to the pier. It increases from three to five active enemies, with shorter gaps between arrivals. Enemies enter at spaced markers. Enemies far behind free a slot as you move on. Crossing into the east dock ends roaming pressure and starts a single fight with a larger Bell. Beat it to finish the attempt.
+Escalating spawns start on the landing and continue through the dock fight and after the Bell falls. The live roaming cap grows from three to five. When it fills, an incoming enemy takes the place of one farther away. Crossing into the east dock also starts the larger Bell fight.
 
 Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Battle 2 at the dock and returns to the first track when you restart.
 
@@ -25,3 +29,7 @@ The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita
 ## Verification
 
 Run `tools/environment/verify_roguelite_playtest.gd` with Godot's `--script` option to check both encounter modes, retries, enemy damage, and the dock handoff. Run it with a renderer and pass an output directory after `--` to capture the playtest and regenerate the Krita reference.
+
+## Playtest Feedback
+
+December 9 playtest. Chase reported that spawning stopped at about 42 seconds and the current moveset felt weak under sustained pressure. Use the speed control to compare how the same kit feels at different rates in the next playtest. Moveset changes are a separate design decision.
