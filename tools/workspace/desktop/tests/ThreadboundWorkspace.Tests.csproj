@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\ProjectStore.cs" Link="ProjectStore.cs"/>
+    <Compile Include="..\DailyBrief.cs" Link="DailyBrief.cs"/>
+    <Compile Include="..\CodexSession.cs" Link="CodexSession.cs"/>
+    <Compile Include="..\FreebuffSession.cs" Link="FreebuffSession.cs"/>
+  </ItemGroup>
+</Project>

@@ -1,16 +1,82 @@
 # Threadbound Workspace
 
-A local Windows workspace for picking up the current Threadbound task,
-opening working files, reviewing image revisions, and passing the results
-to a Codex or Freebuff chat.
+Threadbound's Windows project home brings the worklist, project planning, Codex,
+Freebuff, and checkpoint evidence into one window. The active milestone comes
+from `docs/project_status_and_worklist.md` and refreshes when that file is saved.
 
-## Open the workspace
+## Work a checkpoint
+
+1. Open **Home** for yesterday's recorded activity and today's suggested
+   checkpoints. The daily brief uses this PC's local calendar and draws from
+   Git commits, saved plans, review decisions, and completed workspace Godot
+   runs.
+2. Pick a work area and a checkpoint. Use **Plan** to set the goal, owner,
+   status, and next steps. Plan changes are saved when you send context to an
+   agent, change checkpoints, or close the window. **Save plan** saves immediately.
+3. Use **Codex** to connect and send a message. The tab streams replies and
+   surfaces supported command, file-change, and question prompts. Each area
+   remembers its local App Server thread. **Link thread ID** can attach an
+   existing thread available to the signed-in local Codex profile.
+4. In **Freebuff**, start the embedded CLI and respond to its own sign-in,
+   permission, and message prompts. **Insert task brief** inserts the selected
+   plan and checkpoint context at the terminal prompt. Use **Link conversation
+   ID** with a Freebuff conversation ID to bind its resume target to that area.
+   The CLI's `/history` also opens its history inside the tab.
+5. In **Evidence**, open captures, source files, or Godot logs. Attach a file
+   and a decision note to accept a checkpoint. The workspace records the file's
+   SHA-256 with that decision. Completion totals are read from the worklist.
+
+The workspace stores the current area, checkpoint, task plans, review
+decisions, and provider links in `LocalOnly/ThreadboundWorkspace/ProjectHome/`.
+Agent conversations are handled by their own local clients. The installed
+Codex CLI and Freebuff CLI use their respective account sign-in. Browser-based
+account sign-in may open a browser.
+
+## Build and launch the project home
+
+The Windows build uses the .NET 8 desktop runtime and Microsoft Edge WebView2.
+From the workspace checkout, build it into the selected project's local
+workspace folder. The first build restores the pinned WebView2 SDK.
+
+```powershell
+powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tools\workspace\Start-Workspace.ps1 -BuildDesktop
+```
+
+Open **Threadbound Workspace** from the existing desktop shortcut after
+building. New builds become active on the next launch, and the launcher
+locates the installed Codex CLI. The Freebuff tab looks for `freebuff.exe` under
+`LocalOnly/ThreadboundWorkspace/Agents/Freebuff/` and then on PATH. **Choose CLI**
+can select the official standalone Freebuff executable for the current
+workspace session. Keep its `tree-sitter.wasm` beside it. See the
+[Freebuff CLI docs](https://docs.freebuff.page/cli/) for provider setup.
+
+The bundled terminal assets are from the official `@xterm/xterm` 6.0.0 package.
+Its license is in `desktop/Terminal/LICENSE`. Neither agent is bundled into
+the desktop build.
+
+Run the project-home checks from `tools/workspace/desktop`:
+
+```powershell
+dotnet run --project .\tests\ThreadboundWorkspace.Tests.csproj
+```
+
+The test executable also accepts `--freebuff <path-to-freebuff.exe>` and
+`--codex <path-to-codex.exe>` for local provider checks. Adding
+`--codex-model-smoke` sends a short connectivity request in a test thread.
+
+## Legacy image review workspace
+
+The original image approval workflow is available when launching with
+`-Legacy`. It continues to use its original session, drafts, and durable
+Godot runs.
+
+### Open the legacy workspace
 
 From the Threadbound checkout containing these files, run this with the
 Windows PowerShell included with Windows.
 
 ```powershell
-powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tools\workspace\Start-Workspace.ps1
+powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tools\workspace\Start-Workspace.ps1 -Legacy
 ```
 
 If the workspace is in a separate checkout, pass the live Threadbound project

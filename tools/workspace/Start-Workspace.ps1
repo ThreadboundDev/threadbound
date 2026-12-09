@@ -4,7 +4,10 @@ param(
     [string] $ProjectRoot,
     [string] $StateDirectory,
     [switch] $Check,
-    [string] $WorkerRunId
+    [string] $WorkerRunId,
+    [ValidateSet('check', 'demo', 'fresh')] [string] $QueueRun,
+    [switch] $Legacy,
+    [switch] $BuildDesktop
 )
 
 $ErrorActionPreference = 'Stop'
@@ -161,6 +164,18 @@ function ConvertTo-WindowsArguments([string[]] $Arguments) {
         if ($_.Contains('"')) { throw 'A launch argument contains an invalid quote.' }
         '"{0}"' -f ($_ -replace '(\\+)$', '$1$1')
     }) -join ' '
+}
+
+function Find-WorkspaceCodex {
+    $command = Get-Command 'codex.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($command) { return $command.Source }
+    try {
+        $package = Get-AppxPackage -Name 'OpenAI.Codex' -ErrorAction Stop | Select-Object -First 1
+        if ($package) {
+            $candidate = Join-Path $package.InstallLocation 'app/resources/codex.exe'
+            if ([IO.File]::Exists($candidate)) { return $candidate }
+        }
+    } catch { Write-Verbose $_.Exception.Message }
 }
 
 function Get-GodotStartInfo([string[]] $Arguments, [switch] $Headless) {
@@ -724,14 +739,15 @@ function Update-Runs([switch] $Force) {
     Show-SelectedRun
 }
 
-function Start-GodotRun([string] $Kind) {
+function Start-WorkspaceGodot([string] $Kind, [string] $Card, [string] $LegacyProfile) {
     $profileId = ''
     if ($Kind -ne 'check') {
-        $previous = $RunReceipts | Where-Object { $_.kind -ne 'check' -and $_.enginePid } | Select-Object -First 1
-        $profileId = if ($previous) { $previous.profileId } else { $State.playtestProfile }
+        $previous = Get-WorkspaceRuns $StateDirectory | Where-Object { $_.kind -ne 'check' -and $_.enginePid } |
+            Sort-Object { [DateTimeOffset]$_.createdAt } -Descending | Select-Object -First 1
+        $profileId = if ($previous) { $previous.profileId } else { $LegacyProfile }
         if ($Kind -eq 'fresh' -or $profileId -notmatch '^[0-9a-f]{32}$') { $profileId = [guid]::NewGuid().ToString('N') }
     }
-    $run = New-WorkspaceRun $StateDirectory $Ui.Cards.SelectedItem.id $Kind $profileId
+    $run = New-WorkspaceRun $StateDirectory $Card $Kind $profileId
     try {
         $start = [Diagnostics.ProcessStartInfo]::new()
         $start.FileName = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
@@ -743,18 +759,65 @@ function Start-GodotRun([string] $Kind) {
         $start.CreateNoWindow = $true
         $worker = [Diagnostics.Process]::Start($start)
         $worker.Dispose()
-        Set-Status 'Godot run queued. Its result will stay on this card.'
     } catch {
         Set-WorkspaceLaunchFailure $StateDirectory $run.id "Godot worker failed to start: $($_.Exception.Message)"
         throw
-    } finally {
-        Update-Runs
-        $Ui.RunHistory.SelectedItem = $Ui.RunHistory.Items | Where-Object id -EQ $run.id | Select-Object -First 1
     }
+    return $run
+}
+
+function Start-GodotRun([string] $Kind) {
+    try {
+        $run = Start-WorkspaceGodot $Kind $Ui.Cards.SelectedItem.id $State.playtestProfile
+        Set-Status 'Godot run queued. Its result will stay on this card.'
+    } finally { Update-Runs }
+    $Ui.RunHistory.SelectedItem = $Ui.RunHistory.Items | Where-Object id -EQ $run.id | Select-Object -First 1
 }
 
 if ($WorkerRunId) {
     Invoke-GodotWorker $WorkerRunId
+    return
+}
+
+if ($QueueRun) {
+    $snapshot = Read-WorkspaceSnapshot $statePath @('playtestProfile')
+    $null = Start-WorkspaceGodot $QueueRun 'demo-baseline' $snapshot.Data.playtestProfile
+    Write-Output 'Godot run queued. Its result will appear under Evidence.'
+    return
+}
+
+$desktopFolder = Join-Path $StateDirectory 'Desktop'
+$desktopExe = Join-Path $desktopFolder 'ThreadboundWorkspace.exe'
+$desktopPointer = Join-Path $desktopFolder 'current.txt'
+if ([IO.File]::Exists($desktopPointer)) {
+    $currentBuild = [IO.File]::ReadAllText($desktopPointer).Trim()
+    if ($currentBuild -match '^[0-9a-f]{32}$') {
+        $installedExe = Join-Path $desktopFolder "versions/$currentBuild/ThreadboundWorkspace.exe"
+        if ([IO.File]::Exists($installedExe)) { $desktopExe = $installedExe }
+    }
+}
+if ($BuildDesktop) {
+    $desktopProject = Join-Path $PSScriptRoot 'desktop/ThreadboundWorkspace.csproj'
+    $buildId = [guid]::NewGuid().ToString('N')
+    $buildFolder = Join-Path $desktopFolder "versions/$buildId"
+    & dotnet publish $desktopProject -c Release -o $buildFolder --self-contained false -p:RestoreLockedMode=true
+    if ($LASTEXITCODE -ne 0) { throw 'The Threadbound desktop build failed.' }
+    $publishedExe = Join-Path $buildFolder 'ThreadboundWorkspace.exe'
+    if (-not [IO.File]::Exists($publishedExe)) { throw 'The desktop build did not contain its launch executable.' }
+    Write-WorkspaceText $desktopPointer $buildId
+    Write-Output $publishedExe
+    return
+}
+if (-not $Legacy -and -not $Check -and [IO.File]::Exists($desktopExe)) {
+    $desktop = [Diagnostics.ProcessStartInfo]::new()
+    $desktop.FileName = $desktopExe
+    $arguments = @('--project', $ProjectRoot, '--state', $StateDirectory, '--launcher', $workspaceScript)
+    $codex = Find-WorkspaceCodex
+    if ($codex) { $arguments += @('--codex', $codex) }
+    $desktop.Arguments = ConvertTo-WindowsArguments $arguments
+    $desktop.WorkingDirectory = $ProjectRoot
+    $desktop.UseShellExecute = $false
+    $null = [Diagnostics.Process]::Start($desktop)
     return
 }
 

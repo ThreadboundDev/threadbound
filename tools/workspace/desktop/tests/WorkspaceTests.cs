@@ -1,0 +1,129 @@
+using System.Collections.Concurrent;
+using System.Runtime.Versioning;
+using ThreadboundWorkspace;
+
+[SupportedOSPlatform("windows10.0.17763")]
+internal static class WorkspaceTests
+{
+    private static void Assert(bool condition, string label)
+    {
+        if (!condition) throw new InvalidOperationException(label);
+        Console.WriteLine($"PASS {label}");
+    }
+
+    private static string? Parameter(string[] args, string key)
+    {
+        var index = Array.IndexOf(args, key);
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+
+    public static async Task<int> Main(string[] args)
+    {
+        var scratch = Path.Combine(Path.GetTempPath(), "tb-home-" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(Path.Combine(scratch, "docs"));
+        File.WriteAllText(Path.Combine(scratch, "project.godot"), "config_version=5");
+        var state = Path.Combine(scratch, "state");
+        var store = new ProjectStore(scratch, state);
+        File.WriteAllText(store.WorklistPath, """
+            # Worklist
+            ## Demo 2.0
+            - [ ] **D2-01 — Baseline.** Run New Journey.
+              Capture the ending.
+            - [X] **D2-02 — Player checks.** Verify base gear.
+            ## Earlier work
+            - [ ] **D2-01 — Old plan.** Archived.
+            """);
+        var milestone = store.LoadMilestone();
+        Assert(milestone.Checkpoints.Count == 2 && milestone.Complete == 1 &&
+               milestone.Checkpoints[0].Instructions == "Run New Journey. Capture the ending.", "The current worklist supplies milestones and full checkpoint instructions.");
+        File.WriteAllText(store.WorklistPath, File.ReadAllText(store.WorklistPath).Replace("[ ] **D2-01 — Baseline", "[x] **D2-01 — Baseline"));
+        Assert(store.LoadMilestone().Complete == 2, "A saved worklist change updates the milestone count.");
+
+        var now = new DateTimeOffset(2026, 12, 9, 0, 30, 0, TimeSpan.Zero);
+        var plan = store.SavePlan("D2-01", 0, "Finish the opening route", "1. New Journey\n2. Continue", "Codex", "In progress", now);
+        Assert(plan.Revision == 1 && store.TaskBrief(milestone.Checkpoints[0], "Gameplay").Contains(plan.Plan),
+            "Both agent inputs can use the saved task brief.");
+        var stale = false;
+        try { store.SavePlan("D2-01", 0, "stale", "", "Chase", "Planned", now); }
+        catch (IOException) { stale = true; }
+        Assert(stale && store.LoadPlan("D2-01").Goal == plan.Goal, "A stale editor cannot overwrite an updated plan.");
+        var acceptedWithoutFile = false;
+        try { store.RecordDecision("D2-01", "Accepted", "Looks good", "", now); }
+        catch (ArgumentException) { acceptedWithoutFile = true; }
+        Assert(acceptedWithoutFile, "Checkpoint acceptance requires a real evidence file.");
+        var evidence = Path.Combine(scratch, "docs", "ending.log");
+        File.WriteAllText(evidence, "Godot check passed");
+        var decision = store.RecordDecision("D2-01", "Accepted", "Opening route accepted", evidence, now).Decisions.Single();
+        Assert(decision.Hash?.Length == 64 && decision.Evidence == "docs/ending.log" &&
+               store.LoadPlan("D2-01").Status == "Accepted", "Acceptance stores a decision and the evidence bytes it refers to.");
+        Assert(store.LoadMilestone().Checkpoints[1].Complete, "The actual worklist still supplies milestone completion.");
+        store.SaveSessions("Gameplay", saved => saved with { CodexThread = "codex-gameplay" });
+        store.SaveSessions("Gameplay", saved => saved with { FreebuffConversation = "freebuff-gameplay" });
+        store.SaveSessions("Art", saved => saved with { CodexThread = "codex-art" });
+        store.SavePosition(new WorkspacePosition("Gameplay", "D2-01"));
+        var reopened = new ProjectStore(scratch, state);
+        Assert(reopened.LoadSessions("Gameplay") == new AreaSessions("codex-gameplay", "freebuff-gameplay") &&
+               reopened.LoadSessions("Art").CodexThread == "codex-art" &&
+               reopened.LoadPosition() == new WorkspacePosition("Gameplay", "D2-01"),
+            "Reopening keeps the task and both provider references scoped to the correct area.");
+
+        var eastern = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+        var brief = DailyBrief.Create(milestone, reopened.LoadPlan,
+            [new Activity(now.AddHours(-20), "Yesterday's review"), new Activity(now.AddMinutes(-15), "Today's plan")], now, eastern);
+        Assert(brief.Day == new DateOnly(2026, 12, 8) && brief.Yesterday.Single().Title == "Yesterday's review" &&
+               brief.Suggestions.Single().Contains("D2-01"), "The daily brief uses the local calendar and suggests the next unresolved decision.");
+        Assert(CodexSession.UserText("context\n\nChase's request:\nquestion") == "question", "Restored Codex chat shows the user's request.");
+
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+        {
+            var command = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+            var terminal = await ReadConsole(command, ["/d", "/q"], scratch, "echo THREADBOUND-PTY-OK\rexit\r");
+            Assert(terminal.ExitCode == 0 && terminal.Output.Contains("THREADBOUND-PTY-OK", StringComparison.Ordinal),
+                "The embedded Windows terminal receives keyboard input and process output.");
+            if (Parameter(args, "--freebuff") is { } freebuff)
+            {
+                var version = await ReadConsole(freebuff, ["--version"], scratch);
+                Assert(version.ExitCode == 0 && System.Text.RegularExpressions.Regex.IsMatch(version.Output, @"0\.\d+\.\d+"),
+                    "The verified Freebuff binary runs inside the same embedded terminal.");
+            }
+        }
+
+        if (Parameter(args, "--codex") is { } codex)
+        {
+            string threadId;
+            using (var session = new CodexSession(codex, scratch))
+            {
+                await session.ConnectAsync(null);
+                threadId = session.ThreadId ?? throw new InvalidOperationException("Codex did not start a local thread.");
+                Assert(threadId.Length > 0, "The installed Codex App Server created a real local thread.");
+                if (args.Contains("--codex-model-smoke"))
+                {
+                    var transcript = new ConcurrentQueue<string>();
+                    var end = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    session.Transcript += transcript.Enqueue;
+                    session.Status += status => { if (status.StartsWith("Codex · ")) end.TrySetResult(status); };
+                    await session.SendAsync("Reply with only WORKSPACE-CONNECTION-OK. This is a connection smoke test.", "A local workspace integration test.");
+                    var status = await end.Task.WaitAsync(TimeSpan.FromSeconds(90));
+                    Assert(status == "Codex · completed" && string.Concat(transcript).Contains("Codex\r\nWORKSPACE-CONNECTION-OK"),
+                        "The installed Codex model streamed a real answer through the workspace client.");
+                }
+            }
+            using var restored = new CodexSession(codex, scratch);
+            await restored.ConnectAsync(threadId);
+            Assert(restored.ThreadId == threadId, "The installed Codex App Server resumed that conversation.");
+        }
+        Console.WriteLine("Workspace checks passed.");
+        return 0;
+    }
+
+    private static async Task<(uint? ExitCode, string Output)> ReadConsole(string executable, IReadOnlyList<string> args, string path, string? input = null)
+    {
+        var output = new ConcurrentQueue<string>();
+        var end = new TaskCompletionSource<uint?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var terminal = new FreebuffSession(executable, args, path, output.Enqueue, result => end.TrySetResult(result));
+        if (input is not null && !terminal.Write(input)) throw new IOException("Test input could not be queued.");
+        terminal.Resize(94, 24);
+        var code = await end.Task.WaitAsync(TimeSpan.FromSeconds(25));
+        return (code, string.Concat(output));
+    }
+}

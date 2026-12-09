@@ -1,0 +1,281 @@
+<Window x:Class="ThreadboundWorkspace.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Threadbound Workspace" Width="1220" Height="820" MinWidth="1000" MinHeight="700"
+        WindowStartupLocation="CenterScreen" Background="#151922" Foreground="#F2EDE5"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Panel" Color="#202631"/>
+    <SolidColorBrush x:Key="Edge" Color="#3A444F"/>
+    <SolidColorBrush x:Key="Ink" Color="#F2EDE5"/>
+    <SolidColorBrush x:Key="Muted" Color="#BFC5CE"/>
+    <SolidColorBrush x:Key="Gold" Color="#EDC78B"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#40536C"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#36435A"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
+    <Style TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="Subtle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+    </Style>
+    <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="18"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="#2B3544"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/><Setter Property="Padding" Value="12,8"/>
+      <Setter Property="Margin" Value="0,0,8,6"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="5">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Gold}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Gold}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".82"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".42"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Gold}"/><Setter Property="Foreground" Value="#201B17"/>
+    </Style>
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/><Setter Property="Padding" Value="3"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Padding" Value="9,8"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#141821"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Ink}"/><Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+      <Setter Property="Padding" Value="9,7"/><Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Foreground" Value="#161E2A"/><Setter Property="Padding" Value="7,5"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="#161E2A"/></Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Padding" Value="16,9"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="TabEdge" BorderThickness="0,0,0,2" BorderBrush="Transparent"
+                    Background="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                <Setter TargetName="TabEdge" Property="BorderBrush" Value="{StaticResource Gold}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabEdge" Property="Background" Value="{StaticResource Panel}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="24,18,24,12">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,18">
+      <Button DockPanel.Dock="Right" Content="Open worklist" Click="OpenWorklist" VerticalAlignment="Center"/>
+      <Image x:Name="Brand" DockPanel.Dock="Left" Width="52" Height="52" Margin="0,0,11,0"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="Threadbound Workspace" FontSize="27" FontWeight="SemiBold"/>
+        <TextBlock x:Name="ProjectLabel" Style="{StaticResource Subtle}" FontSize="12"/>
+      </StackPanel>
+    </DockPanel>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="255"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,18">
+          <TextBlock Text="Work area" Style="{StaticResource Section}" Margin="0,0,0,7"/>
+          <ListBox x:Name="Areas" SelectionChanged="AreaChanged" AutomationProperties.Name="Work area"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Margin="0,0,0,9">
+          <TextBlock x:Name="MilestoneTitle" Style="{StaticResource Section}"/>
+          <TextBlock x:Name="MilestoneProgress" Style="{StaticResource Subtle}" Margin="0,3,0,0"/>
+        </StackPanel>
+        <ListBox Grid.Row="2" x:Name="Checkpoints" SelectionChanged="CheckpointChanged" AutomationProperties.Name="Milestone checkpoints">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel>
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxWidth="216" ToolTip="{Binding Title}"/>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Subtle}" FontSize="12" Margin="0,4,0,0"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Grid.Row="3" Content="Refresh project" HorizontalAlignment="Left" Margin="0,12,0,0" Click="RefreshProject"/>
+      </Grid>
+
+      <TabControl x:Name="Views" Grid.Column="2" Background="Transparent" BorderBrush="{StaticResource Edge}"
+                  Foreground="{StaticResource Ink}" SelectionChanged="ViewChanged">
+        <TabItem Header="_Home">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="17" MaxWidth="950" HorizontalAlignment="Stretch">
+              <TextBlock x:Name="DateLabel" Style="{StaticResource Subtle}"/>
+              <TextBlock Text="Your daily brief" FontSize="30" FontWeight="SemiBold" Margin="0,3,0,17"/>
+              <Border Background="{StaticResource Panel}" CornerRadius="7" Padding="15" Margin="0,0,0,17">
+                <StackPanel>
+                  <TextBlock x:Name="HomeCheckpoint" Style="{StaticResource Section}"/>
+                  <TextBlock x:Name="HomeGoal" Style="{StaticResource Subtle}" Margin="0,5,0,10"/>
+                  <Button Content="Open checkpoint plan" Style="{StaticResource Primary}" Click="OpenPlan" HorizontalAlignment="Left" Margin="0"/>
+                </StackPanel>
+              </Border>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Yesterday" Style="{StaticResource Section}" Margin="0,0,0,8"/>
+                  <TextBlock x:Name="YesterdayText" Style="{StaticResource Subtle}" Margin="0,0,0,8"/>
+                  <ListBox x:Name="Yesterday" MouseDoubleClick="OpenActivity" AutomationProperties.Name="Yesterday's updates">
+                    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextWrapping="Wrap" ToolTip="{Binding Title}"/></DataTemplate></ListBox.ItemTemplate>
+                  </ListBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="Suggestions for today" Style="{StaticResource Section}" Margin="0,0,0,8"/>
+                  <ItemsControl x:Name="Suggestions">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate><Border Background="{StaticResource Panel}" Padding="10" CornerRadius="4" Margin="0,0,0,7"><TextBlock Text="{Binding}"/></Border></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="_Plan" x:Name="PlanTab">
+          <Grid Margin="17">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,13">
+              <TextBlock x:Name="PlanTitle" Style="{StaticResource Section}"/>
+              <TextBlock x:Name="PlanInstructions" Style="{StaticResource Subtle}" Margin="0,5,0,0"/>
+            </StackPanel>
+            <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+              <Label Content="_Owner" Target="{Binding ElementName=TaskOwner}" Foreground="{StaticResource Ink}"/>
+              <ComboBox x:Name="TaskOwner" MinWidth="108" SelectionChanged="PlanChanged" Margin="0,0,13,0"/>
+              <Label Content="_Status" Target="{Binding ElementName=PlanStatus}" Foreground="{StaticResource Ink}"/>
+              <ComboBox x:Name="PlanStatus" MinWidth="155" SelectionChanged="PlanChanged"/>
+            </WrapPanel>
+            <StackPanel Grid.Row="2" Margin="0,0,0,10">
+              <Label Content="_Goal" Target="{Binding ElementName=Goal}" Foreground="{StaticResource Ink}" Padding="0,0,0,4"/>
+              <TextBox x:Name="Goal" TextChanged="PlanChanged"/>
+            </StackPanel>
+            <Grid Grid.Row="3" Margin="0,0,0,10">
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+              <Label Content="Plan and _next steps" Target="{Binding ElementName=Plan}" Foreground="{StaticResource Ink}" Padding="0,0,0,4"/>
+              <TextBox Grid.Row="1" x:Name="Plan" TextChanged="PlanChanged" AcceptsReturn="True"/>
+            </Grid>
+            <WrapPanel Grid.Row="4">
+              <Button Content="Save plan" Style="{StaticResource Primary}" Click="SavePlan"/>
+              <Button Content="Review evidence" Click="OpenEvidenceTab"/>
+            </WrapPanel>
+          </Grid>
+        </TabItem>
+        <TabItem Header="_Codex" x:Name="CodexTab">
+          <Grid Margin="17">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,7">
+              <WrapPanel DockPanel.Dock="Right">
+                <Button Content="Connect or resume" Click="ConnectCodex"/>
+                <Button Content="Link thread ID" Click="LinkCodex"/>
+                <Button Content="Stop turn" Click="InterruptCodex"/>
+              </WrapPanel>
+              <TextBlock x:Name="CodexStatus" Style="{StaticResource Subtle}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBox Grid.Row="1" x:Name="Conversation" IsReadOnly="True" AutomationProperties.Name="Codex conversation"/>
+            <Border x:Name="PromptBox" Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="5" Padding="10" Margin="0,8,0,0" Visibility="Collapsed">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="210">
+                <StackPanel>
+                  <TextBlock x:Name="PromptTitle" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="PromptDetails" Style="{StaticResource Subtle}" Margin="0,5,0,4"/>
+                  <StackPanel x:Name="PromptAnswers"/>
+                  <WrapPanel Margin="0,6,0,0">
+                    <Button x:Name="ApprovePrompt" Content="Approve once" Click="AnswerCodex" Style="{StaticResource Primary}"/>
+                    <Button x:Name="DeclinePrompt" Content="Decline" Click="AnswerCodex"/>
+                  </WrapPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+            <DockPanel Grid.Row="3" Margin="0,9,0,0">
+              <Button DockPanel.Dock="Right" Content="Send to Codex" Style="{StaticResource Primary}" Click="SendCodex" Margin="8,0,0,0"/>
+              <TextBox x:Name="CodexInput" MinHeight="51" MaxHeight="110" AcceptsReturn="True" AutomationProperties.Name="Message to Codex"/>
+            </DockPanel>
+          </Grid>
+        </TabItem>
+        <TabItem Header="_Freebuff" x:Name="FreebuffTab">
+          <Grid Margin="17">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <WrapPanel Margin="0,0,0,5">
+              <Button Content="Start or resume Freebuff" Style="{StaticResource Primary}" Click="StartFreebuff"/>
+              <Button Content="Insert task brief" Click="PasteFreebuff"/>
+              <Button Content="Close session" Click="StopFreebuff"/>
+              <Button Content="Choose CLI" Click="ChooseFreebuff"/>
+              <Button Content="Link conversation ID" Click="LinkFreebuff"/>
+            </WrapPanel>
+            <TextBlock Grid.Row="1" x:Name="FreebuffStatus" Style="{StaticResource Subtle}" Margin="0,0,0,7"/>
+            <web:WebView2 Grid.Row="2" x:Name="TerminalView" DefaultBackgroundColor="#141821"/>
+          </Grid>
+        </TabItem>
+        <TabItem Header="_Evidence" x:Name="EvidenceTab">
+          <Grid Margin="17">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,8">
+              <WrapPanel x:Name="PlaytestButtons" DockPanel.Dock="Right">
+                <Button Content="Run demo" Click="RunDemo"/>
+                <Button Content="Check ending" Click="RunEnding"/>
+              </WrapPanel>
+              <TextBlock Text="Checkpoints and review" Style="{StaticResource Section}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Grid Grid.Row="1" Margin="0,0,0,10">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <ListBox x:Name="EvidenceList" SelectionChanged="EvidenceChanged" MouseDoubleClick="OpenEvidence" AutomationProperties.Name="Checkpoint evidence"/>
+              <Border Grid.Column="2" Background="#141821" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="5" Padding="9">
+                <Grid>
+                  <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <Image x:Name="EvidenceImage" Stretch="Uniform"/>
+                  <TextBlock x:Name="EvidenceDetails" Style="{StaticResource Subtle}" VerticalAlignment="Center" TextAlignment="Center"/>
+                  <ScrollViewer Grid.Row="1" MaxHeight="95" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="EvidenceDecision" Style="{StaticResource Subtle}"/>
+                  </ScrollViewer>
+                </Grid>
+              </Border>
+            </Grid>
+            <Grid Grid.Row="2">
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <DockPanel Margin="0,0,0,6">
+                <Button Content="Choose evidence" DockPanel.Dock="Right" Click="BrowseEvidence" Margin="7,0,0,0"/>
+                <TextBox x:Name="EvidencePath" AutomationProperties.Name="Evidence path"/>
+              </DockPanel>
+              <TextBox Grid.Row="1" x:Name="DecisionNote" Height="62" AcceptsReturn="True" AutomationProperties.Name="Decision note" Margin="0,0,0,8"/>
+              <WrapPanel Grid.Row="2">
+                <Button x:Name="AcceptReview" Content="Accept checkpoint" Style="{StaticResource Primary}" Click="RecordReview"/>
+                <Button x:Name="RequestReviewChanges" Content="Request changes" Click="RecordReview"/>
+                <Button Content="Save review note" Click="RecordReview"/>
+                <Button Content="Open evidence" Click="OpenEvidence"/>
+              </WrapPanel>
+            </Grid>
+          </Grid>
+        </TabItem>
+      </TabControl>
+    </Grid>
+    <TextBlock Grid.Row="2" x:Name="StatusLine" Style="{StaticResource Subtle}" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+  </Grid>
+</Window>
