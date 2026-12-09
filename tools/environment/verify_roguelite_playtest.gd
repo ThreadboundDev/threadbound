@@ -1,0 +1,267 @@
+extends SceneTree
+## Exercises the isolated scene through the real player, health and input hooks.
+
+const ROOM := "res://Src/Tests/Roguelite/blue_roguelite_playtest.tscn"
+const SAVE := "user://demo_save.cfg"
+
+var room
+var player: CharacterBody2D
+var health: Node
+var roaming: Node2D
+var checks := 0
+var failures := 0
+
+
+func _initialize() -> void:
+	verify.call_deferred()
+
+
+func verify() -> void:
+	var save_hash := FileAccess.get_sha256(SAVE)
+	var scene := load(ROOM) as PackedScene
+	if scene == null or not scene.can_instantiate():
+		push_error("Cannot load the roguelite playtest scene.")
+		quit(1)
+		return
+
+	room = scene.instantiate()
+	root.add_child(room)
+	current_scene = room
+	var debug_canvas := root.get_node_or_null("DebugUI/DebugCanvas") as CanvasLayer
+	if debug_canvas:
+		debug_canvas.hide()
+	player = room.get_node("Player")
+	health = player.get_node("HealthComponent")
+	roaming = room.get_node("RunActors/Roaming")
+	await frames(32)
+	check(player.is_on_floor() and room.stage == room.Stage.ENTRY, "The real player starts on the west landing.")
+	check(roaming.get_child_count() == 0, "The landing is quiet.")
+	verify_music("bamboo_battle_1.wav")
+	await capture("blue-roguelite-entry")
+
+	Input.action_press(&"move_right")
+	await frames(127)
+	Input.action_release(&"move_right")
+	check(room.stage == room.Stage.SHORE, "Walking out of the landing starts shore pressure.")
+	await frames(110)
+	check(room.total_spawned > 0, "Pressure spawns enemies in reach.")
+	check(roaming.get_child_count() <= room.live_cap(), "The live cap is respected.")
+
+	var early_interval: float = room.spawn_interval()
+	room.pressure_time = 74.0
+	check(room.spawn_interval() < early_interval and room.live_cap() == 5, "Pressure reaches a bounded faster rate.")
+	await move_to(Vector2(2240, 730))
+	await frames(610)
+	check(room.total_spawned >= 5 and roaming.get_child_count() == 5,
+		"Escalation fills its budget and respects the cap (spawned %d, live %d)." % [room.total_spawned, roaming.get_child_count()])
+	await capture("blue-roguelite-shore")
+	var distant_enemy := roaming.get_child(0) as Node2D
+	distant_enemy.global_position = Vector2(1510, 730)
+	await move_to(Vector2(4140, 730))
+	check(not is_instance_valid(distant_enemy), "Enemies left far behind free their slots for the next area.")
+
+	await move_to(Vector2(4470, 730))
+	var dock := room.get_node("RunActors/Dock") as Node2D
+	check(room.stage == room.Stage.DOCK and roaming.get_child_count() == 0, "Crossing the dock threshold ends roaming spawns.")
+	check(dock.get_child_count() == 1, "The dock has one authored guard.")
+	verify_music("bamboo_battle_2.wav")
+	var guard: Node2D = dock.get_child(0)
+	check(guard.get("dock_guard") and guard.get("role") == room.Enemy.Role.BELL, "The dock guard is a larger Bell.")
+	await move_to(Vector2(4775, 730))
+	await frames(22)
+	await capture("blue-roguelite-bell")
+	var dock_spawned: int = room.total_spawned
+	await frames(100)
+	check(dock_spawned == room.total_spawned, "Roaming pressure stays off in the dock fight.")
+	check(hit(guard.get_node("Hurtbox"), 1000, player), "The guard receives normal player damage.")
+	await frames(2)
+	check(room.stage == room.Stage.CLEAR, "Beating the dock Bell clears the level.")
+
+	key(KEY_B)
+	await frames(32)
+	check(room.placed_enemies and room.stage == room.Stage.ENTRY and health.current_health == health.max_health,
+		"B changes mode and starts a fresh attempt.")
+	verify_music("bamboo_battle_1.wav")
+	await move_to(Vector2(2210, 730))
+	check(roaming.get_child_count() == 3, "Placed mode gives one of each enemy role.")
+	var roster: Dictionary = {}
+	for enemy in roaming.get_children():
+		roster[enemy.role] = true
+	check(roster.size() == 3, "The roster covers flyer, bumper and Bell.")
+	await frames(350)
+	check(room.total_spawned == 3, "Placed mode stays fixed over time.")
+
+	await move_to(Vector2(2390, 922))
+	check(player.call("is_in_prototype_water"), "The pier gap leads into the real swim volume.")
+	await move_to(Vector2(2790, 1200))
+	check(room.cache_collected and not room.cache.visible, "Swimming to the cache claims it once.")
+	await move_to(Vector2(3485, 965))
+	action(&"move_right", true)
+	await frames(115)
+	action(&"move_right", false)
+	check(player.position.x >= 4100 and not player.call("is_in_prototype_water") and player.is_on_floor(),
+		"Swimming right leads up the cistern exit ramp (position %s)." % player.position)
+	await move_to(Vector2(2540, 350))
+	check(player.is_on_floor(), "The high route provides usable landing surfaces.")
+	await move_to(Vector2(2700, 730))
+	check(player.is_on_floor(), "The east end of the main pier supports the player.")
+	key(KEY_R)
+	await frames(26)
+	check(room.placed_enemies and room.stage == room.Stage.ENTRY and not room.cache_collected,
+		"R retains the comparison mode and restores the cache.")
+	await verify_pier_jump()
+	await verify_grapple_route()
+	await verify_player_attack()
+
+	for role in 3:
+		await verify_enemy(role)
+	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
+	await capture_paint_reference()
+	room.queue_free()
+	await frames(3)
+	print("ROGUELITE PLAYTEST: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)
+
+
+func verify_enemy(role: int) -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var spawn_position := Vector2(490, 538 if role == room.Enemy.Role.FLYER else 743)
+	room._spawn_enemy(role, spawn_position, roaming)
+	var enemy := roaming.get_child(0) as CharacterBody2D
+	var initial_health: int = health.current_health
+	await frames(115)
+	check(health.current_health < initial_health, "Enemy role %d can land its telegraphed attack." % role)
+	check(hit(enemy.get_node("Hurtbox"), 1000, player), "Enemy role %d receives player damage." % role)
+	await frames(2)
+	check(room.defeated_count == 1 and roaming.get_child_count() == 0, "Enemy role %d leaves the roster when defeated." % role)
+	await frames(15)
+	hit(player.get_node("Hurtbox"), 1000, null)
+	await frames(30)
+	check(room.stage == room.Stage.ENTRY and health.current_health == health.max_health,
+		"Defeat returns to a fresh attempt for role %d." % role)
+
+
+func verify_pier_jump() -> void:
+	room.stage = room.Stage.CLEAR
+	await move_to(Vector2(2245, 730))
+	action(&"move_right", true)
+	action(&"Jump", true)
+	await frames(17)
+	var air_position := player.position
+	action(&"Jump", false)
+	await frames(49)
+	action(&"move_right", false)
+	await frames(10)
+	check(player.global_position.x > 2455.0 and player.is_on_floor(),
+		"A normal jump crosses the pier gap (air %s, end %s)." % [air_position, player.position])
+
+
+func verify_player_attack() -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	action(&"move_right", true)
+	await frames(2)
+	action(&"move_right", false)
+	room._spawn_enemy(room.Enemy.Role.BELL, Vector2(805, 743), roaming)
+	var bell_health := roaming.get_child(0).get_node("HealthComponent")
+	action(&"aim_right", true)
+	action(&"Attack", true)
+	await frames(15)
+	action(&"Attack", false)
+	action(&"aim_right", false)
+	await frames(30)
+	check(bell_health.current_health < bell_health.max_health, "The equipped player's normal attack damages the Bell.")
+
+
+func verify_grapple_route() -> void:
+	await move_to(Vector2(1600, 730))
+	var gloves: Node = player.get("current_gloves")
+	action(&"aim_up", true)
+	action(&"Grapple", true)
+	var attached := false
+	for index in 42:
+		await physics_frame
+		if gloves.call("is_grapple_attached"):
+			attached = true
+			break
+	action(&"Grapple", false)
+	action(&"aim_up", false)
+	check(attached, "The real grapple attaches to the upper gantry from the lower pier.")
+
+
+func hit(hurtbox: Area2D, amount: int, source: Node) -> bool:
+	var damage := DamageData.new()
+	damage.source = source
+	damage.amount = amount
+	damage.hit_pause = 0.0
+	return hurtbox.receive_hit(damage)
+
+
+func verify_music(file: String) -> void:
+	var music := root.get_node("AudioManager").get("_music_player") as AudioStreamPlayer
+	check(music != null and music.playing and music.stream != null and music.stream.resource_path.ends_with(file),
+		"The Music bus plays %s." % file)
+
+
+func key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = true
+	Input.parse_input_event(event)
+
+
+func action(name: StringName, pressed: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = name
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func move_to(point: Vector2) -> void:
+	player.global_position = point
+	player.velocity = Vector2.ZERO
+	player.reset_physics_interpolation()
+	await frames(22)
+
+
+func frames(count: int) -> void:
+	for index in count:
+		await physics_frame
+	await process_frame
+
+
+func check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func capture(name: String) -> void:
+	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().is_empty():
+		return
+	var directory := OS.get_cmdline_user_args()[0]
+	await RenderingServer.frame_post_draw
+	check(root.get_texture().get_image().save_png(directory.path_join(name + ".png")) == OK, "Saved " + name)
+
+
+func capture_paint_reference() -> void:
+	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().is_empty():
+		return
+	var directory := OS.get_cmdline_user_args()[0]
+	var viewport := SubViewport.new()
+	viewport.disable_3d = true
+	viewport.world_2d = World2D.new()
+	viewport.size = Vector2i(6390, 1950)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	viewport.canvas_transform = Transform2D(0.0, Vector2(240, 330))
+	for layer in ["BlockoutBackdrop", "Geometry", "Volumes", "BlockoutSigns"]:
+		viewport.add_child(room.get_node(layer).duplicate())
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var result := viewport.get_texture().get_image().save_png(directory.path_join("blue-roguelite-krita-reference.png"))
+	check(result == OK, "Saved the full-scale Krita reference.")
+	viewport.queue_free()
+	await process_frame

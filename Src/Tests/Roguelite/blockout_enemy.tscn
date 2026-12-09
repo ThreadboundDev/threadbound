@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/Tests/Roguelite/blockout_enemy.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://Src/Components/health_component.gd" id="2_health"]
+[ext_resource type="Script" path="res://Src/Components/hurtbox_component.gd" id="3_hurtbox"]
+
+[node name="BlockoutEnemy" type="CharacterBody2D" groups=["enemies"]]
+z_index = 12
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_enemy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+invincible_after_hit = 0.08
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 4
+script = ExtResource("3_hurtbox")
+health_component_path = NodePath("../HealthComponent")
+hurtbox_owner_path = NodePath("..")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
