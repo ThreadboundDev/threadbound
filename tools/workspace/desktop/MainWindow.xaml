@@ -198,7 +198,6 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,7">
               <WrapPanel DockPanel.Dock="Right">
-                <Button Content="Connect or resume" Click="ConnectCodex"/>
                 <Button Content="History" Click="OpenCodexHistory" AutomationProperties.Name="Codex history"/>
                 <Button Content="Link thread ID" Click="LinkCodex"/>
                 <Button Content="Stop turn" Click="InterruptCodex"/>

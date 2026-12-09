@@ -13,11 +13,16 @@ from `docs/project_status_and_worklist.md` and refreshes when that file is saved
 2. Pick a work area and a checkpoint. Use **Plan** to set the goal, owner,
    status, and next steps. Plan changes are saved when you send context to an
    agent, change checkpoints, or close the window. **Save plan** saves immediately.
-3. Use **Codex** to connect and send a message. The tab streams replies and
+3. Send a message in **Codex** to start or continue a conversation. The tab streams replies and
    surfaces supported command, file-change, and question prompts. Each area
    remembers its local App Server thread. **History** lists conversations for
    the current checkout and signed-in Codex profile. Open a transcript, load
-   earlier messages if available, or resume it in the selected work area.
+   earlier messages if available, or open it in the selected work area.
+   The Codex tab checks for new saved messages in its linked local thread
+   every six seconds while idle and uses write access while running a turn.
+   If you continue the same local thread through
+   remote access to this computer, saved messages appear here automatically.
+   Tasks running in a separate Codex Cloud environment have their own history.
    **Link thread ID** can also attach an existing local thread.
 4. In **Freebuff**, start the embedded CLI and respond to its own sign-in,
    permission, and message prompts. **Insert task brief** inserts the selected
@@ -38,6 +43,9 @@ from `docs/project_status_and_worklist.md` and refreshes when that file is saved
    brief. You can reopen the source image to edit its marks. Attach a file
    and a decision note to accept a checkpoint. The workspace records the
    file's SHA-256 with that decision.
+
+Both **History** windows refresh their local conversation lists automatically.
+Choose **Latest messages** after browsing earlier pages to follow saved replies.
 
 The workspace stores the current area, checkpoint, task plans, review
 decisions, markup, and provider links in `LocalOnly/ThreadboundWorkspace/ProjectHome/`.

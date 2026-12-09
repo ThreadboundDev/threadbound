@@ -19,12 +19,15 @@ namespace ThreadboundWorkspace;
 public partial class MainWindow : Window
 {
     private const string TerminalAddress = "https://terminal.threadbound.invalid/index.html";
+    private static readonly TimeSpan ChatRefreshInterval = TimeSpan.FromSeconds(6);
     private readonly Dictionary<string, CodexLane> _codex = new();
+    private readonly Dictionary<string, (string Id, string Transcript)> _savedCodex = new();
     private readonly Dictionary<string, FreebuffLane> _freebuff = new();
     private readonly List<FileSystemWatcher> _watchers = [];
     private readonly CancellationTokenSource _closing = new();
     private readonly DispatcherTimer _reloadTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly DispatcherTimer _chatClock = new() { Interval = ChatRefreshInterval };
     private readonly Dictionary<string, Control> _answers = new();
     private ProjectStore _store = null!;
     private Milestone? _milestone;
@@ -34,6 +37,8 @@ public partial class MainWindow : Window
     private string _launcher = "";
     private string _codexPath = "";
     private string? _freebuffPath;
+    private CodexSession? _codexReader;
+    private bool _readingCodex;
     private string _area = "Gameplay";
     private bool _ready;
     private bool _loading;
@@ -54,6 +59,7 @@ public partial class MainWindow : Window
             Safe(ReloadProject);
         };
         _clock.Tick += (_, _) => Safe(() => { ShowBrief(); _ = RefreshCommitsAsync(); });
+        _chatClock.Tick += async (_, _) => await RefreshSavedCodexAsync();
         Closing += (_, args) =>
         {
             if (_ready && !Safe(PersistPlan)) args.Cancel = true;
@@ -62,9 +68,11 @@ public partial class MainWindow : Window
         {
             _closing.Cancel();
             _clock.Stop();
+            _chatClock.Stop();
             _reloadTimer.Stop();
             foreach (var watcher in _watchers) watcher.Dispose();
             foreach (var lane in _codex.Values) lane.Session.Dispose();
+            _codexReader?.Dispose();
             foreach (var lane in _freebuff.Values) lane.Session?.Dispose();
             TerminalView.Dispose();
         };
@@ -102,6 +110,7 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(_store.StateRoot);
         Watch(_store.StateRoot, "*.json", subdirectories: true);
         _clock.Start();
+        _chatClock.Start();
         _ = RefreshCommitsAsync();
     }
 
@@ -239,6 +248,7 @@ public partial class MainWindow : Window
             ShowFreebuffLane();
             SavePosition();
         });
+        _ = RefreshSavedCodexAsync();
     }
 
     private void SavePosition() => _store.SavePosition(new WorkspacePosition(_area, _checkpoint?.Id));
@@ -492,7 +502,6 @@ public partial class MainWindow : Window
         });
     }
 
-    private void ConnectCodex(object sender, RoutedEventArgs e) => _ = SafeAsync(() => GetCodexLaneAsync(_area));
     private async void OpenCodexHistory(object sender, RoutedEventArgs e) => await SafeAsync(async () =>
     {
         if (!File.Exists(_codexPath)) throw new FileNotFoundException("Start the workspace from its desktop shortcut to locate Codex.");
@@ -502,11 +511,10 @@ public partial class MainWindow : Window
         await browser.OpenAsync();
         var entries = await browser.ListHistoryAsync();
         var selection = ShowHistory("Codex history", "Local conversations for this Threadbound checkout.",
-            entries, _store.LoadSessions(area).CodexThread, (entry, earlier) => browser.ReadHistoryAsync(entry.Id, earlier));
+            entries, _store.LoadSessions(area).CodexThread, browser.ListHistoryAsync, (entry, earlier) => browser.ReadHistoryAsync(entry.Id, earlier));
         SetStatus("");
         if (selection?.Thread is not { } thread) return;
         LinkCodexThread(area, thread.Id);
-        await GetCodexLaneAsync(area);
     });
 
     private void LinkCodex(object sender, RoutedEventArgs e) => Safe(() =>
@@ -522,13 +530,16 @@ public partial class MainWindow : Window
 
     private void LinkCodexThread(string area, string? id)
     {
-        if (id is not null && _codex.GetValueOrDefault(area)?.Session.ThreadId == id) return;
-        if (_codex.TryGetValue(area, out var session) &&
-            (!session.Connected.IsCompleted || session.Sending || session.Session.TurnId is not null || session.Prompts.Count > 0))
+        if (_store.LoadSessions(area).CodexThread == id) return;
+        if (_codex.ContainsKey(area))
             throw new InvalidOperationException("Finish or stop the current Codex turn before changing the linked thread.");
         _store.SaveSessions(area, previous => previous with { CodexThread = id });
-        if (_codex.Remove(area, out var old)) old.Session.Dispose();
-        if (_area == area) ShowCodexLane();
+        _savedCodex.Remove(area);
+        if (_area == area)
+        {
+            ShowCodexLane();
+            _ = RefreshSavedCodexAsync();
+        }
     }
 
     private void InterruptCodex(object sender, RoutedEventArgs e) => _ = SafeAsync(() =>
@@ -553,7 +564,16 @@ public partial class MainWindow : Window
                     _store.SaveSessions(area, previous => previous with { CodexThread = thread });
                 if (_area == area && CodexInput.Text.Trim() == request) CodexInput.Clear();
             }
-            finally { lane.Sending = false; }
+            catch
+            {
+                if (lane.Session.TurnId is null && lane.Prompts.Count == 0) RetireCodexLane(area, lane);
+                throw;
+            }
+            finally
+            {
+                lane.Sending = false;
+                if (lane.Finished) RetireCodexLane(area, lane);
+            }
         });
     }
 
@@ -571,12 +591,16 @@ public partial class MainWindow : Window
         lane.Session.Transcript += text => Dispatch(() =>
         {
             AppendBounded(lane.Text, text);
-            if (_area == area && ReferenceEquals(_codex.GetValueOrDefault(area), lane)) RenderConversation(lane);
+            if (_area == area && ReferenceEquals(_codex.GetValueOrDefault(area), lane)) RenderConversation(lane.Text.ToString());
         });
         lane.Session.Status += text => Dispatch(() =>
         {
+            if (!ReferenceEquals(_codex.GetValueOrDefault(area), lane)) return;
             lane.Status = text;
             if (_area == area) CodexStatus.Text = text;
+            if (!text.StartsWith("Codex · ", StringComparison.Ordinal)) return;
+            lane.Finished = true;
+            if (!lane.Sending) RetireCodexLane(area, lane);
         });
         lane.Session.Prompt += prompt => Dispatch(() =>
         {
@@ -587,9 +611,8 @@ public partial class MainWindow : Window
         lane.Session.Closed += () => Dispatch(() =>
         {
             if (!ReferenceEquals(_codex.GetValueOrDefault(area), lane)) return;
-            _codex.Remove(area);
-            lane.Session.Dispose();
-            if (_area == area) CodexStatus.Text = "Codex disconnected. Connect to resume this conversation.";
+            RetireCodexLane(area, lane);
+            if (_area == area) SetStatus("Codex disconnected. Your saved history can still refresh.");
         });
         ShowCodexLane();
         try
@@ -605,24 +628,97 @@ public partial class MainWindow : Window
             if (_area == area) ShowCodexLane();
             if (error is IOException && error.Message.StartsWith("no rollout found for thread id", StringComparison.OrdinalIgnoreCase))
                 throw new IOException("The linked Codex thread has no saved conversation here. Choose another in History or clear its link to start fresh.", error);
+            if (error is IOException && error.Message.Contains("already has an active writer", StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Another Codex client is writing to this thread. You can still follow its saved replies here.", error);
             throw;
         }
+    }
+
+    private void RetireCodexLane(string area, CodexLane lane)
+    {
+        if (!ReferenceEquals(_codex.GetValueOrDefault(area), lane)) return;
+        _codex.Remove(area);
+        lane.Session.Dispose();
+        if (lane.Session.ThreadId is { } id && id == _store.LoadSessions(area).CodexThread)
+            _savedCodex[area] = (id, lane.Text.ToString());
+        if (_area != area) return;
+        ShowCodexLane();
+        _ = RefreshSavedCodexAsync();
     }
 
     private void ShowCodexLane()
     {
         var lane = _codex.GetValueOrDefault(_area);
-        CodexStatus.Text = lane?.Status ?? (_store.LoadSessions(_area).CodexThread is null
-            ? $"Connect Codex for {_area}." : $"Resume the saved {_area} conversation.");
-        RenderConversation(lane);
+        var link = _store.LoadSessions(_area).CodexThread;
+        CodexStatus.Text = lane?.Status ?? (link is null
+            ? $"Send a message to start a Codex conversation for {_area}." : $"Following the saved {_area} conversation.");
+        var cached = _savedCodex.GetValueOrDefault(_area);
+        RenderConversation(lane?.Text.ToString() ?? (cached.Id == link ? cached.Transcript : "") ?? "");
         ShowPrompt(lane);
     }
 
-    private void RenderConversation(CodexLane? lane)
+    private void RenderConversation(string text)
     {
-        var text = lane?.Text.ToString() ?? "";
         if (Conversation.Text != text) Conversation.Text = text;
         Conversation.ScrollToEnd();
+    }
+
+    private async Task RefreshSavedCodexAsync()
+    {
+        if (!_ready || _readingCodex || !CodexTab.IsSelected || WindowState == WindowState.Minimized) return;
+        var area = _area;
+        try
+        {
+            if (_codex.ContainsKey(area) || !File.Exists(_codexPath) || _store.LoadSessions(area).CodexThread is not { } id) return;
+            _readingCodex = true;
+            // Reading through an unresumed server leaves this thread available to the other writer.
+            if (_codexReader is null)
+            {
+                var reader = new CodexSession(_codexPath, _store.Root);
+                _codexReader = reader;
+                reader.Closed += () => Dispatch(() =>
+                {
+                    if (!ReferenceEquals(_codexReader, reader)) return;
+                    _codexReader = null;
+                    reader.Dispose();
+                });
+                try { await reader.OpenAsync(); }
+                catch
+                {
+                    _codexReader = null;
+                    reader.Dispose();
+                    throw;
+                }
+            }
+            if (_closing.IsCancellationRequested || _codexReader is not { } currentReader) return;
+            var page = await currentReader.ReadHistoryAsync(id);
+            if (_closing.IsCancellationRequested || !CodexTab.IsSelected || _area != area || _codex.ContainsKey(area) ||
+                _store.LoadSessions(area).CodexThread != id) return;
+            Conversation.ToolTip = "Saved local messages refresh automatically.";
+            if (page.Transcript.Length == 0) return;
+            var saved = new StringBuilder();
+            AppendBounded(saved, page.Transcript);
+            var transcript = saved.ToString();
+            _savedCodex[area] = (id, transcript);
+            ReplaceTranscript(Conversation, transcript);
+        }
+        catch (Exception error) when (error is IOException or JsonException or TimeoutException or OperationCanceledException
+            or InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            if (!_closing.IsCancellationRequested)
+                Conversation.ToolTip = "Saved history will retry automatically. " + error.Message;
+        }
+        finally { _readingCodex = false; }
+    }
+
+    private static void ReplaceTranscript(TextBox textbox, string text)
+    {
+        if (textbox.Text == text) return;
+        var offset = textbox.VerticalOffset;
+        var follow = textbox.ExtentHeight - textbox.ViewportHeight - offset < 2;
+        textbox.Text = text;
+        if (follow) textbox.ScrollToEnd();
+        else textbox.ScrollToVerticalOffset(offset);
     }
 
     private CodexPrompt? _displayedPrompt;
@@ -662,8 +758,7 @@ public partial class MainWindow : Window
     {
         if (!_ready || e.Source != Views) return;
         if (Views.SelectedItem == FreebuffTab) await SafeAsync(InitializeTerminalAsync);
-        if (Views.SelectedItem == CodexTab && _store.LoadSessions(_area).CodexThread is not null)
-            await SafeAsync(() => GetCodexLaneAsync(_area));
+        if (Views.SelectedItem == CodexTab) await RefreshSavedCodexAsync();
     }
 
     private async Task InitializeTerminalAsync()
@@ -760,20 +855,22 @@ public partial class MainWindow : Window
         var area = _area;
         var source = new FreebuffHistory(_store.Root);
         SetStatus("Loading Threadbound’s Freebuff conversations…");
-        var (entries, archiveWarning) = await Task.Run(() =>
+        IReadOnlyList<ChatReference> desktop = [];
+        string? archiveWarning = null;
+        Task<IReadOnlyList<ChatReference>> ReadCatalogAsync() => Task.Run<IReadOnlyList<ChatReference>>(() =>
         {
             var histories = new List<ChatReference>(source.ListCli());
-            string? warning = null;
-            try { histories.AddRange(source.ListDesktop()); }
+            try { desktop = source.ListDesktop(); archiveWarning = null; }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
             {
-                warning = error.Message;
+                archiveWarning = error.Message;
             }
-            return (histories.OrderByDescending(entry => entry.Updated).ToArray(), warning);
+            return histories.Concat(desktop).OrderByDescending(entry => entry.Updated).ToArray();
         });
+        var entries = await ReadCatalogAsync();
         SetStatus(archiveWarning ?? "");
         var choice = ShowHistory("Freebuff history", archiveWarning ?? "CLI conversations can resume here. Desktop entries show the history available on this PC.",
-            entries, _store.LoadSessions(area).FreebuffConversation, (entry, earlier) => entry.Source == ChatSource.FreebuffDesktop
+            entries, _store.LoadSessions(area).FreebuffConversation, ReadCatalogAsync, (entry, earlier) => entry.Source == ChatSource.FreebuffDesktop
                 ? Task.Run(() => source.ReadDesktop(entry, earlier))
                 : Task.FromResult(new ChatPage("Choose Resume to load the full conversation in the Freebuff tab.")), showCliHistory: true);
         if (choice?.OpenCliHistory == true)
@@ -857,7 +954,8 @@ public partial class MainWindow : Window
     private sealed record HistoryChoice(ChatReference? Thread = null, bool OpenCliHistory = false);
 
     private HistoryChoice? ShowHistory(string title, string caption, IReadOnlyList<ChatReference> entries, string? currentId,
-        Func<ChatReference, string?, Task<ChatPage>> read, bool showCliHistory = false)
+        Func<Task<IReadOnlyList<ChatReference>>> refreshList, Func<ChatReference, string?, Task<ChatPage>> read,
+        bool showCliHistory = false)
     {
         Brush ink = (Brush)Resources["Ink"];
         Brush muted = (Brush)Resources["Muted"];
@@ -871,19 +969,31 @@ public partial class MainWindow : Window
         var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         heading.Children.Add(new TextBlock { Text = title, FontSize = 23, FontWeight = FontWeights.SemiBold });
         heading.Children.Add(new TextBlock { Text = caption, Foreground = muted, Margin = new Thickness(0, 4, 0, 0) });
+        var refreshStatus = new TextBlock { Text = "Updates automatically while open.", Foreground = muted, FontSize = 12 };
+        heading.Children.Add(refreshStatus);
         panel.Children.Add(heading);
         Grid.SetColumnSpan(heading, 3);
         var list = new ListBox { ToolTip = "Saved project conversations", HorizontalContentAlignment = HorizontalAlignment.Stretch };
         System.Windows.Automation.AutomationProperties.SetName(list, "Saved conversations");
         Grid.SetRow(list, 1);
         panel.Children.Add(list);
-        foreach (var entry in entries)
+        var updatingList = false;
+        ListBoxItem? FillList(IEnumerable<ChatReference> references, Func<ChatReference, bool> match)
         {
-            var row = new StackPanel();
-            row.Children.Add(new TextBlock { Text = entry.Title, TextWrapping = TextWrapping.Wrap });
-            row.Children.Add(new TextBlock { Text = entry.Detail, Foreground = muted, FontSize = 12, Margin = new Thickness(0, 3, 0, 0) });
-            list.Items.Add(new ListBoxItem { Tag = entry, Content = row });
+            list.Items.Clear();
+            ListBoxItem? matching = null;
+            foreach (var entry in references)
+            {
+                var row = new StackPanel();
+                row.Children.Add(new TextBlock { Text = entry.Title, TextWrapping = TextWrapping.Wrap });
+                row.Children.Add(new TextBlock { Text = entry.Detail, Foreground = muted, FontSize = 12, Margin = new Thickness(0, 3, 0, 0) });
+                var item = new ListBoxItem { Tag = entry, Content = row };
+                list.Items.Add(item);
+                if (matching is null && match(entry)) matching = item;
+            }
+            return matching ?? list.Items.OfType<ListBoxItem>().FirstOrDefault();
         }
+        var initialItem = FillList(entries, entry => entry.Id == currentId);
         var preview = new TextBox
         {
             IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
@@ -900,11 +1010,13 @@ public partial class MainWindow : Window
         Grid.SetRow(actions, 2);
         Grid.SetColumnSpan(actions, 3);
         panel.Children.Add(actions);
-        var resume = new Button { Content = $"Resume in {_area}", Style = (Style)Resources["Primary"], IsEnabled = false };
+        var resume = new Button { Content = $"{(showCliHistory ? "Resume" : "Open")} in {_area}", Style = (Style)Resources["Primary"], IsEnabled = false };
         var older = new Button { Content = "Earlier messages", IsEnabled = false };
+        var latest = new Button { Content = "Latest messages", Visibility = Visibility.Collapsed };
         var close = new Button { Content = "Close", IsCancel = true };
         actions.Children.Add(resume);
         actions.Children.Add(older);
+        actions.Children.Add(latest);
         var dialog = new Window
         {
             Owner = this, Title = title, Content = panel, Resources = Resources, Background = Background, Foreground = ink,
@@ -916,38 +1028,112 @@ public partial class MainWindow : Window
         string? cursor = null;
         var generation = 0;
         var closed = false;
-        dialog.Closed += (_, _) => closed = true;
-        async Task ReadPageAsync(bool previous)
+        var reading = false;
+        var showingEarlier = false;
+        var refreshing = false;
+        var clock = new DispatcherTimer { Interval = ChatRefreshInterval };
+        dialog.Closed += (_, _) => { closed = true; clock.Stop(); };
+        async Task ReadPageAsync(bool previous, bool background = false)
         {
             var entry = selected;
             if (entry is null) return;
             var revision = ++generation;
             var start = previous ? cursor : null;
-            older.IsEnabled = false;
-            if (!previous) preview.Text = "Loading conversation…";
+            reading = true;
+            if (!background)
+            {
+                older.IsEnabled = false;
+                if (!previous) preview.Text = "Loading conversation…";
+            }
             try
             {
                 var page = await read(entry, start);
                 if (closed || revision != generation) return;
                 cursor = page.Earlier == start ? null : page.Earlier;
                 var text = page.Transcript.Length > 0 ? page.Transcript : "There are no stored messages in this view.";
-                preview.Text = previous ? text + "\n" + preview.Text : text;
-                if (!previous) preview.ScrollToEnd();
+                if (background) ReplaceTranscript(preview, text);
+                else
+                {
+                    preview.Text = previous ? text + "\n" + preview.Text : text;
+                    if (!previous) preview.ScrollToEnd();
+                }
                 older.IsEnabled = cursor is not null;
             }
             catch (Exception error)
             {
-                if (!closed && revision == generation) preview.Text = error.Message;
+                if (closed || revision != generation) return;
+                if (background) refreshStatus.Text = "Couldn’t refresh the transcript. Retrying automatically.";
+                else preview.Text = error.Message;
             }
+            finally { if (revision == generation) reading = false; }
         }
-        list.SelectionChanged += async (_, _) =>
+        async Task SelectConversationAsync()
         {
             selected = (list.SelectedItem as ListBoxItem)?.Tag as ChatReference;
             resume.IsEnabled = selected?.CanResume == true;
             cursor = null;
+            showingEarlier = false;
+            latest.Visibility = Visibility.Collapsed;
+            older.IsEnabled = false;
+            if (selected is null)
+            {
+                generation++;
+                reading = false;
+                preview.Text = "There are no matching saved conversations.";
+                return;
+            }
             await ReadPageAsync(previous: false);
+        }
+        list.SelectionChanged += async (_, _) =>
+        {
+            if (!updatingList) await SelectConversationAsync();
         };
-        older.Click += async (_, _) => await ReadPageAsync(previous: true);
+        older.Click += async (_, _) =>
+        {
+            if (cursor is null) return;
+            showingEarlier = true;
+            latest.Visibility = Visibility.Visible;
+            await ReadPageAsync(previous: true);
+        };
+        latest.Click += async (_, _) => await SelectConversationAsync();
+        clock.Tick += async (_, _) =>
+        {
+            if (refreshing) return;
+            refreshing = true;
+            try
+            {
+                var updated = await refreshList();
+                if (closed) return;
+                refreshStatus.Text = "Updates automatically while open.";
+                if (!entries.SequenceEqual(updated))
+                {
+                    var previous = selected;
+                    updatingList = true;
+                    try
+                    {
+                        list.SelectedItem = FillList(updated, entry => previous is not null && entry.Id == previous.Id && entry.Source == previous.Source);
+                        entries = updated;
+                    }
+                    finally { updatingList = false; }
+                    var current = (list.SelectedItem as ListBoxItem)?.Tag as ChatReference;
+                    if (current?.Id != previous?.Id || current?.Source != previous?.Source)
+                    {
+                        await SelectConversationAsync();
+                        return;
+                    }
+                    selected = current;
+                }
+                if (!reading && !showingEarlier && selected is not null)
+                    await ReadPageAsync(previous: false, background: true);
+                else if (showingEarlier)
+                    refreshStatus.Text = "Conversation list updates automatically. Select Latest messages to follow new messages.";
+            }
+            catch (Exception)
+            {
+                if (!closed) refreshStatus.Text = "Couldn’t refresh history. Retrying automatically.";
+            }
+            finally { refreshing = false; }
+        };
         resume.Click += (_, _) =>
         {
             if (selected?.CanResume != true) return;
@@ -963,8 +1149,8 @@ public partial class MainWindow : Window
         actions.Children.Add(close);
         dialog.Loaded += (_, _) =>
         {
-            list.SelectedItem = list.Items.OfType<ListBoxItem>().FirstOrDefault(row => (row.Tag as ChatReference)?.Id == currentId)
-                ?? list.Items.OfType<ListBoxItem>().FirstOrDefault();
+            list.SelectedItem = initialItem;
+            clock.Start();
         };
         dialog.ShowDialog();
         return result;
@@ -1035,6 +1221,7 @@ public partial class MainWindow : Window
         public Queue<CodexPrompt> Prompts { get; } = new();
         public string Status { get; set; } = "";
         public bool Sending { get; set; }
+        public bool Finished { get; set; }
     }
 
     private sealed class FreebuffLane
