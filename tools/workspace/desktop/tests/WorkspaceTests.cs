@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text.Json;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using ThreadboundWorkspace;
 
 [SupportedOSPlatform("windows10.0.17763")]
@@ -19,7 +21,58 @@ internal static class WorkspaceTests
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 
-    public static async Task<int> Main(string[] args)
+    private static void VerifyReviewTools(ProjectStore store, Milestone milestone, DateTimeOffset now)
+    {
+        var task = milestone.Checkpoints[0];
+        var plan = store.LoadPlan(task.Id);
+        store.SavePlan(task.Id, plan.Revision, plan.Goal, plan.Plan, "Codex", "Ready for review", now);
+        store.SavePlan("D2-02", 0, "", "", "Chase", "Ready for review", now);
+        Assert(store.ReviewsWaiting(milestone).Single() is { Checkpoint.Id: "D2-01", Owner: "Codex" },
+            "The inbox includes open checkpoints waiting for a decision.");
+
+        var original = Path.Combine(store.Root, "concept.png");
+        var image = BitmapSource.Create(100, 80, 96, 96, PixelFormats.Bgra32, null, new byte[100 * 80 * 4], 100 * 4);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using (var output = File.Create(original)) encoder.Save(output);
+        var originalBytes = File.ReadAllBytes(original);
+        string hash;
+        using (var input = File.OpenRead(original)) hash = ProjectStore.ImageHash(input);
+        var draft = store.LoadMarkup(task.Id, original, hash) with
+        {
+            Marks = [new ImageMark(1, .25, .25, 0, 0, "Lift the silhouette"), new ImageMark(2, .5, .5, .3, .2, "Darken this area")]
+        };
+        var saved = store.SaveMarkup(task.Id, draft, new MarkupSurface(image, draft.Marks).Export);
+        using (var output = File.OpenRead(saved.Export))
+        {
+            var rendered = BitmapFrame.Create(output, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            var pixels = new byte[100 * 80 * 4];
+            rendered.CopyPixels(pixels, 100 * 4, 0);
+            Assert(pixels.Any(value => value != 0) && File.ReadAllBytes(original).SequenceEqual(originalBytes),
+                "Pin and box overlays render to a real PNG while the original bytes stay intact.");
+        }
+        Assert(store.LoadMarkup(task.Id, "concept.png", hash).Marks.SequenceEqual(draft.Marks) &&
+            store.EvidenceFor(task).Any(item => item.Path == saved.Export) &&
+            store.TaskBrief(task, "Art").Contains("Darken this area"),
+            "Review notes and the annotated copy reopen and appear in agent context.");
+        var stale = false;
+        try { store.SaveMarkup(task.Id, draft, new MarkupSurface(image, draft.Marks).Export); }
+        catch (IOException) { stale = true; }
+        Assert(stale && File.Exists(saved.Export), "A stale editor preserves the prior annotated copy.");
+        File.AppendAllText(original, "New revision");
+        var changedSource = false;
+        try { store.SaveMarkup(task.Id, saved, new MarkupSurface(image, saved.Marks).Export); }
+        catch (IOException) { changedSource = true; }
+        Assert(changedSource, "Markup cannot be saved against a changed source revision.");
+
+        store.RecordDecision(task.Id, "Changes requested", "See marked image.", saved.Export, now);
+        Assert(store.ReviewsWaiting(milestone).Count == 0, "A review decision removes the checkpoint from the inbox.");
+    }
+
+    [STAThread]
+    public static int Main(string[] args) => RunAsync(args).GetAwaiter().GetResult();
+
+    private static async Task<int> RunAsync(string[] args)
     {
         var scratch = Path.Combine(Path.GetTempPath(), "tb-home-" + Guid.NewGuid().ToString("N")[..10]);
         Directory.CreateDirectory(Path.Combine(scratch, "docs"));
@@ -59,6 +112,7 @@ internal static class WorkspaceTests
         Assert(decision.Hash?.Length == 64 && decision.Evidence == "docs/ending.log" &&
                store.LoadPlan("D2-01").Status == "Accepted", "Acceptance stores a decision and the evidence bytes it refers to.");
         Assert(store.LoadMilestone().Checkpoints[1].Complete, "The actual worklist still supplies milestone completion.");
+        VerifyReviewTools(store, milestone, now);
         store.SaveSessions("Gameplay", saved => saved with { CodexThread = "codex-gameplay" });
         store.SaveSessions("Gameplay", saved => saved with { FreebuffConversation = "freebuff-gameplay" });
         store.SaveSessions("Art", saved => saved with { CodexThread = "codex-art" });

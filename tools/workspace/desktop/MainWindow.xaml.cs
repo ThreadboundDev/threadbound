@@ -114,6 +114,7 @@ public partial class MainWindow : Window
             var file = args.FullPath;
             if (subdirectories && !file.Contains($"{Path.DirectorySeparatorChar}runs{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
                 && !file.Contains($"{Path.DirectorySeparatorChar}tasks{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                && !file.Contains($"{Path.DirectorySeparatorChar}markups{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
                 && !file.Equals(Path.Combine(_store.StateRoot, "session.json"), StringComparison.OrdinalIgnoreCase))
                 return;
             Dispatch(() => { _reloadTimer.Stop(); _reloadTimer.Start(); });
@@ -192,6 +193,20 @@ public partial class MainWindow : Window
         YesterdayText.Text = brief.MostRecent is null ? "No activity recorded yet."
             : $"No updates recorded yesterday. Most recent: {brief.MostRecent.Title}";
         Suggestions.ItemsSource = brief.Suggestions.Count > 0 ? brief.Suggestions : ["Milestone checklist complete."];
+        var queue = _store.ReviewsWaiting(_milestone);
+        if (!ReviewItems.Items.Cast<WaitingReview>().SequenceEqual(queue))
+        {
+            var selected = (ReviewItems.SelectedItem as WaitingReview)?.Checkpoint.Id;
+            ReviewItems.ItemsSource = queue;
+            ReviewItems.SelectedItem = queue.FirstOrDefault(item => item.Checkpoint.Id == selected) ?? queue.FirstOrDefault();
+        }
+        HomeReviewInbox.Content = queue.Count > 0 ? $"Review inbox ({queue.Count})" : "Review inbox";
+        ReviewSummary.Text = queue.Count switch
+        {
+            0 => "You’re caught up. Send a checkpoint here from Plan when it’s ready for your decision.",
+            1 => "1 checkpoint waiting for your decision.",
+            _ => $"{queue.Count} checkpoints waiting for your decision."
+        };
     }
 
     private void CheckpointChanged(object sender, SelectionChangedEventArgs e)
@@ -315,6 +330,26 @@ public partial class MainWindow : Window
 
     private void OpenPlan(object sender, RoutedEventArgs e) => Views.SelectedItem = PlanTab;
     private void OpenEvidenceTab(object sender, RoutedEventArgs e) => Views.SelectedItem = EvidenceTab;
+    private void OpenReviewInbox(object sender, RoutedEventArgs e) => Views.SelectedItem = ReviewTab;
+
+    private void QueueReview(object sender, RoutedEventArgs e) => Safe(() =>
+    {
+        if (_checkpoint is not { Complete: false } checkpoint)
+            throw new InvalidOperationException("Choose a checkpoint that’s still open in the worklist.");
+        PlanStatus.SelectedItem = "Ready for review";
+        PersistPlan();
+        Views.SelectedItem = ReviewTab;
+        ReviewItems.SelectedItem = ReviewItems.Items.Cast<WaitingReview>().FirstOrDefault(item => item.Checkpoint.Id == checkpoint.Id);
+        SetStatus($"{checkpoint.Id} is ready for review.");
+    });
+
+    private void OpenQueuedReview(object sender, RoutedEventArgs e) => Safe(() =>
+    {
+        if (ReviewItems.SelectedItem is not WaitingReview review) return;
+        if (_checkpoint?.Id != review.Checkpoint.Id)
+            Checkpoints.SelectedItem = Checkpoints.Items.Cast<CheckpointRow>().FirstOrDefault(row => row.Item.Id == review.Checkpoint.Id);
+        if (_checkpoint?.Id == review.Checkpoint.Id) Views.SelectedItem = EvidenceTab;
+    });
     private void OpenWorklist(object sender, RoutedEventArgs e) => Safe(() => OpenPath(_store.WorklistPath));
 
     private void OpenActivity(object sender, MouseButtonEventArgs e) => Safe(() =>
@@ -366,6 +401,33 @@ public partial class MainWindow : Window
         var path = EvidencePath.Text.Trim();
         if (path.Length == 0 && EvidenceList.SelectedItem is Evidence item) path = item.Path;
         if (path.Length > 0) OpenPath(_store.ResolveEvidence(path));
+    });
+
+    private void MarkUpEvidence(object sender, RoutedEventArgs e) => Safe(() =>
+    {
+        if (_checkpoint is not { } checkpoint) return;
+        var reference = EvidencePath.Text.Trim();
+        if (reference.Length == 0 && EvidenceList.SelectedItem is Evidence item) reference = item.Path;
+        if (Path.GetExtension(reference).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif"))
+            throw new ArgumentException("Select or choose a PNG, JPEG, BMP, or GIF image in Evidence.");
+        var path = _store.ResolveEvidence(reference);
+        string hash;
+        BitmapSource image;
+        using (var input = File.OpenRead(path))
+        {
+            hash = ProjectStore.ImageHash(input);
+            input.Position = 0;
+            image = BitmapFrame.Create(input, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        }
+        var markup = _store.LoadMarkup(checkpoint.Id, path, hash);
+        ImageMarkup? saved = null;
+        var editor = new ImageMarkupWindow(this, image, markup, (edited, render) =>
+            saved = _store.SaveMarkup(checkpoint.Id, edited, render));
+        if (editor.ShowDialog() != true || saved is null) return;
+        ShowCheckpoint();
+        EvidenceList.SelectedItem = EvidenceList.Items.Cast<Evidence>().FirstOrDefault(item => item.Path == saved.Export);
+        EvidencePath.Text = saved.Export;
+        SetStatus($"Saved {saved.Marks.Count} marks and an annotated copy for {checkpoint.Id}.");
     });
 
     private static void OpenPath(string path)

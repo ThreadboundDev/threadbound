@@ -137,7 +137,10 @@
                 <StackPanel>
                   <TextBlock x:Name="HomeCheckpoint" Style="{StaticResource Section}"/>
                   <TextBlock x:Name="HomeGoal" Style="{StaticResource Subtle}" Margin="0,5,0,10"/>
-                  <Button Content="Open checkpoint plan" Style="{StaticResource Primary}" Click="OpenPlan" HorizontalAlignment="Left" Margin="0"/>
+                  <WrapPanel>
+                    <Button Content="Open checkpoint plan" Style="{StaticResource Primary}" Click="OpenPlan"/>
+                    <Button x:Name="HomeReviewInbox" Content="Review inbox" Click="OpenReviewInbox"/>
+                  </WrapPanel>
                 </StackPanel>
               </Border>
               <Grid>
@@ -186,6 +189,7 @@
             <WrapPanel Grid.Row="4">
               <Button Content="Save plan" Style="{StaticResource Primary}" Click="SavePlan"/>
               <Button Content="Review evidence" Click="OpenEvidenceTab"/>
+              <Button Content="Send to review inbox" Click="QueueReview"/>
             </WrapPanel>
           </Grid>
         </TabItem>
@@ -236,6 +240,26 @@
             <web:WebView2 Grid.Row="2" x:Name="TerminalView" DefaultBackgroundColor="#141821"/>
           </Grid>
         </TabItem>
+        <TabItem Header="_Review inbox" x:Name="ReviewTab">
+          <Grid Margin="17">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,12">
+              <TextBlock Text="Review inbox" Style="{StaticResource Section}"/>
+              <TextBlock x:Name="ReviewSummary" Style="{StaticResource Subtle}" Margin="0,5,0,0"/>
+            </StackPanel>
+            <ListBox x:Name="ReviewItems" Grid.Row="1" MouseDoubleClick="OpenQueuedReview" AutomationProperties.Name="Checkpoints ready for review">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="4,5">
+                    <TextBlock Text="{Binding Checkpoint.Display}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Subtle}" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="2" Content="Open review evidence" Click="OpenQueuedReview" HorizontalAlignment="Left" Margin="0,10,0,0" Style="{StaticResource Primary}"/>
+          </Grid>
+        </TabItem>
         <TabItem Header="_Evidence" x:Name="EvidenceTab">
           <Grid Margin="17">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -272,6 +296,7 @@
                 <Button x:Name="RequestReviewChanges" Content="Request changes" Click="RecordReview"/>
                 <Button Content="Save review note" Click="RecordReview"/>
                 <Button Content="Open evidence" Click="OpenEvidence"/>
+                <Button x:Name="MarkupImageButton" Content="Mark up image" Click="MarkUpEvidence"/>
               </WrapPanel>
             </Grid>
           </Grid>

@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
@@ -9,6 +10,8 @@
   <ItemGroup>
     <Compile Include="..\ProjectStore.cs" Link="ProjectStore.cs"/>
     <Compile Include="..\DailyBrief.cs" Link="DailyBrief.cs"/>
+    <Compile Include="..\ImageMarkup.cs" Link="ImageMarkup.cs"/>
+    <Using Include="System.IO"/>
     <Compile Include="..\CodexSession.cs" Link="CodexSession.cs"/>
     <Compile Include="..\FreebuffSession.cs" Link="FreebuffSession.cs"/>
   </ItemGroup>

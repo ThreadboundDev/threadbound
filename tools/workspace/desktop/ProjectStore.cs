@@ -25,6 +25,11 @@ internal sealed record Evidence(string Title, string Path, DateTimeOffset? At = 
 
 internal sealed record ReviewDecision(string Id, DateTimeOffset At, string Outcome, string Note, string Evidence, string? Hash);
 
+internal sealed record WaitingReview(Checkpoint Checkpoint, string Owner, DateTimeOffset? Updated)
+{
+    public string Detail => $"{Owner}  ·  {(Updated is { } at ? at.ToLocalTime().ToString("MMM d, HH:mm") : "Ready for review")}";
+}
+
 internal sealed record TaskPlan
 {
     public string Goal { get; init; } = "";
@@ -141,6 +146,18 @@ internal sealed partial class ProjectStore
 
     public TaskPlan LoadPlan(string id) => Read(TaskPath(id), new TaskPlan());
 
+    public IReadOnlyList<WaitingReview> ReviewsWaiting(Milestone milestone)
+    {
+        var queue = new List<WaitingReview>();
+        foreach (var checkpoint in milestone.Checkpoints.Where(item => !item.Complete))
+        {
+            var plan = LoadPlan(checkpoint.Id);
+            if (plan.Status == "Ready for review")
+                queue.Add(new WaitingReview(checkpoint, plan.Owner, plan.UpdatedAt));
+        }
+        return queue.OrderBy(item => item.Updated).ToArray();
+    }
+
     public TaskPlan SavePlan(string id, int revision, string goal, string plan, string owner, string status, DateTimeOffset now)
     {
         if (!Owners.Contains(owner) || !Statuses.Contains(status)) throw new ArgumentException("Choose a workspace owner and task status.");
@@ -200,6 +217,8 @@ internal sealed partial class ProjectStore
     {
         var saved = LoadPlan(checkpoint.Id);
         var files = string.Join("\n", EvidenceFor(checkpoint).Where(item => item.Path.Length > 0).Take(8).Select(item => $"- {item.Path}"));
+        var markups = string.Join("\n", MarkupsFor(checkpoint.Id).Take(5)
+            .Select(markup => $"- {markup.Export}\n{markup.Notes}"));
         return $"""
             Threadbound / {area} / {checkpoint.Id} — {checkpoint.Title}
             Working folder: {Root}
@@ -211,6 +230,7 @@ internal sealed partial class ProjectStore
             Review decisions and evidence, when available, are in the task plan file.
             Project references:
             {files}
+            {(!string.IsNullOrEmpty(markups) ? $"Image markup (coordinates are percentages of the image):\n{markups}" : "")}
             """;
     }
 
@@ -243,6 +263,11 @@ internal sealed partial class ProjectStore
         items.AddRange(plan.Decisions.Reverse().Select(d => new Evidence(
             d.Evidence.Length > 0 ? $"{d.Outcome} · {Path.GetFileName(d.Evidence)}" : d.Outcome, d.Evidence, d.At,
             d.Hash is null ? d.Note : $"{d.Note}\nSHA-256 {d.Hash}", d.Id)));
+        foreach (var markup in MarkupsFor(checkpoint.Id))
+        {
+            items.Add(new Evidence($"Markup · {Path.GetFileName(markup.Source)}", markup.Export, markup.SavedAt, markup.Notes));
+            items.Add(new Evidence(Path.GetFileName(markup.Source), markup.Source));
+        }
         if (checkpoint.Id == "D2-01")
         {
             items.AddRange(RunActivity().Where(entry => entry.Reference is not null)
@@ -263,6 +288,58 @@ internal sealed partial class ProjectStore
         }
         return items.Where(item => item.Path.Length > 0 || item.ReviewId is not null)
             .DistinctBy(item => item.ReviewId ?? item.Path, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private string MarkupFolder(string id) => Path.Combine(HomeRoot, "markups", Path.GetFileNameWithoutExtension(TaskPath(id)));
+
+    public ImageMarkup LoadMarkup(string id, string path, string hash)
+    {
+        var source = ResolveEvidence(path);
+        return Read(MarkupIndex(id, source, hash), new ImageMarkup(source, hash));
+    }
+
+    public ImageMarkup SaveMarkup(string id, ImageMarkup edited, Action<Stream> render)
+    {
+        var source = ResolveEvidence(edited.Source);
+        if (edited.Marks.Count == 0 || edited.Marks.Any(mark => string.IsNullOrWhiteSpace(mark.Note)))
+            throw new ArgumentException("Add at least one pin or box and write a note for each mark.");
+        using var original = File.OpenRead(source);
+        if (ImageHash(original) != edited.Hash) throw new IOException("The source image changed. Reopen it to mark up the latest version.");
+        var index = MarkupIndex(id, source, edited.Hash);
+        var export = Path.Combine(MarkupFolder(id), $"{Guid.NewGuid():N}.png");
+        try
+        {
+            return Update(index, new ImageMarkup(source, edited.Hash), previous =>
+            {
+                if (edited.Revision != previous.Revision)
+                    throw new IOException("Someone already saved markup for this image. Reopen it to load their marks.");
+                using (var output = new FileStream(export, FileMode.CreateNew, FileAccess.Write))
+                    render(output);
+                return edited with { Source = source, Export = export, SavedAt = DateTimeOffset.Now, Revision = previous.Revision + 1 };
+            });
+        }
+        catch
+        {
+            if (File.Exists(export)) File.Delete(export);
+            throw;
+        }
+    }
+
+    public static string ImageHash(Stream input) => Convert.ToHexString(SHA256.HashData(input));
+
+    private string MarkupIndex(string id, string source, string hash)
+    {
+        var key = SHA256.HashData(Encoding.UTF8.GetBytes(source.ToUpperInvariant() + "\n" + hash));
+        return Path.Combine(MarkupFolder(id), Convert.ToHexString(key) + ".json");
+    }
+
+    private IEnumerable<ImageMarkup> MarkupsFor(string id)
+    {
+        var folder = MarkupFolder(id);
+        return Directory.Exists(folder)
+            ? Directory.EnumerateFiles(folder, "*.json").Select(file => Read<ImageMarkup?>(file, null))
+                .OfType<ImageMarkup>().OrderByDescending(markup => markup.SavedAt)
+            : [];
     }
 
     public IEnumerable<Activity> RecordedActivity(Milestone milestone)

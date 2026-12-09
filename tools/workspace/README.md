@@ -28,12 +28,19 @@ from `docs/project_status_and_worklist.md` and refreshes when that file is saved
    cloud session. **Open CLI history** takes you to Freebuff's own `/history`
    command for any additional CLI conversations. **Link conversation ID**
    also binds a CLI conversation to the selected area.
-5. In **Evidence**, open captures, source files, or Godot logs. Attach a file
-   and a decision note to accept a checkpoint. The workspace records the file's
-   SHA-256 with that decision. Completion totals are read from the worklist.
+5. Use **Send to review inbox** in **Plan** when a checkpoint is ready for
+   a decision. Open it in **Review inbox** to see its evidence. Accepting it or
+   requesting changes clears it from the inbox. Completion totals are read from
+   the worklist.
+6. In **Evidence**, choose an image and select **Mark up image**. Click to
+   place a numbered pin or drag a box, then write a note for each mark.
+   Saving adds an annotated PNG and the notes to the checkpoint and its agent
+   brief. You can reopen the source image to edit its marks. Attach a file
+   and a decision note to accept a checkpoint. The workspace records the
+   file's SHA-256 with that decision.
 
 The workspace stores the current area, checkpoint, task plans, review
-decisions, and provider links in `LocalOnly/ThreadboundWorkspace/ProjectHome/`.
+decisions, markup, and provider links in `LocalOnly/ThreadboundWorkspace/ProjectHome/`.
 Agent conversations are handled by their own local clients. The installed
 Codex CLI and Freebuff CLI use their respective account sign-in. Browser-based
 account sign-in may open a browser.
