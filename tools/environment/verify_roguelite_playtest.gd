@@ -36,6 +36,7 @@ func verify() -> void:
 	await frames(32)
 	check(player.is_on_floor() and room.stage == room.Stage.ENTRY, "The real player starts on the west landing.")
 	check(roaming.get_child_count() == 0, "The landing is quiet.")
+	verify_paint_and_lake()
 	verify_music("bamboo_battle_1.wav")
 	await capture("blue-roguelite-entry")
 
@@ -95,6 +96,9 @@ func verify() -> void:
 	check(player.call("is_in_prototype_water"), "The pier gap leads into the real swim volume.")
 	await move_to(Vector2(2790, 1200))
 	check(room.cache_collected and not room.cache.visible, "Swimming to the cache claims it once.")
+	check(float(room.get_node("Volumes/CisternWater").get("underwater_view")) > 0.8,
+		"The lake presentation switches to its submerged view around the swimmer.")
+	await capture("blue-roguelite-underwater")
 	await move_to(Vector2(3485, 965))
 	action(&"move_right", true)
 	await frames(115)
@@ -204,6 +208,24 @@ func verify_music(file: String) -> void:
 		"The Music bus plays %s." % file)
 
 
+func verify_paint_and_lake() -> void:
+	var painting := room.get_node("Paint/ShorePainting") as Sprite2D
+	check(painting.texture.get_size() == Vector2(6390, 1950) and painting.position == Vector2(-240, -330) and not painting.centered,
+		"The Krita export lines up with the 1:1 blockout canvas.")
+	var paint_image := painting.texture.get_image()
+	check(paint_image.get_pixel(3180, 150).a == 0.0 and paint_image.get_pixel(570, 1210).a > 0.9,
+		"The painted shore is opaque and its empty sky shows the parallax behind it.")
+	var far := room.get_node("BlueVillageBackdrop/FarCliffs") as Parallax2D
+	var village := room.get_node("BlueVillageBackdrop/LakesideVillage") as Parallax2D
+	check(far.scroll_scale.x < village.scroll_scale.x and far.get_node("Art").texture.resource_path.ends_with("far_sky_cliffs.png") and
+		village.get_node("Art").texture.resource_path.ends_with("near_lake_village.png"), "Blue Village artwork uses two parallax speeds.")
+	var water: Node2D = room.get_node("Volumes/CisternWater")
+	var fill := water.get_node("WaterPreviewFill") as Polygon2D
+	var material := fill.material as ShaderMaterial
+	check(water.get("lake_presentation") and water.get("painted_surface") and water.has_node("LakeReflectionCapture") and
+		material.shader.resource_path.ends_with("polygon_lake.gdshader"), "The swimmable cistern uses the reflective Blue lake presentation.")
+
+
 func key(code: Key) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
@@ -257,8 +279,17 @@ func capture_paint_reference() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	viewport.canvas_transform = Transform2D(0.0, Vector2(240, 330))
-	for layer in ["BlockoutBackdrop", "Geometry", "Volumes", "BlockoutSigns"]:
-		viewport.add_child(room.get_node(layer).duplicate())
+	for layer_name in ["BlockoutBackdrop", "Geometry", "Volumes", "BlockoutSigns"]:
+		var layer := room.get_node(layer_name).duplicate() as Node2D
+		layer.show()
+		if layer_name == "Geometry":
+			for body in layer.get_children():
+				body.show()
+		elif layer_name == "Volumes":
+			for volume in layer.get_children():
+				volume.set("lake_presentation", false)
+				volume.set("painted_surface", false)
+		viewport.add_child(layer)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var result := viewport.get_texture().get_image().save_png(directory.path_join("blue-roguelite-krita-reference.png"))

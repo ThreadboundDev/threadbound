@@ -6,6 +6,10 @@
 [ext_resource type="PackedScene" path="res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb" id="4_doll"]
 [ext_resource type="PackedScene" path="res://Src/UI/combat_hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://Src/Environment/Greybox/greybox_polygon_water.tscn" id="6_water"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/StillVillage/Backgrounds/far_sky_cliffs.png" id="7_cliffs"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/StillVillage/Backgrounds/near_lake_village.png" id="8_village"]
+[ext_resource type="PackedScene" path="res://Src/Environment/BlueBiome/ArtPlaceables/Platforms/bridge_deck_2d.tscn" id="9_deck"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png" id="10_paint"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_panel"]
 bg_color = Color(0.055, 0.085, 0.13, 0.90)
@@ -29,9 +33,50 @@ outline_color = Color(0.06, 0.09, 0.14, 0.9)
 editor_description = "Standalone F6 playtest. Edit Geometry for collision, Paint for finished art, and SpawnLanes for enemy entry points."
 script = ExtResource("1_run")
 
+[node name="BlueVillageBackdrop" type="Node2D" parent="."]
+editor_description = "Blue Village sky, cliffs and lakeside buildings on separate parallax layers."
+metadata/_edit_group_ = true
+
+[node name="Sky" type="Polygon2D" parent="BlueVillageBackdrop"]
+z_index = -105
+color = Color(0.419608, 0.784314, 0.956863, 1)
+polygon = PackedVector2Array(-10000, -5000, 16000, -5000, 16000, 874, -10000, 874)
+
+[node name="LakeDepth" type="Polygon2D" parent="BlueVillageBackdrop"]
+z_index = -105
+color = Color(0.075, 0.20, 0.27, 1)
+polygon = PackedVector2Array(-10000, 874, 16000, 874, 16000, 3500, -10000, 3500)
+
+[node name="FarCliffs" type="Parallax2D" parent="BlueVillageBackdrop"]
+z_index = -95
+scroll_scale = Vector2(0.16, 1)
+
+[node name="Art" type="Sprite2D" parent="BlueVillageBackdrop/FarCliffs"]
+position = Vector2(-1800, -674)
+scale = Vector2(3.5, 2.42)
+texture = ExtResource("7_cliffs")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 2172, 640)
+region_filter_clip_enabled = true
+
+[node name="LakesideVillage" type="Parallax2D" parent="BlueVillageBackdrop"]
+z_index = -80
+scroll_scale = Vector2(0.34, 1)
+
+[node name="Art" type="Sprite2D" parent="BlueVillageBackdrop/LakesideVillage"]
+position = Vector2(-1370, -400)
+scale = Vector2(3.10, 2.97)
+texture = ExtResource("8_village")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 2172, 429)
+region_filter_clip_enabled = true
+
 [node name="BlockoutBackdrop" type="Node2D" parent="."]
+visible = false
 z_index = -18
-editor_description = "Sketch shapes for atmosphere and landmarks. Hide when laying in the painted background."
+editor_description = "Original sketch landmarks, available for the Krita blockout reference."
 
 [node name="Sky" type="Polygon2D" parent="BlockoutBackdrop"]
 color = Color(0.11, 0.17, 0.25, 1)
@@ -81,6 +126,7 @@ polygon = PackedVector2Array(3410, 796, 3510, 796, 3550, 1420, 3464, 1423)
 editor_description = "Editable terrain. Moving a CollisionPolygon2D point updates the corresponding colored blockout."
 
 [node name="WestLanding" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
@@ -101,6 +147,7 @@ metadata/_edit_group_ = true
 polygon = PackedVector2Array(1290, 1440, 1870, 1470, 2090, 1408, 2940, 1408, 3200, 1466, 3760, 1424, 4130, 1303, 4130, 1630, 1290, 1630)
 
 [node name="EastEmbankment" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
@@ -111,6 +158,7 @@ metadata/_edit_group_ = true
 polygon = PackedVector2Array(4100, 800, 6150, 800, 6150, 1530, 3480, 1530, 3480, 1200, 3640, 1125, 3700, 1080)
 
 [node name="WestBoundary" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
@@ -121,6 +169,7 @@ metadata/_edit_group_ = true
 polygon = PackedVector2Array(-266, -280, -191, -280, -191, 1450, -266, 1450)
 
 [node name="EastBoundary" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
@@ -131,6 +180,7 @@ metadata/_edit_group_ = true
 polygon = PackedVector2Array(5930, -260, 6150, -260, 6150, 800, 5930, 800)
 
 [node name="WestPier" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -143,6 +193,7 @@ one_way_collision_margin = 12.0
 polygon = PackedVector2Array(1265, 800, 2300, 800, 2300, 836, 1265, 836)
 
 [node name="EastPier" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -155,6 +206,7 @@ one_way_collision_margin = 12.0
 polygon = PackedVector2Array(2455, 800, 4100, 800, 4100, 836, 2455, 836)
 
 [node name="WestRig" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -164,9 +216,10 @@ metadata/_edit_group_ = true
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestRig"]
 one_way_collision = true
 one_way_collision_margin = 12.0
-polygon = PackedVector2Array(1430, 604, 1760, 604, 1760, 635, 1430, 635)
+polygon = PackedVector2Array(1480, 604, 1734, 604, 1734, 630, 1480, 630)
 
 [node name="UpperSling" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -176,9 +229,10 @@ metadata/_edit_group_ = true
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/UpperSling"]
 one_way_collision = true
 one_way_collision_margin = 12.0
-polygon = PackedVector2Array(1920, 467, 2260, 467, 2260, 499, 1920, 499)
+polygon = PackedVector2Array(1886, 468, 2331, 468, 2331, 497, 1886, 497)
 
 [node name="CisternRoofline" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -188,9 +242,10 @@ metadata/_edit_group_ = true
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternRoofline"]
 one_way_collision = true
 one_way_collision_margin = 12.0
-polygon = PackedVector2Array(2460, 413, 2855, 413, 2855, 453, 2460, 453)
+polygon = PackedVector2Array(2450, 417, 2703, 417, 2703, 443, 2450, 443)
 
 [node name="BrokenGantries" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -200,9 +255,10 @@ metadata/_edit_group_ = true
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/BrokenGantries"]
 one_way_collision = true
 one_way_collision_margin = 12.0
-polygon = PackedVector2Array(3050, 480, 3380, 480, 3380, 515, 3050, 515)
+polygon = PackedVector2Array(3016, 490, 3455, 490, 3455, 517, 3016, 517)
 
 [node name="UpperDockEave" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -212,9 +268,10 @@ metadata/_edit_group_ = true
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/UpperDockEave"]
 one_way_collision = true
 one_way_collision_margin = 12.0
-polygon = PackedVector2Array(3570, 583, 4020, 583, 4020, 614, 3570, 614)
+polygon = PackedVector2Array(3262, 192, 4027, 192, 4027, 218, 3262, 218)
 
 [node name="DockLookout" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -227,6 +284,7 @@ one_way_collision_margin = 12.0
 polygon = PackedVector2Array(4190, 662, 4470, 662, 4470, 691, 4190, 691)
 
 [node name="DockFightingLedge" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.22, 0.28, 0.40, 1)
@@ -239,6 +297,7 @@ one_way_collision_margin = 12.0
 polygon = PackedVector2Array(4825, 567, 5120, 567, 5120, 598, 4825, 598)
 
 [node name="CacheShelf" type="StaticBody2D" parent="Geometry"]
+visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.17, 0.32, 0.40, 1)
@@ -250,20 +309,103 @@ one_way_collision = true
 one_way_collision_margin = 12.0
 polygon = PackedVector2Array(2605, 1296, 2975, 1296, 2975, 1329, 2605, 1329)
 
+[node name="RedWestOverhang" type="StaticBody2D" parent="Geometry"]
+visible = false
+collision_mask = 0
+script = ExtResource("2_terrain")
+metadata/_edit_group_ = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/RedWestOverhang"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(510, 280, 1316, 280, 1316, 308, 510, 308)
+
+[node name="RedHighShelf" type="StaticBody2D" parent="Geometry"]
+visible = false
+collision_mask = 0
+script = ExtResource("2_terrain")
+metadata/_edit_group_ = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/RedHighShelf"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(1263, -69, 2028, -69, 2028, -39, 1263, -39)
+
+[node name="CisternLowShelf" type="StaticBody2D" parent="Geometry"]
+visible = false
+collision_mask = 0
+script = ExtResource("2_terrain")
+metadata/_edit_group_ = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternLowShelf"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(2738, 644, 2990, 644, 2990, 668, 2738, 668)
+
+[node name="BlueDockRoof" type="StaticBody2D" parent="Geometry"]
+visible = false
+collision_mask = 0
+script = ExtResource("2_terrain")
+metadata/_edit_group_ = true
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/BlueDockRoof"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4532, 309, 5544, 309, 5544, 333, 4532, 333)
+
 [node name="Volumes" type="Node2D" parent="."]
 
 [node name="CisternWater" parent="Volumes" instance=ExtResource("6_water")]
-editor_description = "The dive detour uses Threadbound's real swim volume."
-water_color = Color(0.18, 0.46, 0.62, 0.40)
+editor_description = "Blue lake reflection, surface reveal and underwater tint at the authored cistern waterline."
+lake_presentation = true
+painted_surface = true
+surface_opacity = 0.58
+immersion_opacity = 0.18
+water_color = Color(0.15, 0.48, 0.64, 0.40)
 points = PackedVector2Array(1326, 874, 3890, 874, 3830, 1248, 3750, 1465, 1940, 1515, 1310, 1450)
 
 [node name="CisternExitAir" parent="Volumes" instance=ExtResource("6_water")]
 editor_description = "Dry recovery pocket at the foot of the east ramp."
+lake_presentation = true
 air_pocket = true
+pocket_caustic_intensity = 0.025
+pocket_edge_softness = 34.0
 points = PackedVector2Array(3690, 872, 4120, 872, 4120, 1350, 3690, 1350)
 
 [node name="Paint" type="Node2D" parent="."]
-editor_description = "Place Krita paint exports here. Keep Geometry for floors and grapple collision."
+editor_description = "Aligned Krita terrain paint and reused Blue pier decks. Geometry owns floors and grapple collision."
+
+[node name="ShorePainting" type="Sprite2D" parent="Paint"]
+position = Vector2(-240, -330)
+texture = ExtResource("10_paint")
+centered = false
+
+[node name="WestPierDeck" parent="Paint" instance=ExtResource("9_deck")]
+position = Vector2(1265, 800)
+span_width = 1035.0
+detail_scale = 0.32
+rock_inset_left = 75.0
+
+[node name="EastPierDeck" parent="Paint" instance=ExtResource("9_deck")]
+position = Vector2(2455, 800)
+span_width = 1645.0
+detail_scale = 0.32
+rock_inset_right = 24.0
+
+[node name="DockLookoutDeck" parent="Paint" instance=ExtResource("9_deck")]
+position = Vector2(4190, 662)
+span_width = 280.0
+detail_scale = 0.25
+
+[node name="DockLedgeDeck" parent="Paint" instance=ExtResource("9_deck")]
+position = Vector2(4825, 567)
+span_width = 295.0
+detail_scale = 0.25
+
+[node name="CisternSill" parent="Paint" instance=ExtResource("9_deck")]
+position = Vector2(2605, 1296)
+span_width = 370.0
+detail_scale = 0.25
 
 [node name="BlockoutSigns" type="Node2D" parent="."]
 z_index = 22

@@ -18,9 +18,9 @@ Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Batt
 
 ## Krita Guide
 
-The scene has named collision shapes under `Geometry`, a swim polygon under `Volumes`, and an empty `Paint` node for aligned art. The `BlockoutBackdrop` group contains the temporary cave mouth, spillway, and dock landmarks. Use the terrain's highlighted edges as the standing surfaces. The spawn markers and dock threshold stay separately editable as you paint.
+The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The painted ledges are one-way platforms. The lower pier uses the existing Blue plank decks, and `Volumes` carries the reflective lake and the dry ramp pocket. The Blue Village cliffs and buildings scroll separately behind the paint.
 
-The full-size reference is 6,390 × 1,950 pixels. Its top-left is Godot position `(-240, -330)`. Set a `Sprite2D` under `Paint` to that position with **Centered** off to align a full-canvas export. Toggle the placeholder background and terrain visuals to review the painting against live collision.
+The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita/Blue_Shore_Roguelite.kra). Hide its `Reff` layer for the transparent runtime export at [blue_shore_paint.png](../../../Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png). The canvas is 6,390 × 1,950 pixels with its top-left at Godot position `(-240, -330)`. Keep that position and leave **Centered** off when replacing the texture. The `BlockoutBackdrop` group and terrain outlines are available for layout review.
 
 ## Verification
 
