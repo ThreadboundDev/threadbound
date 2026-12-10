@@ -50,6 +50,8 @@ The proposed per-offer distribution for ordinary level-ups is **60% Common, 27% 
 
 *Working name and proposed effects from the December 10 design conversation.*
 
+**Weaves** is the working name. The reward prompt can read **Choose a Weave**, and a repeated pick can show **Quick Stitch II**. **Stitches** emphasizes small changes that accumulate. **Strands** emphasizes combining several effects in one build. **Augments** is the most direct option for a player who is learning the system. Keep **path** as the design term for a family of related Weaves.
+
 Weaves change how the Threadborne fights during a run. Common Weaves improve a stat, Rare Weaves reward a situation or action, Epic Weaves reshape an existing mechanic, and Legendary Weaves introduce a new effect. Each rarity is available on its own. The first two batches are universal so the starting kit can support a full build on any story route, including a run that spares every Thread Master.
 
 Future equipment-specific Weaves enter the offer pool through the exact item currently equipped. Ranks earned for an item become dormant when it is swapped out and resume if it is re-equipped during the same run. Universal ranks stay active through swaps. Rarity colors can appear in the offer UI while the world retains its established use of color.
@@ -84,9 +86,34 @@ Future equipment-specific Weaves enter the offer pool through the exact item cur
 | Epic | Refusal to Fray | Below 35% health, gain +30% attack damage and +30 armor. | +15% damage and +15 armor per rank, up to III. |
 | Legendary | The Last Thread | A fatal combat hit reweaves the Threadborne at 30% health with 2 seconds of invulnerability. The cooldown is 120 seconds. Scripted deaths and environmental resets follow their usual rules. | Ranks II, III, and IV restore 45%, 60%, and 75% health and recharge in 100, 80, and 60 seconds. |
 
+### Build paths
+
+Paths describe what gets stronger as the player takes related Weaves. A run can mix paths freely, and each eligible Weave can appear on its own. Rarity determines the kind of effect on offer. Rank determines what another pick of that same Weave improves. For example, Keen Stitch and Unraveling share a path, and players can discover either one first.
+
+| Path | Starting choices | What a deeper build should change |
+| --- | --- | --- |
+| Health | Vital Thread, Mending Stitch | Build a bigger health pool and recover it through combat. The Last Thread can give that pool a second life. |
+| Armor / Resistance | Tight Weave, Guarded Step | Take a smaller hit or time a dash before entering a crowd. Refusal to Fray can reward fighting while wounded. |
+| Critical hits | Keen Stitch, Severing Edge | Raise critical frequency or impact. Perfect Severance adds burst, and Unraveling can turn one hit into crowd damage. |
+| Attack speed | Quick Stitch, Gathering Tempo | Shorten attack cycles and sustain faster tempo with critical hits. Gathering Tempo also serves the critical path. |
+| Momentum | Weightless Edge, Woven Momentum | Turn jumps, grapples, dashes, and pogos into openings. Check which parts of the loop the existing Momentum meter already rewards. |
+| Utility | Silken Step for ground movement. Jump steering and grapple release control are future candidates. | Change where you can position or how you recover from a move. The base kit can still complete the route. |
+| Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
+| Ability economy | Future AP recovery and cooldown Weaves. | Use equipment abilities more often. Try this once those abilities have distinct jobs. |
+
+Use Gunfire Reborn's Golden Goblets as a reference for choosing and ranking up an effect during a run. Risk of Rain 2 supplies examples of separately tuned stack values, and Riot's Arena and ARAM Mayhem augments show how rare effects can change the playstyle a player pursues. [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Riot's ARAM Mayhem design notes](https://www.leagueoflegends.com/en-gb/news/dev/dev-bringing-mayhem-to-aram/)
+
+### Blue Shore implementation order
+
+| Pass | Scope | What to verify |
+| --- | --- | --- |
+| 1. Universal choices | One repeatable reward in Blue Shore with Reinforced Thread, Quick Stitch, Vital Thread, Weightless Edge, and Woven Momentum. Use a fixed offer during the first checks, then use the rarity cascade with the available tiers. | Three usable choices, one selection, correct next-rank values, accurate health and attack timing, and a fresh pool on retry. Play the same loadout with a tempo pick and a traversal pick to compare decisions in combat. |
+| 2. Critical hits and tempo | Add Keen Stitch and Severing Edge, then Gathering Tempo and Perfect Severance. Give Unraveling a forced offer for its first test before turning on the ordinary Legendary roll. | Critical chance caps correctly, repeated critical hits refresh tempo, and the blast applies once to eligible targets. Confirm that critical and attack-speed builds each have useful choices. |
+| 3. Health and Resistance | Connect the armor proposals to a chosen Resistance rule. Add sustain first, then protections with new combat rules such as Unbroken Weave and The Last Thread. | Health, mitigation, healing, and fatal-hit prevention are legible during a run. Compare how an HP build and a Resistance build survive the same enemy wave. |
+| 4. Utility and equipment | Test jump or grapple tuning after the base route is stable. Then try one item-specific Weave on one item, such as Blue Gloves. | The route works with the base kit. The item-specific Weave follows the exact equipped item and resumes its rank when re-equipped. |
+
 ### Rules to test in Blue Shore
 
-- Start with **Reinforced Thread, Quick Stitch, Vital Thread, Weightless Edge, and Woven Momentum**. This gives a choice between steady damage, tempo, survivability, and a reason to change how you move through a crowd. Check Woven Momentum alongside the existing Momentum rewards so both are legible.
 - Store each Weave's rank and tuned values independently so effects can scale in multiple ways. Remove maxed Weaves from offers. Cap probabilities at 100%. Add bonuses to the same stat before applying them. Temporary bonuses refresh by default.
 - Count successful attack instances for every-N effects so a single swing into a crowd counts once. Secondary damage such as an Unraveling blast is ineligible to trigger more effects by default. Keep attack animation and hit timing synchronized as speed changes. Preserve current health percentage when maximum health increases.
 - The armor values above come from the proposal. The player already has Resistance with its own mitigation curve. Decide how these Weaves use it before testing a new armor formula. Critical hits, barriers, and fatal-hit prevention also need explicit combat rules before they enter the test.
