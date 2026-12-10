@@ -1,24 +1,27 @@
 # Blue Shore Roguelite Playtest
 
-Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. The scene uses the Threadborne's existing movement, grapple, swimming, and attacks.
+Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses faster ground combo and air attack playback with stronger horizontal steering in the air.
 
 - **+ / −** adjust spawn speed from **0.5× to 3×** during an attempt. The HUD shows the current rate.
 - **P** pauses or resumes spawning and its timer while play continues. The normal game pause also freezes spawning.
+- **T** advances the difficulty clock by **5 minutes**. New arrivals reflect the new difficulty so you can jump straight to later tiers.
 - **R** restarts the attempt at the selected speed. **B** switches between escalating spawns and the placed-enemy comparison.
 
 ## Route
 
 Start on the west landing. Follow the lower pier, take the upper gantries for an aerial approach, or dive through the pier gap for a cache that restores health and AP. Swim east from the cache to reach a dry pocket and a ramp back to the dock approach.
 
-Escalating spawns start on the landing and continue through the dock fight and after the Bell falls. The live roaming cap grows from three to five. When it fills, an incoming enemy takes the place of one farther away. Crossing into the east dock also starts the larger Bell fight.
+Escalating spawns start on the landing and continue through the dock fight and after the dock Tensioner falls. Arrivals get more frequent, and the roaming cap grows by one every two minutes from three to fourteen. When the roster fills, a new arrival takes the place of an enemy farther away. Health and damage scale with the clock and the new enemy's elite tier.
+
+Blue outlines begin to appear after 7:30 and fill the roster by 14:00. Green begins after 14:15. Later tiers start phasing in at ten-minute intervals, and their colors cycle after blue, green, amber, violet, and rose. Each enemy keeps its tier from the moment it spawns. Elemental behavior is a follow-up design question.
 
 Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Battle 2 at the dock and returns to the first track when you restart.
 
 | Enemy | Cue and attack |
 | --- | --- |
-| Purple flyer | Hovers, locks an aim line, then fires along it. Leave the line or put a solid surface between you and the flyer. |
-| Coral bumper | Winds up, then charges along its platform. Jump the charge or use its recovery to strike. |
-| Gold Bell | Rings before sending a pulse along the ground on both sides. Leave the floor during the pulse. |
+| Threadling | Flying pressure that can follow jumps and contest aerial routes. |
+| Loomkin | Close-range sword pressure along the main route. |
+| Tensioner | Heavy attack and projectile pressure. A sturdier Tensioner guards the dock. |
 
 ## Krita Guide
 
@@ -33,3 +36,5 @@ Run `tools/environment/verify_roguelite_playtest.gd` with Godot's `--script` opt
 ## Playtest Feedback
 
 December 9 playtest. Chase reported that spawning stopped at about 42 seconds and the current moveset felt weak under sustained pressure. Use the speed control to compare how the same kit feels at different rates in the next playtest. Moveset changes are a separate design decision.
+
+December 10 combat target. Chase wants quick basic hits, room to steer during a jump, and larger abilities that earn their spectacle by handling crowds. The first timing pass uses 2.5× ground combo playback and 1.5× air attack playback in Blue Shore. Compare first-contact timing and recovery during the next hands-on pass. [Roguelite combat and loadout draft](../../../docs/design/roguelite_run_rewards_draft.md#combat-tempo-and-loadout-upgrades)

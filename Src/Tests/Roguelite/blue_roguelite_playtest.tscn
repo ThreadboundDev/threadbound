@@ -472,7 +472,7 @@ offset_right = 5852.0
 offset_bottom = 746.0
 mouse_filter = 2
 label_settings = SubResource("LabelSettings_sign")
-text = "BELL DOCK"
+text = "DOCK GUARD"
 
 [node name="Markers" type="Node2D" parent="."]
 
@@ -485,11 +485,11 @@ editor_description = "Crossing this X position enters the shore and activates th
 position = Vector2(1100, 790)
 
 [node name="DockThreshold" type="Marker2D" parent="Markers"]
-editor_description = "Crossing this X position starts the dock Bell fight and changes the music."
+editor_description = "Crossing this X position starts the dock Tensioner fight and changes the music."
 position = Vector2(4400, 790)
 
 [node name="DockGuard" type="Marker2D" parent="Markers"]
-editor_description = "The larger version of the Bell uses the same enemy scene."
+editor_description = "The dock Tensioner has extra health."
 position = Vector2(5035, 711)
 
 [node name="CisternCache" type="Node2D" parent="Markers"]
@@ -605,6 +605,9 @@ position = Vector2(5800, 712)
 z_index = 10
 position = Vector2(330, 745)
 debug_blue_water_power_unlocked = true
+air_control_mult = 1.1
+ground_combo_playback_speed = 2.5
+air_attack_playback_speed = 1.5
 
 [node name="Live3DVisual" parent="Player" index="0"]
 model_scene = ExtResource("4_doll")

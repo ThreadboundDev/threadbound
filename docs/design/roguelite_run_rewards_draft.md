@@ -28,6 +28,16 @@ Take the Blue spear into a run for its reach. Draft an upgrade mid-run so a grap
 
 Keep that distinction clear in the reward screen. A **piece of gear or a Pattern** can be equipped now and selected again in the Chamber. A **drafted upgrade** changes the current run. Card discoveries could expand the future draft pool if that turns out to be worth tracking. Start with a small shared pool so we can judge the choices themselves.
 
+## Combat Tempo and Loadout Upgrades
+
+Give basic attacks a quick contact and a short recovery. Preserve horizontal steering so the player can jump past one enemy, hit another, and choose where to land. Reserve larger effects and committed movement for abilities with a clear job against a crowd. The December 10 Blue Shore playtest uses faster existing ground and air animations to test input response before choosing a shorter basic attack kit.
+
+The starting loadout defines the playstyle. The weapon supplies basic attacks and weapon-specific upgrades. Equipment retains its traversal and utility abilities, and the Mask + Pattern can reward a behavior or combination. Spells can supply a separate source of crowd control. Which slot grants them remains open.
+
+- A sword draft could add a traveling sword wave. Its reach and speed can change how you use the sword against a row of enemies.
+- A staff draft could add a spin that covers both sides or augments an existing spin. Its radius and active time can change when you use it to make space.
+- Spinning Slash needs separate knobs for damage, cooldown, movement speed, maximum travel distance, and the hitbox's radius or width. Travel distance determines where the Threadborne ends up. Hitbox range determines what the swing reaches during that movement. Test windup and recovery separately to preserve the timing of the input.
+
 ## Replays and Open Decisions
 
 - **One story decision per Master per journey.** Record Absorb or Spare when the player makes the choice. Rematches can award challenge rewards and let you try a different build. Save the other story outcome for another journey.

@@ -1,8 +1,20 @@
 extends Node2D
 
-const ENEMY_SCENE := preload("res://Src/Tests/Roguelite/blockout_enemy.tscn")
-const Enemy := preload("res://Src/Tests/Roguelite/blockout_enemy.gd")
-const WAVE_ORDER := [Enemy.Role.BUMPER, Enemy.Role.FLYER, Enemy.Role.BUMPER, Enemy.Role.BELL, Enemy.Role.FLYER]
+enum EnemyRole { THREADLING, LOOMKIN, TENSIONER }
+
+const ENEMY_SCENES := [
+	preload("res://Src/Enemies/Threadling/threadling.tscn"),
+	preload("res://Src/Enemies/Loomkin/loomkin.tscn"),
+	preload("res://Src/Enemies/Tensioner/tensioner.tscn"),
+]
+const WAVE_ORDER := [EnemyRole.LOOMKIN, EnemyRole.THREADLING, EnemyRole.LOOMKIN, EnemyRole.TENSIONER, EnemyRole.THREADLING]
+const OUTLINE_SHADER := preload("res://Src/Tests/Roguelite/elite_outline.gdshader")
+const ELITE_COLORS := [Color("57bfff"), Color("78f080"), Color("ffb24b"), Color("db95ff"), Color("ff7899")]
+const ELITE_PERIOD := 600.0
+const FIRST_ELITE_START := 450.0
+const FIRST_ELITE_FULL := 840.0
+const LATER_ELITE_LEAD_IN := 15.0
+const CLOCK_SKIP := 300.0
 const MIN_SPAWN_DISTANCE := 340.0
 const MAX_SPAWN_DISTANCE := 1290.0
 const SPAWN_CLEARANCE := 150.0
@@ -43,6 +55,8 @@ var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	roaming.child_entered_tree.connect(_on_run_actor_entered)
+	guards.child_entered_tree.connect(_on_run_actor_entered)
 	restart()
 
 
@@ -78,6 +92,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_change_spawn_speed(1)
 		KEY_MINUS, KEY_KP_SUBTRACT:
 			_change_spawn_speed(-1)
+		KEY_T:
+			if not placed_enemies:
+				var previous_interval := spawn_interval()
+				pressure_time += CLOCK_SKIP
+				next_wave *= spawn_interval() / previous_interval
 		_:
 			return
 	_refresh_hud()
@@ -137,7 +156,7 @@ func _update_pressure(delta: float) -> void:
 	if placed_enemies:
 		return
 
-	for enemy in roaming.get_children():
+	for enemy in _live_enemies(roaming):
 		if absf(enemy.global_position.x - player.global_position.x) > DESPAWN_DISTANCE or enemy.global_position.y > FALL_Y:
 			_retire_actor(enemy)
 
@@ -157,7 +176,7 @@ func _update_pressure(delta: float) -> void:
 
 
 func spawn_interval() -> float:
-	return lerpf(5.2, 1.9, clampf(pressure_time / 70.0, 0.0, 1.0)) / float(SPAWN_SPEEDS[spawn_speed_index])
+	return lerpf(5.2, 1.4, pressure_time / (pressure_time + ELITE_PERIOD)) / float(SPAWN_SPEEDS[spawn_speed_index])
 
 
 func _change_spawn_speed(step: int) -> void:
@@ -167,22 +186,36 @@ func _change_spawn_speed(step: int) -> void:
 
 
 func live_cap() -> int:
-	return 3 + mini(floori(pressure_time / 30.0), 2)
+	return 3 + mini(floori(pressure_time / 120.0), 11)
+
+
+func elite_tier_at(elapsed: float, roll: float) -> int:
+	var tier := 0
+	var first_sighting := FIRST_ELITE_START
+	var fully_promoted := FIRST_ELITE_FULL
+	if elapsed >= FIRST_ELITE_FULL:
+		tier = 1 + floori((elapsed - FIRST_ELITE_FULL) / ELITE_PERIOD)
+		first_sighting = FIRST_ELITE_FULL + float(tier - 1) * ELITE_PERIOD + LATER_ELITE_LEAD_IN
+		fully_promoted = FIRST_ELITE_FULL + float(tier) * ELITE_PERIOD
+	var chance := clampf(inverse_lerp(first_sighting, fully_promoted, elapsed), 0.0, 1.0)
+	return tier + int(roll < chance)
 
 
 func _pick_spawn_marker(preferred_role: int) -> Marker2D:
 	var available: Array[Marker2D] = []
 	var best_score := INF
+	var active_guards := _live_enemies(guards)
+	var active_roaming := _live_enemies(roaming)
 	for role in spawn_lanes.size():
 		for point in spawn_lanes[role].get_children():
 			var marker := point as Marker2D
 			var distance := marker.global_position.distance_to(player.global_position)
-			if distance < MIN_SPAWN_DISTANCE or _is_spawn_occupied(marker.global_position, guards):
+			if distance < MIN_SPAWN_DISTANCE or _is_spawn_occupied(marker.global_position, active_guards):
 				continue
 			# Prefer nearby open points, then the next role in the mix. A crowded
 			# point can be reused, and distant points keep the route covered.
 			var score := 0.0 if role == preferred_role else 1.0
-			if _is_spawn_occupied(marker.global_position, roaming):
+			if _is_spawn_occupied(marker.global_position, active_roaming):
 				score += 2.0
 			if distance > MAX_SPAWN_DISTANCE:
 				score += 4.0 + (distance - MAX_SPAWN_DISTANCE) / MAX_SPAWN_DISTANCE
@@ -196,48 +229,103 @@ func _pick_spawn_marker(preferred_role: int) -> Marker2D:
 	return available[rng.randi_range(0, available.size() - 1)]
 
 
-func _is_spawn_occupied(point: Vector2, actors: Node2D) -> bool:
-	for enemy in actors.get_children():
+func _is_spawn_occupied(point: Vector2, enemies: Array[EnemyBase]) -> bool:
+	for enemy in enemies:
 		if enemy.global_position.distance_to(point) < SPAWN_CLEARANCE:
 			return true
 	return false
 
 
 func _make_room_for_spawn(point: Vector2) -> void:
-	var farthest: Node2D
+	var farthest: EnemyBase
 	var farthest_distance := -1.0
-	for enemy: Node2D in roaming.get_children():
+	var active := _live_enemies(roaming)
+	var remaining := active.size()
+	for enemy in active:
 		if enemy.global_position.distance_to(point) < SPAWN_CLEARANCE:
 			_retire_actor(enemy)
+			remaining -= 1
 			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
 		if distance > farthest_distance:
 			farthest = enemy
 			farthest_distance = distance
-	if roaming.get_child_count() >= live_cap():
+	if remaining >= live_cap():
 		_retire_actor(farthest)
 
 
-func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D, guard := false) -> void:
-	var enemy := ENEMY_SCENE.instantiate() as Enemy
-	enemy.role = role
-	enemy.player = player
-	enemy.dock_guard = guard
+func _live_enemies(parent: Node2D) -> Array[EnemyBase]:
+	var enemies: Array[EnemyBase] = []
+	for child in parent.get_children():
+		if child is EnemyBase and not child.is_dead:
+			enemies.append(child)
+	return enemies
+
+
+func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D, guard := false) -> EnemyBase:
+	var enemy := ENEMY_SCENES[role].instantiate() as EnemyBase
+	var elapsed := 0.0 if placed_enemies else pressure_time
+	var tier := 0 if placed_enemies else elite_tier_at(elapsed, rng.randf())
+	var minutes := elapsed / 60.0
+	var stats := enemy.stats.duplicate() as EnemyStats
+	var health_multiplier := (1.0 + 0.035 * minutes) * (1.0 + 0.27 * tier)
+	if guard:
+		health_multiplier *= 1.6
+	var damage_multiplier := (1.0 + 0.024 * minutes) * (1.0 + 0.17 * tier)
+	stats.max_health = roundi(stats.max_health * health_multiplier)
+	stats.attack_damage = roundi(stats.attack_damage * damage_multiplier)
+	stats.contact_damage = roundi(stats.contact_damage * damage_multiplier)
+	stats.thread_knot_drop_count = 0
+	enemy.stats = stats
+	enemy.resets_at_save_points = false
+	enemy.z_index = 12
+	enemy.set_meta(&"roguelite_elite_tier", tier)
+	enemy.set_meta(&"roguelite_damage_multiplier", damage_multiplier)
 	enemy.position = parent.to_local(position_in_level)
-	enemy.defeated.connect(_on_enemy_defeated.bind(guard))
+	if tier > 0:
+		var outline := ShaderMaterial.new()
+		outline.shader = OUTLINE_SHADER
+		outline.set_shader_parameter(&"outline_color", ELITE_COLORS[(tier - 1) % ELITE_COLORS.size()])
+		outline.set_shader_parameter(&"outline_width", 9.0)
+		var sprite := enemy.get_node("Visuals/Sprite2D") as Sprite2D
+		sprite.material = outline
+	var health := enemy.get_node("HealthComponent") as HealthComponent
+	health.died.connect(_on_enemy_defeated.bind(guard), CONNECT_ONE_SHOT)
+	if role == EnemyRole.TENSIONER:
+		enemy.tree_exiting.connect(_release_missile_sources.bind(enemy, parent), CONNECT_ONE_SHOT)
 	parent.add_child(enemy)
 	total_spawned += 1
+	return enemy
+
+
+func _on_run_actor_entered(actor: Node) -> void:
+	if actor is ThreadMissile:
+		# Tensioner assigns the projectile's source after adding it to the tree.
+		_scale_run_missile.call_deferred(actor)
+
+
+func _scale_run_missile(missile: ThreadMissile) -> void:
+	if is_instance_valid(missile) and is_instance_valid(missile.source):
+		var multiplier: float = missile.source.get_meta(&"roguelite_damage_multiplier", 1.0)
+		missile.damage_amount = roundi(missile.damage_amount * multiplier)
+
+
+func _release_missile_sources(enemy: EnemyBase, parent: Node2D) -> void:
+	# The faster spawner can retire a Tensioner while its missiles are still airborne.
+	for actor in parent.get_children():
+		if actor is ThreadMissile and actor.source == enemy:
+			actor.source = null
 
 
 func _begin_dock() -> void:
 	stage = Stage.DOCK
 	if placed_enemies:
 		_clear_actors(roaming)
-	_spawn_enemy(Enemy.Role.BELL, dock_guard.global_position, guards, true)
+	_spawn_enemy(EnemyRole.TENSIONER, dock_guard.global_position, guards, true)
 	AudioManager.play_exploration_music()
 
 
-func _on_enemy_defeated(guard: bool) -> void:
+func _on_enemy_defeated(_damage: DamageData, guard: bool) -> void:
 	defeated_count += 1
 	if guard:
 		stage = Stage.CLEAR
@@ -270,16 +358,17 @@ func _refresh_hud() -> void:
 		Stage.SHORE:
 			objective.text = "Cross the shore  →"
 		Stage.DOCK:
-			objective.text = "Defeat the dock Bell"
+			objective.text = "Defeat the dock Tensioner"
 		Stage.CLEAR:
-			objective.text = "Shore cleared" if placed_enemies else "Bell defeated  •  Keep fighting"
+			objective.text = "Shore cleared" if placed_enemies else "Dock cleared  •  Keep fighting"
 
 	var mode := "Spawns paused" if spawns_paused else "Spawns %.1f×" % SPAWN_SPEEDS[spawn_speed_index]
 	if placed_enemies:
 		mode = "Placed enemies"
-	stats.text = "%s  •  %02ds  •  %d defeated" % [mode, floori(pressure_time), defeated_count]
+	var seconds := floori(pressure_time)
+	stats.text = "%s  •  %02d:%02d  •  %d defeated" % [mode, floori(seconds / 60.0), seconds % 60, defeated_count]
 	if placed_enemies:
 		controls.text = "R  Restart    B  Switch to spawns"
 	else:
-		stats.text += "  •  %d/%d active" % [roaming.get_child_count(), live_cap()]
-		controls.text = "R Restart   B Mode   P %s   +/− Speed" % ["Resume" if spawns_paused else "Pause"]
+		stats.text += "  •  %d/%d active" % [_live_enemies(roaming).size(), live_cap()]
+		controls.text = "R Retry   B Mode   P %s   +/− Rate   T +5m" % ["Resume" if spawns_paused else "Pause"]

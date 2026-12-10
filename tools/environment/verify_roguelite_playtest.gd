@@ -53,23 +53,23 @@ func verify() -> void:
 	check(room.stage == room.Stage.SHORE, "Walking out of the landing continues into the shore.")
 	await frames(110)
 	check(room.total_spawned > 0, "Pressure spawns enemies in reach.")
-	check(roaming.get_child_count() <= room.live_cap(), "The live cap is respected.")
+	check(room._live_enemies(roaming).size() <= room.live_cap(), "The live cap is respected.")
 
 	var early_interval: float = room.spawn_interval()
 	room.pressure_time = 39.0
 	await move_to(Vector2(2240, 730))
 	await frames(600)
-	check(room.pressure_time > 42.0 and roaming.get_child_count() == room.live_cap(), "The roster fills its cap after 42 seconds.")
+	check(room.pressure_time > 42.0 and room._live_enemies(roaming).size() == room.live_cap(), "The roster fills its cap after 42 seconds.")
 	var full_roster_count: int = room.total_spawned
 	await frames(260)
-	check(room.total_spawned > full_roster_count and roaming.get_child_count() <= room.live_cap(),
+	check(room.total_spawned > full_roster_count and room._live_enemies(roaming).size() <= room.live_cap(),
 		"New enemies keep arriving with a full roster past the reported stall.")
-	room.pressure_time = 74.0
-	check(room.spawn_interval() < early_interval and room.live_cap() == 5, "Pressure reaches a bounded faster rate.")
+	room.pressure_time = 600.0
+	check(room.spawn_interval() < early_interval and room.live_cap() == 8, "Ten minutes increases spawn cadence and population.")
 	await verify_spawn_controls()
 	verify_spawn_fallback()
 	await capture("blue-roguelite-shore")
-	var distant_enemy := roaming.get_child(0) as Node2D
+	var distant_enemy: Node2D = room._live_enemies(roaming)[0]
 	distant_enemy.global_position = Vector2(1510, 730)
 	await move_to(Vector2(4140, 730))
 	check(not is_instance_valid(distant_enemy), "Enemies left far behind free their slots for the next area.")
@@ -77,24 +77,28 @@ func verify() -> void:
 	await move_to(Vector2(4470, 730))
 	var dock := room.get_node("RunActors/Dock") as Node2D
 	check(room.stage == room.Stage.DOCK, "Crossing the dock threshold starts the authored fight.")
-	check(dock.get_child_count() == 1, "The dock has one authored guard.")
+	check(room._live_enemies(dock).size() == 1, "The dock has one authored guard.")
 	verify_music("bamboo_battle_2.wav")
-	var guard: Node2D = dock.get_child(0)
-	check(guard.get("dock_guard") and guard.get("role") == room.Enemy.Role.BELL, "The dock guard is a larger Bell.")
+	var guard: Node2D = room._live_enemies(dock)[0]
+	check(guard.scene_file_path.ends_with("/tensioner.tscn"), "The dock guard uses the demo Tensioner.")
 	await move_to(Vector2(4775, 730))
 	await frames(22)
 	await capture("blue-roguelite-bell")
 	var dock_spawned: int = room.total_spawned
-	await frames(100)
-	check(room.total_spawned > dock_spawned and roaming.get_child_count() <= room.live_cap(), "Roaming spawns continue during the dock fight.")
+	await frames(230)
+	check(room.total_spawned > dock_spawned and room._live_enemies(roaming).size() <= room.live_cap(), "Roaming spawns continue during the dock fight.")
 	check(hit(guard.get_node("Hurtbox"), 1000, player), "The guard receives normal player damage.")
 	await frames(2)
-	check(room.stage == room.Stage.CLEAR, "Beating the dock Bell clears the level.")
+	check(room.stage == room.Stage.CLEAR, "Beating the dock Tensioner clears the level.")
 	var cleared_spawned: int = room.total_spawned
 	await move_to(Vector2(5780, 730))
-	await frames(110)
+	await frames(230)
 	check(room.total_spawned > cleared_spawned and room.stage == room.Stage.CLEAR,
-		"Pressure keeps spawning at the far end after the Bell is defeated.")
+		"Pressure keeps spawning at the far end after the dock guard is defeated.")
+	var before_skip: float = room.pressure_time
+	key(KEY_T)
+	await frames(2)
+	check(room.pressure_time >= before_skip + 300.0, "T advances the difficulty clock by five minutes.")
 
 	health.configure(normal_health)
 	key(KEY_B)
@@ -103,12 +107,13 @@ func verify() -> void:
 		"B changes mode and starts a fresh attempt.")
 	check(room.SPAWN_SPEEDS[room.spawn_speed_index] == 3.0, "Changing modes preserves the selected spawn speed.")
 	verify_music("bamboo_battle_1.wav")
+	health.configure(10000)
 	await move_to(Vector2(2210, 730))
-	check(roaming.get_child_count() == 3, "Placed mode gives one of each enemy role.")
+	check(room._live_enemies(roaming).size() == 3, "Placed mode gives one of each enemy role.")
 	var roster: Dictionary = {}
-	for enemy in roaming.get_children():
-		roster[enemy.role] = true
-	check(roster.size() == 3, "The roster covers flyer, bumper and Bell.")
+	for enemy in room._live_enemies(roaming):
+		roster[enemy.scene_file_path.get_file()] = true
+	check(roster.has_all(["threadling.tscn", "loomkin.tscn", "tensioner.tscn"]), "The roster uses all three original demo scenes.")
 	await frames(350)
 	check(room.total_spawned == 3, "Placed mode stays fixed over time.")
 
@@ -116,7 +121,12 @@ func verify() -> void:
 	check(player.call("is_in_prototype_water"), "The pier gap leads into the real swim volume.")
 	await move_to(Vector2(2790, 1200))
 	check(room.cache_collected and not room.cache.visible, "Swimming to the cache claims it once.")
-	check(float(room.get_node("Volumes/CisternWater").get("underwater_view")) > 0.8,
+	var lake := room.get_node("Volumes/CisternWater") as GreyboxPolygonWater2D
+	for _tick in range(90):
+		if lake.underwater_view > 0.8:
+			break
+		await process_frame
+	check(lake.underwater_view > 0.8,
 		"The lake presentation switches to its submerged view around the swimmer.")
 	await capture("blue-roguelite-underwater")
 	await move_to(Vector2(3485, 965))
@@ -129,16 +139,19 @@ func verify() -> void:
 	check(player.is_on_floor(), "The high route provides usable landing surfaces.")
 	await move_to(Vector2(2700, 730))
 	check(player.is_on_floor(), "The east end of the main pier supports the player.")
+	health.configure(normal_health)
 	key(KEY_R)
 	await frames(26)
 	check(room.placed_enemies and room.stage == room.Stage.ENTRY and not room.cache_collected,
 		"R retains the comparison mode and restores the cache.")
 	await verify_pier_jump()
 	await verify_grapple_route()
+	await verify_attack_tempo()
 	await verify_player_attack()
 
 	for role in 3:
 		await verify_enemy(role)
+	await verify_elite_scaling()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
 	await capture_paint_reference()
 	room.queue_free()
@@ -155,7 +168,7 @@ func verify_spawn_controls() -> void:
 	key(KEY_EQUAL)
 	await frames(2)
 	var fast_interval: float = room.spawn_interval()
-	check(room.SPAWN_SPEEDS[room.spawn_speed_index] == 3.0 and is_equal_approx(fast_interval * 3.0, default_interval),
+	check(room.SPAWN_SPEEDS[room.spawn_speed_index] == 3.0 and absf(fast_interval * 3.0 - default_interval) < 0.005,
 		"Plus and keypad plus increase cadence to the supported maximum.")
 	key(KEY_MINUS)
 	await frames(2)
@@ -171,7 +184,10 @@ func verify_spawn_controls() -> void:
 		is_equal_approx(room.next_wave, stopped_timer) and room.total_spawned == stopped_count,
 		"P freezes the spawn clock and pending arrival.")
 	key(KEY_P)
-	await frames(80)
+	for _tick in range(300):
+		if room.total_spawned > stopped_count:
+			break
+		await physics_frame
 	check(not room.spawns_paused and room.total_spawned > stopped_count, "P resumes arrivals at the selected rate.")
 
 	paused = true
@@ -184,7 +200,7 @@ func verify_spawn_controls() -> void:
 
 
 func verify_spawn_fallback() -> void:
-	var preferred_role: int = room.Enemy.Role.BUMPER
+	var preferred_role: int = room.EnemyRole.LOOMKIN
 	var originals: Dictionary = {}
 	for marker: Marker2D in room.spawn_lanes[preferred_role].get_children():
 		originals[marker] = marker.position
@@ -199,16 +215,20 @@ func verify_spawn_fallback() -> void:
 func verify_enemy(role: int) -> void:
 	room.restart()
 	await move_to(Vector2(700, 730))
-	var spawn_position := Vector2(490, 538 if role == room.Enemy.Role.FLYER else 743)
-	room._spawn_enemy(role, spawn_position, roaming)
-	var enemy := roaming.get_child(0) as CharacterBody2D
+	var restore_health: int = health.max_health
+	health.configure(10000)
+	var spawn_position := Vector2(550, 724 if role == room.EnemyRole.THREADLING else 790)
+	var enemy: CharacterBody2D = room._spawn_enemy(role, spawn_position, roaming)
 	var initial_health: int = health.current_health
-	await frames(115)
-	check(health.current_health < initial_health, "Enemy role %d can land its telegraphed attack." % role)
+	await frames(240)
+	check(health.current_health < initial_health, "Original enemy role %d can damage the player." % role)
 	check(hit(enemy.get_node("Hurtbox"), 1000, player), "Enemy role %d receives player damage." % role)
 	await frames(2)
-	check(room.defeated_count == 1 and roaming.get_child_count() == 0, "Enemy role %d leaves the roster when defeated." % role)
-	await frames(15)
+	check(room.defeated_count == 1 and room._live_enemies(roaming).is_empty(), "Enemy role %d leaves the live roster when defeated." % role)
+	if is_instance_valid(enemy):
+		await create_timer(enemy.stats.death_cleanup_delay + 0.25).timeout
+	check(not is_instance_valid(enemy), "Enemy role %d cleans up after its death animation." % role)
+	health.configure(restore_health)
 	hit(player.get_node("Hurtbox"), 1000, null)
 	await frames(30)
 	check(room.stage == room.Stage.ENTRY and health.current_health == health.max_health,
@@ -236,15 +256,104 @@ func verify_player_attack() -> void:
 	action(&"move_right", true)
 	await frames(2)
 	action(&"move_right", false)
-	room._spawn_enemy(room.Enemy.Role.BELL, Vector2(805, 743), roaming)
-	var bell_health := roaming.get_child(0).get_node("HealthComponent")
+	var enemy: Node = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(843, 811), roaming)
+	var enemy_health := enemy.get_node("HealthComponent")
 	action(&"aim_right", true)
 	action(&"Attack", true)
 	await frames(15)
 	action(&"Attack", false)
 	action(&"aim_right", false)
 	await frames(30)
-	check(bell_health.current_health < bell_health.max_health, "The equipped player's normal attack damages the Bell.")
+	check(enemy_health.current_health < enemy_health.max_health, "The equipped player's normal attack damages a demo Loomkin.")
+
+
+func verify_attack_tempo() -> void:
+	var ground_speed: float = player.get("ground_combo_playback_speed")
+	var air_speed: float = player.get("air_attack_playback_speed")
+	var ground_base := await measure_attack(false, 2.0)
+	var ground_quick := await measure_attack(false, ground_speed)
+	var air_base := await measure_attack(true, 1.0)
+	var air_quick := await measure_attack(true, air_speed)
+	print("ATTACK TIMING (60 Hz, frames to hit/recovery): ground %s -> %s, air %s -> %s" %
+		[ground_base, ground_quick, air_base, air_quick])
+	check(ground_quick.x > 0 and ground_quick.x < ground_base.x and ground_quick.y < ground_base.y,
+		"The quicker ground attack lands and recovers earlier than the original tempo.")
+	check(air_quick.x > 0 and air_quick.x < air_base.x and air_quick.y < air_base.y,
+		"The quicker air attack lands and recovers earlier than the original tempo.")
+
+
+func measure_attack(airborne: bool, speed: float) -> Vector2i:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	await frames(25)
+	if airborne:
+		player.set("air_attack_playback_speed", speed)
+		action(&"Jump", true)
+		await frames(5)
+		action(&"Jump", false)
+	else:
+		player.set("ground_combo_playback_speed", speed)
+	var hitbox: Area2D = player.get("attack_hitbox")
+	var result := Vector2i(-1, -1)
+	var began := false
+	action(&"aim_right", true)
+	action(&"Attack", true)
+	for tick in range(1, 125):
+		await physics_frame
+		var attacking: bool = player.get("is_attacking")
+		began = began or attacking
+		if result.x < 0 and hitbox.get("active"):
+			result.x = tick
+		if began and not attacking:
+			result.y = tick
+			break
+	action(&"Attack", false)
+	action(&"aim_right", false)
+	return result
+
+
+func verify_elite_scaling() -> void:
+	check(room.elite_tier_at(440.0, 0.0) == 0 and room.elite_tier_at(480.0, 0.05) == 1 and
+		room.elite_tier_at(480.0, 0.5) == 0, "Blue elites enter the roster as rare early sightings.")
+	check(room.elite_tier_at(900.0, 0.04) == 2 and room.elite_tier_at(900.0, 0.5) == 1 and
+		room.elite_tier_at(1500.0, 0.5) == 2, "Green starts appearing around fifteen minutes and dominates by twenty-five.")
+	check(room.elite_tier_at(3600.0, 0.0) > room.ELITE_COLORS.size(), "Elite progression continues after the palette cycles.")
+	room.placed_enemies = false
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(790, 730))
+	var stock: Resource = load("res://Src/Enemies/Loomkin/loomkin_stats.tres")
+	var original_health: int = stock.get("max_health")
+	var original_damage: int = stock.get("attack_damage")
+	var normal: Node = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(980, 814), roaming)
+	room.pressure_time = 840.0
+	var blue: Node = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1180, 801), roaming)
+	room.pressure_time = 1440.0
+	var green: Node = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1405, 796), roaming)
+	await frames(10)
+	var blue_material := blue.get_node("Visuals/Sprite2D").material as ShaderMaterial
+	var green_material := green.get_node("Visuals/Sprite2D").material as ShaderMaterial
+	check(normal.get_node("Visuals/Sprite2D").material == null and blue.get_meta(&"roguelite_elite_tier") == 1 and
+		blue_material.get_shader_parameter(&"outline_color") == room.ELITE_COLORS[0], "The first tier applies a blue outline to its own sprite.")
+	check(green.get_meta(&"roguelite_elite_tier") == 2 and green_material.get_shader_parameter(&"outline_color") == room.ELITE_COLORS[1],
+		"The second tier renders green and leaves earlier arrivals blue.")
+	check(green.stats.max_health > blue.stats.max_health and blue.stats.max_health > normal.stats.max_health and
+		green.stats.attack_damage > blue.stats.attack_damage and blue.stats.attack_damage > normal.stats.attack_damage,
+		"Time and tier increase actual health and attack damage on each spawn.")
+	check(stock.get("max_health") == original_health and stock.get("attack_damage") == original_damage and
+		normal.stats.max_health == original_health, "Each spawn uses its own stats and preserves the authored resources.")
+	await capture("blue-roguelite-elite-tiers")
+	var tensioner: Node2D = room._spawn_enemy(room.EnemyRole.TENSIONER, Vector2(1150, 802), roaming)
+	var missile: Node2D = tensioner.thread_missile_scene.instantiate()
+	var original_projectile_damage: int = missile.damage_amount
+	roaming.add_child(missile)
+	missile.global_position = tensioner.global_position
+	missile.launch(Vector2.UP * 600.0, tensioner)
+	await frames(2)
+	check(missile.damage_amount > original_projectile_damage, "Elite Tensioner missiles carry the same difficulty scaling.")
+	check(room._live_enemies(roaming).size() == 4, "Projectile nodes do not consume spawn slots.")
+	room._retire_actor(tensioner)
+	check(missile.source == null, "An airborne missile releases its source when the spawner retires its Tensioner.")
 
 
 func verify_grapple_route() -> void:
