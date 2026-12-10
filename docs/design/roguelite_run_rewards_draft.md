@@ -38,6 +38,12 @@ The starting loadout defines the playstyle. The weapon supplies basic attacks an
 - A staff draft could add a spin that covers both sides or augments an existing spin. Its radius and active time can change when you use it to make space.
 - Spinning Slash needs separate knobs for damage, cooldown, movement speed, maximum travel distance, and the hitbox's radius or width. Travel distance determines where the Threadborne ends up. Hitbox range determines what the swing reaches during that movement. Test windup and recovery separately to preserve the timing of the input.
 
+## Cascading Rarity Rolls
+
+Generate each of the three run upgrade offers with a cascading roll. Check the highest rarity first. On a miss, roll the next tier, and continue down to the common pool if needed. Once a tier hits, draw one eligible upgrade from that tier. Adding a common upgrade changes which common upgrade appears while preserving the configured chance of a higher tier. [Making an RPG with Loot? Let me save you some time.](https://www.youtube.com/watch?v=HEsdTuOt-Vk&t=124s)
+
+For the first Blue Shore test, filter the pool to upgrades the current loadout can use and exclude upgrades already offered on that screen. A tier with no eligible choices passes the offer to the next tier. Keep enough shared upgrades in the first test pool to fill all three slots. Set the rarity odds when the first batch of effects is ready. The first test should check whether all three offers are usable, whether the choices lead to different ways of fighting, and whether adding a common upgrade leaves the higher-tier roll rates steady.
+
 ## Replays and Open Decisions
 
 - **One story decision per Master per journey.** Record Absorb or Spare when the player makes the choice. Rematches can award challenge rewards and let you try a different build. Save the other story outcome for another journey.
