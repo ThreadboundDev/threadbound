@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly DispatcherTimer _chatClock = new() { Interval = ChatRefreshInterval };
     private readonly Dictionary<string, Control> _answers = new();
+    private AgentWindowHost? _codexHost;
+    private AgentWindowHost? _freebuffHost;
     private ProjectStore _store = null!;
     private Milestone? _milestone;
     private Checkpoint? _checkpoint;
@@ -52,6 +54,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AgentWindowHost.InitializeWorkspaceWindow(this);
         Loaded += (_, _) => Safe(InitializeWorkspace);
         _reloadTimer.Tick += (_, _) =>
         {
@@ -59,10 +62,19 @@ public partial class MainWindow : Window
             Safe(ReloadProject);
         };
         _clock.Tick += (_, _) => Safe(() => { ShowBrief(); _ = RefreshCommitsAsync(); });
-        _chatClock.Tick += async (_, _) => await RefreshSavedCodexAsync();
+        _chatClock.Tick += async (_, _) =>
+        {
+            Safe(RefreshDockedWindows);
+            await RefreshSavedCodexAsync();
+        };
         Closing += (_, args) =>
         {
-            if (_ready && !Safe(PersistPlan)) args.Cancel = true;
+            if (_ready && !Safe(() =>
+            {
+                PersistPlan();
+                Undock(DesktopAgent.Codex);
+                Undock(DesktopAgent.Freebuff);
+            })) args.Cancel = true;
         };
         Closed += (_, _) =>
         {
@@ -103,6 +115,7 @@ public partial class MainWindow : Window
         TaskOwner.ItemsSource = ProjectStore.Owners;
         _loading = false;
         _ready = true;
+        ApplyAgentLayout();
         BindMilestone(position.Checkpoint);
         ShowCodexLane();
         ShowFreebuffLane();
@@ -295,6 +308,7 @@ public partial class MainWindow : Window
         PlanTitle.Text = $"{item.Id} · {item.Title}";
         PlanInstructions.Text = item.Instructions;
         HomeCheckpoint.Text = PlanTitle.Text;
+        ActiveCheckpointSummary.Text = $"{item.Id}  ·  {(item.Complete ? "Complete" : _loadedPlan.Status)}";
         HomeGoal.Text = $"{(item.Complete ? "Completed in worklist" : _loadedPlan.Status)}  ·  {_loadedPlan.Owner}\n" +
             (_loadedPlan.Goal.Length > 0 ? _loadedPlan.Goal : item.Instructions);
         PlaytestButtons.Visibility = item.Id == "D2-01" ? Visibility.Visible : Visibility.Collapsed;
@@ -341,6 +355,154 @@ public partial class MainWindow : Window
     private void OpenPlan(object sender, RoutedEventArgs e) => Views.SelectedItem = PlanTab;
     private void OpenEvidenceTab(object sender, RoutedEventArgs e) => Views.SelectedItem = EvidenceTab;
     private void OpenReviewInbox(object sender, RoutedEventArgs e) => Views.SelectedItem = ReviewTab;
+
+    private void ToggleProjectPane(object sender, RoutedEventArgs e)
+    {
+        var show = ProjectPane.Visibility != Visibility.Visible;
+        ProjectPane.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ProjectColumn.Width = new GridLength(show ? 236 : 0);
+        ProjectGutter.Width = new GridLength(show ? 14 : 0);
+        ToggleProjectButton.Content = show ? "Hide checkpoints" : "Show checkpoints";
+    }
+
+    private void AgentModeChanged(object sender, RoutedEventArgs e)
+    {
+        if (_ready) ApplyAgentLayout();
+    }
+
+    private void ApplyAgentLayout()
+    {
+        var split = SplitMode.IsChecked == true;
+        var showCodex = split || CodexMode.IsChecked == true;
+        var showFreebuff = split || FreebuffMode.IsChecked == true;
+        CodexDesk.Visibility = showCodex ? Visibility.Visible : Visibility.Collapsed;
+        FreebuffDesk.Visibility = showFreebuff ? Visibility.Visible : Visibility.Collapsed;
+        AgentSplitter.Visibility = split ? Visibility.Visible : Visibility.Collapsed;
+        CodexDeskColumn.Width = showCodex ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        FreebuffDeskColumn.Width = showFreebuff ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        CodexDeskColumn.MinWidth = split ? 280 : 0;
+        FreebuffDeskColumn.MinWidth = split ? 280 : 0;
+        AgentSplitColumn.Width = new GridLength(split ? 8 : 0);
+        AgentDesk.Visibility = AgentsTab.IsSelected ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void CopyCheckpointBrief(object sender, RoutedEventArgs e) => Safe(() =>
+    {
+        Clipboard.SetText(CurrentBrief());
+        SetStatus("Checkpoint brief copied. Paste it into the agent chat when needed.");
+    });
+
+    private async void DockAgentWindow(object sender, RoutedEventArgs e)
+    {
+        var agent = ReferenceEquals(sender, CodexDockButton) ? DesktopAgent.Codex : DesktopAgent.Freebuff;
+        var button = (Button)sender;
+        button.IsEnabled = false;
+        try
+        {
+            await SafeAsync(async () =>
+            {
+                if (DockedHost(agent) is not null)
+                {
+                    Undock(agent);
+                    SetStatus($"{agent} returned to its desktop window.");
+                    return;
+                }
+
+                var candidates = AgentWindowHost.Find(agent);
+                if (candidates.Length == 0)
+                {
+                    AgentWindowHost.OpenAgent(agent);
+                    SetStatus($"Opening {agent} desktop…");
+                    for (var attempt = 0; attempt < 30 && candidates.Length == 0; attempt++)
+                    {
+                        await Task.Delay(400, _closing.Token);
+                        candidates = AgentWindowHost.Find(agent);
+                    }
+                }
+                if (candidates.Length == 0)
+                    throw new InvalidOperationException($"Open the {agent} desktop window from Start and try docking it again.");
+                if (_closing.IsCancellationRequested) return;
+                var window = candidates.Length == 1 ? candidates[0] : PickAgentWindow(agent, candidates);
+                if (window is null) return;
+                if (AgentDesk.Visibility != Visibility.Visible || !DockSlot(agent).IsVisible)
+                {
+                    SetStatus($"{agent} is open. Select its pane and click Dock when you’re ready.");
+                    return;
+                }
+                DockDesktopWindow(agent, window);
+                SetStatus($"{agent} is docked. Its desktop conversations are available in the pane.");
+            });
+        }
+        finally { button.IsEnabled = true; }
+    }
+
+    private AgentWindow? PickAgentWindow(DesktopAgent agent, AgentWindow[] windows)
+    {
+        var list = new ListBox { ItemsSource = windows, DisplayMemberPath = nameof(AgentWindow.Title), SelectedIndex = 0 };
+        var button = new Button { Content = "Dock selected window", IsDefault = true, Margin = new Thickness(0, 8, 0, 0) };
+        var content = new DockPanel { Margin = new Thickness(14) };
+        DockPanel.SetDock(button, Dock.Bottom);
+        content.Children.Add(button);
+        content.Children.Add(list);
+        var dialog = new Window
+        {
+            Title = $"Choose a {agent} window", Owner = this, Content = content,
+            Background = Background, Foreground = Foreground, Resources = Resources,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Width = 490, Height = 330
+        };
+        button.Click += (_, _) => { if (list.SelectedItem is AgentWindow) dialog.DialogResult = true; };
+        return dialog.ShowDialog() == true ? list.SelectedItem as AgentWindow : null;
+    }
+
+    private Border DockSlot(DesktopAgent agent) => agent == DesktopAgent.Codex ? CodexNativeSlot : FreebuffNativeSlot;
+    private AgentWindowHost? DockedHost(DesktopAgent agent) => agent == DesktopAgent.Codex ? _codexHost : _freebuffHost;
+
+    private void DockDesktopWindow(DesktopAgent agent, AgentWindow target)
+    {
+        var slot = DockSlot(agent);
+        var host = new AgentWindowHost();
+        slot.Child = host;
+        try
+        {
+            slot.UpdateLayout();
+            host.Attach(target);
+        }
+        catch
+        {
+            slot.Child = null;
+            host.Dispose();
+            throw;
+        }
+        SetDockedHost(agent, host);
+    }
+
+    private void Undock(DesktopAgent agent)
+    {
+        if (DockedHost(agent) is not { } host) return;
+        host.Detach();
+        DockSlot(agent).Child = null;
+        host.Dispose();
+        SetDockedHost(agent, null);
+    }
+
+    private void SetDockedHost(DesktopAgent agent, AgentWindowHost? host)
+    {
+        var isCodex = agent == DesktopAgent.Codex;
+        if (isCodex) _codexHost = host;
+        else _freebuffHost = host;
+        (isCodex ? CodexDockHelp : FreebuffDockHelp).Visibility = host is null ? Visibility.Visible : Visibility.Collapsed;
+        (isCodex ? CodexDockButton : FreebuffDockButton).Content = $"{(host is null ? "Dock" : "Undock")} {agent}";
+    }
+
+    private void RefreshDockedWindows()
+    {
+        foreach (var agent in new[] { DesktopAgent.Codex, DesktopAgent.Freebuff })
+        {
+            if (DockedHost(agent) is not { Attached: false } host) continue;
+            host.ForgetClosedWindow();
+            Undock(agent);
+        }
+    }
 
     private void QueueReview(object sender, RoutedEventArgs e) => Safe(() =>
     {
@@ -757,6 +919,7 @@ public partial class MainWindow : Window
     private async void ViewChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_ready || e.Source != Views) return;
+        AgentDesk.Visibility = AgentsTab.IsSelected ? Visibility.Visible : Visibility.Collapsed;
         if (Views.SelectedItem == FreebuffTab) await SafeAsync(InitializeTerminalAsync);
         if (Views.SelectedItem == CodexTab) await RefreshSavedCodexAsync();
     }

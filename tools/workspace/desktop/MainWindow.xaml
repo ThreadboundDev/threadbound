@@ -2,118 +2,48 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="Threadbound Workspace" Width="1220" Height="820" MinWidth="1000" MinHeight="700"
-        WindowStartupLocation="CenterScreen" Background="#151922" Foreground="#F2EDE5"
+        Title="Threadbound Workspace" Width="1400" Height="880" MinWidth="980" MinHeight="680"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
   <Window.Resources>
-    <SolidColorBrush x:Key="Panel" Color="#202631"/>
-    <SolidColorBrush x:Key="Edge" Color="#3A444F"/>
-    <SolidColorBrush x:Key="Ink" Color="#F2EDE5"/>
-    <SolidColorBrush x:Key="Muted" Color="#BFC5CE"/>
-    <SolidColorBrush x:Key="Gold" Color="#EDC78B"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#40536C"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#36435A"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
-    <Style TargetType="TextBlock">
-      <Setter Property="TextWrapping" Value="Wrap"/>
-    </Style>
-    <Style x:Key="Subtle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-    </Style>
-    <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="18"/>
-    </Style>
-    <Style TargetType="Button">
-      <Setter Property="Background" Value="#2B3544"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/><Setter Property="Padding" Value="12,8"/>
-      <Setter Property="Margin" Value="0,0,8,6"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="5">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Gold}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Gold}"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".82"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".42"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Background" Value="{StaticResource Gold}"/><Setter Property="Foreground" Value="#201B17"/>
-    </Style>
-    <Style TargetType="ListBox">
-      <Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/><Setter Property="Padding" Value="3"/>
-      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-      <Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
-    </Style>
-    <Style TargetType="ListBoxItem">
-      <Setter Property="Padding" Value="9,8"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-    </Style>
-    <Style TargetType="TextBox">
-      <Setter Property="Background" Value="#141821"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="CaretBrush" Value="{StaticResource Ink}"/><Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
-      <Setter Property="Padding" Value="9,7"/><Setter Property="TextWrapping" Value="Wrap"/>
-      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
-    </Style>
-    <Style TargetType="ComboBox">
-      <Setter Property="Foreground" Value="#161E2A"/><Setter Property="Padding" Value="7,5"/>
-      <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-    <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="#161E2A"/></Style>
-    <Style TargetType="TabItem">
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Padding" Value="16,9"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="TabItem">
-            <Border x:Name="TabEdge" BorderThickness="0,0,0,2" BorderBrush="Transparent"
-                    Background="Transparent" Padding="{TemplateBinding Padding}">
-              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-                <Setter TargetName="TabEdge" Property="BorderBrush" Value="{StaticResource Gold}"/>
-              </Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabEdge" Property="Background" Value="{StaticResource Panel}"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="WorkspaceTheme.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </Window.Resources>
 
-  <Grid Margin="24,18,24,12">
+  <Grid Margin="20,15,20,10">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <DockPanel Margin="0,0,0,18">
-      <Button DockPanel.Dock="Right" Content="Open worklist" Click="OpenWorklist" VerticalAlignment="Center"/>
-      <Image x:Name="Brand" DockPanel.Dock="Left" Width="52" Height="52" Margin="0,0,11,0"/>
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="Threadbound Workspace" FontSize="27" FontWeight="SemiBold"/>
-        <TextBlock x:Name="ProjectLabel" Style="{StaticResource Subtle}" FontSize="12"/>
-      </StackPanel>
-    </DockPanel>
+    <Border Background="{StaticResource Surface}" CornerRadius="8" Padding="12,8" Margin="0,0,0,12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="Worklist" Click="OpenWorklist" Margin="0,0,7,0"/>
+          <Button x:Name="ToggleProjectButton" Content="Hide checkpoints" Click="ToggleProjectPane" Margin="0"
+                  AutomationProperties.Name="Toggle checkpoint pane"/>
+        </StackPanel>
+        <Image x:Name="Brand" DockPanel.Dock="Left" Width="37" Height="37" Margin="0,0,10,0"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="Threadbound" FontSize="23" FontWeight="SemiBold"/>
+          <TextBlock x:Name="ProjectLabel" Style="{StaticResource Subtle}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
 
     <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="255"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="ProjectGutter" Width="14"/><ColumnDefinition x:Name="ProjectColumn" Width="236"/></Grid.ColumnDefinitions>
+      <Border x:Name="ProjectPane" Grid.Column="2" Style="{StaticResource WorkspacePane}" Padding="12">
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,18">
-          <TextBlock Text="Work area" Style="{StaticResource Section}" Margin="0,0,0,7"/>
-          <ListBox x:Name="Areas" SelectionChanged="AreaChanged" AutomationProperties.Name="Work area"/>
+        <StackPanel Margin="0,0,0,15">
+          <TextBlock Text="WORK AREA" Style="{StaticResource Eyebrow}" Margin="0,0,0,5"/>
+          <ComboBox x:Name="Areas" Style="{StaticResource AreaPicker}" SelectionChanged="AreaChanged" AutomationProperties.Name="Work area"/>
         </StackPanel>
         <StackPanel Grid.Row="1" Margin="0,0,0,9">
           <TextBlock x:Name="MilestoneTitle" Style="{StaticResource Section}"/>
           <TextBlock x:Name="MilestoneProgress" Style="{StaticResource Subtle}" Margin="0,3,0,0"/>
         </StackPanel>
-        <ListBox Grid.Row="2" x:Name="Checkpoints" SelectionChanged="CheckpointChanged" AutomationProperties.Name="Milestone checkpoints">
+        <ListBox Grid.Row="2" x:Name="Checkpoints" Style="{StaticResource Checklist}" SelectionChanged="CheckpointChanged" AutomationProperties.Name="Milestone checkpoints">
           <ListBox.ItemTemplate>
             <DataTemplate>
               <StackPanel>
@@ -123,11 +53,20 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <Button Grid.Row="3" Content="Refresh project" HorizontalAlignment="Left" Margin="0,12,0,0" Click="RefreshProject"/>
+        <StackPanel Grid.Row="3" Margin="0,12,0,0">
+          <TextBlock x:Name="ActiveCheckpointSummary" Style="{StaticResource Subtle}" Margin="0,0,0,7" MaxHeight="85"/>
+          <WrapPanel>
+            <Button Content="Plan" Click="OpenPlan" Margin="0,0,5,5"/>
+            <Button Content="Evidence" Click="OpenEvidenceTab" Margin="0,0,0,5"/>
+          </WrapPanel>
+          <Button Content="Refresh project" HorizontalAlignment="Left" Margin="0,0,0,0" Click="RefreshProject"/>
+        </StackPanel>
       </Grid>
+      </Border>
 
-      <TabControl x:Name="Views" Grid.Column="2" Background="Transparent" BorderBrush="{StaticResource Edge}"
+      <TabControl x:Name="Views" Background="Transparent" BorderThickness="0"
                   Foreground="{StaticResource Ink}" SelectionChanged="ViewChanged">
+        <TabItem Header="_Agents" x:Name="AgentsTab" IsSelected="True"/>
         <TabItem Header="_Home">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="17" MaxWidth="950" HorizontalAlignment="Stretch">
@@ -193,7 +132,7 @@
             </WrapPanel>
           </Grid>
         </TabItem>
-        <TabItem Header="_Codex" x:Name="CodexTab">
+        <TabItem Header="_Codex CLI" x:Name="CodexTab">
           <Grid Margin="17">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,7">
@@ -224,7 +163,7 @@
             </DockPanel>
           </Grid>
         </TabItem>
-        <TabItem Header="_Freebuff" x:Name="FreebuffTab">
+        <TabItem Header="_Freebuff CLI" x:Name="FreebuffTab">
           <Grid Margin="17">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
             <WrapPanel Margin="0,0,0,5">
@@ -301,6 +240,51 @@
           </Grid>
         </TabItem>
       </TabControl>
+      <Grid x:Name="AgentDesk" Margin="0,48,0,0">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <DockPanel LastChildFill="False" Margin="1,0,0,7">
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+            <RadioButton x:Name="CodexMode" Content="Codex" Style="{StaticResource AgentMode}" GroupName="AgentMode" IsChecked="True" Checked="AgentModeChanged"/>
+            <RadioButton x:Name="FreebuffMode" Content="Freebuff" Style="{StaticResource AgentMode}" GroupName="AgentMode" Checked="AgentModeChanged"/>
+            <RadioButton x:Name="SplitMode" Content="Side by side" Style="{StaticResource AgentMode}" GroupName="AgentMode" Checked="AgentModeChanged"/>
+          </StackPanel>
+          <Button DockPanel.Dock="Right" Content="Copy checkpoint brief" Click="CopyCheckpointBrief" Margin="6,0,0,0"/>
+        </DockPanel>
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions><ColumnDefinition x:Name="CodexDeskColumn" Width="*"/><ColumnDefinition x:Name="AgentSplitColumn" Width="0"/><ColumnDefinition x:Name="FreebuffDeskColumn" Width="0"/></Grid.ColumnDefinitions>
+          <Border x:Name="CodexDesk" Style="{StaticResource WorkspacePane}">
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+              <DockPanel Margin="10,7,9,5">
+                <Button DockPanel.Dock="Right" x:Name="CodexDockButton" Content="Dock Codex" Click="DockAgentWindow" Margin="0" Padding="8,5"/>
+                <TextBlock Text="Codex desktop" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Border Grid.Row="1" Margin="1,0,1,1" x:Name="CodexNativeSlot"/>
+              <StackPanel Grid.Row="1" x:Name="CodexDockHelp" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="18">
+                <TextBlock Text="Continue in Codex" FontSize="22" FontWeight="SemiBold" TextAlignment="Center"/>
+                <TextBlock Text="Dock the ChatGPT desktop window, then choose Codex to see your conversations." Style="{StaticResource Subtle}" TextAlignment="Center" MaxWidth="320" Margin="0,6,0,0"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <GridSplitter x:Name="AgentSplitter" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        Background="{StaticResource Canvas}" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                        AutomationProperties.Name="Resize agent panes" Visibility="Collapsed"/>
+          <Border x:Name="FreebuffDesk" Grid.Column="2" Style="{StaticResource WorkspacePane}" Visibility="Collapsed">
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+              <DockPanel Margin="10,7,9,5">
+                <Button DockPanel.Dock="Right" x:Name="FreebuffDockButton" Content="Dock Freebuff" Click="DockAgentWindow" Margin="0" Padding="8,5"/>
+                <TextBlock Text="Freebuff desktop" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Border Grid.Row="1" Margin="1,0,1,1" x:Name="FreebuffNativeSlot"/>
+              <StackPanel Grid.Row="1" x:Name="FreebuffDockHelp" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="18">
+                <TextBlock Text="Continue in Freebuff" FontSize="22" FontWeight="SemiBold" TextAlignment="Center"/>
+                <TextBlock Text="Dock Freebuff Desktop to see its conversation list and active chat." Style="{StaticResource Subtle}" TextAlignment="Center" MaxWidth="300" Margin="0,6,0,0"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
     </Grid>
     <TextBlock Grid.Row="2" x:Name="StatusLine" Style="{StaticResource Subtle}" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
   </Grid>

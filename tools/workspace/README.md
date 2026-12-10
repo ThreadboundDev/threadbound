@@ -4,6 +4,22 @@ Threadbound's Windows project home brings the worklist, project planning, Codex,
 Freebuff, and checkpoint evidence into one window. The active milestone comes
 from `docs/project_status_and_worklist.md` and refreshes when that file is saved.
 
+## Use desktop agents
+
+- **Agents** opens first. Choose **Codex**, **Freebuff**, or **Side by side**.
+  Click **Dock Codex** to bring in the ChatGPT desktop window, then choose
+  Codex there. **Dock Freebuff** brings in Freebuff Desktop. With several
+  windows open, the workspace lets you pick one. The desktop apps keep
+  their own sign-in, threads, and message controls.
+- The checkpoint pane stays alongside the active conversation. Use
+  **Hide checkpoints** to give the agents more room, or **Copy checkpoint brief**
+  to paste the active goal, plan, and evidence references into a conversation.
+- **Undock** returns an app to its original desktop window. Closing the
+  Workspace also returns both docked windows to the desktop. If Windows
+  cannot dock a window at the current display scale, use the provider’s
+  desktop window. The **Codex CLI** and **Freebuff CLI** tabs also offer
+  the existing workspace chat tools.
+
 ## Work a checkpoint
 
 1. Open **Home** for yesterday's recorded activity and today's suggested
@@ -13,7 +29,7 @@ from `docs/project_status_and_worklist.md` and refreshes when that file is saved
 2. Pick a work area and a checkpoint. Use **Plan** to set the goal, owner,
    status, and next steps. Plan changes are saved when you send context to an
    agent, change checkpoints, or close the window. **Save plan** saves immediately.
-3. Send a message in **Codex** to start or continue a conversation. The tab streams replies and
+3. Send a message in **Codex CLI** to start or continue a conversation. The tab streams replies and
    surfaces supported command, file-change, and question prompts. Each area
    remembers its local App Server thread. **History** lists conversations for
    the current checkout and signed-in Codex profile. Open a transcript, load
@@ -24,7 +40,7 @@ from `docs/project_status_and_worklist.md` and refreshes when that file is saved
    remote access to this computer, saved messages appear here automatically.
    Tasks running in a separate Codex Cloud environment have their own history.
    **Link thread ID** can also attach an existing local thread.
-4. In **Freebuff**, start the embedded CLI and respond to its own sign-in,
+4. In **Freebuff CLI**, start the embedded CLI and respond to its own sign-in,
    permission, and message prompts. **Insert task brief** inserts the selected
    plan and checkpoint context at the terminal prompt. **History** offers
    local CLI conversations that can be matched to this project and shows
