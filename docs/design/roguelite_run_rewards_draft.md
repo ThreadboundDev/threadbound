@@ -26,7 +26,7 @@ Let the player preview what both rewards do before choosing. A Blue spear should
 
 Take the Blue spear into a run for its reach. Draft an upgrade mid-run so a grapple release makes its next aerial attack sweep a wider arc. When you return, you can choose the spear again from your starting kit. You can draft into that aerial build again if the upgrade comes up. The combination is the point of the run. Owning the spear gives you a reliable place to start.
 
-Keep that distinction clear in the reward screen. A **piece of gear or a Pattern** can be equipped now and selected again in the Chamber. A **drafted upgrade** changes the current run. Card discoveries could expand the future draft pool if that turns out to be worth tracking. Start with a small shared pool so we can judge the choices themselves.
+Keep that distinction clear in the reward screen. A **piece of gear or a Pattern** can be equipped now and selected again in the Chamber. A **Weave** changes the current run. Discovering Weaves could expand the future draft pool if that turns out to be worth tracking. Start with a small shared pool so we can judge the choices themselves.
 
 ## Combat Tempo and Loadout Upgrades
 
@@ -42,7 +42,55 @@ The starting loadout defines the playstyle. The weapon supplies basic attacks an
 
 Generate each of the three run upgrade offers with a cascading roll. Check the highest rarity first. On a miss, roll the next tier, and continue down to the common pool if needed. Once a tier hits, draw one eligible upgrade from that tier. Adding a common upgrade changes which common upgrade appears while preserving the configured chance of a higher tier. [Making an RPG with Loot? Let me save you some time.](https://www.youtube.com/watch?v=HEsdTuOt-Vk&t=124s)
 
-For the first Blue Shore test, filter the pool to upgrades the current loadout can use and exclude upgrades already offered on that screen. A tier with no eligible choices passes the offer to the next tier. Keep enough shared upgrades in the first test pool to fill all three slots. Set the rarity odds when the first batch of effects is ready. The first test should check whether all three offers are usable, whether the choices lead to different ways of fighting, and whether adding a common upgrade leaves the higher-tier roll rates steady.
+For the first Blue Shore test, filter the pool to Weaves the current loadout can use and exclude Weaves already offered on that screen. A tier with no eligible choices passes the offer to the next tier. Keep enough shared Weaves in the first test pool to fill all three slots. Check whether all three offers are usable, whether the choices lead to different ways of fighting, and whether adding a common Weave leaves the higher-tier roll rates steady.
+
+The proposed per-offer distribution for ordinary level-ups is **60% Common, 27% Rare, 10% Epic, and 3% Legendary** when every tier has eligible Weaves. To produce those rates with the cascade, roll Legendary at 3%, Epic at about 10.31% after a Legendary miss, and Rare at about 31.03% after both miss. Common fills the remaining offers. Three independent rolls would show at least one Legendary about 8.7% of the time, before the eligibility and duplicate rules apply. Bosses, hidden rewards, and milestones can have their own profiles if the playtest calls for them.
+
+## Universal Weaves
+
+*Working name and proposed effects from the December 10 design conversation.*
+
+Weaves change how the Threadborne fights during a run. Common Weaves improve a stat, Rare Weaves reward a situation or action, Epic Weaves reshape an existing mechanic, and Legendary Weaves introduce a new effect. Each rarity is available on its own. The first two batches are universal so the starting kit can support a full build on any story route, including a run that spares every Thread Master.
+
+Future equipment-specific Weaves enter the offer pool through the exact item currently equipped. Ranks earned for an item become dormant when it is swapped out and resume if it is re-equipped during the same run. Universal ranks stay active through swaps. Rarity colors can appear in the offer UI while the world retains its established use of color.
+
+### Offensive foundation
+
+| Rarity | Weave | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Common | Reinforced Thread | +5% attack damage. | +5% per rank. |
+| Common | Keen Stitch | +5 percentage points of critical chance. | +5 points per rank. |
+| Common | Quick Stitch | +8% attack speed. | +8% per rank. |
+| Common | Severing Edge | +10 percentage points to the critical damage multiplier. | +10 points per rank. |
+| Rare | Gathering Tempo | Critical hits grant +15% attack speed for 4 seconds. Another critical hit refreshes it. | +10% speed and +0.5 seconds per rank. |
+| Rare | Follow Through | Every third successful attack deals +40% attack damage. The count carries across enemies and gear swaps. | +20% damage per rank. |
+| Rare | Weightless Edge | +15% damage on airborne light, heavy, ranged, and pogo attacks. | +10% damage per rank. |
+| Epic | Perfect Severance | Critical hits have a 50% chance to deal twice their usual critical damage. | 100% at rank II. |
+| Epic | Woven Momentum | Grapple, dash, or land a pogo to empower the next landed attack for +60% damage. The window lasts 4 seconds and the 3-second cooldown starts on the hit. | +30% damage per rank. |
+| Legendary | Unraveling | Critical hits have a 50% chance to send snapped threads outward, hitting the original target and nearby enemies. The blast deals 75% of the triggering hit's pre-critical damage within 192 px. | Rank II gives 75% chance, 100% damage, and 224 px. Rank III gives 100% chance, 125% damage, and 256 px. |
+
+### Defensive foundation
+
+| Rarity | Weave | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Common | Vital Thread | +10% maximum health. | +10% per rank. |
+| Common | Tight Weave | +10 armor. | +10 armor per rank. |
+| Common | Silken Step | +5% ground movement speed. | +5% per rank. |
+| Common | Anchored Stitch | +10 percentage points of knockback resistance. | +10 points per rank. |
+| Rare | Mending Stitch | Every fourth successful attack against a living enemy restores 1.5% of maximum health, with a 3-second healing cooldown. | +1 percentage point of maximum health healed per rank. |
+| Rare | Guarded Step | Dashing grants +20 armor for 2.5 seconds. Another dash refreshes it. | +10 armor and +0.5 seconds per rank. |
+| Rare | Defiant Thread | Taking health damage empowers the next attack for +30% damage. The window and activation cooldown each last 4 seconds. | +15% damage per rank. |
+| Epic | Unbroken Weave | After 8 seconds without a hostile hit, refresh a barrier worth 15% of maximum health. | +10 percentage points of barrier and 0.5 seconds less recharge per rank, up to IV. |
+| Epic | Refusal to Fray | Below 35% health, gain +30% attack damage and +30 armor. | +15% damage and +15 armor per rank, up to III. |
+| Legendary | The Last Thread | A fatal combat hit reweaves the Threadborne at 30% health with 2 seconds of invulnerability. The cooldown is 120 seconds. Scripted deaths and environmental resets follow their usual rules. | Ranks II, III, and IV restore 45%, 60%, and 75% health and recharge in 100, 80, and 60 seconds. |
+
+### Rules to test in Blue Shore
+
+- Start with **Reinforced Thread, Quick Stitch, Vital Thread, Weightless Edge, and Woven Momentum**. This gives a choice between steady damage, tempo, survivability, and a reason to change how you move through a crowd. Check Woven Momentum alongside the existing Momentum rewards so both are legible.
+- Store each Weave's rank and tuned values independently so effects can scale in multiple ways. Remove maxed Weaves from offers. Cap probabilities at 100%. Add bonuses to the same stat before applying them. Temporary bonuses refresh by default.
+- Count successful attack instances for every-N effects so a single swing into a crowd counts once. Secondary damage such as an Unraveling blast is ineligible to trigger more effects by default. Keep attack animation and hit timing synchronized as speed changes. Preserve current health percentage when maximum health increases.
+- The armor values above come from the proposal. The player already has Resistance with its own mitigation curve. Decide how these Weaves use it before testing a new armor formula. Critical hits, barriers, and fatal-hit prevention also need explicit combat rules before they enter the test.
+- Keep level growth, stack limits, and effect values provisional until we see what the first set does to a run.
 
 ## Replays and Open Decisions
 
