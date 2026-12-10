@@ -5,7 +5,22 @@ Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses f
 - **+ / −** adjust spawn speed from **0.5× to 3×** during an attempt. The HUD shows the current rate.
 - **P** pauses or resumes spawning and its timer while play continues. The normal game pause also freezes spawning.
 - **T** advances the difficulty clock by **5 minutes**. New arrivals reflect the new difficulty so you can jump straight to later tiers.
+- **Y** opens a Weave offer on demand. Choose with **1–3**, by clicking a card, or by moving focus and confirming.
 - **R** restarts the attempt at the selected speed. **B** switches between escalating spawns and the placed-enemy comparison.
+
+## Weaves
+
+Every three enemy defeats opens a reward with three distinct Weaves. The scene pauses while you choose. Taking the same Weave again increases its rank, and its card previews the current and next values. The HUD lists your ranks and shows when Woven Momentum is ready. Retry or defeat starts a fresh set.
+
+| Weave | First rank | Each additional rank |
+| --- | --- | --- |
+| Reinforced Thread | +5% attack damage. | +5 percentage points. |
+| Quick Stitch | +8% attack speed. | +8 percentage points. |
+| Vital Thread | +10% maximum health. Your current health percentage stays the same. | +10 percentage points. |
+| Weightless Edge | +15% attack damage while airborne. | +10 percentage points. |
+| Woven Momentum | Grapple, dash, or pogo for +60% damage on your next landed enemy hit. The effect lasts up to 4 seconds and recharges 3 seconds after that hit. | +30 percentage points. |
+
+Offers use the cascading rarity rolls across the available tiers. **Y** is repeatable and uses the same pool as earned rewards.
 
 ## Route
 
@@ -31,7 +46,7 @@ The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita
 
 ## Verification
 
-Run `tools/environment/verify_roguelite_playtest.gd` with Godot's `--script` option to check both encounter modes, retries, enemy attacks and spacing, and the dock transition. Run it with a renderer and pass an output directory after `--` to capture the playtest and regenerate the Krita reference.
+Run `tools/environment/verify_roguelite_playtest.gd` with Godot's `--script` option to check encounter modes, Weave offers and stacking, retries, enemy attacks and spacing, and the dock transition. Run it with a renderer and pass an output directory after `--` to capture the playtest and regenerate the Krita reference.
 
 ## Playtest Feedback
 

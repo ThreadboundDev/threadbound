@@ -3,6 +3,7 @@ extends SceneTree
 
 const ROOM := "res://Src/Tests/Roguelite/blue_roguelite_playtest.tscn"
 const SAVE := "user://demo_save.cfg"
+const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
 
 var room
 var player: CharacterBody2D
@@ -149,6 +150,8 @@ func verify() -> void:
 	await verify_threadling_range()
 	await verify_enemy_spacing()
 	await verify_elite_scaling()
+	await verify_weave_offers()
+	await verify_weave_combat()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
 	await capture_paint_reference()
 	room.queue_free()
@@ -288,8 +291,10 @@ func verify_attack_tempo() -> void:
 		"The quicker air attack lands and recovers earlier than the original tempo.")
 
 
-func measure_attack(airborne: bool, speed: float) -> Vector2i:
+func measure_attack(airborne: bool, speed: float, quick_ranks := 0) -> Vector2i:
 	room.restart()
+	for _rank in quick_ranks:
+		player.call("add_run_weave", Weaves.QUICK_STITCH)
 	await move_to(Vector2(700, 730))
 	await frames(25)
 	if airborne:
@@ -316,6 +321,166 @@ func measure_attack(airborne: bool, speed: float) -> Vector2i:
 	action(&"Attack", false)
 	action(&"aim_right", false)
 	return result
+
+
+func verify_weave_offers() -> void:
+	room.placed_enemies = false
+	room.spawns_paused = false
+	room.restart()
+	var fixture_rng := RandomNumberGenerator.new()
+	fixture_rng.seed = 59
+	var unique_offers := true
+	var seen := {}
+	for _roll in 200:
+		var offer := Weaves.roll_offer(fixture_rng)
+		unique_offers = unique_offers and offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2]
+		for id in offer:
+			seen[id] = true
+	check(unique_offers and seen.size() == 5, "The cascades offer three distinct Weaves and reach all five in the first pool.")
+
+	key(KEY_Y)
+	await frames(2)
+	var offered: Array[StringName] = room.weave_offer.offered.duplicate()
+	check(paused and room.weave_offer.visible and offered.size() == 3, "Y opens a three-choice Weave offer and pauses the level.")
+	var frozen_time: float = room.pressure_time
+	var frozen_spawns: int = room.total_spawned
+	await frames(60)
+	check(is_equal_approx(room.pressure_time, frozen_time) and room.total_spawned == frozen_spawns,
+		"The spawn clock and arrivals stay frozen during a Weave offer.")
+	if offered.is_empty():
+		room.restart()
+		return
+	key(KEY_1)
+	await frames(2)
+	var ranks: Dictionary = player.get("weave_ranks")
+	check(not paused and not room.weave_offer.visible and ranks.size() == 1 and ranks.get(offered[0]) == 1,
+		"One number key grants exactly one Weave rank and resumes the run.")
+
+	room.spawns_paused = true
+	room.restart()
+	var normal_max: int = health.max_health
+	health.current_health = roundi(float(normal_max) * 0.5)
+	await pick_test_weave(Weaves.VITAL_THREAD)
+	await pick_test_weave(Weaves.VITAL_THREAD, true)
+	var stacked_max := roundi(normal_max * 1.2)
+	check(ranks.get(Weaves.VITAL_THREAD) == 2 and health.max_health == stacked_max and
+		health.current_health == roundi(stacked_max * 0.5), "Two Vital Thread ranks add 20% max health and preserve the current health percentage.")
+	check(room.weave_status.text.contains("Vital Thread ×2"), "The run HUD shows the acquired stack count.")
+
+	for index in 3:
+		var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(810 + index * 180, 780), roaming)
+		hit(enemy.get_node("Hurtbox"), 1000, player)
+	await frames(2)
+	check(paused and room.weave_offer.visible and room.defeated_count == 3 and room.next_weave_defeat == 6,
+		"Three real enemy defeats earn a Weave offer.")
+	key(KEY_2)
+	await frames(2)
+	for index in 3:
+		var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(820 + index * 180, 780), roaming)
+		hit(enemy.get_node("Hurtbox"), 1000, player)
+	await frames(2)
+	check(paused and room.weave_offer.visible and room.defeated_count == 6 and room.next_weave_defeat == 9,
+		"The same run earns another offer at six defeats.")
+	room.restart()
+	check(not paused and ranks.is_empty() and health.max_health == normal_max and room.next_weave_defeat == 3,
+		"Retry closes the offer, clears ranks and restores health and the first reward threshold.")
+
+
+func pick_test_weave(id: StringName, capture_offer := false) -> void:
+	var offer: Array[StringName] = [id]
+	if capture_offer:
+		offer.append_array([Weaves.WEIGHTLESS_EDGE, Weaves.WOVEN_MOMENTUM])
+	else:
+		for other: StringName in Weaves.WEAVES:
+			if other != id and offer.size() < 3:
+				offer.append(other)
+	room.weave_offer.present(offer, player.get("weave_ranks"))
+	await frames(2)
+	if capture_offer:
+		var first_card := room.weave_offer.choices.get_child(0) as Button
+		check(first_card.accessibility_name.contains("Rank 1 → 2") and first_card.accessibility_name.contains("+10% → +20%"),
+			"A repeat offer previews both the current and upgraded rank and health value.")
+		await capture("blue-roguelite-weave-offer")
+	if capture_offer and DisplayServer.get_name() != "headless":
+		var first_card := room.weave_offer.choices.get_child(0) as Button
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.position = first_card.get_global_rect().get_center()
+		mouse.global_position = mouse.position
+		mouse.pressed = true
+		mouse.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(mouse, true)
+		mouse = mouse.duplicate()
+		mouse.pressed = false
+		mouse.button_mask = 0
+		root.push_input(mouse, true)
+	else:
+		key(KEY_1)
+	await frames(2)
+
+
+func verify_weave_combat() -> void:
+	var ground_speed: float = player.get("ground_combo_playback_speed")
+	var base_timing := await measure_attack(false, ground_speed)
+	var stacked_timing := await measure_attack(false, ground_speed, 3)
+	check(base_timing.x > 0 and stacked_timing.x > 0 and stacked_timing.x < base_timing.x and stacked_timing.y < base_timing.y,
+		"Three Quick Stitch ranks advance the actual hit window and recovery (%s → %s)." % [base_timing, stacked_timing])
+
+	room.restart()
+	await move_to(Vector2(700, 730))
+	await pick_test_weave(Weaves.REINFORCED_THREAD)
+	await pick_test_weave(Weaves.REINFORCED_THREAD)
+	await pick_test_weave(Weaves.WEIGHTLESS_EDGE)
+	await pick_test_weave(Weaves.WEIGHTLESS_EDGE)
+	await pick_test_weave(Weaves.WOVEN_MOMENTUM)
+	await pick_test_weave(Weaves.WOVEN_MOMENTUM)
+	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1370, 790), roaming)
+	enemy.get_node("StateMachine").set_physics_process(false)
+	check(weave_test_hit(enemy) == 110, "Two Reinforced Thread ranks add 10% actual damage on the ground.")
+
+	action(&"Jump", true)
+	await frames(5)
+	action(&"Jump", false)
+	check(not player.is_on_floor() and weave_test_hit(enemy) == 135,
+		"Two Weightless Edge ranks add 25% damage in the air alongside Reinforced Thread.")
+	await move_to(Vector2(700, 730))
+	action(&"Dash", true)
+	await frames(3)
+	action(&"Dash", false)
+	check(float(player.get("weave_empowerment_left")) > 0.0, "A real dash arms Woven Momentum.")
+	var enemy_hurtbox := enemy.get_node("Hurtbox") as Area2D
+	enemy_hurtbox.health_component.current_health = 0
+	enemy_hurtbox.health_component.is_dead = true
+	var hitbox: Area2D = player.get("attack_hitbox")
+	hitbox.enable()
+	hitbox._on_area_entered(enemy_hurtbox)
+	hitbox.disable()
+	check(float(player.get("weave_empowerment_left")) > 0.0, "A rejected hit keeps Woven Momentum armed.")
+	check(weave_test_hit(enemy) == 200 and is_zero_approx(player.get("weave_empowerment_left")) and
+		float(player.get("weave_cooldown_left")) > 0.0, "Woven Momentum rank II adds 90% to the next landed hit and starts its cooldown.")
+	player.call("report_momentum_action", &"Grapple")
+	check(is_zero_approx(player.get("weave_empowerment_left")) and weave_test_hit(enemy) == 110,
+		"Woven Momentum cannot rearm during cooldown or power a second hit.")
+	await create_timer(3.1).timeout
+	player.call("report_momentum_action", &"Pogo")
+	check(float(player.get("weave_empowerment_left")) > 0.0, "A pogo rearms Woven Momentum after the cooldown.")
+	await create_timer(4.1).timeout
+	check(is_zero_approx(player.get("weave_empowerment_left")), "Unused Woven Momentum expires after four seconds.")
+	room.restart()
+
+
+func weave_test_hit(enemy: Node2D) -> int:
+	var hurtbox := enemy.get_node("Hurtbox") as Area2D
+	hurtbox.health_component.configure(1000)
+	var hitbox: Area2D = player.get("attack_hitbox")
+	var damage := DamageData.new()
+	damage.amount = 100
+	damage.hit_pause = 0.0
+	hitbox.damage = damage
+	hitbox.enable()
+	hitbox._on_area_entered(hurtbox)
+	hitbox.disable()
+	return 1000 - hurtbox.health_component.current_health
 
 
 func verify_elite_scaling() -> void:

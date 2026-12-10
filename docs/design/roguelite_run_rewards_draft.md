@@ -48,9 +48,7 @@ The proposed per-offer distribution for ordinary level-ups is **60% Common, 27% 
 
 ## Universal Weaves
 
-*Working name and proposed effects from the December 10 design conversation.*
-
-**Weaves** is the working name. The reward prompt can read **Choose a Weave**, and a repeated pick can show **Quick Stitch II**. **Stitches** emphasizes small changes that accumulate. **Strands** emphasizes combining several effects in one build. **Augments** is the most direct option for a player who is learning the system. Keep **path** as the design term for a family of related Weaves.
+Run upgrades are called **Weaves**. **Choose a Weave** is the reward prompt, and **path** describes a family of related Weaves.
 
 Weaves change how the Threadborne fights during a run. Common Weaves improve a stat, Rare Weaves reward a situation or action, Epic Weaves reshape an existing mechanic, and Legendary Weaves introduce a new effect. Each rarity is available on its own. The first two batches are universal so the starting kit can support a full build on any story route, including a run that spares every Thread Master.
 
@@ -107,7 +105,7 @@ Use Gunfire Reborn's Golden Goblets as a reference for choosing and ranking up a
 
 | Pass | Scope | What to verify |
 | --- | --- | --- |
-| 1. Universal choices | One repeatable reward in Blue Shore with Reinforced Thread, Quick Stitch, Vital Thread, Weightless Edge, and Woven Momentum. Use a fixed offer during the first checks, then use the rarity cascade with the available tiers. | Three usable choices, one selection, correct next-rank values, accurate health and attack timing, and a fresh pool on retry. Play the same loadout with a tempo pick and a traversal pick to compare decisions in combat. |
+| 1. Universal choices | Blue Shore offers Reinforced Thread, Quick Stitch, Vital Thread, Weightless Edge, and Woven Momentum. Earn a reward every three defeats or press **Y** for an on-demand roll. [Blue Shore controls](../../Src/Tests/Roguelite/README.md#weaves) | Three usable choices, one selection, correct next-rank values, accurate health and attack timing, and a fresh pool on retry. Play the same loadout with a tempo pick and a traversal pick to compare decisions in combat. |
 | 2. Critical hits and tempo | Add Keen Stitch and Severing Edge, then Gathering Tempo and Perfect Severance. Give Unraveling a forced offer for its first test before turning on the ordinary Legendary roll. | Critical chance caps correctly, repeated critical hits refresh tempo, and the blast applies once to eligible targets. Confirm that critical and attack-speed builds each have useful choices. |
 | 3. Health and Resistance | Connect the armor proposals to a chosen Resistance rule. Add sustain first, then protections with new combat rules such as Unbroken Weave and The Last Thread. | Health, mitigation, healing, and fatal-hit prevention are legible during a run. Compare how an HP build and a Resistance build survive the same enemy wave. |
 | 4. Utility and equipment | Test jump or grapple tuning after the base route is stable. Then try one item-specific Weave on one item, such as Blue Gloves. | The route works with the base kit. The item-specific Weave follows the exact equipped item and resumes its rank when re-equipped. |

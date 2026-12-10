@@ -1,5 +1,10 @@
 extends Node2D
 
+const BlueShorePlayer := preload("res://Src/Tests/Roguelite/blue_shore_player.gd")
+const WeaveOffer := preload("res://Src/Tests/Roguelite/weave_offer.gd")
+const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
+const DEFEATS_PER_WEAVE := 3
+
 enum EnemyRole { THREADLING, LOOMKIN, TENSIONER }
 
 const ENEMY_SCENES := [
@@ -29,7 +34,7 @@ enum Stage { ENTRY, SHORE, DOCK }
 
 @export var placed_enemies := false
 
-@onready var player: CharacterBody2D = $Player
+@onready var player: BlueShorePlayer = $Player
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var player_health: HealthComponent = $Player/HealthComponent
 @onready var entry: Marker2D = $Markers/Entry
@@ -40,12 +45,15 @@ enum Stage { ENTRY, SHORE, DOCK }
 @onready var objective: Label = $HUD/RunPanel/Margin/Rows/Objective
 @onready var stats: Label = $HUD/RunPanel/Margin/Rows/Stats
 @onready var controls: Label = $HUD/RunPanel/Margin/Rows/Controls
+@onready var weave_status: Label = $HUD/RunPanel/Margin/Rows/Weaves
+@onready var weave_offer: WeaveOffer = $HUD/WeaveOffer
 @onready var spawn_lanes: Array[Node] = $SpawnLanes.get_children()
 
 var stage := Stage.ENTRY
 var pressure_time := 0.0
 var next_wave := 0.0
 var defeated_count := 0
+var next_weave_defeat := DEFEATS_PER_WEAVE
 var total_spawned := 0
 var spawn_bag: Array[int] = []
 var spawn_speed_index := 1
@@ -53,10 +61,13 @@ var spawns_paused := false
 var retry_queued := false
 var cache_collected := false
 var rng := RandomNumberGenerator.new()
+var weave_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	roaming.child_entered_tree.connect(_on_run_actor_entered)
+	weave_offer.weave_selected.connect(_on_weave_selected)
+	weave_rng.randomize()
 	restart()
 
 
@@ -97,6 +108,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				var previous_interval := spawn_interval()
 				pressure_time += CLOCK_SKIP
 				next_wave *= spawn_interval() / previous_interval
+		KEY_Y:
+			_open_weave_offer()
 		_:
 			return
 	_refresh_hud()
@@ -126,12 +139,15 @@ func restart() -> void:
 	pressure_time = 0.0
 	next_wave = 0.65
 	defeated_count = 0
+	next_weave_defeat = DEFEATS_PER_WEAVE
 	total_spawned = 0
 	spawn_bag.clear()
 	cache_collected = false
 	cache.show()
 	retry_queued = false
 	rng.seed = 27
+	weave_offer.dismiss()
+	player.reset_run_weaves()
 	_clear_actors(roaming)
 	player.call("revive_for_tutorial", entry.global_position)
 	# Clear the short invulnerability timer after a fall or an enemy hit.
@@ -360,6 +376,26 @@ func _begin_dock() -> void:
 func _on_enemy_defeated(_damage: DamageData, enemy: EnemyBase) -> void:
 	defeated_count += 1
 	enemy.set_deferred("collision_layer", 0)
+	if defeated_count >= next_weave_defeat:
+		_offer_defeat_weave.call_deferred()
+
+
+func _offer_defeat_weave() -> void:
+	if defeated_count >= next_weave_defeat and _open_weave_offer():
+		next_weave_defeat += DEFEATS_PER_WEAVE
+
+
+func _open_weave_offer() -> bool:
+	if get_tree().paused or retry_queued or player.is_dead:
+		return false
+	weave_offer.present(Weaves.roll_offer(weave_rng), player.weave_ranks)
+	return true
+
+
+func _on_weave_selected(id: StringName) -> void:
+	player.add_run_weave(id)
+	_refresh_hud()
+	_offer_defeat_weave.call_deferred()
 
 
 func _check_cache() -> void:
@@ -401,3 +437,20 @@ func _refresh_hud() -> void:
 	else:
 		stats.text += "  •  %d/%d active" % [_live_enemies(roaming).size(), live_cap()]
 		controls.text = "R Retry   B Mode   P %s   +/− Rate   T +5m" % ["Resume" if spawns_paused else "Pause"]
+	_refresh_weave_status()
+
+
+func _refresh_weave_status() -> void:
+	var defeated_needed := maxi(0, next_weave_defeat - defeated_count)
+	var defeat_label := "defeat" if defeated_needed == 1 else "defeats"
+	var lines := PackedStringArray(["Y Weaves   •   Next in %d %s" % [defeated_needed, defeat_label]])
+	var ranks := PackedStringArray()
+	for id: StringName in Weaves.WEAVES:
+		var rank: int = player.weave_ranks.get(id, 0)
+		if rank > 0:
+			ranks.append("%s ×%d" % [Weaves.WEAVES[id].name, rank])
+	if not ranks.is_empty():
+		lines.append("   ·   ".join(ranks))
+	if player.weave_empowerment_left > 0.0:
+		lines.append("Woven Momentum ready   %.1fs" % player.weave_empowerment_left)
+	weave_status.text = "\n".join(lines)

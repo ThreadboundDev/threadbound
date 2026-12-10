@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" path="res://Assets/BlueBiome/StillVillage/Backgrounds/near_lake_village.png" id="8_village"]
 [ext_resource type="PackedScene" path="res://Src/Environment/BlueBiome/ArtPlaceables/Platforms/bridge_deck_2d.tscn" id="9_deck"]
 [ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png" id="10_paint"]
+[ext_resource type="Script" path="res://Src/Tests/Roguelite/blue_shore_player.gd" id="11_weave_player"]
+[ext_resource type="PackedScene" path="res://Src/Tests/Roguelite/weave_offer.tscn" id="12_weave_offer"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_panel"]
 bg_color = Color(0.055, 0.085, 0.13, 0.90)
@@ -598,6 +600,7 @@ position = Vector2(5800, 712)
 [node name="Player" parent="." instance=ExtResource("3_player")]
 z_index = 10
 position = Vector2(330, 745)
+script = ExtResource("11_weave_player")
 debug_blue_water_power_unlocked = true
 air_control_mult = 1.1
 ground_combo_playback_speed = 2.5
@@ -667,5 +670,15 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.62, 0.73, 0.84, 1)
 theme_override_font_sizes/font_size = 19
 text = "R  Restart     B  Switch to placed enemies"
+
+[node name="Weaves" type="Label" parent="HUD/RunPanel/Margin/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.76, 1)
+theme_override_font_sizes/font_size = 19
+text = "Y Weaves   •   Next in 3 defeats"
+autowrap_mode = 3
+
+[node name="WeaveOffer" parent="HUD" instance=ExtResource("12_weave_offer")]
 
 [editable path="Player"]
