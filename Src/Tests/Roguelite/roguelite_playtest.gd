@@ -7,7 +7,10 @@ const ENEMY_SCENES := [
 	preload("res://Src/Enemies/Loomkin/loomkin.tscn"),
 	preload("res://Src/Enemies/Tensioner/tensioner.tscn"),
 ]
-const WAVE_ORDER := [EnemyRole.LOOMKIN, EnemyRole.THREADLING, EnemyRole.LOOMKIN, EnemyRole.TENSIONER, EnemyRole.THREADLING]
+const SPAWN_WEIGHTS := [6, 3, 1]
+const SIZE_VARIANTS := [0.91, 1.0, 1.0, 1.0, 1.09]
+const ENEMY_SPACING_LAYER := 28
+const BODY_OVERLAP := 4.0
 const OUTLINE_SHADER := preload("res://Src/Tests/Roguelite/elite_outline.gdshader")
 const ELITE_COLORS := [Color("57bfff"), Color("78f080"), Color("ffb24b"), Color("db95ff"), Color("ff7899")]
 const ELITE_PERIOD := 600.0
@@ -17,12 +20,12 @@ const LATER_ELITE_LEAD_IN := 15.0
 const CLOCK_SKIP := 300.0
 const MIN_SPAWN_DISTANCE := 340.0
 const MAX_SPAWN_DISTANCE := 1290.0
-const SPAWN_CLEARANCE := 150.0
+const SPAWN_CLEARANCE := 230.0
 const DESPAWN_DISTANCE := 1820.0
 const FALL_Y := 1620.0
 const SPAWN_SPEEDS := [0.5, 1.0, 1.5, 2.0, 3.0]
 
-enum Stage { ENTRY, SHORE, DOCK, CLEAR }
+enum Stage { ENTRY, SHORE, DOCK }
 
 @export var placed_enemies := false
 
@@ -32,10 +35,8 @@ enum Stage { ENTRY, SHORE, DOCK, CLEAR }
 @onready var entry: Marker2D = $Markers/Entry
 @onready var shore_start: Marker2D = $Markers/ShoreStart
 @onready var dock_threshold: Marker2D = $Markers/DockThreshold
-@onready var dock_guard: Marker2D = $Markers/DockGuard
 @onready var cache: Node2D = $Markers/CisternCache
 @onready var roaming: Node2D = $RunActors/Roaming
-@onready var guards: Node2D = $RunActors/Dock
 @onready var objective: Label = $HUD/RunPanel/Margin/Rows/Objective
 @onready var stats: Label = $HUD/RunPanel/Margin/Rows/Stats
 @onready var controls: Label = $HUD/RunPanel/Margin/Rows/Controls
@@ -46,7 +47,7 @@ var pressure_time := 0.0
 var next_wave := 0.0
 var defeated_count := 0
 var total_spawned := 0
-var wave_index := 0
+var spawn_bag: Array[int] = []
 var spawn_speed_index := 1
 var spawns_paused := false
 var retry_queued := false
@@ -56,7 +57,6 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	roaming.child_entered_tree.connect(_on_run_actor_entered)
-	guards.child_entered_tree.connect(_on_run_actor_entered)
 	restart()
 
 
@@ -112,7 +112,7 @@ func handle_player_tutorial_death(body: CharacterBody2D) -> bool:
 
 
 func get_exploration_music_key() -> StringName:
-	return &"music_blue_night" if stage == Stage.DOCK or stage == Stage.CLEAR else &"music_blue_day"
+	return &"music_blue_night" if stage == Stage.DOCK else &"music_blue_day"
 
 
 func _queue_retry() -> void:
@@ -127,13 +127,12 @@ func restart() -> void:
 	next_wave = 0.65
 	defeated_count = 0
 	total_spawned = 0
-	wave_index = 0
+	spawn_bag.clear()
 	cache_collected = false
 	cache.show()
 	retry_queued = false
 	rng.seed = 27
 	_clear_actors(roaming)
-	_clear_actors(guards)
 	player.call("revive_for_tutorial", entry.global_position)
 	# Clear the short invulnerability timer after a fall or an enemy hit.
 	player_health.configure(player_health.max_health)
@@ -164,15 +163,27 @@ func _update_pressure(delta: float) -> void:
 	if next_wave > 0.0:
 		return
 
-	var preferred_role: int = WAVE_ORDER[wave_index % WAVE_ORDER.size()]
-	var marker := _pick_spawn_marker(preferred_role)
+	if spawn_bag.is_empty():
+		_refill_spawn_bag()
+	var marker := _pick_spawn_marker(spawn_bag.back())
 	if marker == null:
 		next_wave = 0.25
 		return
 	_make_room_for_spawn(marker.global_position)
 	_spawn_enemy(marker.get_parent().get_index(), marker.global_position, roaming)
-	wave_index += 1
+	spawn_bag.pop_back()
 	next_wave += spawn_interval()
+
+
+func _refill_spawn_bag() -> void:
+	for role in SPAWN_WEIGHTS.size():
+		for _slot in SPAWN_WEIGHTS[role]:
+			spawn_bag.append(role)
+	for index in range(spawn_bag.size() - 1, 0, -1):
+		var swap_index := rng.randi_range(0, index)
+		var role := spawn_bag[index]
+		spawn_bag[index] = spawn_bag[swap_index]
+		spawn_bag[swap_index] = role
 
 
 func spawn_interval() -> float:
@@ -204,17 +215,16 @@ func elite_tier_at(elapsed: float, roll: float) -> int:
 func _pick_spawn_marker(preferred_role: int) -> Marker2D:
 	var available: Array[Marker2D] = []
 	var best_score := INF
-	var active_guards := _live_enemies(guards)
 	var active_roaming := _live_enemies(roaming)
 	for role in spawn_lanes.size():
 		for point in spawn_lanes[role].get_children():
 			var marker := point as Marker2D
 			var distance := marker.global_position.distance_to(player.global_position)
-			if distance < MIN_SPAWN_DISTANCE or _is_spawn_occupied(marker.global_position, active_guards):
+			if distance < MIN_SPAWN_DISTANCE or distance > DESPAWN_DISTANCE:
 				continue
-			# Prefer nearby open points, then the next role in the mix. A crowded
-			# point can be reused, and distant points keep the route covered.
-			var score := 0.0 if role == preferred_role else 1.0
+			# Keep the chosen role when it has a viable lane. A crowded point can
+			# be reused if needed so a full roster never stops arrivals.
+			var score := 0.0 if role == preferred_role else 10.0
 			if _is_spawn_occupied(marker.global_position, active_roaming):
 				score += 2.0
 			if distance > MAX_SPAWN_DISTANCE:
@@ -262,15 +272,13 @@ func _live_enemies(parent: Node2D) -> Array[EnemyBase]:
 	return enemies
 
 
-func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D, guard := false) -> EnemyBase:
+func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> EnemyBase:
 	var enemy := ENEMY_SCENES[role].instantiate() as EnemyBase
 	var elapsed := 0.0 if placed_enemies else pressure_time
 	var tier := 0 if placed_enemies else elite_tier_at(elapsed, rng.randf())
 	var minutes := elapsed / 60.0
 	var stats := enemy.stats.duplicate() as EnemyStats
 	var health_multiplier := (1.0 + 0.035 * minutes) * (1.0 + 0.27 * tier)
-	if guard:
-		health_multiplier *= 1.6
 	var damage_multiplier := (1.0 + 0.024 * minutes) * (1.0 + 0.17 * tier)
 	stats.max_health = roundi(stats.max_health * health_multiplier)
 	stats.attack_damage = roundi(stats.attack_damage * damage_multiplier)
@@ -282,6 +290,8 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D, guard :
 	enemy.set_meta(&"roguelite_elite_tier", tier)
 	enemy.set_meta(&"roguelite_damage_multiplier", damage_multiplier)
 	enemy.position = parent.to_local(position_in_level)
+	var size: float = 1.0 if placed_enemies else SIZE_VARIANTS[rng.randi_range(0, SIZE_VARIANTS.size() - 1)]
+	_configure_enemy_size(enemy, size)
 	if tier > 0:
 		var outline := ShaderMaterial.new()
 		outline.shader = OUTLINE_SHADER
@@ -290,12 +300,37 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D, guard :
 		var sprite := enemy.get_node("Visuals/Sprite2D") as Sprite2D
 		sprite.material = outline
 	var health := enemy.get_node("HealthComponent") as HealthComponent
-	health.died.connect(_on_enemy_defeated.bind(guard), CONNECT_ONE_SHOT)
+	health.died.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
 	if role == EnemyRole.TENSIONER:
 		enemy.tree_exiting.connect(_release_missile_sources.bind(enemy, parent), CONNECT_ONE_SHOT)
 	parent.add_child(enemy)
 	total_spawned += 1
 	return enemy
+
+
+func _configure_enemy_size(enemy: EnemyBase, size: float) -> void:
+	var visuals := enemy.get_node("Visuals") as Node2D
+	visuals.scale *= size
+	for path in ["Hurtbox", "ContactHitbox", "AttackHitbox", "AttackArea", "GrappleHitbox"]:
+		var area := enemy.get_node_or_null(path) as Area2D
+		if area:
+			area.position *= size
+			_resize_enemy_shape(area.get_node("CollisionShape2D"), size)
+	var body := enemy.get_node("CollisionShape2D") as CollisionShape2D
+	_resize_enemy_shape(body, size)
+	var body_shape := body.shape as RectangleShape2D
+	var hurt_shape := enemy.get_node("Hurtbox/CollisionShape2D").shape as RectangleShape2D
+	body_shape.size.x = maxf(body_shape.size.x, maxf(76.0 * size, hurt_shape.size.x - BODY_OVERLAP))
+	# Only the playtest actors see this layer. Player movement keeps its own mask.
+	enemy.set_collision_layer_value(ENEMY_SPACING_LAYER, true)
+	enemy.set_collision_mask_value(ENEMY_SPACING_LAYER, true)
+
+
+func _resize_enemy_shape(collider: CollisionShape2D, size: float) -> void:
+	var rectangle := collider.shape.duplicate() as RectangleShape2D
+	rectangle.size *= size
+	collider.shape = rectangle
+	collider.position *= size
 
 
 func _on_run_actor_entered(actor: Node) -> void:
@@ -319,16 +354,12 @@ func _release_missile_sources(enemy: EnemyBase, parent: Node2D) -> void:
 
 func _begin_dock() -> void:
 	stage = Stage.DOCK
-	if placed_enemies:
-		_clear_actors(roaming)
-	_spawn_enemy(EnemyRole.TENSIONER, dock_guard.global_position, guards, true)
 	AudioManager.play_exploration_music()
 
 
-func _on_enemy_defeated(_damage: DamageData, guard: bool) -> void:
+func _on_enemy_defeated(_damage: DamageData, enemy: EnemyBase) -> void:
 	defeated_count += 1
-	if guard:
-		stage = Stage.CLEAR
+	enemy.set_deferred("collision_layer", 0)
 
 
 func _check_cache() -> void:
@@ -358,9 +389,7 @@ func _refresh_hud() -> void:
 		Stage.SHORE:
 			objective.text = "Cross the shore  →"
 		Stage.DOCK:
-			objective.text = "Defeat the dock Tensioner"
-		Stage.CLEAR:
-			objective.text = "Shore cleared" if placed_enemies else "Dock cleared  •  Keep fighting"
+			objective.text = "Eastern dock" if placed_enemies else "Dock reached  •  Keep fighting"
 
 	var mode := "Spawns paused" if spawns_paused else "Spawns %.1f×" % SPAWN_SPEEDS[spawn_speed_index]
 	if placed_enemies:

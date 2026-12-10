@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://ce36bdjt1wvpv" path="res://Assets/Enemys/Tensioner/Tensioner_Walk.png" id="3_walk"]
 [ext_resource type="Resource" path="res://Src/Enemies/Tensioner/tensioner_stats.tres" id="4_stats"]
 [ext_resource type="Texture2D" uid="uid://d2qgkudiixg2l" path="res://Assets/Enemys/Tensioner/Tensioner_Attack.png" id="5_attack"]
-[ext_resource type="PackedScene" path="res://Src/Enemies/ProtoWeaver/thread_missile.tscn" id="6_missile"]
+[ext_resource type="PackedScene" path="res://Src/Enemies/Tensioner/ivory_thread_missile.tscn" id="6_missile"]
 [ext_resource type="PackedScene" path="res://Src/VFX/ground_attack_telegraph.tscn" id="7_ground_telegraph"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]

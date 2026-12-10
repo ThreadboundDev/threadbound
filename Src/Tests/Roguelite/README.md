@@ -11,7 +11,7 @@ Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses f
 
 Start on the west landing. Follow the lower pier, take the upper gantries for an aerial approach, or dive through the pier gap for a cache that restores health and AP. Swim east from the cache to reach a dry pocket and a ramp back to the dock approach.
 
-Escalating spawns start on the landing and continue through the dock fight and after the dock Tensioner falls. Arrivals get more frequent, and the roaming cap grows by one every two minutes from three to fourteen. When the roster fills, a new arrival takes the place of an enemy farther away. Health and damage scale with the clock and the new enemy's elite tier.
+Escalating spawns start on the landing and continue through the eastern dock. Each shuffled group of ten spawn choices has six Threadlings, three Loomkin, and one Tensioner. Arrivals get more frequent, and the roaming cap grows by one every two minutes from three to fourteen. When the roster fills, a new arrival takes the place of an enemy farther away. Health and damage scale with the clock and the new enemy's elite tier. Some spawns are 9% smaller or larger, with matching collision shapes and enough body spacing to keep enemies from piling into each other.
 
 Blue outlines begin to appear after 7:30 and fill the roster by 14:00. Green begins after 14:15. Later tiers start phasing in at ten-minute intervals, and their colors cycle after blue, green, amber, violet, and rose. Each enemy keeps its tier from the moment it spawns. Elemental behavior is a follow-up design question.
 
@@ -19,9 +19,9 @@ Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Batt
 
 | Enemy | Cue and attack |
 | --- | --- |
-| Threadling | Flying pressure that can follow jumps and contest aerial routes. |
-| Loomkin | Close-range sword pressure along the main route. |
-| Tensioner | Heavy attack and projectile pressure. A sturdier Tensioner guards the dock. |
+| Threadling | A floating skirmisher with a longer eye beam that tapers at the tip. |
+| Loomkin | A grounded sword enemy with a readable windup and a short thrust. |
+| Tensioner | A heavy roaming enemy that launches ivory missiles. |
 
 ## Krita Guide
 
@@ -31,7 +31,7 @@ The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita
 
 ## Verification
 
-Run `tools/environment/verify_roguelite_playtest.gd` with Godot's `--script` option to check both encounter modes, retries, enemy damage, and the dock handoff. Run it with a renderer and pass an output directory after `--` to capture the playtest and regenerate the Krita reference.
+Run `tools/environment/verify_roguelite_playtest.gd` with Godot's `--script` option to check both encounter modes, retries, enemy attacks and spacing, and the dock transition. Run it with a renderer and pass an output directory after `--` to capture the playtest and regenerate the Krita reference.
 
 ## Playtest Feedback
 

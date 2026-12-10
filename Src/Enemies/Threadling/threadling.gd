@@ -1,6 +1,9 @@
 class_name Threadling
 extends EnemyBase
 
+const BEAM_FIRST_CUT_FRAME := 16
+const BEAM_RELEASE_FRAME := 33
+
 @export var hover_offset := -36.0
 @export var bob_amplitude := 18.0
 @export var bob_speed := 3.2
@@ -64,6 +67,34 @@ func _process(delta: float) -> void:
 	_update_sprite_animation(delta)
 	_update_tether_home(delta)
 	_update_tether_line()
+
+
+func _draw() -> void:
+	if not _playing_attack or _current_frame < BEAM_FIRST_CUT_FRAME or _current_frame > BEAM_RELEASE_FRAME:
+		return
+	var shape := attack_hitbox.get_node("CollisionShape2D").shape as RectangleShape2D
+	var sheet_edge := sprite.position.x + _get_sheet_cell_size(attack_texture, attack_columns, attack_rows).x * sprite.scale.x * 0.5
+	var start := sheet_edge * absf(visuals.scale.x) - 1.5
+	var end := absf(attack_hitbox.position.x) + shape.size.x * 0.5
+	# The clipped beam core sits 43 pixels above the center of the source cell.
+	var y := (sprite.position.y - 43.0 * sprite.scale.y) * visuals.scale.y
+	var half_width := (3.0 if _current_frame == BEAM_FIRST_CUT_FRAME or _current_frame == BEAM_RELEASE_FRAME else 4.7) * visuals.scale.y
+	var direction := float(facing)
+	var shoulder := lerpf(start, end, 0.62)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(direction * start, y - half_width - 1.0),
+		Vector2(direction * shoulder, y - half_width * 0.65),
+		Vector2(direction * end, y),
+		Vector2(direction * shoulder, y + half_width * 0.65),
+		Vector2(direction * start, y + half_width + 1.0),
+	]), Color("dcaec9"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(direction * start, y - half_width),
+		Vector2(direction * shoulder, y - half_width * 0.5),
+		Vector2(direction * (end - 2.0), y),
+		Vector2(direction * shoulder, y + half_width * 0.5),
+		Vector2(direction * start, y + half_width),
+	]), Color("fff9ea"))
 
 func configure_boss_tether(anchor: Node2D, offset: Vector2, slot_index := 0) -> void:
 	_tether_anchor = anchor
@@ -206,6 +237,7 @@ func _play_idle_animation() -> void:
 	_animation_timer = 0.0
 	_current_frame = 0
 	_configure_sprite_sheet(idle_texture, idle_columns, idle_rows)
+	queue_redraw()
 
 func _play_attack_animation() -> void:
 	_playing_attack = true
@@ -260,7 +292,10 @@ func _update_sprite_animation(delta: float) -> void:
 	else:
 		_current_frame = next_frame % frame_count
 
-	sprite.frame = _current_frame
+	if sprite.frame != _current_frame:
+		sprite.frame = _current_frame
+		if _playing_attack:
+			queue_redraw()
 
 func _get_attack_fps() -> float:
 	if not stats:

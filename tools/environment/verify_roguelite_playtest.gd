@@ -68,6 +68,7 @@ func verify() -> void:
 	check(room.spawn_interval() < early_interval and room.live_cap() == 8, "Ten minutes increases spawn cadence and population.")
 	await verify_spawn_controls()
 	verify_spawn_fallback()
+	verify_spawn_weights()
 	await capture("blue-roguelite-shore")
 	var distant_enemy: Node2D = room._live_enemies(roaming)[0]
 	distant_enemy.global_position = Vector2(1510, 730)
@@ -75,26 +76,20 @@ func verify() -> void:
 	check(not is_instance_valid(distant_enemy), "Enemies left far behind free their slots for the next area.")
 
 	await move_to(Vector2(4470, 730))
-	var dock := room.get_node("RunActors/Dock") as Node2D
-	check(room.stage == room.Stage.DOCK, "Crossing the dock threshold starts the authored fight.")
-	check(room._live_enemies(dock).size() == 1, "The dock has one authored guard.")
+	check(room.stage == room.Stage.DOCK and room.objective.text == "Dock reached  •  Keep fighting",
+		"Reaching the dock continues the run without a boss objective.")
 	verify_music("bamboo_battle_2.wav")
-	var guard: Node2D = room._live_enemies(dock)[0]
-	check(guard.scene_file_path.ends_with("/tensioner.tscn"), "The dock guard uses the demo Tensioner.")
 	await move_to(Vector2(4775, 730))
 	await frames(22)
-	await capture("blue-roguelite-bell")
+	await capture("blue-roguelite-dock")
 	var dock_spawned: int = room.total_spawned
 	await frames(230)
-	check(room.total_spawned > dock_spawned and room._live_enemies(roaming).size() <= room.live_cap(), "Roaming spawns continue during the dock fight.")
-	check(hit(guard.get_node("Hurtbox"), 1000, player), "The guard receives normal player damage.")
-	await frames(2)
-	check(room.stage == room.Stage.CLEAR, "Beating the dock Tensioner clears the level.")
-	var cleared_spawned: int = room.total_spawned
+	check(room.total_spawned > dock_spawned and room._live_enemies(roaming).size() <= room.live_cap(), "Roaming spawns continue at the dock.")
+	var east_spawned: int = room.total_spawned
 	await move_to(Vector2(5780, 730))
 	await frames(230)
-	check(room.total_spawned > cleared_spawned and room.stage == room.Stage.CLEAR,
-		"Pressure keeps spawning at the far end after the dock guard is defeated.")
+	check(room.total_spawned > east_spawned and room.stage == room.Stage.DOCK,
+		"Pressure keeps spawning at the far end of the dock.")
 	var before_skip: float = room.pressure_time
 	key(KEY_T)
 	await frames(2)
@@ -151,6 +146,8 @@ func verify() -> void:
 
 	for role in 3:
 		await verify_enemy(role)
+	await verify_threadling_range()
+	await verify_enemy_spacing()
 	await verify_elite_scaling()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
 	await capture_paint_reference()
@@ -212,6 +209,15 @@ func verify_spawn_fallback() -> void:
 		"An unavailable preferred lane falls back to another enemy role.")
 
 
+func verify_spawn_weights() -> void:
+	room.spawn_bag.clear()
+	room._refill_spawn_bag()
+	var bag: Array[int] = room.spawn_bag
+	check(bag.size() == 10 and bag.count(room.EnemyRole.THREADLING) == 6 and
+		bag.count(room.EnemyRole.LOOMKIN) == 3 and bag.count(room.EnemyRole.TENSIONER) == 1,
+		"A spawn bag favors Threadlings, then Loomkin, then Tensioners in a 6:3:1 ratio.")
+
+
 func verify_enemy(role: int) -> void:
 	room.restart()
 	await move_to(Vector2(700, 730))
@@ -236,7 +242,7 @@ func verify_enemy(role: int) -> void:
 
 
 func verify_pier_jump() -> void:
-	room.stage = room.Stage.CLEAR
+	room.stage = room.Stage.SHORE
 	await move_to(Vector2(2245, 730))
 	action(&"move_right", true)
 	action(&"Jump", true)
@@ -343,17 +349,75 @@ func verify_elite_scaling() -> void:
 	check(stock.get("max_health") == original_health and stock.get("attack_damage") == original_damage and
 		normal.stats.max_health == original_health, "Each spawn uses its own stats and preserves the authored resources.")
 	await capture("blue-roguelite-elite-tiers")
+	room._clear_actors(roaming)
 	var tensioner: Node2D = room._spawn_enemy(room.EnemyRole.TENSIONER, Vector2(1150, 802), roaming)
+	await frames(10)
 	var missile: Node2D = tensioner.thread_missile_scene.instantiate()
 	var original_projectile_damage: int = missile.damage_amount
 	roaming.add_child(missile)
-	missile.global_position = tensioner.global_position
-	missile.launch(Vector2.UP * 600.0, tensioner)
+	missile.global_position = tensioner.global_position + Vector2(-120, -215)
+	missile.launch(Vector2(-480, -350), tensioner)
 	await frames(2)
+	check(missile.flight_fps == 0.0 and missile.has_node("Sprite2D/Ivory"), "Tensioner's missile has a static ivory silhouette.")
+	await capture("blue-roguelite-ivory-missile")
 	check(missile.damage_amount > original_projectile_damage, "Elite Tensioner missiles carry the same difficulty scaling.")
-	check(room._live_enemies(roaming).size() == 4, "Projectile nodes do not consume spawn slots.")
+	check(room._live_enemies(roaming).size() == 1, "Projectile nodes do not consume spawn slots.")
 	room._retire_actor(tensioner)
 	check(missile.source == null, "An airborne missile releases its source when the spawner retires its Tensioner.")
+
+
+func verify_threadling_range() -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var stock_health: int = health.max_health
+	health.configure(10000)
+	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.THREADLING, player.global_position + Vector2(244, -16), roaming)
+	var beam_sprite := enemy.get_node("Visuals/Sprite2D") as Sprite2D
+	for _tick in range(120):
+		if health.current_health < health.max_health:
+			break
+		await physics_frame
+	check(health.current_health < health.max_health and absf(enemy.global_position.x - player.global_position.x) > 190.0,
+		"The real Threadling AI lands its beam beyond the original 184 px reach.")
+	for _tick in range(15):
+		if beam_sprite.frame >= 17:
+			break
+		await process_frame
+	await capture("blue-roguelite-threadling-beam")
+	health.configure(stock_health)
+
+
+func verify_enemy_spacing() -> void:
+	room.placed_enemies = false
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(600, 730))
+	var variants: Dictionary = {}
+	var aligns_with_sprite := true
+	for _spawn in range(24):
+		var candidate: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(850, 790), roaming)
+		var visuals := candidate.get_node("Visuals") as Node2D
+		var hurt := candidate.get_node("Hurtbox/CollisionShape2D") as CollisionShape2D
+		var size := visuals.scale.y
+		variants[size] = true
+		aligns_with_sprite = aligns_with_sprite and is_equal_approx(hurt.shape.size.x, 145.0 * size)
+		room._retire_actor(candidate)
+	check(variants.size() == 3 and aligns_with_sprite, "Smaller, normal and larger spawns resize their hurtboxes with the artwork.")
+	var loomkin: CharacterBody2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(800, 790), roaming)
+	var tensioner: CharacterBody2D = room._spawn_enemy(room.EnemyRole.TENSIONER, Vector2(1080, 790), roaming)
+	loomkin.get_node("StateMachine").set_physics_process(false)
+	tensioner.get_node("StateMachine").set_physics_process(false)
+	await frames(2)
+	var collision := tensioner.move_and_collide(Vector2(-250, 0))
+	var left_shape := loomkin.get_node("Hurtbox/CollisionShape2D") as CollisionShape2D
+	var right_shape := tensioner.get_node("Hurtbox/CollisionShape2D") as CollisionShape2D
+	var total_half_width: float = (left_shape.shape.size.x + right_shape.shape.size.x) * 0.5
+	var overlap := total_half_width - absf(left_shape.global_position.x - right_shape.global_position.x)
+	check(collision != null and collision.get_collider() == loomkin and overlap <= 6.0,
+		"Enemy bodies stop each other before their hurtboxes deeply overlap.")
+	var stab_fps: float = loomkin._get_attack_fps()
+	check(stab_fps < 40.0 and is_equal_approx(loomkin.stats.attack_windup * stab_fps, 18.0),
+		"Loomkin's slower stab still starts damage on the authored thrust frame.")
 
 
 func verify_grapple_route() -> void:

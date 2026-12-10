@@ -472,7 +472,7 @@ offset_right = 5852.0
 offset_bottom = 746.0
 mouse_filter = 2
 label_settings = SubResource("LabelSettings_sign")
-text = "DOCK GUARD"
+text = "EASTERN DOCK"
 
 [node name="Markers" type="Node2D" parent="."]
 
@@ -485,12 +485,8 @@ editor_description = "Crossing this X position enters the shore and activates th
 position = Vector2(1100, 790)
 
 [node name="DockThreshold" type="Marker2D" parent="Markers"]
-editor_description = "Crossing this X position starts the dock Tensioner fight and changes the music."
+editor_description = "Crossing this X position reaches the eastern dock and changes the music."
 position = Vector2(4400, 790)
-
-[node name="DockGuard" type="Marker2D" parent="Markers"]
-editor_description = "The dock Tensioner has extra health."
-position = Vector2(5035, 711)
 
 [node name="CisternCache" type="Node2D" parent="Markers"]
 position = Vector2(2790, 1210)
@@ -598,8 +594,6 @@ position = Vector2(5800, 712)
 [node name="RunActors" type="Node2D" parent="."]
 
 [node name="Roaming" type="Node2D" parent="RunActors"]
-
-[node name="Dock" type="Node2D" parent="RunActors"]
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 z_index = 10

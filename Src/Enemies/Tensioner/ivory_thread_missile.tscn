@@ -1,0 +1,30 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://Src/Enemies/ProtoWeaver/thread_missile.tscn" id="1_missile"]
+
+[node name="IvoryThreadMissile" instance=ExtResource("1_missile")]
+flight_fps = 0.0
+
+[node name="Sprite2D" parent="." index="0"]
+scale = Vector2(1, 1)
+texture = null
+
+[node name="Silhouette" type="Polygon2D" parent="Sprite2D" index="0"]
+color = Color(0.23, 0.17, 0.12, 1)
+polygon = PackedVector2Array(-27, 0, -15, -6, -2, -9, 12, -6, 24, 0, 12, 6, -2, 9, -15, 6)
+antialiased = true
+
+[node name="Ivory" type="Polygon2D" parent="Sprite2D" index="1"]
+color = Color(0.94, 0.86, 0.68, 1)
+polygon = PackedVector2Array(-22, 0, -13, -4, -2, -7, 11, -4, 21, 0, 11, 4, -2, 7, -13, 4)
+antialiased = true
+
+[node name="Highlight" type="Polygon2D" parent="Sprite2D" index="2"]
+color = Color(0.99, 0.97, 0.85, 1)
+polygon = PackedVector2Array(-16, 0, -2, -6, 11, -3.5, 21, 0, 4, -1)
+antialiased = true
+
+[node name="Binding" type="Polygon2D" parent="Sprite2D" index="3"]
+color = Color(0.62, 0.47, 0.31, 1)
+polygon = PackedVector2Array(-13, -4, -10, -5, -6, 5.5, -9, 5)
+antialiased = true

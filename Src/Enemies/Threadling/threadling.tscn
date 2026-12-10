@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://fl517t0kjcfj" path="res://Assets/Enemys/Threadling/threadling_attackright.png" id="5_attack"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_laser"]
-size = Vector2(176, 34)
+size = Vector2(288, 34)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_threadling_detection"]
 radius = 520.0
@@ -43,13 +43,13 @@ hframes = 6
 vframes = 6
 
 [node name="AttackArea" parent="." index="5"]
-position = Vector2(-96, -24)
+position = Vector2(-152, -32)
 
 [node name="CollisionShape2D" parent="AttackArea" index="0"]
 shape = SubResource("RectangleShape2D_laser")
 
 [node name="AttackHitbox" parent="." index="6"]
-position = Vector2(-96, -24)
+position = Vector2(-152, -32)
 
 [node name="CollisionShape2D" parent="AttackHitbox" index="0"]
 shape = SubResource("RectangleShape2D_laser")
