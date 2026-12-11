@@ -18,7 +18,7 @@ The Threadborne starts in the **Chamber of the First Weave**, takes a starting k
 | **Absorb** | Gain one Blue Thread. Spend it immediately to claim one piece of Blue gear, such as the spear or grapple gloves. Equip it at once, or hold the Thread and make the same choice in the Chamber. | The piece you claim joins your starting-kit options. The Thread pays for one item. You can equip that item repeatedly. |
 | **Spare** | The Hermit offers his one Mask + Pattern. You receive it and can equip it immediately. Give it a useful effect with the base kit, such as earning Momentum when you carry a clean grapple release into an aerial hit. | The Pattern joins your starting-kit options. A later encounter with the Hermit can acknowledge the decision. |
 
-My starting recommendation is to award **the Blue Thread on Absorb**. A Thread on every boss defeat would let the player Spare the Hermit and still buy one of his gear pieces. That could work if both routes are meant to share the equipment pool. Starting with a distinct reward for each decision gives both choices a reason to exist and lets us see whether the Pattern actually competes with a new weapon. If clears need a shared payoff, try a separate Chamber reward that both routes can earn.
+Award **the Blue Thread on Absorb** and reserve the **Mask + Pattern for Spare**. Keeping the choice rewards distinct lets us see whether the Pattern is as appealing as a new weapon. Give both routes access to the boss's signature Weave through the victory itself.
 
 Let the player preview what both rewards do before choosing. A Blue spear should offer a distinct way to fight at reach. The Hermit Pattern should offer a distinct way to play with a kit you already like. The Pattern's effect is a draft for this reward. The current Hermit mask concept scales with Blue armor, so its Base-kit behavior needs a decision before it can serve a Spare route. [Mask + Pattern](pattern_system.md)
 
@@ -28,6 +28,13 @@ Take the Blue spear into a run for its reach. Draft an upgrade mid-run so a grap
 
 Keep that distinction clear in the reward screen. A **piece of gear or a Pattern** can be equipped now and selected again in the Chamber. A **Weave** changes the current run. Discovering Weaves could expand the future draft pool if that turns out to be worth tracking. Start with a small shared pool so we can judge the choices themselves.
 
+## Boss Drops and Discoveries
+
+Test one signature Weave tied to a specific boss. The victory makes it available on both Absorb and Spare, and the boss's identity determines the effect. For the Hermit, try a Weave that leaves a brief slowing wake behind a dash, so the base kit can use it to make space. With more signature Weaves, a boss could draw from a small table of its own. Each Weave can still have a regular rarity. *Risk of Rain 2* gives the Stone Titan a signature drop in the Titanic Knurl. [Risk of Rain 2 boss items](https://riskofrain2.fandom.com/wiki/Items)
+
+- **If the run continues**, award the signature Weave after the fight so the player can build around it in later areas.
+- **If the fight ends the run**, record a guaranteed first-clear discovery that makes the Weave eligible for a future themed encounter reward. For the Blue test, a later Blue side event could offer the Hermit's discovered Weave while there is still time to use it. Keep the discovery separate from the Blue Thread or Pattern and show what the player earned for future runs. Decide whether discovery persists across fresh story journeys alongside the starting-kit collection.
+
 ## EXP Across Areas
 
 Keep one EXP gauge for the run. Enemies grant EXP, and reaching the next threshold opens a choice of three Weaves. Carry earned ranks, unspent EXP, and the next threshold across areas of the same run. The Chamber starts a new run with a fresh gauge. Blue Shore's current 8 EXP starting cost and +2 per earned pick are starting values for a single arena. Tune costs against the length and difficulty of a route once several encounters can be played in sequence.
@@ -36,9 +43,19 @@ Give deeper areas stronger encounters and higher base EXP payouts. Set that base
 
 For the first route test, give the player an opening area, a tougher second area, and an authored boss room. Aim for one or two earned Weaves through ordinary play before the second area. Compare a direct run, a run that explores both areas, and a run that stays in the opening area for the same amount of time. Track EXP per minute, time between picks, and how many Weaves each route brings into the boss. Tune the payouts if the tougher area's longer fights cancel out the extra EXP, or if the shortest route leaves the player without enough power to keep fighting.
 
-Start with a one-time EXP award for a mid-run boss or an authored area objective. If that earns a Weave, present the choice in the quiet beat after the encounter. A boss that ends the run pays out through the story and equipment choice. Treasure chests or a vendor can come later as optional ways to spend run currency on supplies, a reroll, or a targeted upgrade. First test whether combat and exploration give the player enough reason to move before opening a second source of Weaves.
+Start with a one-time EXP award for a mid-run boss or an authored area objective. If that earns a Weave, present the choice in the quiet beat after the encounter. Test the EXP pacing before adding signature drops. Treasure chests or a vendor can come later as optional ways to spend run currency on supplies, a reroll, or a targeted upgrade.
 
 Use *Vampire Survivors* as a reference for when to offer the choice, *Risk of Rain* for how repeated pickups compound, and *Gunfire Reborn* for upgrades that develop a particular attack and for rewarding a completed encounter. [Vampire Survivors level-ups](https://apps.apple.com/ba/ipad/story/id1743442113) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions)
+
+## Optional Area Events
+
+Make the way to the boss legible early and keep it open. Each optional event should have a visible reward and a readable commitment. With the pressure clock active, a player who is close to a Weave might take a short detour for EXP. A player who's already strong enough for the boss can head there while the fight is still manageable. Completing the event pays once per area per run.
+
+For a Red Biome test, the proposed Prince asks the Threadborne to defend a shelter while people escape through the ash. The fight shows what he's trying to save while the Monarch seeks a worthy opponent. Start with one short encounter and show its EXP payout up front. A first completion could also discover a thematic utility Weave for later offers. Repeat completions still pay EXP. Other versions, such as reopening a route through the ash, can wait until the original detour is worth taking on a replay.
+
+Offer a short conversation when the player chooses to approach the Prince for the first time. If the conversation pauses play, pause the pressure clock with it and start the defense after it closes. On repeat visits, use a brief line during play and keep the objective and reward readable. If dialogue gets a visibility setting later, keep those gameplay prompts visible.
+
+Compare going straight to the Monarch with helping the Prince first using the same starting kit. Record time spent, whether the event earned a Weave before the fight, and how often each route gets past the boss. The event works if the player has a reason to take it on one run and pass it by on another.
 
 ## Combat Tempo and Loadout Upgrades
 
