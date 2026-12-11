@@ -385,40 +385,68 @@ func verify_weave_offers() -> void:
 	check(xp.visible and is_equal_approx(xp.get("progress"), 1.0), "The crescent fills during the earned Weave offer.")
 	key(KEY_2)
 	await frames(2)
-	check(room.run_experience == 2 and is_equal_approx(xp.get("progress"), 0.25),
-		"Claiming an earned Weave spends 8 EXP and carries over the excess.")
+	check(room.run_experience == 2 and room.experience_to_next_weave() == 10 and is_equal_approx(xp.get("progress"), 0.2)
+		and room.weave_status.text.contains("EXP 2/10"),
+		"Claiming the first Weave spends 8 EXP, carries the excess, and sets the next goal to 10.")
 	room.pressure_time = 1800.0
 	for index in 2:
 		var enemy := spawn_test_elite(room.EnemyRole.TENSIONER, 4, Vector2(820 + index * 260, 780))
 		hit(enemy.get_node("Hurtbox"), 10000, player)
 	await frames(2)
-	check(paused and room.weave_offer.visible and room.run_experience == 20,
-		"Two red Tensioner defeats add 18 EXP and open the first of two earned offers.")
+	check(paused and room.weave_offer.visible and room.run_experience == 26,
+		"Two late red Tensioners add 24 EXP and open the first of two earned offers.")
 	key(KEY_1)
 	await frames(2)
-	check(paused and room.weave_offer.visible and room.run_experience == 12,
-		"Enough overflow opens another offer while the crescent stays full.")
+	check(paused and room.weave_offer.visible and room.run_experience == 16 and room.experience_to_next_weave() == 12,
+		"Spending 10 EXP leaves enough overflow for the third Weave at its higher cost.")
 	key(KEY_2)
 	await frames(2)
-	check(not paused and room.run_experience == 4 and is_equal_approx(xp.get("progress"), 0.5),
-		"Collecting both earned rewards leaves the remaining 4 EXP.")
+	check(not paused and room.run_experience == 4 and room.experience_to_next_weave() == 14 and
+		is_equal_approx(xp.get("progress"), 4.0 / 14.0), "After paying 12 EXP, the HUD shows 4 of the 14 needed.")
+	for index in 2:
+		var enemy := spawn_test_elite(room.EnemyRole.THREADLING, 0, Vector2(820 + index * 180, 780))
+		hit(enemy.get_node("Hurtbox"), 10000, player)
+	await frames(2)
+	key(KEY_1)
+	await frames(2)
+	check(not paused and room.run_experience == 0 and room.experience_to_next_weave() == 16,
+		"The fourth Weave consumes exactly 14 EXP and raises the next goal to 16.")
+	var late_heavy := spawn_test_elite(room.EnemyRole.TENSIONER, 4, Vector2(1080, 780))
+	hit(late_heavy.get_node("Hurtbox"), 10000, player)
+	await frames(2)
+	check(not paused and room.run_experience == 12 and room.weave_status.text.contains("EXP 12/16"),
+		"One late red Tensioner fills only part of the next Weave from empty.")
 	room.restart()
-	check(not paused and ranks.is_empty() and health.max_health == normal_max and room.run_experience == 0,
-		"Retry closes the offer, clears ranks and restores health and the first reward threshold.")
+	check(not paused and ranks.is_empty() and health.max_health == normal_max and room.run_experience == 0 and
+		room.earned_weaves == 0 and room.experience_to_next_weave() == 8,
+		"Retry clears ranks and EXP and restores the first 8 EXP cost.")
 	check(is_zero_approx(xp.get("progress")), "Retry resets EXP.")
 
 
 func verify_experience_rewards() -> void:
 	room.restart()
-	room.pressure_time = 1800.0
+	room.pressure_time = 599.0
+	var early := spawn_test_elite(room.EnemyRole.THREADLING, 0, Vector2(1000, 780))
+	room.pressure_time = 600.0
+	hit(early.get_node("Hurtbox"), 10000, player)
+	check(room.run_experience == 2, "An enemy's EXP payout uses its spawn time.")
+	room._retire_actor(early)
+	for step in range(1, 4):
+		room.pressure_time = 600.0 * step
+		var enemy := spawn_test_elite(room.EnemyRole.THREADLING, 0, Vector2(1000, 780))
+		var previous: int = room.run_experience
+		hit(enemy.get_node("Hurtbox"), 10000, player)
+		check(room.run_experience - previous == 2 + step, "The clock adds %d EXP after %d minutes." % [step, step * 10])
+		room._retire_actor(enemy)
+	room.pressure_time = 3600.0
 	var expected_base := [2, 3, 5]
 	for role in 3:
 		for tier in 5:
 			var enemy := spawn_test_elite(role, tier, Vector2(1000, 780))
 			var previous: int = room.run_experience
 			var defeated := hit(enemy.get_node("Hurtbox"), 10000, player)
-			check(defeated and room.run_experience - previous == expected_base[role] + tier,
-				"Defeating enemy role %d at tier %d awards its base EXP and tier bonus." % [role, tier])
+			check(defeated and room.run_experience - previous == expected_base[role] + tier + 3,
+				"Enemy role %d at tier %d keeps its base EXP, tier bonus, and capped clock bonus." % [role, tier])
 			room._retire_actor(enemy)
 	room.restart()
 
@@ -556,7 +584,8 @@ func verify_combat_hud() -> void:
 	await frames(2)
 	key(KEY_1)
 	await frames(2)
-	check(is_equal_approx(xp.get("progress"), 0.25), "An on-demand Weave leaves earned EXP in place.")
+	check(is_equal_approx(xp.get("progress"), 0.25) and room.earned_weaves == 0 and room.experience_to_next_weave() == 8,
+		"An on-demand Weave leaves earned EXP and the first reward cost in place.")
 	room._retire_actor(enemy)
 	enemy = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1100, 800), roaming)
 	enemy.get_node("StateMachine").set_physics_process(false)
