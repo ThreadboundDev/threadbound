@@ -604,7 +604,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.84, 0.88, 0.76, 1)
 theme_override_font_sizes/font_size = 19
-text = "Y Weaves   •   Next in 3 defeats"
+text = "Y Weaves   •   EXP 0/8"
 autowrap_mode = 3
 
 [node name="WeaveOffer" parent="HUD" instance=ExtResource("12_weave_offer")]

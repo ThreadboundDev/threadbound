@@ -10,9 +10,9 @@ Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses f
 
 ## Weaves
 
-Every three enemy defeats opens a reward with three distinct Weaves. The scene pauses while you choose. Taking the same Weave again increases its rank, and its card previews the current and next values. The HUD lists your ranks and shows when Woven Momentum is ready. Retry or defeat starts a fresh set.
+Every 8 EXP opens a reward with three distinct Weaves. The scene pauses while you choose. Taking the same Weave again increases its rank, and its card previews the current and next values. The HUD lists your ranks and shows when Woven Momentum is ready. Retry or defeat starts a fresh set.
 
-The crescent between the Pattern and AP orbs fills with EXP as you defeat enemies. It fills completely for an earned reward and carries any extra defeats into the next one. The **Y** offer leaves that progress in place.
+Threadlings grant 2 EXP, Loomkin grant 3, and Tensioners grant 5. Green, blue, yellow, and red outlines add 1, 2, 3, and 4 EXP respectively. The crescent between the Pattern and AP orbs shows progress. Extra EXP carries into the next reward, and the **Y** offer leaves earned EXP in place.
 
 | Weave | First rank | Each additional rank |
 | --- | --- | --- |

@@ -154,6 +154,7 @@ func verify() -> void:
 	await verify_threadling_range()
 	await verify_enemy_spacing()
 	await verify_elite_scaling()
+	verify_experience_rewards()
 	await verify_weave_offers()
 	await verify_weave_combat()
 	await verify_combat_hud()
@@ -374,27 +375,52 @@ func verify_weave_offers() -> void:
 		health.current_health == roundi(stacked_max * 0.5), "Two Vital Thread ranks add 20% max health and preserve the current health percentage.")
 	check(room.weave_status.text.contains("Vital Thread ×2"), "The run HUD shows the acquired stack count.")
 
-	for index in 3:
-		var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(810 + index * 180, 780), roaming)
+	for role in 3:
+		var enemy: Node2D = room._spawn_enemy(role, Vector2(810 + role * 180, 780), roaming)
 		hit(enemy.get_node("Hurtbox"), 1000, player)
 	await frames(2)
-	check(paused and room.weave_offer.visible and room.defeated_count == 3 and room.next_weave_defeat == 6,
-		"Three real enemy defeats earn a Weave offer.")
+	check(paused and room.weave_offer.visible and room.defeated_count == 3 and room.run_experience == 10,
+		"One defeat of each enemy type earns a Weave offer with 10 EXP.")
 	var xp: Control = room.combat_hud.experience_arc
 	check(xp.visible and is_equal_approx(xp.get("progress"), 1.0), "The crescent fills during the earned Weave offer.")
 	key(KEY_2)
 	await frames(2)
-	check(is_zero_approx(xp.get("progress")), "Claiming an earned Weave clears its EXP.")
-	for index in 3:
-		var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(820 + index * 180, 780), roaming)
-		hit(enemy.get_node("Hurtbox"), 1000, player)
+	check(room.run_experience == 2 and is_equal_approx(xp.get("progress"), 0.25),
+		"Claiming an earned Weave spends 8 EXP and carries over the excess.")
+	room.pressure_time = 1800.0
+	for index in 2:
+		var enemy := spawn_test_elite(room.EnemyRole.TENSIONER, 4, Vector2(820 + index * 260, 780))
+		hit(enemy.get_node("Hurtbox"), 10000, player)
 	await frames(2)
-	check(paused and room.weave_offer.visible and room.defeated_count == 6 and room.next_weave_defeat == 9,
-		"The same run earns another offer at six defeats.")
+	check(paused and room.weave_offer.visible and room.run_experience == 20,
+		"Two red Tensioner defeats add 18 EXP and open the first of two earned offers.")
+	key(KEY_1)
+	await frames(2)
+	check(paused and room.weave_offer.visible and room.run_experience == 12,
+		"Enough overflow opens another offer while the crescent stays full.")
+	key(KEY_2)
+	await frames(2)
+	check(not paused and room.run_experience == 4 and is_equal_approx(xp.get("progress"), 0.5),
+		"Collecting both earned rewards leaves the remaining 4 EXP.")
 	room.restart()
-	check(not paused and ranks.is_empty() and health.max_health == normal_max and room.next_weave_defeat == 3,
+	check(not paused and ranks.is_empty() and health.max_health == normal_max and room.run_experience == 0,
 		"Retry closes the offer, clears ranks and restores health and the first reward threshold.")
 	check(is_zero_approx(xp.get("progress")), "Retry resets EXP.")
+
+
+func verify_experience_rewards() -> void:
+	room.restart()
+	room.pressure_time = 1800.0
+	var expected_base := [2, 3, 5]
+	for role in 3:
+		for tier in 5:
+			var enemy := spawn_test_elite(role, tier, Vector2(1000, 780))
+			var previous: int = room.run_experience
+			var defeated := hit(enemy.get_node("Hurtbox"), 10000, player)
+			check(defeated and room.run_experience - previous == expected_base[role] + tier,
+				"Defeating enemy role %d at tier %d awards its base EXP and tier bonus." % [role, tier])
+			room._retire_actor(enemy)
+	room.restart()
 
 
 func pick_test_weave(id: StringName, capture_offer := false) -> void:
@@ -525,12 +551,12 @@ func verify_combat_hud() -> void:
 	check(hit(threadling.get_node("Hurtbox"), 1000, player) and not threadling_bar.visible,
 		"A dead enemy's bar hides in Always mode.")
 	var xp: Control = room.combat_hud.experience_arc
-	check(is_equal_approx(xp.get("progress"), 1.0 / 3.0), "Each defeat adds one third of the EXP crescent.")
+	check(is_equal_approx(xp.get("progress"), 0.25), "A normal Threadling adds 2 of 8 EXP to the crescent.")
 	key(KEY_Y)
 	await frames(2)
 	key(KEY_1)
 	await frames(2)
-	check(is_equal_approx(xp.get("progress"), 1.0 / 3.0), "An on-demand Weave leaves earned EXP in place.")
+	check(is_equal_approx(xp.get("progress"), 0.25), "An on-demand Weave leaves earned EXP in place.")
 	room._retire_actor(enemy)
 	enemy = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1100, 800), roaming)
 	enemy.get_node("StateMachine").set_physics_process(false)

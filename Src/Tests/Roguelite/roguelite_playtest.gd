@@ -3,7 +3,7 @@ extends Node2D
 const BlueShorePlayer := preload("res://Src/Tests/Roguelite/blue_shore_player.gd")
 const WeaveOffer := preload("res://Src/Tests/Roguelite/weave_offer.gd")
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
-const DEFEATS_PER_WEAVE := 3
+const EXPERIENCE_PER_WEAVE := 8
 
 enum EnemyRole { THREADLING, LOOMKIN, TENSIONER }
 
@@ -13,6 +13,7 @@ const ENEMY_SCENES := [
 	preload("res://Src/Enemies/Tensioner/tensioner.tscn"),
 ]
 const ENEMY_BAR_HEIGHTS := [104.0, 172.0, 210.0]
+const ENEMY_EXPERIENCE := [2, 3, 5]
 const SPAWN_WEIGHTS := [6, 3, 1]
 const SIZE_VARIANTS := [0.91, 1.0, 1.0, 1.0, 1.09]
 const ENEMY_SPACING_LAYER := 28
@@ -55,7 +56,8 @@ var stage := Stage.ENTRY
 var pressure_time := 0.0
 var next_wave := 0.0
 var defeated_count := 0
-var next_weave_defeat := DEFEATS_PER_WEAVE
+var run_experience := 0
+var earned_weave_offer := false
 var total_spawned := 0
 var spawn_bag: Array[int] = []
 var spawn_speed_index := 1
@@ -143,7 +145,8 @@ func restart() -> void:
 	pressure_time = 0.0
 	next_wave = 0.65
 	defeated_count = 0
-	next_weave_defeat = DEFEATS_PER_WEAVE
+	run_experience = 0
+	earned_weave_offer = false
 	total_spawned = 0
 	spawn_bag.clear()
 	cache_collected = false
@@ -324,7 +327,8 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 		var sprite := enemy.get_node("Visuals/Sprite2D") as Sprite2D
 		sprite.material = outline
 	var health := enemy.get_node("HealthComponent") as HealthComponent
-	health.died.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
+	var experience_reward: int = ENEMY_EXPERIENCE[role] + tier
+	health.died.connect(_on_enemy_defeated.bind(enemy, experience_reward), CONNECT_ONE_SHOT)
 	if role == EnemyRole.TENSIONER:
 		enemy.tree_exiting.connect(_release_missile_sources.bind(enemy, parent), CONNECT_ONE_SHOT)
 	parent.add_child(enemy)
@@ -384,17 +388,18 @@ func _begin_dock() -> void:
 	AudioManager.play_exploration_music()
 
 
-func _on_enemy_defeated(_damage: DamageData, enemy: EnemyBase) -> void:
+func _on_enemy_defeated(_damage: DamageData, enemy: EnemyBase, experience_reward: int) -> void:
 	defeated_count += 1
+	run_experience += experience_reward
 	_refresh_experience()
 	enemy.set_deferred("collision_layer", 0)
-	if defeated_count >= next_weave_defeat:
-		_offer_defeat_weave.call_deferred()
+	if run_experience >= EXPERIENCE_PER_WEAVE:
+		_offer_earned_weave.call_deferred()
 
 
-func _offer_defeat_weave() -> void:
-	if defeated_count >= next_weave_defeat and _open_weave_offer():
-		next_weave_defeat += DEFEATS_PER_WEAVE
+func _offer_earned_weave() -> void:
+	if run_experience >= EXPERIENCE_PER_WEAVE and _open_weave_offer():
+		earned_weave_offer = true
 
 
 func _open_weave_offer() -> bool:
@@ -406,14 +411,17 @@ func _open_weave_offer() -> bool:
 
 func _on_weave_selected(id: StringName) -> void:
 	player.add_run_weave(id)
+	if earned_weave_offer:
+		run_experience -= EXPERIENCE_PER_WEAVE
+		earned_weave_offer = false
 	_refresh_hud()
 	_refresh_experience()
-	_offer_defeat_weave.call_deferred()
+	_offer_earned_weave.call_deferred()
 
 
 func _refresh_experience() -> void:
-	var experience := defeated_count - (next_weave_defeat - DEFEATS_PER_WEAVE)
-	combat_hud.set_experience(experience, DEFEATS_PER_WEAVE)
+	combat_hud.set_experience(run_experience, EXPERIENCE_PER_WEAVE)
+	_refresh_weave_status()
 
 
 func _check_cache() -> void:
@@ -459,9 +467,8 @@ func _refresh_hud() -> void:
 
 
 func _refresh_weave_status() -> void:
-	var defeated_needed := maxi(0, next_weave_defeat - defeated_count)
-	var defeat_label := "defeat" if defeated_needed == 1 else "defeats"
-	var lines := PackedStringArray(["Y Weaves   •   Next in %d %s" % [defeated_needed, defeat_label]])
+	var progress := mini(run_experience, EXPERIENCE_PER_WEAVE)
+	var lines := PackedStringArray(["Y Weaves   •   EXP %d/%d" % [progress, EXPERIENCE_PER_WEAVE]])
 	var ranks := PackedStringArray()
 	for id: StringName in Weaves.WEAVES:
 		var rank: int = player.weave_ranks.get(id, 0)
