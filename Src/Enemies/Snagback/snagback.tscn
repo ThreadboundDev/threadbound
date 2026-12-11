@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Src/Enemies/EnemyBase/enemy_base.tscn" id="1_base"]
+[ext_resource type="Script" path="res://Src/Enemies/Snagback/snagback.gd" id="2_script"]
+[ext_resource type="Resource" path="res://Src/Enemies/Snagback/snagback_stats.tres" id="3_stats"]
+[ext_resource type="Texture2D" path="res://Assets/Enemys/Snagback/snagback_walk.png" id="4_walk"]
+[ext_resource type="Texture2D" path="res://Assets/Enemys/Snagback/snagback_charge.png" id="5_charge"]
+[ext_resource type="Texture2D" path="res://Assets/Enemys/Snagback/snagback_collision.png" id="6_collision"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(176, 86)
+
+[sub_resource type="RectangleShape2D" id="Hurtbox"]
+size = Vector2(188, 110)
+
+[sub_resource type="RectangleShape2D" id="Contact"]
+size = Vector2(174, 86)
+
+[sub_resource type="RectangleShape2D" id="Grapple"]
+size = Vector2(198, 118)
+
+[sub_resource type="CircleShape2D" id="Detection"]
+radius = 620.0
+
+[sub_resource type="RectangleShape2D" id="AttackRange"]
+size = Vector2(420, 120)
+
+[sub_resource type="RectangleShape2D" id="ChargeHit"]
+size = Vector2(80, 80)
+
+[node name="Snagback" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+stats = ExtResource("3_stats")
+patrol_distance = 220.0
+walk_texture = ExtResource("4_walk")
+charge_texture = ExtResource("5_charge")
+collision_texture = ExtResource("6_collision")
+
+[node name="CollisionShape2D" parent="." index="0"]
+position = Vector2(0, -43)
+shape = SubResource("Body")
+
+[node name="Body" parent="Visuals" index="0"]
+visible = false
+
+[node name="Sprite2D" type="Sprite2D" parent="Visuals" index="1"]
+position = Vector2(0, -57)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_walk")
+hframes = 4
+vframes = 2
+
+[node name="CollisionShape2D" parent="Hurtbox" index="0"]
+position = Vector2(0, -55)
+shape = SubResource("Hurtbox")
+
+[node name="GrappleHitbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GrappleHitbox"]
+position = Vector2(0, -59)
+shape = SubResource("Grapple")
+
+[node name="CollisionShape2D" parent="DetectionArea" index="0"]
+shape = SubResource("Detection")
+
+[node name="AttackArea" parent="."]
+position = Vector2(-190, -55)
+
+[node name="CollisionShape2D" parent="AttackArea" index="0"]
+shape = SubResource("AttackRange")
+
+[node name="AttackHitbox" parent="."]
+position = Vector2(-76, -48)
+
+[node name="CollisionShape2D" parent="AttackHitbox" index="0"]
+shape = SubResource("ChargeHit")
+
+[node name="CollisionShape2D" parent="ContactHitbox" index="0"]
+position = Vector2(0, -43)
+shape = SubResource("Contact")
+
+[node name="HitFlashComponent" parent="."]
+target_path = NodePath("../Visuals/Sprite2D")

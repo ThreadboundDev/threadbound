@@ -6,25 +6,26 @@ const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
 const FIRST_WEAVE_EXPERIENCE := 8
 const WEAVE_EXPERIENCE_STEP := 2
 
-enum EnemyRole { THREADLING, LOOMKIN, TENSIONER }
+enum EnemyRole { THREADLING, LOOMKIN, SNAGBACK, TENSIONER }
 
 const ENEMY_SCENES := [
 	preload("res://Src/Enemies/Threadling/threadling.tscn"),
 	preload("res://Src/Enemies/Loomkin/loomkin.tscn"),
+	preload("res://Src/Enemies/Snagback/snagback.tscn"),
 	preload("res://Src/Enemies/Tensioner/tensioner.tscn"),
 ]
-const ENEMY_BAR_HEIGHTS := [104.0, 172.0, 210.0]
-const ENEMY_EXPERIENCE := [2, 3, 5]
+const ENEMY_BAR_HEIGHTS := [104.0, 172.0, 146.0, 210.0]
+const ENEMY_EXPERIENCE := [2, 3, 4, 5]
 const ENEMY_EXPERIENCE_INTERVAL := 600.0
 const ENEMY_EXPERIENCE_TIME_CAP := 3
-const SPAWN_WEIGHTS := [6, 3, 1]
+const SPAWN_WEIGHTS := [6, 3, 2, 1]
 const SIZE_VARIANTS := [0.91, 1.0, 1.0, 1.0, 1.09]
 const ENEMY_SPACING_LAYER := 28
 const BODY_OVERLAP := 4.0
 const OUTLINE_SHADER := preload("res://Src/Tests/Roguelite/elite_outline.gdshader")
 const ELITE_COLORS := [Color("78f080"), Color("57bfff"), Color("ffe569"), Color("ff6767")]
 const ELITE_CHANCE_CAPS := [0.60, 0.45, 0.30, 0.20]
-const ELITE_INTERVALS := [180.0, 300.0, 420.0]
+const ELITE_INTERVALS := [180.0, 300.0, 360.0, 420.0]
 const ELITE_RAMP_TIME := 240.0
 const SPAWN_INTERVAL_RAMP := 600.0
 const CLOCK_SKIP := 300.0

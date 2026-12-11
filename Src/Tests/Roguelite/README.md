@@ -15,7 +15,7 @@ The first earned reward costs 8 EXP. Each earned pick adds 2 EXP to the next cos
 
 Inventory shows the current loadout, run stats, and Weaves in three columns. Attack rating is the stat that scales individual attacks. Attack speed shows the current multiplier, including Quick Stitch and Momentum. Conditional boosts have their own rows. Each owned Weave uses the same icon and rarity color as its offer card, with the count and cumulative effect for this attempt.
 
-Threadlings grant 2 EXP, Loomkin grant 3, and Tensioners grant 5. Green, blue, yellow, and red outlines add 1, 2, 3, and 4 EXP respectively. Enemies spawned at or after 10, 20, and 30 minutes grant a clock bonus of +1, +2, and +3 EXP, capped at +3. The crescent between the Pattern and AP orbs shows progress. Extra EXP carries into the next reward, and the **Y** offer leaves earned EXP and future costs alone.
+Threadlings grant 2 EXP, Loomkin grant 3, Snagbacks grant 4, and Tensioners grant 5. Green, blue, yellow, and red outlines add 1, 2, 3, and 4 EXP respectively. Enemies spawned at or after 10, 20, and 30 minutes grant a clock bonus of +1, +2, and +3 EXP, capped at +3. The crescent between the Pattern and AP orbs shows progress. Extra EXP carries into the next reward, and the **Y** offer leaves earned EXP and future costs alone.
 
 | Weave | First rank | Each additional rank |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Offers use the cascading rarity rolls across the available tiers. **Y** is repea
 
 Start on the west landing. Follow the lower pier, take the upper gantries for an aerial approach, or dive through the pier gap for a cache that restores health and AP. Swim east from the cache to reach a dry pocket and a ramp back to the dock approach.
 
-Escalating spawns start on the landing and continue through the eastern dock. Each shuffled group of ten spawn choices has six Threadlings, three Loomkin, and one Tensioner. Arrivals get more frequent, and the roaming cap grows by one every two minutes from three to fourteen. When the roster fills, a new arrival takes the place of an enemy farther away. Health and damage scale with the clock and the new enemy's elite tier. Some spawns are 9% smaller or larger, with matching collision shapes and enough body spacing to keep enemies from piling into each other.
+Escalating spawns start on the landing and continue through the eastern dock. Each shuffled group of twelve spawn choices has six Threadlings, three Loomkin, two Snagbacks, and one Tensioner. Arrivals get more frequent, and the roaming cap grows by one every two minutes from three to fourteen. When the roster fills, a new arrival takes the place of an enemy farther away. Health and damage scale with the clock and the new enemy's elite tier. Some spawns are 9% smaller or larger, with matching collision shapes and enough body spacing to keep enemies from piling into each other.
 
 Outline tiers are green, blue, yellow, and red. Each spawn rolls from the highest unlocked tier down. If every roll misses, the enemy spawns without an outline. Each tier starts at zero two minutes before its midpoint and ramps over four minutes. Green Loomkin reach a 30% roll at five minutes and 60% at seven, before the first blue Loomkin can appear.
 
@@ -39,6 +39,7 @@ Outline tiers are green, blue, yellow, and red. Each spawn rolls from the highes
 | --- | --- | --- | --- | --- |
 | Threadling | 3:00 | 6:00 | 9:00 | 12:00 |
 | Loomkin | 5:00 | 10:00 | 15:00 | 20:00 |
+| Snagback | 6:00 | 12:00 | 18:00 | 24:00 |
 | Tensioner | 7:00 | 14:00 | 21:00 | 28:00 |
 
 Green caps at 60%, blue at 45%, yellow at 30%, and red at 20%. Those are conditional roll chances. Once all tiers are at their caps, the mix still includes all four colors and about 12% unoutlined enemies. The clock keeps raising HP and damage for every enemy, and an outline adds a tier bonus to those stats. Enemies keep the tier they rolled when they spawned.
@@ -51,7 +52,18 @@ Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Batt
 | --- | --- |
 | Threadling | A floating skirmisher with a longer eye beam that tapers at the tip. |
 | Loomkin | A grounded sword enemy with a readable windup and a short thrust. |
+| Snagback | A grounded charger that braces, commits to a straight sprint, and recoils into a vulnerable crouch when it hits a wall. |
 | Tensioner | A heavy roaming enemy that launches ivory missiles. |
+
+## Snagback review
+
+Snagback sits between Loomkin and Tensioner with 160 base HP, 30 charge damage, 25 contact damage, and 4 base EXP. Its brace lasts 0.6 seconds, followed by a committed 480 px/s charge lasting up to 1.15 seconds. Crossing behind it does not redirect the charge. A wall impact disables its attack and body-contact damage for a one-second stun. A missed charge has a shorter recovery. Hurt or death interrupts the attack.
+
+The approved charge and provisional walk/collision sheets are installed as separate eight-frame animations. Walk and impact quality remain open for hands-on review. Press **B** and enter the shore to compare all four placed enemy roles.
+
+Run `tools/environment/verify_snagback.gd` with Godot's `--script` option for focused direction, damage, wall-stun, recovery, reset and interruption checks. Pass a capture directory after `--` when using a renderer to save charge and impact images.
+
+Validation passed 20 focused Snagback checks and 159 accepted Blue Shore roster checks with Snagback added. Rendered captures confirmed sprite placement, charge and wall impact in the level, using a temporary 1.4 camera zoom for review. The complete current suite ran 174 checks with four Woven Momentum assertion failures. A comparison against the committed three-enemy roster ran 163 checks and reproduced the same four failures. Their cause remains unresolved. Both runs also report existing shutdown resource warnings. The arrival check now observes elapsed game time under hit pause, and the inventory test restores its prior spawn setting.
 
 ## Krita Guide
 

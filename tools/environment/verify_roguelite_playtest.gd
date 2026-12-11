@@ -66,7 +66,8 @@ func verify() -> void:
 	await frames(600)
 	check(room.pressure_time > 42.0 and room._live_enemies(roaming).size() == room.live_cap(), "The roster fills its cap after 42 seconds.")
 	var full_roster_count: int = room.total_spawned
-	await frames(260)
+	# Observe a full interval in game time, so combat hit pause cannot shorten it.
+	await create_timer(room.spawn_interval() + 0.25, false, true).timeout
 	check(room.total_spawned > full_roster_count and room._live_enemies(roaming).size() <= room.live_cap(),
 		"New enemies keep arriving with a full roster past the reported stall.")
 	room.pressure_time = 600.0
@@ -109,13 +110,13 @@ func verify() -> void:
 	verify_music("bamboo_battle_1.wav")
 	health.configure(10000)
 	await move_to(Vector2(2210, 730))
-	check(room._live_enemies(roaming).size() == 3, "Placed mode gives one of each enemy role.")
+	check(room._live_enemies(roaming).size() == 4, "Placed mode gives one of each enemy role.")
 	var roster: Dictionary = {}
 	for enemy in room._live_enemies(roaming):
 		roster[enemy.scene_file_path.get_file()] = true
-	check(roster.has_all(["threadling.tscn", "loomkin.tscn", "tensioner.tscn"]), "The roster uses all three original demo scenes.")
+	check(roster.has_all(["threadling.tscn", "loomkin.tscn", "snagback.tscn", "tensioner.tscn"]), "The roster includes Snagback alongside the three original demo scenes.")
 	await frames(350)
-	check(room.total_spawned == 3, "Placed mode stays fixed over time.")
+	check(room.total_spawned == 4, "Placed mode stays fixed over time.")
 
 	await move_to(Vector2(2390, 922))
 	check(player.call("is_in_prototype_water"), "The pier gap leads into the real swim volume.")
@@ -149,7 +150,7 @@ func verify() -> void:
 	await verify_attack_tempo()
 	await verify_player_attack()
 
-	for role in 3:
+	for role in room.ENEMY_SCENES.size():
 		await verify_enemy(role)
 	await verify_threadling_range()
 	await verify_enemy_spacing()
@@ -225,9 +226,10 @@ func verify_spawn_weights() -> void:
 	room.spawn_bag.clear()
 	room._refill_spawn_bag()
 	var bag: Array[int] = room.spawn_bag
-	check(bag.size() == 10 and bag.count(room.EnemyRole.THREADLING) == 6 and
-		bag.count(room.EnemyRole.LOOMKIN) == 3 and bag.count(room.EnemyRole.TENSIONER) == 1,
-		"A spawn bag favors Threadlings, then Loomkin, then Tensioners in a 6:3:1 ratio.")
+	check(bag.size() == 12 and bag.count(room.EnemyRole.THREADLING) == 6 and
+		bag.count(room.EnemyRole.LOOMKIN) == 3 and bag.count(room.EnemyRole.SNAGBACK) == 2 and
+		bag.count(room.EnemyRole.TENSIONER) == 1,
+		"A spawn bag uses the four enemy roles in a 6:3:2:1 ratio.")
 
 
 func verify_enemy(role: int) -> void:
@@ -239,7 +241,7 @@ func verify_enemy(role: int) -> void:
 	var enemy: CharacterBody2D = room._spawn_enemy(role, spawn_position, roaming)
 	var initial_health: int = health.current_health
 	await frames(240)
-	check(health.current_health < initial_health, "Original enemy role %d can damage the player." % role)
+	check(health.current_health < initial_health, "Enemy role %d can damage the player." % role)
 	check(hit(enemy.get_node("Hurtbox"), 1000, player), "Enemy role %d receives player damage." % role)
 	await frames(2)
 	check(room.defeated_count == 1 and room._live_enemies(roaming).is_empty(), "Enemy role %d leaves the live roster when defeated." % role)
@@ -376,12 +378,12 @@ func verify_weave_offers() -> void:
 		health.current_health == roundi(stacked_max * 0.5), "Two Vital Thread ranks add 20% max health and preserve the current health percentage.")
 	check(room.weave_status.text.contains("Vital Thread ×2"), "The run HUD shows the acquired stack count.")
 
-	for role in 3:
+	for role in [room.EnemyRole.THREADLING, room.EnemyRole.LOOMKIN, room.EnemyRole.TENSIONER]:
 		var enemy: Node2D = room._spawn_enemy(role, Vector2(810 + role * 180, 780), roaming)
 		hit(enemy.get_node("Hurtbox"), 1000, player)
 	await frames(2)
 	check(paused and room.weave_offer.visible and room.defeated_count == 3 and room.run_experience == 10,
-		"One defeat of each enemy type earns a Weave offer with 10 EXP.")
+		"One defeat of each original enemy type earns a Weave offer with 10 EXP.")
 	var xp: Control = room.combat_hud.experience_arc
 	check(xp.visible and is_equal_approx(xp.get("progress"), 1.0), "The crescent fills during the earned Weave offer.")
 	key(KEY_2)
@@ -425,6 +427,7 @@ func verify_weave_offers() -> void:
 
 
 func verify_run_inventory() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
 	room.spawns_paused = false
 	room.restart()
 	for id: StringName in Weaves.WEAVES:
@@ -440,6 +443,7 @@ func verify_run_inventory() -> void:
 	if not page:
 		if menu:
 			menu.call("_close")
+		room.spawns_paused = previous_spawn_pause
 		return
 	var frozen_time: float = room.pressure_time
 	var portrait := page.get_node("%Portrait")
@@ -515,6 +519,8 @@ func verify_run_inventory() -> void:
 	key(KEY_ESCAPE)
 	await frames(3)
 	key(KEY_ESCAPE, false)
+	# Later combat checks need their original, controlled spawn setting.
+	room.spawns_paused = previous_spawn_pause
 	room.restart()
 
 
@@ -534,8 +540,8 @@ func verify_experience_rewards() -> void:
 		check(room.run_experience - previous == 2 + step, "The clock adds %d EXP after %d minutes." % [step, step * 10])
 		room._retire_actor(enemy)
 	room.pressure_time = 3600.0
-	var expected_base := [2, 3, 5]
-	for role in 3:
+	var expected_base := [2, 3, 4, 5]
+	for role in room.ENEMY_SCENES.size():
 		for tier in 5:
 			var enemy := spawn_test_elite(role, tier, Vector2(1000, 780))
 			var previous: int = room.run_experience
@@ -783,6 +789,8 @@ func verify_elite_rolls() -> void:
 	var flyer: int = room.EnemyRole.THREADLING
 	var sword: int = room.EnemyRole.LOOMKIN
 	var heavy: int = room.EnemyRole.TENSIONER
+	check(is_equal_approx(room.elite_roll_chance(room.EnemyRole.SNAGBACK, 1, 360.0), 0.30),
+		"Snagback green-tier midpoint sits between Loomkin and Tensioner at six minutes.")
 	check(is_equal_approx(room.elite_roll_chance(sword, 1, 300.0), 0.30) and
 		is_equal_approx(room.elite_roll_chance(sword, 1, 420.0), 0.60) and
 		is_zero_approx(room.elite_roll_chance(sword, 2, 420.0)),

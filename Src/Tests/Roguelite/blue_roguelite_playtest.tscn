@@ -494,6 +494,38 @@ position = Vector2(4675, 736)
 [node name="BumperEastDock" type="Marker2D" parent="SpawnLanes/Bumper"]
 position = Vector2(5640, 735)
 
+[node name="Snagback" type="Node2D" parent="SpawnLanes"]
+
+[node name="Snagback1" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(1510, 735)
+
+[node name="Snagback2" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(1750, 736)
+
+[node name="Snagback3" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(2190, 736)
+
+[node name="Snagback4" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(2700, 734)
+
+[node name="Snagback5" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(3230, 735)
+
+[node name="Snagback6" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(3790, 735)
+
+[node name="Snagback7" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(4160, 735)
+
+[node name="SnagbackLanding" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(810, 741)
+
+[node name="SnagbackWestDock" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(4675, 736)
+
+[node name="SnagbackEastDock" type="Marker2D" parent="SpawnLanes/Snagback"]
+position = Vector2(5640, 735)
+
 [node name="Bell" type="Node2D" parent="SpawnLanes"]
 
 [node name="Bell1" type="Marker2D" parent="SpawnLanes/Bell"]

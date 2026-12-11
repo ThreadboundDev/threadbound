@@ -1,5 +1,13 @@
 # Threadbound current TODO list
 
+## December 11 Snagback integration
+
+**Implemented, hands-on review pending.** Snagback joins the current Blue Shore roster between Loomkin and Tensioner. Initial tuning is 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The spawn bag is 6 Threadlings, 3 Loomkin, 2 Snagbacks and 1 Tensioner. Its elite midpoint interval is six minutes.
+
+The approved charge sheet and provisional walk/collision sheets are installed. Snagback braces for 0.6 seconds, commits to a straight charge, and has a one-second harmless wall stun. Damage during the stun preserves its remaining punish window. Review walk quality, impact readability, charge timing and difficulty in game before accepting the art and tuning.
+
+Validation passed 20 focused combat/physics checks and 159 accepted Blue Shore roster checks with Snagback added. The level was rendered for walk, charge and impact captures in `LocalOnly/Snagback`. The complete current suite ran 174 checks with four Woven Momentum failures. A committed three-enemy baseline reproduced those same four failures in 163 checks, so the full-suite limitation remains open. Task checkpoint subject is `feature: add Snagback charger to Blue Shore`.
+
 ## November 28 Blue exploration and terrace music
 
 Blue Blockout plays Bamboo Battle 1 outdoors during the day and Bamboo
