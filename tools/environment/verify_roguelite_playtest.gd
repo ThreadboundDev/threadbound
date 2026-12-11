@@ -30,6 +30,7 @@ func verify() -> void:
 	room = scene.instantiate()
 	root.add_child(room)
 	current_scene = room
+	room.elite_rng.seed = 27
 	var debug_canvas := root.get_node_or_null("DebugUI/DebugCanvas") as CanvasLayer
 	if debug_canvas:
 		debug_canvas.hide()
@@ -585,38 +586,34 @@ func verify_combat_hud() -> void:
 
 
 func verify_elite_scaling() -> void:
-	check(room.elite_tier_at(440.0, 0.0) == 0 and room.elite_tier_at(480.0, 0.05) == 1 and
-		room.elite_tier_at(480.0, 0.5) == 0, "Blue elites enter the roster as rare early sightings.")
-	check(room.elite_tier_at(900.0, 0.04) == 2 and room.elite_tier_at(900.0, 0.5) == 1 and
-		room.elite_tier_at(1500.0, 0.5) == 2, "Green starts appearing around fifteen minutes and dominates by twenty-five.")
-	check(room.elite_tier_at(3600.0, 0.0) > room.ELITE_COLORS.size(), "Elite progression continues after the palette cycles.")
+	verify_elite_rolls()
 	room.placed_enemies = false
 	room.spawns_paused = true
 	room.restart()
 	await move_to(Vector2(790, 730))
+	var role: int = room.EnemyRole.LOOMKIN
 	var stock: Resource = load("res://Src/Enemies/Loomkin/loomkin_stats.tres")
 	var original_health: int = stock.get("max_health")
 	var original_damage: int = stock.get("attack_damage")
-	var normal: Node = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(980, 814), roaming)
-	room.pressure_time = 840.0
-	var blue: Node = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1180, 801), roaming)
-	room.pressure_time = 1440.0
-	var green: Node = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1405, 796), roaming)
-	await frames(10)
-	var blue_material := blue.get_node("Visuals/Sprite2D").material as ShaderMaterial
-	var green_material := green.get_node("Visuals/Sprite2D").material as ShaderMaterial
-	check(normal.get_node("Visuals/Sprite2D").material == null and blue.get_meta(&"roguelite_elite_tier") == 1 and
-		blue_material.get_shader_parameter(&"outline_color") == room.ELITE_COLORS[0], "The first tier applies a blue outline to its own sprite.")
-	check(green.get_meta(&"roguelite_elite_tier") == 2 and green_material.get_shader_parameter(&"outline_color") == room.ELITE_COLORS[1],
-		"The second tier renders green and leaves earlier arrivals blue.")
-	check(green.stats.max_health > blue.stats.max_health and blue.stats.max_health > normal.stats.max_health and
-		green.stats.attack_damage > blue.stats.attack_damage and blue.stats.attack_damage > normal.stats.attack_damage,
-		"Time and tier increase actual health and attack damage on each spawn.")
-	check(stock.get("max_health") == original_health and stock.get("attack_damage") == original_damage and
-		normal.stats.max_health == original_health, "Each spawn uses its own stats and preserves the authored resources.")
+	room.pressure_time = 1800.0
+	var normal: Node2D = spawn_test_elite(role, 0, Vector2(930, 815))
+	check(normal.get_node("Visuals/Sprite2D").material == null and normal.stats.max_health > original_health and
+		normal.stats.attack_damage > original_damage, "Unoutlined enemies still gain health and damage from the clock.")
+	var previous: Node2D = normal
+	for tier in range(1, 5):
+		var elite: Node2D = spawn_test_elite(role, tier, Vector2(930 + 175 * tier, 805))
+		var outline := elite.get_node("Visuals/Sprite2D").material as ShaderMaterial
+		check(elite.get_meta(&"roguelite_elite_tier") == tier and outline != null and
+			outline.get_shader_parameter(&"outline_color") == room.ELITE_COLORS[tier - 1],
+			"Tier %d keeps its own outline on the live sprite." % tier)
+		check(elite.stats.max_health > previous.stats.max_health and elite.stats.attack_damage > previous.stats.attack_damage,
+			"Tier %d adds actual health and damage above the previous tier at the same time." % tier)
+		previous = elite
+	check(stock.get("max_health") == original_health and stock.get("attack_damage") == original_damage,
+		"Elite spawns preserve the authored enemy stats.")
 	await capture("blue-roguelite-elite-tiers")
 	room._clear_actors(roaming)
-	var tensioner: Node2D = room._spawn_enemy(room.EnemyRole.TENSIONER, Vector2(1150, 802), roaming)
+	var tensioner: Node2D = spawn_test_elite(room.EnemyRole.TENSIONER, 4, Vector2(1150, 802))
 	await frames(10)
 	var missile: Node2D = tensioner.thread_missile_scene.instantiate()
 	var original_projectile_damage: int = missile.damage_amount
@@ -630,6 +627,49 @@ func verify_elite_scaling() -> void:
 	check(room._live_enemies(roaming).size() == 1, "Projectile nodes do not consume spawn slots.")
 	room._retire_actor(tensioner)
 	check(missile.source == null, "An airborne missile releases its source when the spawner retires its Tensioner.")
+
+
+func verify_elite_rolls() -> void:
+	var flyer: int = room.EnemyRole.THREADLING
+	var sword: int = room.EnemyRole.LOOMKIN
+	var heavy: int = room.EnemyRole.TENSIONER
+	check(is_equal_approx(room.elite_roll_chance(sword, 1, 300.0), 0.30) and
+		is_equal_approx(room.elite_roll_chance(sword, 1, 420.0), 0.60) and
+		is_zero_approx(room.elite_roll_chance(sword, 2, 420.0)),
+		"Loomkin reach 30% green at five minutes and 60% at seven before blue unlocks.")
+	check(room.elite_roll_chance(flyer, 2, 300.0) > 0.10 and is_zero_approx(room.elite_roll_chance(heavy, 1, 300.0)),
+		"The flyer reaches blue while the heavy enemy still rolls as normal.")
+	check(is_zero_approx(room.elite_roll_chance(heavy, 4, 1560.0)) and
+		is_equal_approx(room.elite_roll_chance(heavy, 4, 1680.0), 0.10),
+		"Red heavies unlock after 26 minutes and have 10% odds at 28.")
+
+	var sample := RandomNumberGenerator.new()
+	sample.seed = 27
+	var late_counts := PackedInt32Array([0, 0, 0, 0, 0])
+	var early_counts := PackedInt32Array([0, 0, 0, 0, 0])
+	for _draw in 10000:
+		var early: int = room.roll_elite_tier(sword, 300.0, sample)
+		var late: int = room.roll_elite_tier(sword, 3600.0, sample)
+		early_counts[early] += 1
+		late_counts[late] += 1
+	check(absi(early_counts[1] - 3000) < 160 and early_counts[0] + early_counts[1] == 10000,
+		"At five minutes the actual Loomkin rolls are about 30% green and otherwise unoutlined.")
+	var expected := PackedInt32Array([1232, 1848, 2520, 2400, 2000])
+	var varied := true
+	for tier in late_counts.size():
+		varied = varied and absi(late_counts[tier] - expected[tier]) < 160
+	check(varied, "Late cascade rolls retain normal, green, blue, yellow, and red enemies (%s)." % str(late_counts))
+
+
+func spawn_test_elite(role: int, tier: int, point: Vector2) -> Node2D:
+	var test_rng := RandomNumberGenerator.new()
+	for seed_value in range(1, 256):
+		test_rng.seed = seed_value
+		if room.roll_elite_tier(role, room.pressure_time, test_rng) == tier:
+			room.elite_rng.seed = seed_value
+			return room._spawn_enemy(role, point, roaming)
+	check(false, "A deterministic seed exists for elite tier %d." % tier)
+	return room._spawn_enemy(role, point, roaming)
 
 
 func verify_threadling_range() -> void:

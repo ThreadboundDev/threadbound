@@ -18,11 +18,11 @@ const SIZE_VARIANTS := [0.91, 1.0, 1.0, 1.0, 1.09]
 const ENEMY_SPACING_LAYER := 28
 const BODY_OVERLAP := 4.0
 const OUTLINE_SHADER := preload("res://Src/Tests/Roguelite/elite_outline.gdshader")
-const ELITE_COLORS := [Color("57bfff"), Color("78f080"), Color("ffb24b"), Color("db95ff"), Color("ff7899")]
-const ELITE_PERIOD := 600.0
-const FIRST_ELITE_START := 450.0
-const FIRST_ELITE_FULL := 840.0
-const LATER_ELITE_LEAD_IN := 15.0
+const ELITE_COLORS := [Color("78f080"), Color("57bfff"), Color("ffe569"), Color("ff6767")]
+const ELITE_CHANCE_CAPS := [0.60, 0.45, 0.30, 0.20]
+const ELITE_INTERVALS := [180.0, 300.0, 420.0]
+const ELITE_RAMP_TIME := 240.0
+const SPAWN_INTERVAL_RAMP := 600.0
 const CLOCK_SKIP := 300.0
 const MIN_SPAWN_DISTANCE := 340.0
 const MAX_SPAWN_DISTANCE := 1290.0
@@ -63,12 +63,14 @@ var spawns_paused := false
 var retry_queued := false
 var cache_collected := false
 var rng := RandomNumberGenerator.new()
+var elite_rng := RandomNumberGenerator.new()
 var weave_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	roaming.child_entered_tree.connect(_on_run_actor_entered)
 	weave_offer.weave_selected.connect(_on_weave_selected)
+	elite_rng.randomize()
 	weave_rng.randomize()
 	restart()
 
@@ -206,7 +208,7 @@ func _refill_spawn_bag() -> void:
 
 
 func spawn_interval() -> float:
-	return lerpf(5.2, 1.4, pressure_time / (pressure_time + ELITE_PERIOD)) / float(SPAWN_SPEEDS[spawn_speed_index])
+	return lerpf(5.2, 1.4, pressure_time / (pressure_time + SPAWN_INTERVAL_RAMP)) / float(SPAWN_SPEEDS[spawn_speed_index])
 
 
 func _change_spawn_speed(step: int) -> void:
@@ -219,16 +221,19 @@ func live_cap() -> int:
 	return 3 + mini(floori(pressure_time / 120.0), 11)
 
 
-func elite_tier_at(elapsed: float, roll: float) -> int:
-	var tier := 0
-	var first_sighting := FIRST_ELITE_START
-	var fully_promoted := FIRST_ELITE_FULL
-	if elapsed >= FIRST_ELITE_FULL:
-		tier = 1 + floori((elapsed - FIRST_ELITE_FULL) / ELITE_PERIOD)
-		first_sighting = FIRST_ELITE_FULL + float(tier - 1) * ELITE_PERIOD + LATER_ELITE_LEAD_IN
-		fully_promoted = FIRST_ELITE_FULL + float(tier) * ELITE_PERIOD
-	var chance := clampf(inverse_lerp(first_sighting, fully_promoted, elapsed), 0.0, 1.0)
-	return tier + int(roll < chance)
+func elite_roll_chance(role: int, tier: int, elapsed: float) -> float:
+	var unlock_time: float = tier * ELITE_INTERVALS[role] - ELITE_RAMP_TIME * 0.5
+	var ramp := clampf((elapsed - unlock_time) / ELITE_RAMP_TIME, 0.0, 1.0)
+	return ramp * ELITE_CHANCE_CAPS[tier - 1]
+
+
+func roll_elite_tier(role: int, elapsed: float, random_source: RandomNumberGenerator) -> int:
+	# Each chance is conditional on the higher tiers missing, like a Weave roll.
+	for tier in range(ELITE_COLORS.size(), 0, -1):
+		var chance := elite_roll_chance(role, tier, elapsed)
+		if chance > 0.0 and random_source.randf() < chance:
+			return tier
+	return 0
 
 
 func _pick_spawn_marker(preferred_role: int) -> Marker2D:
@@ -294,7 +299,7 @@ func _live_enemies(parent: Node2D) -> Array[EnemyBase]:
 func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> EnemyBase:
 	var enemy := ENEMY_SCENES[role].instantiate() as EnemyBase
 	var elapsed := 0.0 if placed_enemies else pressure_time
-	var tier := 0 if placed_enemies else elite_tier_at(elapsed, rng.randf())
+	var tier := 0 if placed_enemies else roll_elite_tier(role, elapsed, elite_rng)
 	var minutes := elapsed / 60.0
 	var stats := enemy.stats.duplicate() as EnemyStats
 	var health_multiplier := (1.0 + 0.035 * minutes) * (1.0 + 0.27 * tier)
@@ -314,7 +319,7 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	if tier > 0:
 		var outline := ShaderMaterial.new()
 		outline.shader = OUTLINE_SHADER
-		outline.set_shader_parameter(&"outline_color", ELITE_COLORS[(tier - 1) % ELITE_COLORS.size()])
+		outline.set_shader_parameter(&"outline_color", ELITE_COLORS[tier - 1])
 		outline.set_shader_parameter(&"outline_width", 9.0)
 		var sprite := enemy.get_node("Visuals/Sprite2D") as Sprite2D
 		sprite.material = outline

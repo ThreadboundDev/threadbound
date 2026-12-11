@@ -30,7 +30,15 @@ Start on the west landing. Follow the lower pier, take the upper gantries for an
 
 Escalating spawns start on the landing and continue through the eastern dock. Each shuffled group of ten spawn choices has six Threadlings, three Loomkin, and one Tensioner. Arrivals get more frequent, and the roaming cap grows by one every two minutes from three to fourteen. When the roster fills, a new arrival takes the place of an enemy farther away. Health and damage scale with the clock and the new enemy's elite tier. Some spawns are 9% smaller or larger, with matching collision shapes and enough body spacing to keep enemies from piling into each other.
 
-Blue outlines begin to appear after 7:30 and fill the roster by 14:00. Green begins after 14:15. Later tiers start phasing in at ten-minute intervals, and their colors cycle after blue, green, amber, violet, and rose. Each enemy keeps its tier from the moment it spawns. Elemental behavior is a follow-up design question.
+Outline tiers are green, blue, yellow, and red. Each spawn rolls from the highest unlocked tier down. If every roll misses, the enemy spawns without an outline. Each tier starts at zero two minutes before its midpoint and ramps over four minutes. Green Loomkin reach a 30% roll at five minutes and 60% at seven, before the first blue Loomkin can appear.
+
+| Enemy | Green midpoint | Blue midpoint | Yellow midpoint | Red midpoint |
+| --- | --- | --- | --- | --- |
+| Threadling | 3:00 | 6:00 | 9:00 | 12:00 |
+| Loomkin | 5:00 | 10:00 | 15:00 | 20:00 |
+| Tensioner | 7:00 | 14:00 | 21:00 | 28:00 |
+
+Green caps at 60%, blue at 45%, yellow at 30%, and red at 20%. Those are conditional roll chances. Once all tiers are at their caps, the mix still includes all four colors and about 12% unoutlined enemies. The clock keeps raising HP and damage for every enemy, and an outline adds a tier bonus to those stats. Enemies keep the tier they rolled when they spawned.
 
 Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Battle 2 at the dock and returns to the first track when you restart.
 
