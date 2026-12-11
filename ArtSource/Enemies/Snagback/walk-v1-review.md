@@ -21,3 +21,13 @@ A new eight-pose study uses the built-in imagegen tool with the approved source 
 walk-poses-study.png preserves the complete generated sheet and its alpha. walk-poses-preview.gif uses eight equal grid crops in row-major order at 130 milliseconds per pose, composited over gray for review. It applies no frame-specific translation or morphing. The sheet is 1774 by 887 pixels, with 443 by 443 review cells and the rightmost two pixels and last bottom pixel outside those cells.
 
 The study contains visible differences between planted and lifted legs. Pose spacing, limb proportions and transitions still require review. It is a rough pose study awaiting Chase's assessment, and has not been accepted as a finished seamless walk or integrated into the game. The generated light backdrop and shadows are retained.
+
+## Concise-prompt video comparison, December 11
+
+Tested the existing Wan2.2 5B with 50 inference steps, seed 4042, 49 frames and requested 512 by 288 resolution. The actual video is 544 by 256 at 24 fps. The exact settings are in wan-walk-short-prompt-50steps.json. The prompt was:
+
+> The four-legged creature walks steadily in place facing right. Its legs lift, step forward, plant, and push back in a repeating walk cycle. Fixed side-view camera, plain gray background.
+
+The 12-frame inspection contact sheet shows conspicuous colored blocks around the character and limited, inconsistent stepping. This output is rejected as usable animation. Changing prompt, seed and step count together cannot isolate which influenced the result. The block artifacts indicate a generation or decoding problem requiring diagnosis; no exact cause has been established. Wan2.2 5B is the only installed generator checkpoint. Wan2.1 14B image-to-video appears in the local model catalog but is not downloaded or tested. No claim is made that 5B is the best available model.
+
+The transparent eight-frame WalkPrototypeV1 sprite package is the deliverable for hands-on review. Its gait and per-frame proportions remain provisional. More frames alone would not establish correct foot contact or a seamless cycle. Review remains on the walk motion.
