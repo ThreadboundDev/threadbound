@@ -11,3 +11,13 @@ The initial 832 by 480 attempt was stopped after its first step estimated about 
 
 
 The version 3 MP4 was decoded and checked across 12 evenly spaced frames. It contains 49 frames at 24 fps, approximately 2.04 seconds. WanGP aligned the requested 512 by 288 area to a 544 by 256 output based on the source aspect ratio. walk-v3-preview.gif repeats the full clip for review and does not assert a seamless loop. walk-v3-contact.jpg is the inspection contact sheet. The gray background remains in the generated video. The GIF uses 42 ms frame delays, approximating 24 fps. The final attempt reported about four minutes generation time.
+
+## December 11 review correction
+
+Chase rejected the version 3 video because the image moves around without a convincing walk. The prior assessment overstated its leg articulation. Version 3 is rejected as a walking animation.
+
+A new eight-pose study uses the built-in imagegen tool with the approved source as the reference. The prompt asks for a four-column, two-row quadruped walk sheet with a registered rigid torso, alternating planted and lifted feet, consistent ground baseline, and no whole-body translation. Only the walk motion is included. The exact pose sequence requests forward contact, planted backward travel, lifted passing, rear contact and lift, followed by the opposite-side sequence.
+
+walk-poses-study.png preserves the complete generated sheet and its alpha. walk-poses-preview.gif uses eight equal grid crops in row-major order at 130 milliseconds per pose, composited over gray for review. It applies no frame-specific translation or morphing. The sheet is 1774 by 887 pixels, with 443 by 443 review cells and the rightmost two pixels and last bottom pixel outside those cells.
+
+The study contains visible differences between planted and lifted legs. Pose spacing, limb proportions and transitions still require review. It is a rough pose study awaiting Chase's assessment, and has not been accepted as a finished seamless walk or integrated into the game. The generated light backdrop and shadows are retained.
