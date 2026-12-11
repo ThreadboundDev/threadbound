@@ -4,14 +4,6 @@ signal weave_selected(id: StringName)
 
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
 const TITLE_FONT := preload("res://Assets/UI/Fonts/Almendra/Almendra-Regular.ttf")
-const RARITY_COLORS := [Color("d0dbe2"), Color("8bd0fb"), Color("d3b2ff"), Color("f5cc82")]
-const ICONS := {
-	Weaves.REINFORCED_THREAD: preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
-	Weaves.QUICK_STITCH: preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
-	Weaves.VITAL_THREAD: preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
-	Weaves.WEIGHTLESS_EDGE: preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
-	Weaves.WOVEN_MOMENTUM: preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
-}
 
 @onready var choices: HBoxContainer = $Center/Panel/Margin/Rows/Choices
 
@@ -65,7 +57,7 @@ func _select(index: int) -> void:
 
 func _add_card(id: StringName, index: int, current_rank: int) -> void:
 	var weave: Dictionary = Weaves.WEAVES[id]
-	var accent: Color = RARITY_COLORS[weave.rarity]
+	var accent: Color = Weaves.RARITY_COLORS[weave.rarity]
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(340, 346)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -90,7 +82,7 @@ func _add_card(id: StringName, index: int, current_rank: int) -> void:
 	_add_label(rows, "%d   ·   %s" % [index + 1, Weaves.RARITY_NAMES[weave.rarity]], 18, accent)
 
 	var icon := TextureRect.new()
-	icon.texture = ICONS[id]
+	icon.texture = weave.icon
 	icon.custom_minimum_size = Vector2(56, 56)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -103,16 +95,15 @@ func _add_card(id: StringName, index: int, current_rank: int) -> void:
 	var rank_text := "Rank %d → %d" % [current_rank, current_rank + 1] if current_rank else "Rank 1"
 	_add_label(rows, rank_text, 17, Color("b9cbd9"))
 
-	var next := roundi(Weaves.bonus(id, current_rank + 1) * 100.0)
-	var value := "+%d%%" % next
+	var value := Weaves.bonus_text(id, current_rank + 1)
 	if current_rank > 0:
-		var current := roundi(Weaves.bonus(id, current_rank) * 100.0)
-		value = "+%d%% → %s" % [current, value]
+		value = "%s → %s" % [Weaves.bonus_text(id, current_rank), value]
 	var summary := "%s %s" % [value, weave.effect]
 	_add_label(rows, summary, 21, Color("ecf3fb"))
-	if id == Weaves.WOVEN_MOMENTUM:
-		_add_label(rows, "After a grapple, dash, or pogo. 4s window, 3s cooldown.", 17, Color("b9cbd9"))
-	button.accessibility_name = "%s, %s, %s. %s" % [weave.name, Weaves.RARITY_NAMES[weave.rarity], rank_text, summary]
+	var activation := Weaves.activation_text(id)
+	if not activation.is_empty():
+		_add_label(rows, activation, 17, Color("b9cbd9"))
+	button.accessibility_name = "%s, %s, %s. %s %s" % [weave.name, Weaves.RARITY_NAMES[weave.rarity], rank_text, summary, activation]
 
 
 func _add_label(parent: Control, value: String, font_size: int, color: Color) -> Label:

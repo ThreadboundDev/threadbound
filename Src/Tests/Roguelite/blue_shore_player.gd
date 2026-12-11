@@ -1,8 +1,7 @@
 extends "res://Src/Characters/Player/player.gd"
 
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
-const EMPOWERMENT_DURATION := 4.0
-const EMPOWERMENT_COOLDOWN := 3.0
+const RUN_INVENTORY := preload("res://Src/Tests/Roguelite/run_inventory.tscn")
 const EMPOWERED_HIT := &"blue_shore_woven_momentum"
 
 var weave_ranks: Dictionary[StringName, int] = {}
@@ -33,6 +32,34 @@ func reset_run_weaves() -> void:
 	if _weave_base_health > 0:
 		_set_run_max_health(_weave_base_health)
 		_weave_base_health = 0
+
+
+func get_run_inventory_scene() -> PackedScene:
+	return RUN_INVENTORY
+
+
+func get_run_inventory_snapshot() -> Dictionary:
+	# Attack profiles have their own base damage. Report the stat that scales them.
+	var attack_rating := float(player_stats.attack_damage) * get_momentum_attack_damage_multiplier()
+	attack_rating *= 1.0 + _weave_bonus(Weaves.REINFORCED_THREAD)
+	var ap_recharge := player_stats.action_point_recharge_multiplier * get_pattern_action_point_recharge_multiplier()
+	ap_recharge *= get_momentum_action_point_recharge_multiplier()
+	if is_meditating:
+		ap_recharge *= meditation_ap_recharge_multiplier
+	return {
+		"ranks": weave_ranks.duplicate(),
+		"current_health": health_component.current_health,
+		"max_health": health_component.max_health,
+		"attack_rating": attack_rating,
+		"attack_speed": get_momentum_attack_speed_multiplier(),
+		"skill_damage": player_stats.skill_damage_multiplier,
+		"resistance": player_stats.resistance,
+		"mitigation": player_stats.get_resistance_mitigation(),
+		"ap": Vector2i(current_action_points, max_action_points),
+		"ap_recharge": ap_recharge,
+		"momentum_gain": player_stats.momentum_generation_multiplier * get_pattern_momentum_generation_multiplier(),
+		"empowered": weave_empowerment_left > 0.0,
+	}
 
 
 func _set_run_max_health(new_max: int) -> void:
@@ -102,10 +129,10 @@ func report_momentum_action(category: StringName, strength: float = 1.0) -> void
 	if strength <= 0.0 or weave_cooldown_left > 0.0 or not weave_ranks.has(Weaves.WOVEN_MOMENTUM):
 		return
 	if category in [MOMENTUM_CATEGORY_GRAPPLE, MOMENTUM_CATEGORY_DASH, MOMENTUM_CATEGORY_POGO]:
-		weave_empowerment_left = EMPOWERMENT_DURATION
+		weave_empowerment_left = Weaves.EMPOWERMENT_DURATION
 
 
 func _consume_weave_empowerment() -> void:
 	if weave_empowerment_left > 0.0:
 		weave_empowerment_left = 0.0
-		weave_cooldown_left = EMPOWERMENT_COOLDOWN
+		weave_cooldown_left = Weaves.EMPOWERMENT_COOLDOWN

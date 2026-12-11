@@ -321,6 +321,8 @@ var _inventory_focused_slot: Control = null
 var _controls_only := false
 var _inventory_pattern_portrait: AnimatedSprite2D = null
 var _inventory_character_preview: InventoryCharacterPreview
+var _run_inventory_page: Control
+var _run_inventory_player: Node
 var _lore_list_label: Label
 var _lore_title_label: Label
 var _lore_category_label: Label
@@ -368,13 +370,15 @@ func _ready() -> void:
 		controls_reset_defaults.mouse_entered.connect(_on_controls_reset_defaults_mouse_entered)
 		controls_reset_defaults.mouse_exited.connect(_on_controls_reset_defaults_mouse_exited)
 	_setup_keyboard_binding_rows()
-	_setup_inventory_ui()
 	_setup_lore_ui()
-	_ensure_inventory_character_preview()
-	_ensure_inventory_pattern_portrait()
+	_setup_run_inventory_page()
+	if not _run_inventory_page:
+		_setup_inventory_ui()
+		_ensure_inventory_character_preview()
+		_ensure_inventory_pattern_portrait()
+		_update_equipped_slot_items()
+		_update_inventory_threads()
 	_hide_rebind_prompt()
-	_update_equipped_slot_items()
-	_update_inventory_threads()
 	_update_map_tracker()
 	_update_page_cycle_hints()
 
@@ -431,7 +435,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	if TAB_ORDER[_selected_index] == &"Inventory" and _handle_inventory_controller_navigation(event):
+	if TAB_ORDER[_selected_index] == &"Inventory" and not _run_inventory_page and _handle_inventory_controller_navigation(event):
 		get_viewport().set_input_as_handled()
 		return
 	if TAB_ORDER[_selected_index] == &"Lore" and _handle_lore_navigation(event):
@@ -548,9 +552,15 @@ func _on_inventory_category_mouse_entered(_index: int) -> void:
 	AudioManager.play_ui(&"ui_click")
 
 func _on_equip_changed(_slot_type: int, _new_equip_index: int) -> void:
+	if _run_inventory_page:
+		_refresh_run_inventory()
+		return
 	_update_equipped_slot_items()
 
 func _on_pattern_changed(_pattern: EquipmentPattern) -> void:
+	if _run_inventory_page:
+		_refresh_run_inventory()
+		return
 	_update_equipped_slot_items()
 	_update_inventory_stats()
 	_refresh_inventory_pattern_portrait()
@@ -822,11 +832,14 @@ func _select_tab(index: int, instant := false) -> void:
 	_selected_index = wrapi(index, 0, TAB_ORDER.size())
 	title_label.text = String(TAB_ORDER[_selected_index]).to_upper()
 	if TAB_ORDER[_selected_index] == &"Inventory":
-		_inventory_category_focus = false
-		_update_inventory_threads()
-		if _controls_input_family != &"keyboard_mouse":
-			var slots := _get_populated_inventory_slots()
-			_set_inventory_focus(slots[0] if not slots.is_empty() else null)
+		if _run_inventory_page:
+			_refresh_run_inventory()
+		else:
+			_inventory_category_focus = false
+			_update_inventory_threads()
+			if _controls_input_family != &"keyboard_mouse":
+				var slots := _get_populated_inventory_slots()
+				_set_inventory_focus(slots[0] if not slots.is_empty() else null)
 	elif TAB_ORDER[_selected_index] == &"Map":
 		_update_map_tracker()
 	elif TAB_ORDER[_selected_index] == &"Lore":
@@ -836,9 +849,13 @@ func _select_tab(index: int, instant := false) -> void:
 
 	for i in pages.size():
 		pages[i].visible = i == _selected_index
-	_ensure_inventory_character_preview()
-	if _inventory_character_preview:
-		_inventory_character_preview.set_active(TAB_ORDER[_selected_index] == &"Inventory")
+	if _run_inventory_page:
+		_run_inventory_page.call("set_preview_active", _run_inventory_page.visible)
+		_focus_run_inventory()
+	else:
+		_ensure_inventory_character_preview()
+		if _inventory_character_preview:
+			_inventory_character_preview.set_active(TAB_ORDER[_selected_index] == &"Inventory")
 
 	_update_tab_visuals()
 
@@ -974,6 +991,11 @@ func _set_controls_input_family(input_family: StringName) -> void:
 	_controls_input_family = input_family
 	_refresh_controls_page()
 	_update_page_cycle_hints()
+	_focus_run_inventory()
+
+func _focus_run_inventory() -> void:
+	if _run_inventory_page and _run_inventory_page.visible and _controls_input_family != &"keyboard_mouse" and not get_viewport().gui_get_focus_owner():
+		_run_inventory_page.call("focus_first_item")
 
 func _update_page_cycle_hints() -> void:
 	if not page_cycle_left_hint or not page_cycle_right_hint:
@@ -1877,6 +1899,8 @@ func _format_action_name(action: StringName) -> String:
 	return String(action).replace("_", " ").to_upper()
 
 func _update_inventory_threads() -> void:
+	if _run_inventory_page:
+		return
 	_update_inventory_category_tabs()
 	_hide_inventory_tooltip()
 	if not inventory_slots_root:
@@ -2022,7 +2046,7 @@ func _update_equipped_slot_items() -> void:
 	_apply_equipped_slot_item("GlovesSlot", _get_equipped_clothing_item(0))
 	_apply_equipped_slot_item("BootsSlot", _get_equipped_clothing_item(1))
 	_apply_equipped_slot_item("ChestSlot", _get_equipped_clothing_item(2))
-	_apply_equipped_slot_item("WeaponSlot", _get_equipped_static_item("WEAVER'S SHUTTLE", "A simple shuttle weapon for close-range attacks.", "28_icon_shuttle", -1))
+	_apply_equipped_slot_item("WeaponSlot", _get_equipped_weapon_item())
 	var visuals := _get_mask_test_visuals()
 	var preview := visuals.equipped.get(&"mask_preview") as EquipmentVisualDefinition if visuals else null
 	var pattern_item := _get_equipped_pattern_item()
@@ -2032,6 +2056,9 @@ func _update_equipped_slot_items() -> void:
 				pattern_item = item
 				break
 	_apply_equipped_slot_item("PatternSlot", pattern_item)
+
+func _get_equipped_weapon_item() -> Dictionary:
+	return _get_equipped_static_item("WEAVER'S SHUTTLE", "A simple shuttle weapon for close-range attacks.", "28_icon_shuttle", -1)
 
 func _get_mask_test_visuals() -> PlayerEquipmentVisuals:
 	var player := get_tree().get_first_node_in_group("player")
@@ -2084,6 +2111,45 @@ func _get_equipped_pattern_item() -> Dictionary:
 		"description": "%s\n%s" % [pattern.description, pattern.get_bonus_description()],
 		"icon_texture": "33_icon_merchant_knot",
 		"pattern_id": pattern.id,
+	}
+
+func _setup_run_inventory_page() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if not player or not player.has_method("get_run_inventory_scene"):
+		return
+	var scene := player.call("get_run_inventory_scene") as PackedScene
+	_run_inventory_page = scene.instantiate() as Control
+	_run_inventory_player = player
+	var legacy_page := pages[0]
+	legacy_page.hide()
+	legacy_page.get_parent().add_child(_run_inventory_page)
+	pages[0] = _run_inventory_page
+	_run_inventory_page.hide()
+	_run_inventory_page.call("initialize_portrait", player.get_node_or_null("Live3DVisual"))
+
+func _refresh_run_inventory() -> void:
+	if not is_instance_valid(_run_inventory_player):
+		return
+	var loadout: Array[Dictionary] = [
+		_run_inventory_item("Weapon", "Weapon", _get_equipped_weapon_item()),
+		_run_inventory_item("Gloves", "Gloves", _get_equipped_clothing_item(0)),
+		_run_inventory_item("Boots", "Boots", _get_equipped_clothing_item(1)),
+		_run_inventory_item("HeadChest", "Head / Chest", _get_equipped_clothing_item(2)),
+		_run_inventory_item("Pattern", "Mask + Pattern", _get_equipped_pattern_item()),
+	]
+	var pattern := EquipManager.get_current_pattern()
+	if pattern and pattern.inventory_icon:
+		loadout[4].texture = pattern.inventory_icon
+	_run_inventory_page.call("refresh", loadout, _run_inventory_player.call("get_run_inventory_snapshot"))
+	_focus_run_inventory()
+
+func _run_inventory_item(node_name: String, slot: String, item: Dictionary) -> Dictionary:
+	return {
+		"node_name": node_name,
+		"slot": slot,
+		"name": item.get("name", "Empty"),
+		"description": item.get("description", ""),
+		"texture": _get_inventory_icon_texture(String(item.get("icon_texture", ""))),
 	}
 
 func _ensure_inventory_character_preview() -> void:

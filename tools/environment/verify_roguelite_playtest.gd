@@ -156,6 +156,7 @@ func verify() -> void:
 	await verify_elite_scaling()
 	verify_experience_rewards()
 	await verify_weave_offers()
+	await verify_run_inventory()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -421,6 +422,100 @@ func verify_weave_offers() -> void:
 		room.earned_weaves == 0 and room.experience_to_next_weave() == 8,
 		"Retry clears ranks and EXP and restores the first 8 EXP cost.")
 	check(is_zero_approx(xp.get("progress")), "Retry resets EXP.")
+
+
+func verify_run_inventory() -> void:
+	room.spawns_paused = false
+	room.restart()
+	for id: StringName in Weaves.WEAVES:
+		player.call("add_run_weave", id)
+		player.call("add_run_weave", id)
+	health.current_health = health.max_health / 2
+	action(&"open_inventory", true)
+	await frames(3)
+	action(&"open_inventory", false)
+	var menu := get_first_node_in_group("game_menu")
+	var page := menu.get_node_or_null("MenuRoot/Pages/RunInventory") as Control if menu else null
+	check(paused and page != null and page.visible, "The existing Inventory action opens the Blue Shore run sheet and pauses.")
+	if not page:
+		if menu:
+			menu.call("_close")
+		return
+	var frozen_time: float = room.pressure_time
+	var portrait := page.get_node("%Portrait")
+	var idle_before: float = portrait.animation_player.current_animation_position if portrait.animation_player else -1.0
+	await frames(15)
+	check(is_equal_approx(room.pressure_time, frozen_time), "The pressure clock stays frozen while the run sheet is open.")
+	check(portrait.texture != null and idle_before >= 0.0
+		and not is_equal_approx(portrait.animation_player.current_animation_position, idle_before),
+		"The equipped character idles independently while the run is paused.")
+	var gear := page.get_node("%Gear")
+	var weapon := gear.get_node("Weapon") as Button
+	weapon.mouse_entered.emit()
+	check(gear.get_child_count() == 5 and page.get_node("%GearDetail").text.contains("close-range"),
+		"The equipped view lists five slots and hovering an item shows its details.")
+	var max_health: int = health.max_health
+	var health_row := page.get_node("%StatRows").get_child(0)
+	check(health_row.get_child(1).text == "%d / %d" % [health.current_health, max_health]
+		and health_row.get_child(2).text == "+20%", "The stat sheet shows live HP and the stacked Vital Thread bonus.")
+	var speed_row := page.get_node("%StatRows").get_child(4)
+	check(speed_row.get_child(2).text == "+16%", "The attack-speed row reports the current Quick Stitch bonus.")
+	var tiles := page.get_node("%WeaveTiles")
+	var vital := tiles.get_node_or_null(String(Weaves.VITAL_THREAD)) as Button
+	var momentum := tiles.get_node_or_null(String(Weaves.WOVEN_MOMENTUM)) as Button
+	check(tiles.get_child_count() == 5 and vital and momentum, "The sheet groups duplicate picks into one tile for each owned Weave.")
+	if vital and momentum:
+		vital.mouse_entered.emit()
+		check(page.get_node("%WeaveDetailTitle").text.contains("Common  ×2")
+			and page.get_node("%WeaveDetail").text == "+20% maximum health", "Hovering a Weave shows its rarity, count, and cumulative bonus.")
+		momentum.grab_focus()
+		check(page.get_node("%WeaveDetailTitle").text.contains("Epic  ×2")
+			and page.get_node("%WeaveDetail").text.contains("+90%") and page.get_node("%WeaveDetail").text.contains("3s cooldown"),
+			"Controller focus shows the stacked conditional effect and its activation rules.")
+		check(vital.get_theme_stylebox("normal").border_color != momentum.get_theme_stylebox("normal").border_color,
+			"Different rarities use different tile accents.")
+	await capture("blue-roguelite-run-inventory")
+	weapon.grab_focus()
+	for step in 2:
+		var right := InputEventJoypadButton.new()
+		right.button_index = JOY_BUTTON_DPAD_RIGHT
+		right.pressed = true
+		Input.parse_input_event(right)
+		await frames(2)
+		var release := right.duplicate() as InputEventJoypadButton
+		release.pressed = false
+		Input.parse_input_event(release)
+	var focus := root.gui_get_focus_owner()
+	check(focus != null and focus.get_parent() == tiles, "The D-pad can move from equipped items across to the Weave tiles.")
+	key(KEY_M)
+	await frames(2)
+	key(KEY_M, false)
+	check(not page.visible and paused, "Switching to Map keeps the menu paused and hides the run sheet.")
+	key(KEY_I)
+	await frames(2)
+	key(KEY_I, false)
+	check(page.visible and tiles.get_child_count() == 5, "Returning to Inventory shows the current run's Weaves.")
+	key(KEY_ESCAPE)
+	await frames(3)
+	key(KEY_ESCAPE, false)
+	check(not paused and not is_instance_valid(menu), "Closing Inventory resumes the run.")
+	room.restart()
+	# Use the Map opener first to exercise the tab transition from a fresh menu instance.
+	action(&"open_map", true)
+	await frames(3)
+	action(&"open_map", false)
+	key(KEY_I)
+	await frames(2)
+	key(KEY_I, false)
+	menu = get_first_node_in_group("game_menu")
+	page = menu.get_node_or_null("MenuRoot/Pages/RunInventory") as Control if menu else null
+	check(page != null and page.visible and page.get_node("%EmptyWeaves").visible
+		and page.get_node("%WeaveTiles").get_child_count() == 0 and health.max_health < max_health,
+		"After a retry the tab shows the empty Weave state and baseline maximum health.")
+	key(KEY_ESCAPE)
+	await frames(3)
+	key(KEY_ESCAPE, false)
+	room.restart()
 
 
 func verify_experience_rewards() -> void:
@@ -829,10 +924,10 @@ func verify_paint_and_lake() -> void:
 		material.shader.resource_path.ends_with("polygon_lake.gdshader"), "The swimmable cistern uses the reflective Blue lake presentation.")
 
 
-func key(code: Key) -> void:
+func key(code: Key, pressed := true) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
-	event.pressed = true
+	event.pressed = pressed
 	Input.parse_input_event(event)
 
 

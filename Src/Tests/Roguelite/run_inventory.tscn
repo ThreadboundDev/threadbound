@@ -1,0 +1,187 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/Tests/Roguelite/run_inventory.gd" id="1_inventory"]
+[ext_resource type="FontFile" path="res://Assets/UI/Fonts/Almendra/Almendra-Regular.ttf" id="2_title"]
+[ext_resource type="Script" path="res://Src/UI/GameMenu/inventory_character_preview.gd" id="3_preview"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_column"]
+content_margin_left = 26.0
+content_margin_top = 21.0
+content_margin_right = 26.0
+content_margin_bottom = 23.0
+bg_color = Color(0.055, 0.082, 0.12, 0.98)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.38, 0.34, 0.28, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_detail"]
+content_margin_left = 17.0
+content_margin_top = 13.0
+content_margin_right = 17.0
+content_margin_bottom = 13.0
+bg_color = Color(0.078, 0.117, 0.164, 1)
+border_width_left = 2
+border_color = Color(0.45, 0.38, 0.27, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxLine" id="StyleBox_rule"]
+color = Color(0.34, 0.31, 0.26, 0.85)
+thickness = 1
+
+[sub_resource type="Theme" id="Theme_inventory"]
+default_font_size = 20
+Label/colors/font_color = Color(0.83, 0.88, 0.92, 1)
+PanelContainer/styles/panel = SubResource("StyleBox_column")
+HSeparator/styles/separator = SubResource("StyleBox_rule")
+SectionTitle/base_type = &"Label"
+SectionTitle/colors/font_color = Color(0.95, 0.86, 0.68, 1)
+SectionTitle/fonts/font = ExtResource("2_title")
+SectionTitle/font_sizes/font_size = 38
+DetailPanel/base_type = &"PanelContainer"
+DetailPanel/styles/panel = SubResource("StyleBox_detail")
+
+[node name="RunInventory" type="HBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_inventory")
+theme_override_constants/separation = 20
+script = ExtResource("1_inventory")
+
+[node name="Equipped" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Content" type="VBoxContainer" parent="Equipped"]
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="Heading" type="Label" parent="Equipped/Content"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Equipped"
+
+[node name="Rule" type="HSeparator" parent="Equipped/Content"]
+layout_mode = 2
+
+[node name="Portrait" type="TextureRect" parent="Equipped/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 270)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("3_preview")
+
+[node name="Gear" type="GridContainer" parent="Equipped/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="GearDetails" type="PanelContainer" parent="Equipped/Content"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+theme_type_variation = &"DetailPanel"
+
+[node name="GearDetail" type="Label" parent="Equipped/Content/GearDetails"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Inspect an equipped item for details."
+autowrap_mode = 3
+
+[node name="Stats" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Content" type="VBoxContainer" parent="Stats"]
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="Heading" type="Label" parent="Stats/Content"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Run Stats"
+
+[node name="Rule" type="HSeparator" parent="Stats/Content"]
+layout_mode = 2
+
+[node name="StatRows" type="VBoxContainer" parent="Stats/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Weaves" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Content" type="VBoxContainer" parent="Weaves"]
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="Heading" type="Label" parent="Weaves/Content"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Weaves"
+
+[node name="Rule" type="HSeparator" parent="Weaves/Content"]
+layout_mode = 2
+
+[node name="EmptyWeaves" type="Label" parent="Weaves/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "No Weaves this run. Earn EXP to choose your first."
+autowrap_mode = 3
+
+[node name="WeaveScroll" type="ScrollContainer" parent="Weaves/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="WeaveTiles" type="GridContainer" parent="Weaves/Content/WeaveScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="WeaveDetails" type="PanelContainer" parent="Weaves/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 133)
+layout_mode = 2
+theme_type_variation = &"DetailPanel"
+
+[node name="Content" type="VBoxContainer" parent="Weaves/Content/WeaveDetails"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="WeaveDetailTitle" type="Label" parent="Weaves/Content/WeaveDetails/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="WeaveDetail" type="Label" parent="Weaves/Content/WeaveDetails/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Inspect a Weave to see its stacked effect."
+autowrap_mode = 3
+
+[node name="BottomSpace" type="Control" parent="Weaves/Content"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+mouse_filter = 2
