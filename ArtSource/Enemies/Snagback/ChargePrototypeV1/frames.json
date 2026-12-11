@@ -1,0 +1,73 @@
+{
+  "frame_count": 8,
+  "columns": 4,
+  "rows": 2,
+  "cell_size": [
+    444,
+    444
+  ],
+  "durations_ms": [
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80
+  ],
+  "loop": true,
+  "preview_repeats_for_review": true,
+  "order": "left to right, top to bottom",
+  "source_crop_rects": [
+    [
+      0,
+      0,
+      444,
+      444
+    ],
+    [
+      444,
+      0,
+      887,
+      444
+    ],
+    [
+      887,
+      0,
+      1330,
+      444
+    ],
+    [
+      1330,
+      0,
+      1774,
+      444
+    ],
+    [
+      0,
+      444,
+      444,
+      887
+    ],
+    [
+      444,
+      444,
+      887,
+      887
+    ],
+    [
+      887,
+      444,
+      1330,
+      887
+    ],
+    [
+      1330,
+      444,
+      1774,
+      887
+    ]
+  ],
+  "status": "prototype awaiting review"
+}
