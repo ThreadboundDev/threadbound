@@ -12,6 +12,7 @@ const ENEMY_SCENES := [
 	preload("res://Src/Enemies/Loomkin/loomkin.tscn"),
 	preload("res://Src/Enemies/Tensioner/tensioner.tscn"),
 ]
+const ENEMY_BAR_HEIGHTS := [104.0, 172.0, 210.0]
 const SPAWN_WEIGHTS := [6, 3, 1]
 const SIZE_VARIANTS := [0.91, 1.0, 1.0, 1.0, 1.09]
 const ENEMY_SPACING_LAYER := 28
@@ -42,6 +43,7 @@ enum Stage { ENTRY, SHORE, DOCK }
 @onready var dock_threshold: Marker2D = $Markers/DockThreshold
 @onready var cache: Node2D = $Markers/CisternCache
 @onready var roaming: Node2D = $RunActors/Roaming
+@onready var combat_hud: CombatHUD = $HUD/CombatHUD
 @onready var objective: Label = $HUD/RunPanel/Margin/Rows/Objective
 @onready var stats: Label = $HUD/RunPanel/Margin/Rows/Stats
 @onready var controls: Label = $HUD/RunPanel/Margin/Rows/Controls
@@ -155,6 +157,7 @@ func restart() -> void:
 	player.reset_physics_interpolation()
 	camera.reset_smoothing()
 	_refresh_hud()
+	_refresh_experience()
 	AudioManager.call_deferred("play_exploration_music")
 
 
@@ -320,6 +323,9 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	if role == EnemyRole.TENSIONER:
 		enemy.tree_exiting.connect(_release_missile_sources.bind(enemy, parent), CONNECT_ONE_SHOT)
 	parent.add_child(enemy)
+	if enemy.enemy_health_bar:
+		enemy.enemy_health_bar.setup(health, enemy.hurtbox, true)
+		enemy.enemy_health_bar.position.y = -ENEMY_BAR_HEIGHTS[role] * size
 	total_spawned += 1
 	return enemy
 
@@ -375,6 +381,7 @@ func _begin_dock() -> void:
 
 func _on_enemy_defeated(_damage: DamageData, enemy: EnemyBase) -> void:
 	defeated_count += 1
+	_refresh_experience()
 	enemy.set_deferred("collision_layer", 0)
 	if defeated_count >= next_weave_defeat:
 		_offer_defeat_weave.call_deferred()
@@ -395,7 +402,13 @@ func _open_weave_offer() -> bool:
 func _on_weave_selected(id: StringName) -> void:
 	player.add_run_weave(id)
 	_refresh_hud()
+	_refresh_experience()
 	_offer_defeat_weave.call_deferred()
+
+
+func _refresh_experience() -> void:
+	var experience := defeated_count - (next_weave_defeat - DEFEATS_PER_WEAVE)
+	combat_hud.set_experience(experience, DEFEATS_PER_WEAVE)
 
 
 func _check_cache() -> void:

@@ -254,30 +254,41 @@ anchor_right = 0.94
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
 [node name="Difficulty" parent="Pages/Gameplay/Rows" unique_id=550384426 instance=ExtResource("6_stepper")]
 layout_mode = 2
+custom_minimum_size = Vector2(1050, 82)
 label_text = "DIFFICULTY"
 value_text = "NORMAL"
 
+[node name="EnemyHealthBars" parent="Pages/Gameplay/Rows" instance=ExtResource("6_stepper")]
+layout_mode = 2
+custom_minimum_size = Vector2(1050, 82)
+label_text = "ENEMY HP BARS"
+value_text = "ON HIT"
+
 [node name="AutoSave" parent="Pages/Gameplay/Rows" unique_id=1250294462 instance=ExtResource("6_stepper")]
 layout_mode = 2
+custom_minimum_size = Vector2(1050, 82)
 label_text = "AUTO SAVE"
 value_text = "ON"
 
 [node name="TutorialHints" parent="Pages/Gameplay/Rows" unique_id=82160962 instance=ExtResource("6_stepper")]
 layout_mode = 2
+custom_minimum_size = Vector2(1050, 82)
 label_text = "TUTORIAL HINTS"
 value_text = "ON"
 
 [node name="Vibration" parent="Pages/Gameplay/Rows" unique_id=1376080359 instance=ExtResource("6_stepper")]
 layout_mode = 2
+custom_minimum_size = Vector2(1050, 82)
 label_text = "VIBRATION"
 value_text = "ON"
 
 [node name="DamageNumbers" parent="Pages/Gameplay/Rows" unique_id=1574137885 instance=ExtResource("6_stepper")]
 layout_mode = 2
+custom_minimum_size = Vector2(1050, 82)
 label_text = "DAMAGE NUMBERS"
 value_text = "ON"
 

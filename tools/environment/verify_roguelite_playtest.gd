@@ -3,6 +3,7 @@ extends SceneTree
 
 const ROOM := "res://Src/Tests/Roguelite/blue_roguelite_playtest.tscn"
 const SAVE := "user://demo_save.cfg"
+const GAMEPLAY_CONFIG := "user://gameplay.cfg"
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
 
 var room
@@ -19,6 +20,7 @@ func _initialize() -> void:
 
 func verify() -> void:
 	var save_hash := FileAccess.get_sha256(SAVE)
+	var gameplay_hash := FileAccess.get_sha256(GAMEPLAY_CONFIG) if FileAccess.file_exists(GAMEPLAY_CONFIG) else ""
 	var scene := load(ROOM) as PackedScene
 	if scene == null or not scene.can_instantiate():
 		push_error("Cannot load the roguelite playtest scene.")
@@ -37,6 +39,7 @@ func verify() -> void:
 	await frames(32)
 	check(player.is_on_floor() and room.stage == room.Stage.ENTRY, "The real player starts on the west landing.")
 	check(roaming.get_child_count() == 0, "The first arrival has a short lead-in.")
+	check(not room.has_node("BlockoutSigns"), "The in-world route labels were removed.")
 	verify_paint_and_lake()
 	verify_music("bamboo_battle_1.wav")
 	await capture("blue-roguelite-entry")
@@ -152,7 +155,10 @@ func verify() -> void:
 	await verify_elite_scaling()
 	await verify_weave_offers()
 	await verify_weave_combat()
+	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
+	var final_gameplay_hash := FileAccess.get_sha256(GAMEPLAY_CONFIG) if FileAccess.file_exists(GAMEPLAY_CONFIG) else ""
+	check(gameplay_hash == final_gameplay_hash, "The HUD verification preserves the player's saved options.")
 	await capture_paint_reference()
 	room.queue_free()
 	await frames(3)
@@ -373,8 +379,11 @@ func verify_weave_offers() -> void:
 	await frames(2)
 	check(paused and room.weave_offer.visible and room.defeated_count == 3 and room.next_weave_defeat == 6,
 		"Three real enemy defeats earn a Weave offer.")
+	var xp: Control = room.combat_hud.experience_arc
+	check(xp.visible and is_equal_approx(xp.get("progress"), 1.0), "The crescent fills during the earned Weave offer.")
 	key(KEY_2)
 	await frames(2)
+	check(is_zero_approx(xp.get("progress")), "Claiming an earned Weave clears its EXP.")
 	for index in 3:
 		var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(820 + index * 180, 780), roaming)
 		hit(enemy.get_node("Hurtbox"), 1000, player)
@@ -384,6 +393,7 @@ func verify_weave_offers() -> void:
 	room.restart()
 	check(not paused and ranks.is_empty() and health.max_health == normal_max and room.next_weave_defeat == 3,
 		"Retry closes the offer, clears ranks and restores health and the first reward threshold.")
+	check(is_zero_approx(xp.get("progress")), "Retry resets EXP.")
 
 
 func pick_test_weave(id: StringName, capture_offer := false) -> void:
@@ -481,6 +491,97 @@ func weave_test_hit(enemy: Node2D) -> int:
 	hitbox._on_area_entered(hurtbox)
 	hitbox.disable()
 	return 1000 - hurtbox.health_component.current_health
+
+
+func verify_combat_hud() -> void:
+	room.restart()
+	await move_to(Vector2(790, 730))
+	var settings := root.get_node("GameplaySettings")
+	var previous_mode: int = settings.enemy_health_bar_mode
+	settings.enemy_health_bar_mode = settings.EnemyHealthBars.ON_HIT
+	settings.gameplay_settings_changed.emit()
+	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1150, 800), roaming)
+	enemy.get_node("StateMachine").set_physics_process(false)
+	var bar := enemy.get_node("EnemyHealthBar") as Node2D
+	check(not bar.visible and bar.position.y < -150.0, "On Hit starts hidden and anchors above Loomkin's head.")
+	check(hit(enemy.get_node("Hurtbox"), 20, player), "A hit reaches the enemy health component.")
+	check(bar.visible and bar.get("_health_ratio") < 1.0, "On Hit shows the enemy's actual remaining health.")
+	await create_timer(bar.get("visible_duration") + bar.get("fade_duration") + 0.25).timeout
+	check(not bar.visible, "On Hit fades after the damage window.")
+
+	settings.enemy_health_bar_mode = settings.EnemyHealthBars.ALWAYS
+	settings.gameplay_settings_changed.emit()
+	var threadling: Node2D = room._spawn_enemy(room.EnemyRole.THREADLING, Vector2(980, 735), roaming)
+	threadling.get_node("StateMachine").set_physics_process(false)
+	var threadling_bar := threadling.get_node("EnemyHealthBar") as Node2D
+	check(bar.visible and threadling_bar.visible and threadling_bar.position.y < -90.0,
+		"Always shows existing and untouched enemies above their heads.")
+	settings.enemy_health_bar_mode = settings.EnemyHealthBars.OFF
+	settings.gameplay_settings_changed.emit()
+	check(not bar.visible and not threadling_bar.visible, "Off hides visible health bars immediately.")
+	settings.enemy_health_bar_mode = settings.EnemyHealthBars.ALWAYS
+	settings.gameplay_settings_changed.emit()
+	check(hit(threadling.get_node("Hurtbox"), 1000, player) and not threadling_bar.visible,
+		"A dead enemy's bar hides in Always mode.")
+	var xp: Control = room.combat_hud.experience_arc
+	check(is_equal_approx(xp.get("progress"), 1.0 / 3.0), "Each defeat adds one third of the EXP crescent.")
+	key(KEY_Y)
+	await frames(2)
+	key(KEY_1)
+	await frames(2)
+	check(is_equal_approx(xp.get("progress"), 1.0 / 3.0), "An on-demand Weave leaves earned EXP in place.")
+	room._retire_actor(enemy)
+	enemy = room._spawn_enemy(room.EnemyRole.LOOMKIN, Vector2(1100, 800), roaming)
+	enemy.get_node("StateMachine").set_physics_process(false)
+
+	var health_bar: Control = room.combat_hud.health_bar
+	var valid_polygons := true
+	for width in [1.1, 2.0, 4.0, 8.0, 16.0, 40.0, 390.0]:
+		var rect := Rect2(Vector2(220.91, 105.0), Vector2(width, 16.0))
+		var radius := minf(8.0, width * 0.49 if width < 16.0 else 16.0 * 0.49)
+		var points: PackedVector2Array = health_bar.call("_make_rounded_rect_points", rect, radius)
+		valid_polygons = valid_polygons and not Geometry2D.triangulate_polygon(points).is_empty()
+	check(valid_polygons, "Rounded bar polygons triangulate at narrow, capsule and full widths.")
+	var run_max_health: int = health.max_health
+	health.configure(250)
+	health.current_health = 224
+	health.health_changed.emit(224, 250)
+	await create_timer(0.30).timeout
+	check(health_bar.get("health_per_layer") == 100 and is_equal_approx(health_bar.get("_display_health"), 224.0),
+		"The player bar displays real health in 100 HP layers.")
+	await capture("blue-roguelite-stacked-health-exp")
+	var damage := DamageData.new()
+	damage.amount = 126
+	damage.hit_pause = 0.0
+	check(health.apply_damage(damage) and health.current_health == 98 and not health.is_dead,
+		"Damage can cross multiple visual layers and leave the player alive on the base layer.")
+	await create_timer(0.10).timeout
+	var draining: float = health_bar.get("_display_health")
+	check(draining > 98.0 and draining < 224.0, "Displayed health drains through the layers.")
+	await create_timer(0.20).timeout
+	check(is_equal_approx(health_bar.get("_display_health"), 98.0), "The damage animation reaches the actual HP total.")
+	health.current_health = 1
+	health.health_changed.emit(1, 250)
+	await create_timer(0.30).timeout
+	check(not health.is_dead and is_equal_approx(health_bar.get("_display_health"), 1.0), "One HP remains visible and alive.")
+	await capture("blue-roguelite-one-health")
+	damage.amount = 1
+	check(health.apply_damage(damage) and health.is_dead, "The player dies when the final base HP depletes.")
+	await frames(4)
+	health.configure(run_max_health)
+
+	var options := (load("res://Src/UI/Options/options_panel.tscn") as PackedScene).instantiate() as Control
+	room.get_node("HUD").add_child(options)
+	options.call("_select_tab", 2, true)
+	await frames(3)
+	var stepper := options.get_node("Pages/Gameplay/Rows/EnemyHealthBars")
+	check(stepper.visible and stepper.get("value_text") == "ALWAYS" and stepper.get("_options") == ["OFF", "ON HIT", "ALWAYS"],
+		"Gameplay Options exposes all three health-bar modes and reflects the selected mode.")
+	await capture("blue-roguelite-health-options")
+	options.queue_free()
+	settings.enemy_health_bar_mode = previous_mode
+	settings.gameplay_settings_changed.emit()
+	room.restart()
 
 
 func verify_elite_scaling() -> void:
@@ -686,7 +787,7 @@ func capture_paint_reference() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	viewport.canvas_transform = Transform2D(0.0, Vector2(240, 330))
-	for layer_name in ["BlockoutBackdrop", "Geometry", "Volumes", "BlockoutSigns"]:
+	for layer_name in ["BlockoutBackdrop", "Geometry", "Volumes"]:
 		var layer := room.get_node(layer_name).duplicate() as Node2D
 		layer.show()
 		if layer_name == "Geometry":

@@ -41,10 +41,12 @@ func setup(
 	_health_component = component
 	_enabled = enabled and _health_component != null
 	_auto_position_from_hurtbox(owner_hurtbox)
-	_hide_bar()
 	if not _enabled:
+		_hide_bar()
 		return
 
+	if not GameplaySettings.gameplay_settings_changed.is_connected(_refresh_visibility):
+		GameplaySettings.gameplay_settings_changed.connect(_refresh_visibility)
 	if not _health_component.damaged.is_connected(_on_damaged):
 		_health_component.damaged.connect(_on_damaged)
 	if not _health_component.health_changed.is_connected(_on_health_changed):
@@ -55,21 +57,19 @@ func setup(
 		_health_component.current_health,
 		_health_component.max_health
 	)
+	_refresh_visibility()
 
 func _process(delta: float) -> void:
-	if not _enabled or not visible:
-		set_process(false)
-		return
-
 	_remaining_time = maxf(0.0, _remaining_time - delta)
-	if _remaining_time <= 0.0:
-		_hide_bar()
-		return
+	_refresh_visibility()
 
-	if _remaining_time <= fade_duration:
-		modulate.a = clampf(_remaining_time / fade_duration, 0.0, 1.0)
-	else:
-		modulate.a = 1.0
+func _refresh_visibility() -> void:
+	var alive := _enabled and _health_ratio > 0.0
+	var mode := GameplaySettings.enemy_health_bar_mode
+	var show_after_hit := mode == GameplaySettings.EnemyHealthBars.ON_HIT and _remaining_time > 0.0
+	visible = alive and (mode == GameplaySettings.EnemyHealthBars.ALWAYS or show_after_hit)
+	modulate.a = clampf(_remaining_time / fade_duration, 0.0, 1.0) if show_after_hit else 1.0
+	set_process(alive and _remaining_time > 0.0)
 
 func _draw() -> void:
 	var outer_rect := Rect2(-bar_size * 0.5, bar_size)
@@ -111,14 +111,13 @@ func _on_damaged(_damage: DamageData) -> void:
 		return
 
 	_remaining_time = visible_duration + fade_duration
-	modulate.a = 1.0
-	visible = true
-	set_process(true)
+	_refresh_visibility()
 
 func _on_health_changed(current: int, maximum: int) -> void:
 	_sync_health(current, maximum)
 	if current <= 0 or current >= maximum:
-		_hide_bar()
+		_remaining_time = 0.0
+	_refresh_visibility()
 
 func _on_died(_damage: DamageData) -> void:
 	_hide_bar()

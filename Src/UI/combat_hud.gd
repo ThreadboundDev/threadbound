@@ -22,6 +22,7 @@ const VALID_ACTION_POINT_TYPES := [
 
 @onready var health_bar: CombatHealthBar = $HUDRoot/HealthBar as CombatHealthBar
 @onready var momentum_bar: CombatMomentumBar = $HUDRoot/MomentumBar as CombatMomentumBar
+@onready var experience_arc: Control = $HUDRoot/ExperienceArc
 @onready var identity_base: TextureRect = $HUDRoot/IdentityLayers/IdentityBase as TextureRect
 @onready var pattern_overlay: TextureRect = $HUDRoot/IdentityLayers/PatternOverlay as TextureRect
 @onready var action_point_orbs: Array[TextureRect] = [
@@ -42,6 +43,9 @@ const VALID_ACTION_POINT_TYPES := [
 
 @export_group("Identity and Pattern")
 @export var default_identity_color := Color(0.72, 0.73, 0.72, 1.0)
+
+@export_group("Health")
+@export_range(0, 1000, 1) var health_per_layer := 0
 
 @export_group("Action Points")
 @export var action_point_red_texture: Texture2D
@@ -116,6 +120,7 @@ var _lore_pickup_resting_position := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("combat_hud")
+	health_bar.health_per_layer = health_per_layer
 	if thread_knot_counter:
 		thread_knot_counter.pivot_offset = thread_knot_counter.size * 0.5
 		thread_knot_counter.visible = false
@@ -140,6 +145,9 @@ func _ready() -> void:
 func set_health(current: int, maximum: int = max_health) -> void:
 	max_health = maximum
 	current_health = current
+
+func set_experience(current: int, required: int) -> void:
+	experience_arc.set_experience(current, required)
 
 func set_action_points(current: int, maximum: int = max_action_points) -> void:
 	max_action_points = maximum

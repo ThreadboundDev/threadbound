@@ -12,6 +12,8 @@ Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses f
 
 Every three enemy defeats opens a reward with three distinct Weaves. The scene pauses while you choose. Taking the same Weave again increases its rank, and its card previews the current and next values. The HUD lists your ranks and shows when Woven Momentum is ready. Retry or defeat starts a fresh set.
 
+The crescent between the Pattern and AP orbs fills with EXP as you defeat enemies. It fills completely for an earned reward and carries any extra defeats into the next one. The **Y** offer leaves that progress in place.
+
 | Weave | First rank | Each additional rank |
 | --- | --- | --- |
 | Reinforced Thread | +5% attack damage. | +5 percentage points. |
@@ -31,6 +33,8 @@ Escalating spawns start on the landing and continue through the eastern dock. Ea
 Blue outlines begin to appear after 7:30 and fill the roster by 14:00. Green begins after 14:15. Later tiers start phasing in at ten-minute intervals, and their colors cycle after blue, green, amber, violet, and rose. Each enemy keeps its tier from the moment it spawns. Elemental behavior is a follow-up design question.
 
 Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Battle 2 at the dock and returns to the first track when you restart.
+
+**Options → Gameplay → Enemy HP Bars** offers **Off**, **On Hit**, and **Always**. The default briefly shows a bar above an enemy after damaging it. The player's red health bar holds the first 100 HP. Extra health appears in colored layers in the same frame, and damage drains the upper layers before reaching the red bar.
 
 | Enemy | Cue and attack |
 | --- | --- |

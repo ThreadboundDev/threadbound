@@ -19,6 +19,7 @@
 [ext_resource type="Shader" path="res://Src/UI/hud_pattern_recolor.gdshader" id="20_pattern_recolor"]
 [ext_resource type="FontFile" path="res://Assets/UI/Fonts/Almendra/Almendra-Bold.ttf" id="21_lore_font"]
 [ext_resource type="FontFile" path="res://Assets/UI/Fonts/Almendra_SC/AlmendraSC-Regular.ttf" id="22_lore_title_font"]
+[ext_resource type="Script" path="res://Src/UI/combat_experience_arc.gd" id="23_experience_arc"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_pattern_recolor"]
 shader = ExtResource("20_pattern_recolor")
@@ -229,6 +230,16 @@ mouse_filter = 2
 texture = ExtResource("2_frame")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="ExperienceArc" type="Control" parent="HUDRoot"]
+visible = false
+z_index = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("23_experience_arc")
 
 [node name="ThreadKnotCounter" type="Control" parent="." unique_id=1230975559]
 visible = false

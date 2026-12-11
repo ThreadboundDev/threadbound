@@ -34,6 +34,7 @@ const GAME_MENU_SCENE := preload("res://Src/UI/GameMenu/game_menu.tscn")
 ]
 @onready var gameplay_steppers: Dictionary = {
 	&"difficulty": $Pages/Gameplay/Rows/Difficulty,
+	&"enemy_health_bars": $Pages/Gameplay/Rows/EnemyHealthBars,
 	&"auto_save": $Pages/Gameplay/Rows/AutoSave,
 	&"tutorial_hints": $Pages/Gameplay/Rows/TutorialHints,
 	&"vibration": $Pages/Gameplay/Rows/Vibration,
@@ -250,6 +251,8 @@ func _cancel_pending_graphics() -> void:
 func _on_gameplay_setting_changed(_stepper: Control, direction: int, setting_name: StringName) -> void:
 	if setting_name == &"difficulty":
 		GameplaySettings.cycle_difficulty(direction)
+	elif setting_name == &"enemy_health_bars":
+		GameplaySettings.cycle_enemy_health_bars(direction)
 	else:
 		GameplaySettings.cycle_toggle(setting_name)
 	AudioManager.play_ui(&"ui_click")
@@ -257,7 +260,11 @@ func _on_gameplay_setting_changed(_stepper: Control, direction: int, setting_nam
 func _on_gameplay_setting_selected(_stepper: Control, index: int, setting_name: StringName) -> void:
 	if setting_name == &"difficulty":
 		GameplaySettings.set_difficulty_index(index)
-		AudioManager.play_ui(&"menu_select")
+	elif setting_name == &"enemy_health_bars":
+		GameplaySettings.set_enemy_health_bar_mode(index)
+	else:
+		return
+	AudioManager.play_ui(&"menu_select")
 
 func _on_controls_option_changed(_stepper: Control, _direction: int) -> void:
 	if _stepper == controls_items[0]:
@@ -282,6 +289,7 @@ func _refresh_graphics_options() -> void:
 
 func _refresh_gameplay_options() -> void:
 	(gameplay_steppers[&"difficulty"] as Control).call("set_selected_index", GameplaySettings.difficulty_index)
+	(gameplay_steppers[&"enemy_health_bars"] as Control).call("set_selected_index", GameplaySettings.enemy_health_bar_mode)
 	(gameplay_steppers[&"auto_save"] as Control).call("set_toggle_checked", GameplaySettings.auto_save)
 	(gameplay_steppers[&"tutorial_hints"] as Control).call("set_toggle_checked", GameplaySettings.tutorial_hints)
 	(gameplay_steppers[&"vibration"] as Control).call("set_toggle_checked", GameplaySettings.vibration)
@@ -297,6 +305,7 @@ func _refresh_option_items() -> void:
 		&"Gameplay":
 			_option_items = [
 				gameplay_steppers[&"difficulty"],
+				gameplay_steppers[&"enemy_health_bars"],
 				gameplay_steppers[&"auto_save"],
 				gameplay_steppers[&"tutorial_hints"],
 				gameplay_steppers[&"vibration"],
@@ -339,6 +348,7 @@ func _configure_option_rows() -> void:
 	brightness_slider.set_value(DisplaySettings.brightness)
 
 	(gameplay_steppers[&"difficulty"] as Control).call("configure_dropdown", GameplaySettings.DIFFICULTIES, GameplaySettings.difficulty_index)
+	(gameplay_steppers[&"enemy_health_bars"] as Control).call("configure_dropdown", GameplaySettings.ENEMY_HEALTH_BAR_LABELS, GameplaySettings.enemy_health_bar_mode)
 	(gameplay_steppers[&"auto_save"] as Control).call("configure_toggle", GameplaySettings.auto_save)
 	(gameplay_steppers[&"tutorial_hints"] as Control).call("configure_toggle", GameplaySettings.tutorial_hints)
 	(gameplay_steppers[&"vibration"] as Control).call("configure_toggle", GameplaySettings.vibration)
