@@ -7,7 +7,7 @@ The Threadborne starts in the **Chamber of the First Weave**, takes a starting k
 ## From Chamber to Boss and Back
 
 1. **Chamber.** Pick a weapon, gear, and an optional Mask + Pattern from the pieces you own. Choose a biome door. The base kit can complete the route.
-2. **Biome.** Use traversal and combat to decide how far to explore before heading to the boss. A milestone can offer one of three temporary upgrades that change how you use the kit you brought.
+2. **Biome.** Use traversal and combat to decide how far to explore before heading to the boss. Earning a run level offers one of three Weaves that change how you use the kit you brought.
 3. **Boss.** Enter a handcrafted room. Roaming spawns end at its threshold. The boss has its own encounter, followed by a quiet moment to choose Absorb or Spare.
 4. **Return.** Keep the boss decision, story consequences, and earned equipment or Pattern. The temporary upgrades end with the run. If you fall before resolving the encounter, return to the Chamber and choose a loadout for another attempt.
 
@@ -27,6 +27,18 @@ Let the player preview what both rewards do before choosing. A Blue spear should
 Take the Blue spear into a run for its reach. Draft an upgrade mid-run so a grapple release makes its next aerial attack sweep a wider arc. When you return, you can choose the spear again from your starting kit. You can draft into that aerial build again if the upgrade comes up. The combination is the point of the run. Owning the spear gives you a reliable place to start.
 
 Keep that distinction clear in the reward screen. A **piece of gear or a Pattern** can be equipped now and selected again in the Chamber. A **Weave** changes the current run. Discovering Weaves could expand the future draft pool if that turns out to be worth tracking. Start with a small shared pool so we can judge the choices themselves.
+
+## EXP Across Areas
+
+Keep one EXP gauge for the run. Enemies grant EXP, and reaching the next threshold opens a choice of three Weaves. Carry earned ranks, unspent EXP, and the next threshold across areas of the same run. The Chamber starts a new run with a fresh gauge. Blue Shore's current 8 EXP starting cost and +2 per earned pick are starting values for a single arena. Tune costs against the length and difficulty of a route once several encounters can be played in sequence.
+
+Give deeper areas stronger encounters and higher base EXP payouts. Set that baseline by how far the player is into the run, so a biome can serve as an opening area when chosen first. Enemy roles and outlines still add to the payout. Keep the pressure clock running across the route and keep its EXP bonus modest. A safe early room should remain useful for finishing a bar or recovering from a hard pull. Advancing should usually offer more EXP per minute because it brings fresh encounters and occasional one-time rewards when an area is completed.
+
+For the first route test, give the player an opening area, a tougher second area, and an authored boss room. Aim for one or two earned Weaves through ordinary play before the second area. Compare a direct run, a run that explores both areas, and a run that stays in the opening area for the same amount of time. Track EXP per minute, time between picks, and how many Weaves each route brings into the boss. Tune the payouts if the tougher area's longer fights cancel out the extra EXP, or if the shortest route leaves the player without enough power to keep fighting.
+
+Start with a one-time EXP award for a mid-run boss or an authored area objective. If that earns a Weave, present the choice in the quiet beat after the encounter. A boss that ends the run pays out through the story and equipment choice. Treasure chests or a vendor can come later as optional ways to spend run currency on supplies, a reroll, or a targeted upgrade. First test whether combat and exploration give the player enough reason to move before opening a second source of Weaves.
+
+Use *Vampire Survivors* as a reference for when to offer the choice, *Risk of Rain* for how repeated pickups compound, and *Gunfire Reborn* for upgrades that develop a particular attack and for rewarding a completed encounter. [Vampire Survivors level-ups](https://apps.apple.com/ba/ipad/story/id1743442113) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions)
 
 ## Combat Tempo and Loadout Upgrades
 
