@@ -11,6 +11,11 @@ const CATALOG := [
 	["Broadleaf Accent", "fan_tuft.png", Vector2(104, 42)],
 ]
 const GRASS_BRUSH_COUNT := 3
+const GRASS_TINT_PRESETS := {
+	"Blue Green": Color("73a858"),
+	"Red Ash": Color("847977"),
+	"Yellow Plum": Color("957ba8"),
+}
 const DEFAULT_HELP := "Click or drag to stamp. [ / ] resize, Q / E rotate, F flips. Right-click erases."
 
 var _plugin: EditorPlugin
@@ -24,6 +29,7 @@ var _variation: SpinBox
 var _flip: CheckButton
 var _random_flip: CheckButton
 var _tint: CheckButton
+var _tint_preset: OptionButton
 var _color: ColorPickerButton
 var _status: Label
 var _rng := RandomNumberGenerator.new()
@@ -81,8 +87,16 @@ func _ready() -> void:
 	var color_label := Label.new()
 	color_label.text = "Tint"
 	color_settings.add_child(color_label)
+	_tint_preset = OptionButton.new()
+	for preset_name in GRASS_TINT_PRESETS:
+		_tint_preset.add_item(preset_name)
+	_tint_preset.add_item("Custom")
+	_tint_preset.set_item_disabled(GRASS_TINT_PRESETS.size(), true)
+	_tint_preset.tooltip_text = "Choose a wing color for grass, or edit the tint swatch for a custom color."
+	_tint_preset.item_selected.connect(_select_tint_preset)
+	color_settings.add_child(_tint_preset)
 	_color = ColorPickerButton.new()
-	_color.color = Color("73a858")
+	_color.color = GRASS_TINT_PRESETS["Blue Green"]
 	_color.edit_alpha = false
 	_color.custom_minimum_size.x = 54
 	_color.tooltip_text = "Pick a tint or use the eyedropper in the color popup to sample from the screen."
@@ -93,7 +107,7 @@ func _ready() -> void:
 		knob.value_changed.connect(_refresh_overlay)
 	for toggle in [_flip, _random_flip, _tint]:
 		toggle.toggled.connect(_refresh_overlay)
-	_color.color_changed.connect(_refresh_overlay)
+	_color.color_changed.connect(_tint_changed)
 	_status = Label.new()
 	_status.text = DEFAULT_HELP
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -254,6 +268,16 @@ func _brush_tint(index: int) -> Color:
 		tint = Color.from_hsv(wrapf(tint.h + _tint_roll.x * 0.008, 0.0, 1.0),
 			clampf(tint.s + _tint_roll.y * 0.025, 0.0, 1.0), clampf(tint.v * (1.0 + _tint_roll.z * 0.04), 0.0, 1.0))
 	return Color.WHITE.lerp(tint, 0.27) if index >= GRASS_BRUSH_COUNT else tint
+
+
+func _select_tint_preset(index: int) -> void:
+	_color.color = GRASS_TINT_PRESETS[_tint_preset.get_item_text(index)]
+	_refresh_overlay()
+
+
+func _tint_changed(_value: Color) -> void:
+	_tint_preset.select(GRASS_TINT_PRESETS.size())
+	_refresh_overlay()
 
 
 func _refresh_overlay(_value: Variant = null) -> void:
