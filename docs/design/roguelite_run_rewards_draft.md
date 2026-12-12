@@ -135,10 +135,10 @@ Blue Shore starts with six AP. Spent points normally recharge in parallel, with 
 | --- | --- | --- |
 | Common | **Steady Current** | +10% AP recharge rate per rank. |
 | Rare | **Deep Reserve** | +1 maximum AP per rank. Each new point starts charged. |
-| Epic | **Efficient Stitch** | Spending at least 2 AP on a single action immediately refunds 1 AP. Recharges in 8 seconds. |
-| Legendary | **Open Spool** | Spending your last AP immediately refills your entire AP pool. Recharges in 30 seconds. |
+| Epic | **Efficient Stitch** | Each paid action refunds 0.25 AP per rank, up to what that action cost. Fractional refunds carry forward and restore an AP point when they add up to a whole one. |
+| Legendary | **Open Spool** | Attempt an action you lack the AP to pay for. The action goes through and AP costs drop to zero for 3 seconds. Recharges in 45 seconds. |
 
-Open Spool takes priority if both refunds trigger on the same spend. Efficient Stitch stays ready. Deep Reserve requires the run HUD and player capacity to support values above the current six-point limit.
+Keep the six existing HUD pips. Show charged reserve AP and total reserve capacity beside them, such as `+1/2`. Spend reserve AP first. At rank IV, Efficient Stitch refunds one whole AP per paid action. Higher ranks keep lowering the cost of multi-AP actions, up to the amount spent. Open Spool actions cost zero and generate zero refund credit.
 
 ### Earlier offensive concepts
 
@@ -188,7 +188,7 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Dash | Long Step, Quick Reset, Evasive Stitch, Breakthrough | Change how the player covers ground, dodges attacks, and follows up a well-timed roll. |
 | Grapple | Deferred to the equipment-specific pass. | Build around the grapple on the equipped gloves. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
-| AP | Steady Current, Deep Reserve, Efficient Stitch, Open Spool | Build for faster recharge, more capacity, cheaper multi-point actions, or a second full burst. |
+| AP | Steady Current, Deep Reserve, Efficient Stitch, Open Spool | Build for faster recharge, more capacity, fractional refunds, or a burst of free actions. |
 
 Use Gunfire Reborn's Golden Goblets as a reference for choosing and ranking up an effect during a run. Risk of Rain 2 supplies examples of separately tuned stack values, and Riot's Arena and ARAM Mayhem augments show how rare effects can change the playstyle a player pursues. [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Riot's ARAM Mayhem design notes](https://www.leagueoflegends.com/en-gb/news/dev/dev-bringing-mayhem-to-aram/)
 
