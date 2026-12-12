@@ -67,11 +67,13 @@ Run `tools/environment/verify_snagback.gd` with Godot's `--script` option for fo
 
 The final focused run passed 32 checks. The complete Blue Shore suite passed all 174 checks at normal timing. Earlier accelerated runs reported four Momentum failures, which were absent in this normal-timing run. Godot still emits shutdown resource warnings. A five-second silent in-game recording at 1.4 camera zoom is saved under `LocalOnly/Snagback/PolishV2`, alongside screenshots and logs.
 
-## Krita Guide
+## Chamber art and foliage
 
-The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The painted ledges are one-way platforms. The lower pier uses the existing Blue plank decks, and `Volumes` carries the reflective lake and the dry ramp pocket. The Blue Village cliffs and buildings scroll separately behind the paint.
+Open the test scene in Godot's 2D editor and choose **Foliage Painter** in the bottom panel. Select **Red Ash Grass** or **Blue Grass**, choose a brush and a front or back layer, and turn on **Paint**. Click or drag along the top of the brass. **Random Flip** and **Variation** vary each stamp. Right-click to erase or turn off **Paint** to move a stamp. The layers under `FoliageStamps` save with the scene. The grass sways and bends as the player passes. Front grass overlaps the player's feet and clips against the chamber artwork.
 
-The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita/Blue_Shore_Roguelite.kra). Hide its `Reff` layer for the transparent runtime export at [blue_shore_paint.png](../../../Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png). The canvas is 6,390 × 1,950 pixels with its top-left at Godot position `(-240, -330)`. Keep that position and leave **Centered** off when replacing the texture. The `BlockoutBackdrop` group and terrain outlines are available for layout review.
+Select **Volumes → CisternWater → CollisionPolygon2D** to shape the water in 2D, or select **CisternWater** and choose **Edit Water Points** in the **Room Greybox** panel. Edit **CisternExitAir** the same way for the dry pocket. The waterline, collision, and reflection follow the edited polygon. The instance's Inspector also exposes its points and surface settings.
+
+The foreground [chamber PNG](../../../Assets/BlueBiome/Art/Roguelite/chamber_terrain.png) is 6,390 × 2,300 pixels at `(-240, -330)` with **Centered** off. The brass ledges fit the existing one-way surfaces under `Geometry`. **RogueliteTestParallax** contains the far cavern, middle pillars, and near ceiling at different scroll speeds. The previous [Blue Shore drawing](../../../ArtSource/BlueBiome/Krita/Blue_Shore_Roguelite.kra) and [PNG](../../../Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png) are still available for reference.
 
 ## Verification
 

@@ -9,9 +9,13 @@
 [ext_resource type="Texture2D" path="res://Assets/BlueBiome/StillVillage/Backgrounds/far_sky_cliffs.png" id="7_cliffs"]
 [ext_resource type="Texture2D" path="res://Assets/BlueBiome/StillVillage/Backgrounds/near_lake_village.png" id="8_village"]
 [ext_resource type="PackedScene" path="res://Src/Environment/BlueBiome/ArtPlaceables/Platforms/bridge_deck_2d.tscn" id="9_deck"]
-[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png" id="10_paint"]
 [ext_resource type="Script" path="res://Src/Tests/Roguelite/blue_shore_player.gd" id="11_weave_player"]
 [ext_resource type="PackedScene" path="res://Src/Tests/Roguelite/weave_offer.tscn" id="12_weave_offer"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/chamber_terrain.png" id="13_chamber"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/chamber_far.png" id="14_far"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/chamber_mid.png" id="15_mid"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/chamber_near.png" id="16_near"]
+[ext_resource type="Script" path="res://Src/Environment/BlueBiome/ArtPlaceables/Foliage/foliage_ink_layer_2d.gd" id="17_foliage_ink"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_panel"]
 bg_color = Color(0.055, 0.085, 0.13, 0.90)
@@ -31,6 +35,7 @@ script = ExtResource("1_run")
 
 [node name="BlueVillageBackdrop" type="Node2D" parent="."]
 editor_description = "Blue Village sky, cliffs and lakeside buildings on separate parallax layers."
+visible = false
 metadata/_edit_group_ = true
 
 [node name="Sky" type="Polygon2D" parent="BlueVillageBackdrop"]
@@ -68,6 +73,47 @@ centered = false
 region_enabled = true
 region_rect = Rect2(0, 0, 2172, 429)
 region_filter_clip_enabled = true
+
+[node name="RogueliteTestParallax" type="Node2D" parent="."]
+editor_description = "Cavern depth for the roguelite test. Far rock, pillars, and ceiling have separate camera scroll speeds."
+metadata/_edit_group_ = true
+
+[node name="CavernFill" type="Polygon2D" parent="RogueliteTestParallax"]
+z_index = -105
+color = Color(0.071, 0.108, 0.145, 1)
+polygon = PackedVector2Array(-10000, -5000, 16000, -5000, 16000, 3500, -10000, 3500)
+
+[node name="FarCavern" type="Parallax2D" parent="RogueliteTestParallax"]
+z_index = -98
+scroll_scale = Vector2(0.27, 0.1)
+
+[node name="Art" type="Sprite2D" parent="RogueliteTestParallax/FarCavern"]
+position = Vector2(-1570, -390)
+scale = Vector2(2.942, 3.177)
+texture = ExtResource("14_far")
+centered = false
+
+[node name="MidRockPillars" type="Parallax2D" parent="RogueliteTestParallax"]
+z_index = -90
+scroll_scale = Vector2(0.51, 0.23)
+
+[node name="Art" type="Sprite2D" parent="RogueliteTestParallax/MidRockPillars"]
+modulate = Color(1, 1, 1, 0.49)
+position = Vector2(-1130, -390)
+scale = Vector2(2.942, 3.177)
+texture = ExtResource("15_mid")
+centered = false
+
+[node name="NearCeiling" type="Parallax2D" parent="RogueliteTestParallax"]
+z_index = -82
+scroll_scale = Vector2(0.72, 0.4)
+
+[node name="Art" type="Sprite2D" parent="RogueliteTestParallax/NearCeiling"]
+modulate = Color(1, 1, 1, 0.57)
+position = Vector2(-750, -390)
+scale = Vector2(2.942, 3.177)
+texture = ExtResource("16_near")
+centered = false
 
 [node name="BlockoutBackdrop" type="Node2D" parent="."]
 visible = false
@@ -352,7 +398,7 @@ polygon = PackedVector2Array(4532, 309, 5544, 309, 5544, 333, 4532, 333)
 [node name="Volumes" type="Node2D" parent="."]
 
 [node name="CisternWater" parent="Volumes" instance=ExtResource("6_water")]
-editor_description = "Blue lake reflection, surface reveal and underwater tint at the authored cistern waterline."
+editor_description = "Select CollisionPolygon2D or use Room Greybox > Edit Water Points to shape the reflecting cistern."
 lake_presentation = true
 painted_surface = true
 surface_opacity = 0.58
@@ -361,7 +407,7 @@ water_color = Color(0.15, 0.48, 0.64, 0.40)
 points = PackedVector2Array(1326, 874, 3890, 874, 3830, 1248, 3750, 1465, 1940, 1515, 1310, 1450)
 
 [node name="CisternExitAir" parent="Volumes" instance=ExtResource("6_water")]
-editor_description = "Dry recovery pocket at the foot of the east ramp."
+editor_description = "Editable dry recovery pocket at the foot of the east ramp."
 lake_presentation = true
 air_pocket = true
 pocket_caustic_intensity = 0.025
@@ -369,39 +415,55 @@ pocket_edge_softness = 34.0
 points = PackedVector2Array(3690, 872, 4120, 872, 4120, 1350, 3690, 1350)
 
 [node name="Paint" type="Node2D" parent="."]
-editor_description = "Aligned Krita terrain paint and reused Blue pier decks. Geometry owns floors and grapple collision."
+editor_description = "Krita chamber terrain and brass decks fitted to the test's collision. The hidden deck nodes are the old wood art."
 
 [node name="ShorePainting" type="Sprite2D" parent="Paint"]
 position = Vector2(-240, -330)
-texture = ExtResource("10_paint")
+texture = ExtResource("13_chamber")
 centered = false
 
 [node name="WestPierDeck" parent="Paint" instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(1265, 800)
 span_width = 1035.0
 detail_scale = 0.32
 rock_inset_left = 75.0
 
 [node name="EastPierDeck" parent="Paint" instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(2455, 800)
 span_width = 1645.0
 detail_scale = 0.32
 rock_inset_right = 24.0
 
 [node name="DockLookoutDeck" parent="Paint" instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(4190, 662)
 span_width = 280.0
 detail_scale = 0.25
 
 [node name="DockLedgeDeck" parent="Paint" instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(4825, 567)
 span_width = 295.0
 detail_scale = 0.25
 
 [node name="CisternSill" parent="Paint" instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(2605, 1296)
 span_width = 370.0
 detail_scale = 0.25
+
+[node name="FoliageStamps" type="Node2D" parent="."]
+editor_description = "Use the Foliage Painter dock to plant Blue Grass or Red Ash Grass along the brass."
+
+[node name="BackFoliage" type="Node2D" parent="FoliageStamps"]
+z_index = 4
+
+[node name="FrontFoliage" type="Node2D" parent="FoliageStamps" node_paths=PackedStringArray("terrain_ink")]
+z_index = 11
+script = ExtResource("17_foliage_ink")
+terrain_ink = NodePath("../../Paint/ShorePainting")
 
 [node name="Markers" type="Node2D" parent="."]
 
@@ -640,5 +702,8 @@ text = "Y Weaves   •   EXP 0/8"
 autowrap_mode = 3
 
 [node name="WeaveOffer" parent="HUD" instance=ExtResource("12_weave_offer")]
+
+[editable path="Volumes/CisternWater"]
+[editable path="Volumes/CisternExitAir"]
 
 [editable path="Player"]

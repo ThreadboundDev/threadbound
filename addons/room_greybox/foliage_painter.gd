@@ -11,6 +11,7 @@ const CATALOG := [
 	["Broadleaf Accent", "fan_tuft.png", Vector2(104, 42)],
 ]
 const GRASS_BRUSH_COUNT := 3
+const GRASS_PALETTES := [Color("73a858"), Color("9b8584")]
 const DEFAULT_HELP := "Click or drag to stamp. [ / ] resize, Q / E rotate, F flips. Right-click erases."
 
 var _plugin: EditorPlugin
@@ -53,6 +54,12 @@ func _ready() -> void:
 	rows.add_child(choices)
 	_paint = _toggle(choices, "Paint", false)
 	_paint.toggled.connect(_paint_toggled)
+	var grass_palette := OptionButton.new()
+	grass_palette.add_item("Blue Grass")
+	grass_palette.add_item("Red Ash Grass")
+	grass_palette.tooltip_text = "Set the starting tint for the grass brushes."
+	grass_palette.item_selected.connect(_pick_grass_palette)
+	choices.add_child(grass_palette)
 	_palette = OptionButton.new()
 	_palette.add_item("Mixed Grass")
 	for brush in CATALOG:
@@ -82,7 +89,7 @@ func _ready() -> void:
 	color_label.text = "Tint"
 	color_settings.add_child(color_label)
 	_color = ColorPickerButton.new()
-	_color.color = Color("73a858")
+	_color.color = GRASS_PALETTES[0]
 	_color.edit_alpha = false
 	_color.custom_minimum_size.x = 54
 	_color.tooltip_text = "Pick a tint or use the eyedropper in the color popup to sample from the screen."
@@ -165,7 +172,7 @@ func forward_canvas_input(event: InputEvent) -> bool:
 	var root := EditorInterface.get_edited_scene_root() as Node2D
 	var layer := _target(_layers(root))
 	if layer == null:
-		_status.text = "Open Blue Blockout or a room with FrontFoliage and BackFoliage layers."
+		_status.text = "Open Blue Shore Roguelite, Blue Blockout, or a room with foliage layers."
 		return false
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		_erase_at(root, layer, point)
@@ -256,8 +263,14 @@ func _brush_tint(index: int) -> Color:
 	return Color.WHITE.lerp(tint, 0.27) if index >= GRASS_BRUSH_COUNT else tint
 
 
+func _pick_grass_palette(index: int) -> void:
+	_color.color = GRASS_PALETTES[index]
+	_refresh_overlay()
+
+
 func _refresh_overlay(_value: Variant = null) -> void:
-	_plugin.update_overlays()
+	if is_instance_valid(_plugin):
+		_plugin.update_overlays()
 
 
 func _brush_texture(index: int) -> Texture2D:

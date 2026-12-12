@@ -916,16 +916,29 @@ func verify_music(file: String) -> void:
 
 func verify_paint_and_lake() -> void:
 	var painting := room.get_node("Paint/ShorePainting") as Sprite2D
-	check(painting.texture.get_size() == Vector2(6390, 1950) and painting.position == Vector2(-240, -330) and not painting.centered,
-		"The Krita export lines up with the 1:1 blockout canvas.")
+	check(painting.texture.resource_path.ends_with("chamber_terrain.png") and
+		painting.texture.get_size() == Vector2(6390, 2300) and painting.position == Vector2(-240, -330) and not painting.centered,
+		"The chamber painting lines up with the 1:1 blockout canvas.")
 	var paint_image := painting.texture.get_image()
 	check(paint_image.get_pixel(3180, 150).a == 0.0 and paint_image.get_pixel(570, 1210).a > 0.9,
-		"The painted shore is opaque and its empty sky shows the parallax behind it.")
-	var far := room.get_node("BlueVillageBackdrop/FarCliffs") as Parallax2D
-	var village := room.get_node("BlueVillageBackdrop/LakesideVillage") as Parallax2D
-	check(far.scroll_scale.x < village.scroll_scale.x and far.get_node("Art").texture.resource_path.ends_with("far_sky_cliffs.png") and
-		village.get_node("Art").texture.resource_path.ends_with("near_lake_village.png"), "Blue Village artwork uses two parallax speeds.")
+		"The chamber terrain is opaque and its open space shows the parallax behind it.")
+	var far := room.get_node("RogueliteTestParallax/FarCavern") as Parallax2D
+	var mid := room.get_node("RogueliteTestParallax/MidRockPillars") as Parallax2D
+	var near := room.get_node("RogueliteTestParallax/NearCeiling") as Parallax2D
+	check(far.is_visible_in_tree() and mid.is_visible_in_tree() and near.is_visible_in_tree() and
+		far.scroll_scale.x < mid.scroll_scale.x and mid.scroll_scale.x < near.scroll_scale.x and
+		far.get_node("Art").texture.resource_path.ends_with("chamber_far.png") and
+		mid.get_node("Art").texture.resource_path.ends_with("chamber_mid.png") and
+		near.get_node("Art").texture.resource_path.ends_with("chamber_near.png"),
+		"The roguelite cavern artwork uses three visible parallax speeds.")
+	var front := room.get_node("FoliageStamps/FrontFoliage") as Node2D
+	var back := room.get_node("FoliageStamps/BackFoliage") as Node2D
+	check(front.get("terrain_ink") == painting and back.z_index < player.z_index and player.z_index < front.z_index,
+		"The Foliage Painter targets layers behind and in front of the player.")
 	var water: Node2D = room.get_node("Volumes/CisternWater")
+	var air_pocket := room.get_node("Volumes/CisternExitAir") as Node2D
+	check(room.is_editable_instance(water) and room.is_editable_instance(air_pocket),
+		"The cistern and its air pocket expose their polygon in the scene editor.")
 	var fill := water.get_node("WaterPreviewFill") as Polygon2D
 	var material := fill.material as ShaderMaterial
 	check(water.get("lake_presentation") and water.get("painted_surface") and water.has_node("LakeReflectionCapture") and
@@ -981,7 +994,7 @@ func capture_paint_reference() -> void:
 	var viewport := SubViewport.new()
 	viewport.disable_3d = true
 	viewport.world_2d = World2D.new()
-	viewport.size = Vector2i(6390, 1950)
+	viewport.size = Vector2i(6390, 2300)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	viewport.canvas_transform = Transform2D(0.0, Vector2(240, 330))
