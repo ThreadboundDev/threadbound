@@ -101,7 +101,7 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 - **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
 - **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Review dash, jump, and grapple augments with Flow in a later pass.
-- **Life** changes health capacity, recovery, and rescue from fatal damage. Resistance changes the amount of incoming damage. The Last Thread uses its healing effect as the rescue.
+- **Life** changes health capacity, recovery, and rescue from fatal enemy damage. Regrowth gains 0.5 percentage points of max HP healed per second per extra rank. Second Breath gains 5 percentage points of max HP healed per rank, up to 30% at rank III. The Last Thread has one rank. The two emergency cooldowns start when their effects trigger.
 
 ### Earlier offensive concepts
 

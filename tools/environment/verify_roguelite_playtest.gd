@@ -165,6 +165,7 @@ func verify() -> void:
 	await verify_stacked_combo()
 	await verify_attack_speed_weaves()
 	await verify_move_speed_weaves()
+	await verify_life_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -351,7 +352,7 @@ func verify_weave_offers() -> void:
 	fixture_rng.seed = 59
 	var unique_offers := true
 	var seen := {}
-	for _roll in 200:
+	for _roll in 600:
 		var offer := Weaves.roll_offer(fixture_rng)
 		unique_offers = unique_offers and offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2]
 		for id in offer:
@@ -477,6 +478,9 @@ func verify_run_inventory() -> void:
 	check(read_stat_row(page.get_node("%StatRows"), "Run speed") == "%d px/s" % roundi(movement.move_speed)
 		and read_stat_row(page.get_node("%StatRows"), "Swim speed") == "%d px/s" % roundi(movement.swim_speed),
 		"The stat sheet shows both Weave-adjusted movement speeds.")
+	var stat_rows := page.get_node("%StatRows")
+	check(read_stat_row(stat_rows, "Regrowth") == "1.5% max HP/s" and read_stat_row(stat_rows, "Second Breath") == "Ready"
+		and read_stat_row(stat_rows, "The Last Thread") == "Ready", "Inventory shows the stacked Regrowth rate and both emergency Weaves.")
 	var chance_row := page.get_node("%StatRows").get_child(6)
 	var crit_damage_row := page.get_node("%StatRows").get_child(8)
 	check(chance_row.get_child(1).text == "15%" and chance_row.get_child(2).text == "+10%"
@@ -1169,6 +1173,70 @@ func verify_thread_the_needle() -> void:
 	check(cooldowns.has(first.get_instance_id()) and is_equal_approx(move_speed_test_bonus(), 0.60),
 		"Leaving and reentering a lone enemy's range after cooldown starts another burst.")
 	first.queue_free()
+
+
+func verify_life_weaves() -> void:
+	var previous_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var attacker := make_crit_target(Vector2(1400, 730))
+	var hurtbox := player.get_node("Hurtbox") as Area2D
+	await pick_test_weave(Weaves.REGROWTH)
+	check(hit(hurtbox, 35, attacker) and health.current_health == 65, "An accepted hit starts the Regrowth wait.")
+	await frames(230)
+	check(health.current_health == 65, "Regrowth waits four seconds before accruing HP.")
+	await frames(80)
+	check(health.current_health == 66, "Regrowth rank I restores one whole HP after one second of healing at 100 max HP.")
+	hit(hurtbox, 1, attacker)
+	await pick_test_weave(Weaves.REGROWTH)
+	await pick_test_weave(Weaves.VITAL_THREAD)
+	var injured: int = health.current_health
+	await frames(230)
+	check(health.current_health == injured, "Taking damage restarts the wait and clears any fractional heal in progress.")
+	await frames(88)
+	check(health.max_health == 110 and health.current_health == injured + 2,
+		"Rank II Regrowth scales with Vital Thread's raised maximum health.")
+	await verify_life_emergencies(attacker, hurtbox)
+	attacker.queue_free()
+	room.spawns_paused = previous_pause
+
+
+func verify_life_emergencies(attacker: Node2D, hurtbox: Area2D) -> void:
+	room.restart()
+	await pick_test_weave(Weaves.SECOND_BREATH)
+	await pick_test_weave(Weaves.THE_LAST_THREAD)
+	check(hit(hurtbox, 75, attacker) and health.current_health == 25, "Second Breath waits until a living hit drops HP below 25%.")
+	await frames(15)
+	check(hit(hurtbox, 1, attacker) and health.current_health == 44 and player.get("_second_breath_cooldown_left") == 60.0,
+		"Second Breath heals 20% of max HP on the threshold crossing and starts its cooldown.")
+	health.configure(100)
+	check(hit(hurtbox, 80, attacker) and health.current_health == 20, "Second Breath cannot trigger on a second threshold crossing during cooldown.")
+	player.call("_update_life_weaves", 60.0)
+	player.call("add_run_weave", Weaves.SECOND_BREATH)
+	health.configure(100)
+	check(hit(hurtbox, 80, attacker) and health.current_health == 45, "A recharged rank II Second Breath restores 25% max HP.")
+	player.call("_update_life_weaves", 60.0)
+	health.configure(100)
+	var reported_hp: Array[int] = []
+	var record_health := func(current: int, _maximum: int) -> void: reported_hp.append(current)
+	health.health_changed.connect(record_health)
+	check(hit(hurtbox, 300, attacker) and health.current_health == 30 and not health.is_dead and not room.retry_queued,
+		"The Last Thread replaces a fatal enemy hit with 30% HP and keeps the attempt running.")
+	health.health_changed.disconnect(record_health)
+	check(reported_hp == [30] and player.get("_last_thread_cooldown_left") == 120.0
+		and is_zero_approx(float(player.get("_second_breath_cooldown_left"))),
+		"Rescue publishes the restored health once and leaves Second Breath ready.")
+	await frames(15)
+	check(hit(hurtbox, 300, attacker) and health.is_dead and room.retry_queued,
+		"A second fatal enemy hit during The Last Thread's cooldown ends the attempt normally.")
+	await frames(3)
+	check(health.current_health == health.max_health and player.get("weave_ranks").is_empty()
+		and is_zero_approx(float(player.get("_last_thread_cooldown_left"))), "Retry clears Life Weaves and their cooldowns.")
+	player.call("add_run_weave", Weaves.THE_LAST_THREAD)
+	check(hit(hurtbox, 300, null) and health.is_dead and room.retry_queued,
+		"A fatal hit without an enemy source follows the normal retry path.")
+	await frames(3)
 
 
 func seed_normal_hit() -> void:

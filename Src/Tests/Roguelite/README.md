@@ -28,6 +28,9 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
 | Vital Thread | Common | +10% maximum health. Your current health percentage stays the same. | +10 percentage points per rank. |
+| Regrowth | Rare | Restore 1% max HP per second after 4 seconds without taking damage. | +0.5 percentage points of max HP per second per rank. |
+| Second Breath | Epic | When a surviving hit drops you from at least 25% HP to below it, immediately restore 20% max HP. Recharges in 60 seconds. | 25% at rank II and 30% at rank III, the maximum. |
+| The Last Thread | Legendary | Survive a fatal enemy hit at 30% max HP. Recharges in 120 seconds. | Rank I is the maximum. |
 | Mending Stitch | Rare | Every fourth attack that damages an enemy restores 1.5% max HP, rounded to whole HP. The next count begins after a 3-second cooldown. | +1 percentage point of max HP healed per rank. |
 
 #### Resistance
@@ -87,6 +90,8 @@ Blue Shore starts at 5% crit chance and 1.50× crit damage. Normal damage number
 Unraveling adds the original target's burst damage to the crit number. Nearby enemies hit by the burst show white numbers. Those burst hits cannot trigger crit effects.
 
 Inventory shows effective Resistance and damage reduction, Guarded Step's remaining buff time, and Mending Stitch's heal and hit count or cooldown. Resistance uses the existing curve and caps at 99 points and 35% damage reduction. A swing that hits several enemies adds one Mending Stitch count. Unraveling damage adds none.
+
+Inventory shows Regrowth's healing rate and time until it starts, plus readiness or cooldown for Second Breath and The Last Thread. Regrowth accumulates fractional healing until it can restore whole HP. The Last Thread protects against fatal enemy hits. Falls and scripted resets follow the usual retry path.
 
 ## Route
 

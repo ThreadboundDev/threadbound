@@ -18,6 +18,9 @@ const BOB_AND_WEAVE := &"bob_and_weave"
 const SLIPSTREAM := &"slipstream"
 const THREAD_THE_NEEDLE := &"thread_the_needle"
 const VITAL_THREAD := &"vital_thread"
+const REGROWTH := &"regrowth"
+const SECOND_BREATH := &"second_breath"
+const THE_LAST_THREAD := &"the_last_thread"
 const WEIGHTLESS_EDGE := &"weightless_edge"
 const WOVEN_MOMENTUM := &"woven_momentum"
 const KEEN_STITCH := &"keen_stitch"
@@ -46,6 +49,10 @@ const SLIPSTREAM_STOP_GRACE := 0.5
 const THREAD_THE_NEEDLE_RANGE := 150.0
 const THREAD_THE_NEEDLE_DURATION := 1.5
 const THREAD_THE_NEEDLE_ENEMY_COOLDOWN := 6.0
+const REGROWTH_DELAY := 4.0
+const SECOND_BREATH_THRESHOLD := 0.25
+const SECOND_BREATH_COOLDOWN := 60.0
+const THE_LAST_THREAD_COOLDOWN := 120.0
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -140,6 +147,18 @@ const WEAVES := {
 		"name": "Thread the Needle", "rarity": Rarity.LEGENDARY, "first": 0.60, "per_rank": 0.0, "max_rank": 1,
 		"effect": "move speed after moving close to an enemy", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
 	},
+	REGROWTH: {
+		"name": "Regrowth", "rarity": Rarity.RARE, "first": 0.01, "per_rank": 0.005,
+		"effect": "of max HP restored per second", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+	},
+	SECOND_BREATH: {
+		"name": "Second Breath", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05, "max_rank": 3,
+		"effect": "of max HP restored in an emergency", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+	},
+	THE_LAST_THREAD: {
+		"name": "The Last Thread", "rarity": Rarity.LEGENDARY, "first": 0.30, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of max HP after surviving a fatal hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+	},
 }
 
 
@@ -157,8 +176,10 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id == TIGHT_WEAVE or id == GUARDED_STEP:
 		return "+%d" % roundi(bonus(id, rank))
-	if id == MENDING_STITCH:
+	if id in [MENDING_STITCH, REGROWTH]:
 		return "%.1f%%" % (bonus(id, rank) * 100.0)
+	if id in [SECOND_BREATH, THE_LAST_THREAD]:
+		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id == SWIFT_FORM:
 		return "−%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id == UNBROKEN_CHAIN:
@@ -183,6 +204,14 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == REGROWTH:
+		return "Starts after %ds without taking damage." % int(REGROWTH_DELAY)
+	if id == SECOND_BREATH:
+		return "A hit you survive drops you below %d%% HP. %ds cooldown." % [
+			roundi(SECOND_BREATH_THRESHOLD * 100.0), int(SECOND_BREATH_COOLDOWN),
+		]
+	if id == THE_LAST_THREAD:
+		return "Protects you from a fatal enemy hit. %ds cooldown." % int(THE_LAST_THREAD_COOLDOWN)
 	if id == SILKEN_STEP:
 		return "Applies to running, air movement, and swimming."
 	if id == BOB_AND_WEAVE:

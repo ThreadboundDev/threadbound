@@ -23,6 +23,10 @@ var _slipstream_warmup := 0.0
 var _slipstream_left := 0.0
 var _thread_the_needle_left := 0.0
 var _needle_enemy_cooldowns: Dictionary[int, float] = {}
+var _regrowth_wait_left := 0.0
+var _regrowth_partial_hp := 0.0
+var _second_breath_cooldown_left := 0.0
+var _last_thread_cooldown_left := 0.0
 var _weave_base_health := 0
 var _resolving_grapple_hit := false
 var _crit_rng := RandomNumberGenerator.new()
@@ -43,6 +47,7 @@ var _attack_phase_scale := 1.0
 
 func _ready() -> void:
 	super._ready()
+	health_component.damaged.connect(_resolve_life_weaves_on_hit)
 	if live_3d_visual:
 		for strike in 3:
 			var duration := live_3d_visual.get_ground_combo_segment_duration(strike, false)
@@ -67,6 +72,7 @@ func _physics_process(delta: float) -> void:
 			_needle_enemy_cooldowns[enemy_id] = remaining
 	var previous_position := global_position
 	super._physics_process(delta)
+	_update_life_weaves(delta)
 	if not is_dead and (weave_ranks.has(Weaves.SLIPSTREAM) or weave_ranks.has(Weaves.THREAD_THE_NEEDLE)):
 		_update_move_speed_weaves(previous_position, delta)
 
@@ -96,6 +102,10 @@ func reset_run_weaves() -> void:
 	_slipstream_left = 0.0
 	_thread_the_needle_left = 0.0
 	_needle_enemy_cooldowns.clear()
+	_regrowth_wait_left = 0.0
+	_regrowth_partial_hp = 0.0
+	_second_breath_cooldown_left = 0.0
+	_last_thread_cooldown_left = 0.0
 	_attack_sequence = 0
 	_last_mending_attack = -1
 	_follow_through_hits = 0
@@ -142,6 +152,9 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"mending_heal": _mending_heal_amount(),
 		"mending_attacks": mending_attacks,
 		"mending_cooldown_left": mending_cooldown_left,
+		"regrowth_wait_left": _regrowth_wait_left,
+		"second_breath_cooldown_left": _second_breath_cooldown_left,
+		"last_thread_cooldown_left": _last_thread_cooldown_left,
 		"ap": Vector2i(current_action_points, max_action_points),
 		"ap_recharge": ap_recharge,
 		"momentum_gain": player_stats.momentum_generation_multiplier * get_pattern_momentum_generation_multiplier(),
@@ -161,6 +174,45 @@ func _set_run_max_health(new_max: int) -> void:
 
 func _weave_bonus(id: StringName) -> float:
 	return Weaves.bonus(id, weave_ranks.get(id, 0))
+
+
+func _update_life_weaves(delta: float) -> void:
+	_second_breath_cooldown_left = maxf(0.0, _second_breath_cooldown_left - delta)
+	_last_thread_cooldown_left = maxf(0.0, _last_thread_cooldown_left - delta)
+	var healing_time := maxf(0.0, delta - _regrowth_wait_left)
+	_regrowth_wait_left = maxf(0.0, _regrowth_wait_left - delta)
+	if is_dead or health_component.is_dead or not weave_ranks.has(Weaves.REGROWTH):
+		return
+	if health_component.current_health >= health_component.max_health:
+		_regrowth_partial_hp = 0.0
+		return
+	_regrowth_partial_hp += health_component.max_health * _weave_bonus(Weaves.REGROWTH) * healing_time
+	var whole_hp := floori(_regrowth_partial_hp)
+	if whole_hp > 0:
+		_regrowth_partial_hp -= whole_hp
+		health_component.heal(whole_hp)
+
+
+func _resolve_life_weaves_on_hit(damage: DamageData) -> void:
+	_regrowth_wait_left = Weaves.REGROWTH_DELAY
+	_regrowth_partial_hp = 0.0
+	# HealthComponent emits damaged before publishing the new HP or checking for death.
+	var hp := health_component.current_health
+	var maximum := health_component.max_health
+	if hp == 0:
+		if (
+			_last_thread_cooldown_left <= 0.0 and weave_ranks.has(Weaves.THE_LAST_THREAD)
+			and is_instance_valid(damage.source) and damage.source.is_in_group(&"enemies")
+		):
+			_last_thread_cooldown_left = Weaves.THE_LAST_THREAD_COOLDOWN
+			health_component.current_health = maxi(1, roundi(maximum * _weave_bonus(Weaves.THE_LAST_THREAD)))
+		return
+	if _second_breath_cooldown_left > 0.0 or not weave_ranks.has(Weaves.SECOND_BREATH):
+		return
+	var threshold := maximum * Weaves.SECOND_BREATH_THRESHOLD
+	if hp < threshold and hp + damage.amount >= threshold:
+		_second_breath_cooldown_left = Weaves.SECOND_BREATH_COOLDOWN
+		health_component.current_health = mini(maximum, hp + roundi(maximum * _weave_bonus(Weaves.SECOND_BREATH)))
 
 
 func get_momentum_move_speed_multiplier() -> float:

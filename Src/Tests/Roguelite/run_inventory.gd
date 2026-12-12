@@ -103,11 +103,24 @@ func _show_stats(stats: Dictionary) -> void:
 	var move_bonus := "+%s" % _percent(stats.move_speed_bonus) if stats.move_speed_bonus > 0.0 else ""
 	_add_stat_row("Run speed", "%d px/s" % roundi(stats.move_speed), move_bonus)
 	_add_stat_row("Swim speed", "%d px/s" % roundi(stats.swim_speed), move_bonus)
+	if ranks.has(Weaves.REGROWTH):
+		var recovery := "%s max HP/s" % Weaves.bonus_text(Weaves.REGROWTH, ranks[Weaves.REGROWTH])
+		if stats.regrowth_wait_left > 0.0:
+			recovery += "  ·  %.1fs wait" % stats.regrowth_wait_left
+		_add_stat_row("Regrowth", recovery)
+	if ranks.has(Weaves.SECOND_BREATH):
+		_add_stat_row("Second Breath", _life_cooldown_text(stats.second_breath_cooldown_left))
+	if ranks.has(Weaves.THE_LAST_THREAD):
+		_add_stat_row("The Last Thread", _life_cooldown_text(stats.last_thread_cooldown_left))
 	if ranks.has(Weaves.WEIGHTLESS_EDGE):
 		_add_stat_row("Airborne damage", Weaves.bonus_text(Weaves.WEIGHTLESS_EDGE, ranks[Weaves.WEIGHTLESS_EDGE]))
 	if ranks.has(Weaves.WOVEN_MOMENTUM):
 		var state := "Primed" if stats.empowered else "On trigger"
 		_add_stat_row("Empowered hit", "%s  ·  %s" % [Weaves.bonus_text(Weaves.WOVEN_MOMENTUM, ranks[Weaves.WOVEN_MOMENTUM]), state])
+
+
+func _life_cooldown_text(seconds: float) -> String:
+	return "%ds cooldown" % ceili(seconds) if seconds > 0.0 else "Ready"
 
 
 func _add_stat_row(title: String, value: String, bonus := "") -> void:
