@@ -148,10 +148,10 @@ The neutral smash and forward Spinning Slash are the first skills to use this pa
 | --- | --- | --- |
 | Common | **Charged Thread** | +10% Skill Damage per rank. |
 | Rare | **Wide Weave** | Enemies after the first unique target hit by the same skill cast take 25% more skill damage from that cast. |
-| Epic | **Fray Mark** | A skill hit leaves a mark that deals 25% of that hit's damage over 2 seconds. Hitting a marked enemy with another skill refreshes one mark. |
+| Epic | **Overrun** | When a skill overkills an enemy, send the excess damage to the nearest living enemy within 180 px of the defeated enemy. The transfer is capped at 50% of the killing hit and can trigger once per cast. |
 | Legendary | **Cross Stitch** | The first hit of a skill cast marks its impact location for 5 seconds. If another skill lands before it fades, a damaging thread snaps between the two impact points. Enemies it touches take 60% of the new skill's first hit damage. The new impact becomes the mark for the next cast. |
 
-Damage from Fray Mark and Cross Stitch is secondary. A direct hit from a skill cast starts each effect.
+Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Reserve bleed for a future neutral Weave.
 
 ### Earlier offensive concepts
 
@@ -201,7 +201,7 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Dash | Long Step, Quick Reset, Evasive Stitch, Breakthrough | Change how the player covers ground, dodges attacks, and follows up a well-timed roll. |
 | Grapple | Deferred to the equipment-specific pass. | Build around the grapple on the equipped gloves. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
-| Skill Damage | Charged Thread, Wide Weave, Fray Mark, Cross Stitch | Build skill damage, hit crowds harder, or place successive skills to catch enemies between them. |
+| Skill Damage | Charged Thread, Wide Weave, Overrun, Cross Stitch | Build skill damage, carry excess damage into another enemy, or place successive skills to catch enemies between them. |
 | AP | Steady Current, Deep Reserve, Efficient Stitch, Open Spool | Build for faster recharge, more capacity, fractional refunds, or a burst of free actions. |
 
 Use Gunfire Reborn's Golden Goblets as a reference for choosing and ranking up an effect during a run. Risk of Rain 2 supplies examples of separately tuned stack values, and Riot's Arena and ARAM Mayhem augments show how rare effects can change the playstyle a player pursues. [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Riot's ARAM Mayhem design notes](https://www.leagueoflegends.com/en-gb/news/dev/dev-bringing-mayhem-to-aram/)
