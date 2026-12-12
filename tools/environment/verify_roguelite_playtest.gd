@@ -166,6 +166,7 @@ func verify() -> void:
 	await verify_attack_speed_weaves()
 	await verify_move_speed_weaves()
 	await verify_life_weaves()
+	await verify_jump_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -1237,6 +1238,119 @@ func verify_life_emergencies(attacker: Node2D, hurtbox: Area2D) -> void:
 	check(hit(hurtbox, 300, null) and health.is_dead and room.retry_queued,
 		"A fatal hit without an enemy source follows the normal retry path.")
 	await frames(3)
+
+
+func verify_jump_weaves() -> void:
+	var original_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	var baseline := await measure_held_jump(0, 50)
+	var high_stitch := await measure_held_jump(1, 50)
+	var short_hop := await measure_held_jump(1, 5)
+	check(baseline > 0.0 and absf(high_stitch / baseline - 1.10) < 0.025 and short_hop < high_stitch,
+		"High Stitch raises the measured apex by 10%% and preserves short hopping (%.1f → %.1f px, short %.1f px)." % [baseline, high_stitch, short_hop])
+
+	room.restart()
+	await pick_test_weave(Weaves.LATE_LIFT)
+	await move_to(Vector2(2245, 730))
+	action(&"move_right", true)
+	for _tick in 25:
+		await frames(1)
+		if not player.is_on_floor():
+			break
+	action(&"move_right", false)
+	await frames(8)
+	var still_in_grace: bool = not player.is_on_floor() and float(player.get("coyote_timer")) > 0.0
+	var before_jump_ap: int = player.get("current_action_points")
+	await tap_test_jump()
+	check(still_in_grace and player.velocity.y < 0.0 and player.get("current_action_points") == before_jump_ap,
+		"Late Lift extends a ground jump past the base 0.10-second ledge grace without spending AP.")
+
+	await verify_spare_step_and_open_sky()
+	room.restart()
+	check(player.get("air_jumps_remaining") == 1 and player.call("get_air_jump_capacity") == 1,
+		"Retry restores the base air jump capacity.")
+	room.spawns_paused = original_pause
+
+
+func measure_held_jump(high_stitch_ranks: int, hold_ticks: int) -> float:
+	room.restart()
+	for _rank in high_stitch_ranks:
+		player.call("add_run_weave", Weaves.HIGH_STITCH)
+	await move_to(Vector2(700, 730))
+	var starting_y := player.global_position.y
+	var apex := starting_y
+	action(&"Jump", true)
+	for tick in 65:
+		await physics_frame
+		apex = minf(apex, player.global_position.y)
+		if tick == hold_ticks:
+			action(&"Jump", false)
+		if tick > hold_ticks and player.is_on_floor():
+			break
+	action(&"Jump", false)
+	return starting_y - apex
+
+
+func tap_test_jump() -> void:
+	action(&"Jump", true)
+	await frames(2)
+	action(&"Jump", false)
+	await frames(1)
+
+
+func verify_spare_step_and_open_sky() -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	await pick_test_weave(Weaves.SPARE_STEP)
+	await pick_test_weave(Weaves.SPARE_STEP)
+	await pick_test_weave(Weaves.OPEN_SKY)
+	check(player.get("air_jumps_remaining") == 3 and room.weave_status.text.contains("Air jumps 3/3"),
+		"Two Spare Step ranks give three air jumps and show the count in the run HUD.")
+	await tap_test_jump()
+	var initial_ap: int = player.get("current_action_points")
+	for _jump in 3:
+		await tap_test_jump()
+	check(not player.is_on_floor() and player.get("air_jumps_remaining") == 0
+		and player.get("current_action_points") == initial_ap - 3, "Three real air jumps spend three charges and three AP.")
+	await tap_test_jump()
+	check(player.get("current_action_points") == initial_ap - 3 and player.get("air_jumps_remaining") == 0,
+		"Trying a fourth jump with an empty count spends no AP.")
+
+	var first := make_crit_target(Vector2(1780, 730))
+	var second := make_crit_target(Vector2(1880, 730))
+	var hurtbox := first.get_node("Hurtbox") as Area2D
+	check(hit(hurtbox, 10, player) and player.get("air_jumps_remaining") == 1,
+		"Open Sky restores exactly one air jump from the first accepted damage instance.")
+	check(not hit(hurtbox, 10, player) and player.get("air_jumps_remaining") == 1,
+		"An invulnerable enemy hit restores no air jumps.")
+	check(hit(second.get_node("Hurtbox"), 10, player) and player.get("air_jumps_remaining") == 2,
+		"A separate damage instance on the next enemy restores one more air jump.")
+	await tap_test_jump()
+	check(player.velocity.y < 0.0 and player.get("air_jumps_remaining") == 1 and player.get("current_action_points") == initial_ap - 4,
+		"An Open Sky jump works in the same airtime and spends the normal AP.")
+	await frames(10)
+	var secondary := DamageData.new()
+	secondary.amount = 1
+	secondary.source = player
+	secondary.is_secondary = true
+	check(hurtbox.receive_hit(secondary) and player.get("air_jumps_remaining") == 2,
+		"A secondary damage instance also restores one jump while airborne.")
+	second.get_node("HealthComponent").configure(1000)
+	check(hit(second.get_node("Hurtbox"), 1, player) and player.get("air_jumps_remaining") == 3,
+		"Another accepted hit can fill the third Spare Step slot.")
+	second.get_node("HealthComponent").configure(1000)
+	check(hit(second.get_node("Hurtbox"), 1, player) and player.get("air_jumps_remaining") == 3,
+		"Eligible damage at full capacity does not create an extra air jump.")
+	player.call("spend_action_points", player.get("current_action_points"))
+	await tap_test_jump()
+	check(player.get("air_jumps_remaining") == 3, "Insufficient AP leaves restored jumps available.")
+	await move_to(Vector2(700, 730))
+	check(player.is_on_floor() and player.get("air_jumps_remaining") == 3, "Landing refills all Spare Step charges.")
+	player.call("consume_air_jump")
+	check(hit(hurtbox, 1, player) and player.get("air_jumps_remaining") == 2,
+		"Damage dealt on the ground restores no jumps through Open Sky.")
+	first.queue_free()
+	second.queue_free()
 
 
 func seed_normal_hit() -> void:

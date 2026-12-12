@@ -33,7 +33,9 @@ func perform_wall_jump() -> void:
 
 func _perform_normal_jump() -> void:
 	var jump_multiplier: float = player.get_momentum_jump_multiplier() if player.has_method("get_momentum_jump_multiplier") else 1.0
-	player.velocity.y = -base_jump_force * jump_multiplier
+	var height_multiplier: float = player.get_ground_jump_height_multiplier() if player.has_method("get_ground_jump_height_multiplier") else 1.0
+	# Jump height scales with the square of launch speed.
+	player.velocity.y = -base_jump_force * jump_multiplier * sqrt(height_multiplier)
 	player.coyote_timer = 0.0
 	player.has_wall_jumped = false
 	player.air_jump_available = true
@@ -47,7 +49,7 @@ func _perform_air_jump() -> void:
 
 	var jump_multiplier: float = player.get_momentum_jump_multiplier() if player.has_method("get_momentum_jump_multiplier") else 1.0
 	player.velocity.y = -air_jump_force * jump_multiplier
-	player.air_jump_available = false
+	player.consume_air_jump()
 	player.is_wall_clinging = false
 	player.wall_cling_timer = 0.0
 	AudioManager.play_sfx(&"player_jump")

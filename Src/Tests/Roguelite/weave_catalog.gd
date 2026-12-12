@@ -17,6 +17,10 @@ const SILKEN_STEP := &"silken_step"
 const BOB_AND_WEAVE := &"bob_and_weave"
 const SLIPSTREAM := &"slipstream"
 const THREAD_THE_NEEDLE := &"thread_the_needle"
+const HIGH_STITCH := &"high_stitch"
+const LATE_LIFT := &"late_lift"
+const SPARE_STEP := &"spare_step"
+const OPEN_SKY := &"open_sky"
 const VITAL_THREAD := &"vital_thread"
 const REGROWTH := &"regrowth"
 const SECOND_BREATH := &"second_breath"
@@ -159,6 +163,22 @@ const WEAVES := {
 		"name": "The Last Thread", "rarity": Rarity.LEGENDARY, "first": 0.30, "per_rank": 0.0, "max_rank": 1,
 		"effect": "of max HP after surviving a fatal hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
 	},
+	HIGH_STITCH: {
+		"name": "High Stitch", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
+		"effect": "ground jump height", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
+	LATE_LIFT: {
+		"name": "Late Lift", "rarity": Rarity.RARE, "first": 0.08, "per_rank": 0.02, "max_rank": 5,
+		"effect": "to jump after leaving a ledge", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
+	SPARE_STEP: {
+		"name": "Spare Step", "rarity": Rarity.EPIC, "first": 1.0, "per_rank": 1.0,
+		"effect": "air jump capacity", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
+	OPEN_SKY: {
+		"name": "Open Sky", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
+		"effect": "air jump restored per airborne hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
 }
 
 
@@ -174,8 +194,10 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "+%.2f×" % bonus(id, rank)
 	if id in [PERFECT_SEVERANCE, UNRAVELING, ECHO_STRIKE]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
-	if id == TIGHT_WEAVE or id == GUARDED_STEP:
+	if id in [TIGHT_WEAVE, GUARDED_STEP, SPARE_STEP, OPEN_SKY]:
 		return "+%d" % roundi(bonus(id, rank))
+	if id == LATE_LIFT:
+		return "+%.2fs" % bonus(id, rank)
 	if id in [MENDING_STITCH, REGROWTH]:
 		return "%.1f%%" % (bonus(id, rank) * 100.0)
 	if id in [SECOND_BREATH, THE_LAST_THREAD]:
@@ -204,6 +226,12 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == HIGH_STITCH:
+		return "Hold Jump for full height. Release early for a short hop."
+	if id == SPARE_STEP:
+		return "Each air jump costs the usual 1 AP."
+	if id == OPEN_SKY:
+		return "Each instance of damage you deal to an enemy while airborne restores one spent air jump."
 	if id == REGROWTH:
 		return "Starts after %ds without taking damage." % int(REGROWTH_DELAY)
 	if id == SECOND_BREATH:

@@ -72,6 +72,17 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 
 Move Speed bonuses add together on regular running, horizontal air movement, and swimming. Inventory shows the resulting run and swim speeds and the active Weave bonus.
 
+#### Jump
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| High Stitch | Common | +10% ground jump height when held. Releasing early gives a short hop. | +10 percentage points per rank. |
+| Late Lift | Rare | Extends the time to jump after leaving a ledge from 0.10 to 0.18 seconds. | +0.02 seconds per rank, up to 0.26 seconds at rank V. |
+| Spare Step | Epic | +1 air jump between landings. | +1 air jump per rank. |
+| Open Sky | Legendary | Each instance of damage you deal to an enemy while airborne restores one spent air jump. Each damaging enemy contact in a multi-target swing counts separately. | Rank I is the maximum. |
+
+The run HUD shows air jumps remaining and total capacity when you own Spare Step or Open Sky. Every air jump costs the usual 1 AP. Land and take off again to refill your air jumps, or land damaging hits in the air with Open Sky.
+
 #### Critical hits
 
 | Weave | Rarity | First rank | Additional ranks |

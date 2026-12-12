@@ -86,11 +86,14 @@ func add_run_weave(id: StringName) -> void:
 		if _weave_base_health == 0:
 			_weave_base_health = health_component.max_health
 		_set_run_max_health(roundi(_weave_base_health * (1.0 + _weave_bonus(id))))
+	elif id == Weaves.SPARE_STEP:
+		restore_air_jump()
 
 
 func reset_run_weaves() -> void:
 	_run_generation += 1
 	weave_ranks.clear()
+	air_jump_available = true
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
 	gathering_tempo_left = 0.0
@@ -174,6 +177,18 @@ func _set_run_max_health(new_max: int) -> void:
 
 func _weave_bonus(id: StringName) -> float:
 	return Weaves.bonus(id, weave_ranks.get(id, 0))
+
+
+func get_ground_jump_height_multiplier() -> float:
+	return 1.0 + _weave_bonus(Weaves.HIGH_STITCH)
+
+
+func get_ground_jump_grace_time() -> float:
+	return super.get_ground_jump_grace_time() + _weave_bonus(Weaves.LATE_LIFT)
+
+
+func get_air_jump_capacity() -> int:
+	return super.get_air_jump_capacity() + roundi(_weave_bonus(Weaves.SPARE_STEP))
 
 
 func _update_life_weaves(delta: float) -> void:
@@ -433,7 +448,11 @@ func _crit_damage_multiplier() -> float:
 
 
 func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageData:
-	if damage.is_secondary or not receiver or not receiver.is_in_group(&"enemies"):
+	if not receiver or not receiver.is_in_group(&"enemies"):
+		return damage
+	if weave_ranks.has(Weaves.OPEN_SKY) and not is_dead and not is_on_floor() and not is_in_prototype_water():
+		restore_air_jump()
+	if damage.is_secondary:
 		return damage
 	if weave_ranks.has(Weaves.BOB_AND_WEAVE):
 		_bob_and_weave_left = Weaves.BOB_AND_WEAVE_DURATION

@@ -110,9 +110,9 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 | Common | **High Stitch** | Grounded jumps reach 10% higher when held. Releasing Jump early still gives a short hop. |
 | Rare | **Late Lift** | Adds 0.08 seconds to the window for a ground jump after leaving a ledge, increasing it from 0.10 to 0.18 seconds in Blue Shore. |
 | Epic | **Spare Step** | Adds one air jump between landings per rank. |
-| Legendary | **Open Sky** | Deal damage to an enemy while airborne to refill all spent air jumps, including those granted by Spare Step. |
+| Legendary | **Open Sky** | Each instance of damage you deal to an enemy while airborne restores one spent air jump, up to your current capacity. |
 
-Air jumps use their usual 1 AP. Spare Step increases the number of jumps available, and Open Sky lets a player sustain airtime by following jumps with damaging hits.
+Air jumps use their usual 1 AP. Spare Step increases the number of jumps available, and Open Sky lets a player sustain airtime by following jumps with damaging hits. Extra High Stitch ranks add 10 percentage points of jump height. Late Lift adds 0.02 seconds per extra rank through rank V. Open Sky has one rank.
 
 ### Earlier offensive concepts
 

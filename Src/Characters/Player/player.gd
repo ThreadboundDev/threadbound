@@ -498,7 +498,12 @@ var current_selector = null
 var is_wall_clinging: bool = false
 var wall_cling_timer: float = 0.0
 var has_wall_jumped: bool = false
-var air_jump_available: bool = true
+var air_jumps_remaining := 1
+var air_jump_available: bool:
+	get:
+		return air_jumps_remaining > 0
+	set(available):
+		air_jumps_remaining = get_air_jump_capacity() if available else 0
 var is_ledge_hanging := false
 var is_ledge_climbing := false
 var _ledge_direction := 0
@@ -819,11 +824,11 @@ func _physics_process(delta: float) -> void:
 
 	# Gravity + coyote time
 	if god_mode_enabled:
-		coyote_timer = coyote_time
+		coyote_timer = get_ground_jump_grace_time()
 		has_wall_jumped = false
 		air_jump_available = true
 	elif is_in_prototype_water():
-		coyote_timer = coyote_time
+		coyote_timer = get_ground_jump_grace_time()
 		has_wall_jumped = false
 		air_jump_available = true
 	elif not is_on_floor():
@@ -831,7 +836,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = min(velocity.y, max_fall_speed)
 		coyote_timer -= delta
 	else:
-		coyote_timer = coyote_time
+		coyote_timer = get_ground_jump_grace_time()
 		has_wall_jumped = false
 		air_jump_available = true
 
@@ -912,11 +917,11 @@ func _physics_process(delta: float) -> void:
 		elif current_gloves and current_gloves.has_method("jump_off_grapple") and current_gloves.jump_off_grapple():
 			pass
 		elif current_boots:
-			var air_jump_was_available := air_jump_available
+			var air_jumps_before_input := air_jumps_remaining
 			current_boots.handle_primary(delta, BaseEquipment.ActionState.PRESSED)
 			# A successful air jump may happen during the same ascent pose, so
 			# waiting for a body-animation change never restarts the live clip.
-			if air_jump_was_available and not air_jump_available and not is_attacking and live_3d_visual:
+			if air_jumps_remaining < air_jumps_before_input and not is_attacking and live_3d_visual:
 				live_3d_visual.play_gameplay_animation(&"Double_Jump")
 		if velocity.y < 0.0 and velocity.y < velocity_before_jump.y:
 			_play_flow_vfx_jump(velocity)
@@ -4307,6 +4312,18 @@ func get_momentum_move_speed_multiplier() -> float:
 
 func get_momentum_jump_multiplier() -> float:
 	return _get_momentum_multiplier(momentum_jump_low, momentum_jump_mid, momentum_jump_high, momentum_jump_flow)
+
+func get_ground_jump_grace_time() -> float:
+	return coyote_time
+
+func get_air_jump_capacity() -> int:
+	return 1
+
+func consume_air_jump() -> void:
+	air_jumps_remaining = maxi(0, air_jumps_remaining - 1)
+
+func restore_air_jump() -> void:
+	air_jumps_remaining = mini(get_air_jump_capacity(), air_jumps_remaining + 1)
 
 func get_momentum_air_control_multiplier() -> float:
 	return _get_momentum_multiplier(momentum_air_control_low, momentum_air_control_mid, momentum_air_control_high, momentum_air_control_flow)

@@ -618,6 +618,8 @@ func _refresh_weave_status() -> void:
 			ranks.append("%s ×%d" % [Weaves.WEAVES[id].name, rank])
 	if not ranks.is_empty():
 		lines.append("   ·   ".join(ranks))
+	if player.weave_ranks.has(Weaves.SPARE_STEP) or player.weave_ranks.has(Weaves.OPEN_SKY):
+		lines.append("Air jumps %d/%d" % [player.air_jumps_remaining, player.get_air_jump_capacity()])
 	if player.weave_empowerment_left > 0.0:
 		lines.append("Woven Momentum ready   %.1fs" % player.weave_empowerment_left)
 	weave_status.text = "\n".join(lines)
