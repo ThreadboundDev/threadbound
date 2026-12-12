@@ -100,7 +100,7 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 
 - **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
-- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Review dash, jump, and grapple augments with Flow in a later pass.
+- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Review dash, jump, and grapple augments in a later Traversal pass.
 - **Life** changes health capacity, recovery, and rescue from fatal enemy damage. Regrowth gains 0.5 percentage points of max HP healed per second per extra rank. Second Breath gains 5 percentage points of max HP healed per rank, up to 30% at rank III. The Last Thread has one rank. The two emergency cooldowns start when their effects trigger.
 
 ### Earlier offensive concepts
@@ -145,9 +145,9 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Armor / Resistance | Tight Weave, Guarded Step | Take a smaller hit or time a dash before entering a crowd. Refusal to Fray can reward fighting while wounded. |
 | Critical hits | Keen Stitch, Severing Edge | Raise critical frequency or impact. Perfect Severance adds burst, and Unraveling can turn one hit into crowd damage. |
 | Attack speed | Quick Stitch, Gathering Tempo | Shorten attack cycles and sustain faster tempo with critical hits. Gathering Tempo also serves the critical path. |
-| Momentum | Weightless Edge, Woven Momentum | Turn jumps, grapples, dashes, and pogos into openings. Check which parts of the loop the existing Momentum meter already rewards. |
+| Momentum / Flow | Future Weaves that affect Momentum gain, loss, or the Flow state. | Varied actions build Momentum. Reaching 100 activates Flow, and the state continues as the meter drains toward zero. Future Weaves can change how players enter, sustain, or use that state. |
 | Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
-| Flow | Dash, jump, and grapple augments for a later pass. | Change how the player uses traversal moves. The base kit can still complete the route. |
+| Traversal | Dash, jump, and grapple augments for a later pass. | Change how the player uses traversal moves. The base kit can still complete the route. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
 | Ability economy | Future AP recovery and cooldown Weaves. | Use equipment abilities more often. Try this once those abilities have distinct jobs. |
 
