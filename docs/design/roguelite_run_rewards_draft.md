@@ -85,7 +85,7 @@ Future equipment-specific Weaves enter the offer pool through the exact item cur
 
 ### Six-category foundation
 
-The foundation has 24 Weaves, one of each rarity in each category. Every Weave works on its own. Its effect and any trigger belong to the same category. The effects below are rank I tuning proposals. The playtest catalog lists the current in-game tuning. [Current Blue Shore Weave catalog](../../Src/Tests/Roguelite/README.md#current-weave-catalog)
+The foundation has 24 Weaves, one of each rarity in each category. Every Weave works on its own and grants a benefit within its category. The effects below are rank I tuning proposals. The playtest catalog lists the current in-game tuning. [Current Blue Shore Weave catalog](../../Src/Tests/Roguelite/README.md#current-weave-catalog)
 
 | Category | Common | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- |
@@ -93,14 +93,14 @@ The foundation has 24 Weaves, one of each rarity in each category. Every Weave w
 | Attack Speed | **Quick Stitch** adds 8% attack speed. | **Swift Form** shortens standard attack windup and recovery by 15%. | **Accelerando** speeds up swing two by 20% if the opener lands. Landing both speeds up the finisher by 40%. | **Unbroken Chain** lets a landed finisher chain into a queued opener when its hit window closes. |
 | Resistance | **Tight Weave** adds 10 Resistance. | **Steady Guard** adds 30 Resistance for the first damaging hit you take after 6 seconds without a hit. | **Staying Power** adds 12 Resistance for 4 seconds after each hit you take. Stacks up to three times, and a new hit refreshes the timer. | **Iron Weave** adds 25 Resistance and extends the mitigation curve from 35% at 99 Resistance to 45% at 125. |
 | Crit | **Keen Stitch** adds 5 percentage points of crit chance. | **Severing Edge** adds 0.10× to the crit multiplier. | **Perfect Severance** gives each crit a 50% chance to deal double its usual crit damage. | **Certain Cut** guarantees a crit after three consecutive landed attacks without one. Any crit resets the count. |
-| Move Speed / Flow | **Silken Step** adds 5% ground move speed. | **Fleet Turn** adds 25% ground acceleration and braking. | **Long Step** increases dash distance by 20% over the same duration. | **Airborne Flow** adds 25% to horizontal air speed and steering. |
+| Move Speed | **Silken Step** adds 5% movement speed per rank on land, in the air, and while swimming. | **Bob and Weave** grants 15% movement speed for 2 seconds after a landed attack. Each landed attack refreshes the duration. | **Slipstream** grants 20% movement speed after moving for 1.5 seconds. It wears off after 0.5 seconds without movement. | **Full Tilt** gives access to up to 3 seconds of steerable sprinting at 60% bonus movement speed. Releasing sprint saves the remaining charge, and it refills after 8 seconds without sprinting. |
 | Life | **Vital Thread** adds 10% max HP and preserves the current health percentage. | **Regrowth** restores 1% max HP per second after 4 seconds without taking damage. | **Second Breath** restores 20% max HP when a surviving hit drops you below 25% health. It can trigger once every 60 seconds. | **The Last Thread** saves you from a fatal combat hit and restores you to 30% max HP once every 120 seconds. |
 
 Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mending Stitch, Weightless Edge, Woven Momentum, and Unraveling fit the later hybrid pool. They connect crits to speed or crowd damage, attacks to healing, or movement to Resistance or damage.
 
 - **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
-- **Move Speed / Flow** changes movement values such as steering, acceleration, and dash distance. These Weaves use movement values directly so their bonuses stay within the path.
+- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Bob and Weave uses a landed attack to trigger a movement speed bonus. Review dash, jump, and grapple augments with Flow in a later pass.
 - **Life** changes health capacity, recovery, and rescue from fatal damage. Resistance changes the amount of incoming damage. The Last Thread uses its healing effect as the rescue.
 
 ### Earlier offensive concepts
@@ -146,7 +146,8 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Critical hits | Keen Stitch, Severing Edge | Raise critical frequency or impact. Perfect Severance adds burst, and Unraveling can turn one hit into crowd damage. |
 | Attack speed | Quick Stitch, Gathering Tempo | Shorten attack cycles and sustain faster tempo with critical hits. Gathering Tempo also serves the critical path. |
 | Momentum | Weightless Edge, Woven Momentum | Turn jumps, grapples, dashes, and pogos into openings. Check which parts of the loop the existing Momentum meter already rewards. |
-| Utility | Silken Step for ground movement. Jump steering and grapple release control are future candidates. | Change where you can position or how you recover from a move. The base kit can still complete the route. |
+| Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
+| Flow | Dash, jump, and grapple augments for a later pass. | Change how the player uses traversal moves. The base kit can still complete the route. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
 | Ability economy | Future AP recovery and cooldown Weaves. | Use equipment abilities more often. Try this once those abilities have distinct jobs. |
 
