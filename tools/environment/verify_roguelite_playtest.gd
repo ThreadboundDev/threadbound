@@ -158,6 +158,8 @@ func verify() -> void:
 	verify_experience_rewards()
 	await verify_weave_offers()
 	await verify_run_inventory()
+	await verify_crit_weaves()
+	await verify_stacked_combo()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -347,7 +349,7 @@ func verify_weave_offers() -> void:
 		unique_offers = unique_offers and offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2]
 		for id in offer:
 			seen[id] = true
-	check(unique_offers and seen.size() == 5, "The cascades offer three distinct Weaves and reach all five in the first pool.")
+	check(unique_offers and seen.size() == Weaves.WEAVES.size(), "The cascades offer three distinct Weaves and reach the full pool.")
 
 	key(KEY_Y)
 	await frames(2)
@@ -464,10 +466,15 @@ func verify_run_inventory() -> void:
 		and health_row.get_child(2).text == "+20%", "The stat sheet shows live HP and the stacked Vital Thread bonus.")
 	var speed_row := page.get_node("%StatRows").get_child(4)
 	check(speed_row.get_child(2).text == "+16%", "The attack-speed row reports the current Quick Stitch bonus.")
+	var chance_row := page.get_node("%StatRows").get_child(6)
+	var crit_damage_row := page.get_node("%StatRows").get_child(8)
+	check(chance_row.get_child(1).text == "15%" and chance_row.get_child(2).text == "+10%"
+		and crit_damage_row.get_child(1).text == "1.70×" and crit_damage_row.get_child(2).text == "+0.20×",
+		"The sheet shows both live totals and rank bonuses for crit chance and damage.")
 	var tiles := page.get_node("%WeaveTiles")
 	var vital := tiles.get_node_or_null(String(Weaves.VITAL_THREAD)) as Button
 	var momentum := tiles.get_node_or_null(String(Weaves.WOVEN_MOMENTUM)) as Button
-	check(tiles.get_child_count() == 5 and vital and momentum, "The sheet groups duplicate picks into one tile for each owned Weave.")
+	check(tiles.get_child_count() == Weaves.WEAVES.size() and vital and momentum, "The sheet groups duplicate picks into one tile for each owned Weave.")
 	if vital and momentum:
 		vital.mouse_entered.emit()
 		check(page.get_node("%WeaveDetailTitle").text.contains("Common  ×2")
@@ -478,6 +485,10 @@ func verify_run_inventory() -> void:
 			"Controller focus shows the stacked conditional effect and its activation rules.")
 		check(vital.get_theme_stylebox("normal").border_color != momentum.get_theme_stylebox("normal").border_color,
 			"Different rarities use different tile accents.")
+	var tempo_tile := tiles.get_node(String(Weaves.GATHERING_TEMPO)) as Button
+	tempo_tile.mouse_entered.emit()
+	check(page.get_node("%WeaveDetail").text.contains("+25%") and page.get_node("%WeaveDetail").text.contains("4.5s"),
+		"Gathering Tempo's tooltip reports both stacked modifiers.")
 	await capture("blue-roguelite-run-inventory")
 	weapon.grab_focus()
 	for step in 2:
@@ -498,7 +509,7 @@ func verify_run_inventory() -> void:
 	key(KEY_I)
 	await frames(2)
 	key(KEY_I, false)
-	check(page.visible and tiles.get_child_count() == 5, "Returning to Inventory shows the current run's Weaves.")
+	check(page.visible and tiles.get_child_count() == Weaves.WEAVES.size(), "Returning to Inventory shows the current run's Weaves.")
 	key(KEY_ESCAPE)
 	await frames(3)
 	key(KEY_ESCAPE, false)
@@ -585,6 +596,100 @@ func pick_test_weave(id: StringName, capture_offer := false) -> void:
 	await frames(2)
 
 
+func verify_crit_weaves() -> void:
+	room.restart()
+	var baseline: Dictionary = player.call("get_run_inventory_snapshot")
+	check(is_equal_approx(baseline.crit_chance, 0.05) and is_equal_approx(baseline.crit_damage, 1.5),
+		"A fresh attempt has 5% crit chance and 1.50× crit damage.")
+	var settings := root.get_node("GameplaySettings")
+	var damage_numbers_before: bool = settings.damage_numbers
+	settings.damage_numbers = true
+	var target := Node2D.new()
+	target.add_to_group("enemies")
+	room.add_child(target)
+	var target_health: Node = load("res://Src/Components/health_component.gd").new()
+	target.add_child(target_health)
+	target_health.configure(1000)
+	var damage := DamageData.new()
+	damage.source = player
+	damage.amount = 100
+	seed_normal_hit()
+	check(target_health.apply_damage(damage) and target_health.current_health == 900,
+		"An ordinary accepted hit deals its unmodified amount.")
+	var ordinary_number := room.get_child(-1) as Label
+	check(ordinary_number and ordinary_number.text == "100" and ordinary_number.get_theme_color("font_color").is_equal_approx(Color("f7f5ef")),
+		"An ordinary Blue Shore hit displays a white number.")
+	for _rank in 24:
+		player.call("add_run_weave", Weaves.KEEN_STITCH)
+	for _rank in 2:
+		player.call("add_run_weave", Weaves.SEVERING_EDGE)
+		player.call("add_run_weave", Weaves.GATHERING_TEMPO)
+	check(is_equal_approx(player.call("_crit_chance"), 1.0), "Crit chance caps at 100% even with extra ranks.")
+	check(not target_health.apply_damage(damage) and is_zero_approx(player.get("gathering_tempo_left")),
+		"An invulnerable enemy cannot trigger Gathering Tempo.")
+	target_health.configure(1000)
+	check(target_health.apply_damage(damage) and target_health.current_health == 830
+		and damage.amount == 100 and not damage.is_critical, "A guaranteed crit applies the 1.70× multiplier without mutating the attack payload.")
+	var crit_number := room.get_child(-1) as Label
+	check(crit_number and crit_number.text == "170" and crit_number.get_theme_color("font_color").is_equal_approx(Color("ffd152")),
+		"A Blue Shore critical hit displays the actual amount in gold.")
+	check(is_equal_approx(player.get("gathering_tempo_left"), 4.5)
+		and is_equal_approx(player.call("_attack_speed_weave_bonus"), 0.25), "Gathering Tempo II grants 25% speed for 4.5 seconds.")
+	player.set("gathering_tempo_left", 0.5)
+	target_health.configure(1000)
+	target_health.apply_damage(damage)
+	check(is_equal_approx(player.get("gathering_tempo_left"), 4.5), "A second crit refreshes the timer at the same buff strength.")
+	target.remove_from_group("enemies")
+	target_health.configure(1000)
+	player.set("gathering_tempo_left", 0.0)
+	check(target_health.apply_damage(damage) and target_health.current_health == 900
+		and is_zero_approx(player.get("gathering_tempo_left")), "Hits on non-enemy targets use regular damage and cannot start Tempo.")
+	settings.damage_numbers = damage_numbers_before
+	target.queue_free()
+	room.restart()
+
+
+func verify_stacked_combo() -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	for _rank in 80:
+		player.call("add_run_weave", Weaves.QUICK_STITCH)
+	var snapshot: Dictionary = player.call("get_run_inventory_snapshot")
+	check(snapshot.attack_speed_capped and is_equal_approx(snapshot.attack_speed, player.call("_attack_speed_cap")),
+		"Extreme Quick Stitch stacks report the same cap used by attack playback.")
+	var active_strikes := {}
+	var started := false
+	var ticks_in_strike := 0
+	var last_strike := -1
+	player.call("start_attack")
+	for _tick in 100:
+		await physics_frame
+		var attacking: bool = player.get("current_attack_uses_ground_combo")
+		started = started or attacking
+		if started and not attacking:
+			break
+		var strike: int = player.get("ground_combo_step")
+		if strike != last_strike:
+			last_strike = strike
+			ticks_in_strike = 0
+		ticks_in_strike += 1
+		if int(player.get("ground_combo_active_strike")) >= 0:
+			active_strikes[strike] = true
+		if strike < 2 and ticks_in_strike == 10:
+			player.call("start_attack")
+	check(active_strikes.has_all([0, 1, 2]), "Two follow-up presses at high stack counts reach all three live hit windows.")
+	room.restart()
+
+
+func seed_normal_hit() -> void:
+	var rng: RandomNumberGenerator = player.get("_crit_rng")
+	var probe := RandomNumberGenerator.new()
+	probe.seed = 1
+	while probe.randf() < float(player.call("_crit_chance")):
+		probe.seed += 1
+	rng.seed = probe.seed
+
+
 func verify_weave_combat() -> void:
 	var ground_speed: float = player.get("ground_combo_playback_speed")
 	var base_timing := await measure_attack(false, ground_speed)
@@ -636,6 +741,7 @@ func verify_weave_combat() -> void:
 
 
 func weave_test_hit(enemy: Node2D) -> int:
+	seed_normal_hit()
 	var hurtbox := enemy.get_node("Hurtbox") as Area2D
 	hurtbox.health_component.configure(1000)
 	var hitbox: Area2D = player.get("attack_hitbox")

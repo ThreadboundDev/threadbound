@@ -100,7 +100,7 @@ func _add_card(id: StringName, index: int, current_rank: int) -> void:
 		value = "%s → %s" % [Weaves.bonus_text(id, current_rank), value]
 	var summary := "%s %s" % [value, weave.effect]
 	_add_label(rows, summary, 21, Color("ecf3fb"))
-	var activation := Weaves.activation_text(id)
+	var activation := Weaves.activation_text(id, current_rank + 1)
 	if not activation.is_empty():
 		_add_label(rows, activation, 17, Color("b9cbd9"))
 	button.accessibility_name = "%s, %s, %s. %s %s" % [weave.name, Weaves.RARITY_NAMES[weave.rarity], rank_text, summary, activation]

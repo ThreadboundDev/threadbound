@@ -78,7 +78,13 @@ func _show_stats(stats: Dictionary) -> void:
 	var ranks: Dictionary = stats.ranks
 	_add_stat_row("Health", "%d / %d" % [stats.current_health, stats.max_health], _bonus_suffix(Weaves.VITAL_THREAD, ranks))
 	_add_stat_row("Attack rating", "%.1f" % stats.attack_rating, _bonus_suffix(Weaves.REINFORCED_THREAD, ranks))
-	_add_stat_row("Attack speed", _percent(stats.attack_speed), _bonus_suffix(Weaves.QUICK_STITCH, ranks))
+	var speed_bonus := "+%d%%" % roundi(100.0 * stats.attack_speed_bonus) if stats.attack_speed_bonus > 0.0 else ""
+	var attack_speed := _percent(stats.attack_speed)
+	if stats.attack_speed_capped:
+		attack_speed += "  ·  Cap"
+	_add_stat_row("Attack speed", attack_speed, speed_bonus)
+	_add_stat_row("Crit chance", _percent(stats.crit_chance), _bonus_suffix(Weaves.KEEN_STITCH, ranks))
+	_add_stat_row("Crit damage", "%.2f×" % stats.crit_damage, _bonus_suffix(Weaves.SEVERING_EDGE, ranks))
 	_add_stat_row("Skill damage", _percent(stats.skill_damage))
 	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)])
 	_add_stat_row("Action points", "%d / %d" % [stats.ap.x, stats.ap.y])
@@ -93,7 +99,7 @@ func _show_stats(stats: Dictionary) -> void:
 
 func _add_stat_row(title: String, value: String, bonus := "") -> void:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 44.0
+	row.custom_minimum_size.y = 37.0
 	row.add_theme_constant_override("separation", 10)
 	_stat_rows.add_child(row)
 	var key := _add_label(row, title, 21, MUTED)
@@ -140,7 +146,7 @@ func _add_weave(id: StringName, rank: int) -> void:
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caption.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var detail := "%s %s" % [Weaves.bonus_text(id, rank), weave.effect]
-	var activation := Weaves.activation_text(id)
+	var activation := Weaves.activation_text(id, rank)
 	if not activation.is_empty():
 		detail += "\n" + activation
 	var title := "%s  ·  %s  ×%d" % [weave.name, rarity, rank]

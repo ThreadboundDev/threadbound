@@ -24,8 +24,13 @@ Threadlings grant 2 EXP, Loomkin grant 3, Snagbacks grant 4, and Tensioners gran
 | Vital Thread | +10% maximum health. Your current health percentage stays the same. | +10 percentage points. |
 | Weightless Edge | +15% attack damage while airborne. | +10 percentage points. |
 | Woven Momentum | Grapple, dash, or pogo for +60% damage on your next landed enemy hit. The effect lasts up to 4 seconds and recharges 3 seconds after that hit. | +30 percentage points. |
+| Keen Stitch | +5 percentage points of crit chance. | +5 percentage points up to 100% total. |
+| Severing Edge | +0.10× critical damage multiplier. | +0.10× per rank. |
+| Gathering Tempo | A landed crit grants +15% attack speed for 4 seconds. Each crit refreshes the buff. | +10 percentage points of attack speed and +0.5 seconds per rank. |
 
 Offers use the cascading rarity rolls across the available tiers. **Y** is repeatable and uses the same pool as earned rewards.
+
+Blue Shore starts at 5% crit chance and 1.50× crit damage. Normal damage numbers are white and critical hits are gold. Inventory shows crit totals and distinguishes the attack speed cap from the bonuses feeding into it. The cap uses the shortest standing combo clip to preserve a quarter-second window for follow-up inputs with the current animation settings.
 
 ## Route
 

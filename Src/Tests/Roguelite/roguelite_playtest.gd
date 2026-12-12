@@ -75,6 +75,7 @@ var weave_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	add_to_group(&"roguelite_damage_numbers")
 	roaming.child_entered_tree.connect(_on_run_actor_entered)
 	weave_offer.weave_selected.connect(_on_weave_selected)
 	elite_rng.randomize()

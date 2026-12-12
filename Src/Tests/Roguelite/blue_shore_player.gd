@@ -3,17 +3,34 @@ extends "res://Src/Characters/Player/player.gd"
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
 const RUN_INVENTORY := preload("res://Src/Tests/Roguelite/run_inventory.tscn")
 const EMPOWERED_HIT := &"blue_shore_woven_momentum"
+const BASE_CRIT_CHANCE := 0.05
+const BASE_CRIT_DAMAGE := 1.5
+const MIN_GROUND_COMBO_SEGMENT_TIME := 0.25
+const FALLBACK_ATTACK_SPEED_CAP := 1.5
 
 var weave_ranks: Dictionary[StringName, int] = {}
 var weave_empowerment_left := 0.0
 var weave_cooldown_left := 0.0
+var gathering_tempo_left := 0.0
 var _weave_base_health := 0
 var _resolving_grapple_hit := false
+var _crit_rng := RandomNumberGenerator.new()
+var _shortest_ground_segment := INF
+
+
+func _ready() -> void:
+	super._ready()
+	if live_3d_visual:
+		for strike in 3:
+			var duration := live_3d_visual.get_ground_combo_segment_duration(strike, false)
+			if duration > 0.0:
+				_shortest_ground_segment = minf(_shortest_ground_segment, duration)
 
 
 func _physics_process(delta: float) -> void:
 	weave_empowerment_left = maxf(0.0, weave_empowerment_left - delta)
 	weave_cooldown_left = maxf(0.0, weave_cooldown_left - delta)
+	gathering_tempo_left = maxf(0.0, gathering_tempo_left - delta)
 	super._physics_process(delta)
 
 
@@ -29,6 +46,7 @@ func reset_run_weaves() -> void:
 	weave_ranks.clear()
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
+	gathering_tempo_left = 0.0
 	if _weave_base_health > 0:
 		_set_run_max_health(_weave_base_health)
 		_weave_base_health = 0
@@ -52,6 +70,10 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"max_health": health_component.max_health,
 		"attack_rating": attack_rating,
 		"attack_speed": get_momentum_attack_speed_multiplier(),
+		"attack_speed_bonus": _attack_speed_weave_bonus(),
+		"attack_speed_capped": _uncapped_attack_speed() > _attack_speed_cap(),
+		"crit_chance": _crit_chance(),
+		"crit_damage": _crit_damage_multiplier(),
 		"skill_damage": player_stats.skill_damage_multiplier,
 		"resistance": player_stats.resistance,
 		"mitigation": player_stats.get_resistance_mitigation(),
@@ -77,7 +99,49 @@ func _weave_bonus(id: StringName) -> float:
 
 
 func get_momentum_attack_speed_multiplier() -> float:
-	return super.get_momentum_attack_speed_multiplier() * (1.0 + _weave_bonus(Weaves.QUICK_STITCH))
+	return minf(_uncapped_attack_speed(), _attack_speed_cap())
+
+
+func _uncapped_attack_speed() -> float:
+	return super.get_momentum_attack_speed_multiplier() * (1.0 + _attack_speed_weave_bonus())
+
+
+func _attack_speed_weave_bonus() -> float:
+	var bonus := _weave_bonus(Weaves.QUICK_STITCH)
+	if gathering_tempo_left > 0.0:
+		bonus += _weave_bonus(Weaves.GATHERING_TEMPO)
+	return bonus
+
+
+func _attack_speed_cap() -> float:
+	if not live_3d_visual or is_inf(_shortest_ground_segment):
+		return FALLBACK_ATTACK_SPEED_CAP
+	# Follow-up presses must arrive before each standing combo segment ends.
+	var base_rate := ground_combo_playback_speed * live_3d_visual.base_playback_speed
+	return maxf(1.0, _shortest_ground_segment / (base_rate * MIN_GROUND_COMBO_SEGMENT_TIME))
+
+
+func _crit_chance() -> float:
+	return minf(BASE_CRIT_CHANCE + _weave_bonus(Weaves.KEEN_STITCH), 1.0)
+
+
+func _crit_damage_multiplier() -> float:
+	return BASE_CRIT_DAMAGE + _weave_bonus(Weaves.SEVERING_EDGE)
+
+
+func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageData:
+	if not receiver or not receiver.is_in_group(&"enemies"):
+		return damage
+	var chance := _crit_chance()
+	if chance < 1.0 and _crit_rng.randf() >= chance:
+		return damage
+	var critical := damage.duplicate_for_hit(damage.source, damage.hit_position)
+	critical.amount = roundi(damage.amount * _crit_damage_multiplier())
+	critical.is_critical = true
+	var tempo_rank: int = weave_ranks.get(Weaves.GATHERING_TEMPO, 0)
+	if tempo_rank > 0:
+		gathering_tempo_left = Weaves.tempo_duration(tempo_rank)
+	return critical
 
 
 func _run_damage_multiplier(empowered: bool) -> float:

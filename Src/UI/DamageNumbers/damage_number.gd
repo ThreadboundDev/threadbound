@@ -6,10 +6,16 @@ const DRIFT_DISTANCE := 12.0
 const POP_DURATION := 0.10
 const HOLD_DURATION := 0.22
 const FADE_DURATION := 0.38
+const NORMAL_COLOR := Color("f7f5ef")
+const CRITICAL_COLOR := Color("ffd152")
 
 
-func show_damage(amount: int, world_position: Vector2) -> void:
+func show_damage(amount: int, world_position: Vector2, is_critical := false, use_roguelite_colors := false) -> void:
 	text = str(amount)
+	if is_critical:
+		add_theme_color_override(&"font_color", CRITICAL_COLOR)
+	elif use_roguelite_colors:
+		add_theme_color_override(&"font_color", NORMAL_COLOR)
 	global_position = world_position - size * 0.5
 
 	var drift_direction := -1.0 if randi() % 2 == 0 else 1.0

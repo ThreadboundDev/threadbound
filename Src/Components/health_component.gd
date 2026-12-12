@@ -40,6 +40,11 @@ func apply_damage(damage: DamageData) -> bool:
 	var amount: int = max(0, damage.amount)
 	if amount <= 0:
 		return false
+	# Resolve effects that require health damage only after this hit is accepted.
+	var source := damage.source
+	if is_instance_valid(source) and source.has_method("modify_accepted_health_hit"):
+		damage = source.call("modify_accepted_health_hit", damage, get_parent())
+		amount = damage.amount
 
 	current_health = max(0, current_health - amount)
 	_invincible_timer = invincible_after_hit
@@ -68,7 +73,7 @@ func _spawn_damage_number(amount: int, damage: DamageData) -> void:
 
 	var damage_number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	scene_root.add_child(damage_number)
-	damage_number.show_damage(amount, spawn_position)
+	damage_number.show_damage(amount, spawn_position, damage.is_critical, scene_root.is_in_group(&"roguelite_damage_numbers"))
 
 func heal(amount: int) -> void:
 	if is_dead:

@@ -14,6 +14,7 @@ extends Resource
 
 var source: Node = null
 var hit_position: Vector2 = Vector2.ZERO
+var is_critical := false
 
 func duplicate_for_hit(hit_source: Node, position: Vector2) -> DamageData:
 	var copy := duplicate(true) as DamageData
