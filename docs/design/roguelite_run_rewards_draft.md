@@ -109,8 +109,10 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 | --- | --- | --- |
 | Common | **High Stitch** | Grounded jumps reach 10% higher when held. Releasing Jump early still gives a short hop. |
 | Rare | **Late Lift** | Adds 0.08 seconds to the window for a ground jump after leaving a ledge, increasing it from 0.10 to 0.18 seconds in Blue Shore. |
-| Epic | **Rebound Stitch** | A successful pogo restores a spent air jump once between landings. The restored jump costs its usual 1 AP. |
-| Legendary | **Open Sky** | After spending your air jump, press and hold Jump while falling to hover for up to 1.25 seconds. Horizontal steering stays available. Release Jump to resume falling. Refreshes on landing. |
+| Epic | **Spare Step** | Adds one air jump between landings per rank. |
+| Legendary | **Open Sky** | Deal damage to an enemy while airborne to refill all spent air jumps, including those granted by Spare Step. |
+
+Air jumps use their usual 1 AP. Spare Step increases the number of jumps available, and Open Sky lets a player sustain airtime by following jumps with damaging hits.
 
 ### Earlier offensive concepts
 
@@ -156,7 +158,7 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Attack speed | Quick Stitch, Gathering Tempo | Shorten attack cycles and sustain faster tempo with critical hits. Gathering Tempo also serves the critical path. |
 | Momentum / Flow | Future Weaves that affect Momentum gain, loss, or the Flow state. | Varied actions build Momentum. Reaching 100 activates Flow, and the state continues as the meter drains toward zero. Future Weaves can change how players enter, sustain, or use that state. |
 | Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
-| Jump | High Stitch, Late Lift, Rebound Stitch, Open Sky | Change jump height, ledge timing, air-jump recovery, and control over descent. |
+| Jump | High Stitch, Late Lift, Spare Step, Open Sky | Change jump height, ledge timing, and how many jumps a player can chain between landings. |
 | Traversal | Dash and grapple augments for a later pass. | Change how the player uses these traversal moves. The base kit can still complete the route. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
 | Ability economy | Future AP recovery and cooldown Weaves. | Use equipment abilities more often. Try this once those abilities have distinct jobs. |
