@@ -35,6 +35,11 @@ patrol_distance = 220.0
 walk_texture = ExtResource("4_walk")
 charge_texture = ExtResource("5_charge")
 collision_texture = ExtResource("6_collision")
+walk_frame_offsets = PackedVector2Array(0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, -1, -1, -1, 0, -2, 0, -2, 0, -2, -1, -2, 0, -4, 0, -4, 0, -4, -1, -4)
+charge_frame_offsets = PackedVector2Array(0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, -1, 2, 1, 0, 1, 0, 0, 0, -1, 1, 0, 1, 0, 1, 0, 1, -1, 1)
+walk_ground_y = 238.0
+charge_ground_y = 248.0
+collision_ground_y = 289.0
 
 [node name="CollisionShape2D" parent="." index="0"]
 position = Vector2(0, -43)
@@ -44,11 +49,11 @@ shape = SubResource("Body")
 visible = false
 
 [node name="Sprite2D" type="Sprite2D" parent="Visuals" index="1"]
-position = Vector2(0, -57)
-scale = Vector2(0.5, 0.5)
+position = Vector2(0, -57.607595)
+scale = Vector2(0.702532, 0.702532)
 texture = ExtResource("4_walk")
 hframes = 4
-vframes = 2
+vframes = 4
 
 [node name="CollisionShape2D" parent="Hurtbox" index="0"]
 position = Vector2(0, -55)

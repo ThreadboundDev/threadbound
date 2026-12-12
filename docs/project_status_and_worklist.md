@@ -2,11 +2,13 @@
 
 ## December 11 Snagback integration
 
-**Implemented, hands-on review pending.** Snagback joins the current Blue Shore roster between Loomkin and Tensioner. Initial tuning is 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The spawn bag is 6 Threadlings, 3 Loomkin, 2 Snagbacks and 1 Tensioner. Its elite midpoint interval is six minutes.
+**Charge polish implemented, hands-on review pending.** Snagback remains between Loomkin and Tensioner with 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The initial integration is checkpointed in `3286d659`.
 
-The approved charge sheet and provisional walk/collision sheets are installed. Snagback braces for 0.6 seconds, commits to a straight charge, and has a one-second harmless wall stun. Damage during the stun preserves its remaining punish window. Review walk quality, impact readability, charge timing and difficulty in game before accepting the art and tuning.
+Chase approved armor during both brace and sprint. Hits reduce HP while the committed attack resists hit stun, knockback and incoming-hit pause. Lethal hits still end the attack. The sprint is 650 px/s for up to one second. Wall hits produce a larger recoil, impact audio, camera feedback and dust, followed by the one-second harmless stun. Hits during that stun preserve its remaining punish window.
 
-Validation passed 20 focused combat/physics checks and 159 accepted Blue Shore roster checks with Snagback added. The level was rendered for walk, charge and impact captures in `LocalOnly/Snagback`. The complete current suite ran 174 checks with four Woven Momentum failures. A committed three-enemy baseline reproduced those same four failures in 163 checks, so the full-suite limitation remains open. Task checkpoint subject is `feature: add Snagback charger to Blue Shore`.
+Walk and charge now have sixteen generated poses with torso registration, and collision has twelve poses. Source art, prompts and registration notes are in `ArtSource/Enemies/Snagback/AnimationPolishV2`. Review gait, foot contact, charge speed and impact feel in game. Broader enemy hit-stun tuning remains a follow-up after this first enemy pass.
+
+Validation passed 32 focused checks, including actual-player jump/dash counterplay, and all 174 complete Blue Shore checks at normal timing. Earlier accelerated runs reported Momentum failures that were absent at normal timing. Shutdown resource warnings remain. The silent in-game review clip and logs are in `LocalOnly/Snagback/PolishV2`. Task checkpoint subject is `fix: improve Snagback charge armor and animation`.
 
 ## November 28 Blue exploration and terrace music
 

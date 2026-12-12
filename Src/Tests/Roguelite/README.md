@@ -57,13 +57,15 @@ Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Batt
 
 ## Snagback review
 
-Snagback sits between Loomkin and Tensioner with 160 base HP, 30 charge damage, 25 contact damage, and 4 base EXP. Its brace lasts 0.6 seconds, followed by a committed 480 px/s charge lasting up to 1.15 seconds. Crossing behind it does not redirect the charge. A wall impact disables its attack and body-contact damage for a one-second stun. A missed charge has a shorter recovery. Hurt or death interrupts the attack.
+Snagback sits between Loomkin and Tensioner with 160 base HP, 30 charge damage, 25 contact damage, and 4 base EXP. Its 0.6-second brace and committed 650 px/s sprint resist stagger, knockback and incoming-hit pause. Accepted hits reduce HP, and lethal damage ends the attack. The sprint lasts up to one second and keeps its initial direction.
 
-The approved charge and provisional walk/collision sheets are installed as separate eight-frame animations. Walk and impact quality remain open for hands-on review. Press **B** and enter the shore to compare all four placed enemy roles.
+A wall impact triggers physical recoil, a short impact pause, heavy stomp audio, camera feedback and a fading puff burst. The one-second wall stun disables attack and contact damage. Taking a hit during that stun preserves the remaining punish window. Walk, missed-charge recovery and wall-stun hits use the normal hurt response.
 
-Run `tools/environment/verify_snagback.gd` with Godot's `--script` option for focused direction, damage, wall-stun, recovery, reset and interruption checks. Pass a capture directory after `--` when using a renderer to save charge and impact images.
+Walk and charge use sixteen poses with per-frame torso registration. Walk playback follows movement speed, starting at sixteen poses per second for patrol. Charge plays at thirty-two poses per second. The twelve-pose collision ends in a held crouch. The source sheets, exact imagegen prompts, registration metadata and previews are under `ArtSource/Enemies/Snagback/AnimationPolishV2`. Animation feel and foot contact remain open for Chase's review. Press **B** and enter the shore to compare all four enemy roles.
 
-Validation passed 20 focused Snagback checks and 159 accepted Blue Shore roster checks with Snagback added. Rendered captures confirmed sprite placement, charge and wall impact in the level, using a temporary 1.4 camera zoom for review. The complete current suite ran 174 checks with four Woven Momentum assertion failures. A comparison against the committed three-enemy roster ran 163 checks and reproduced the same four failures. Their cause remains unresolved. Both runs also report existing shutdown resource warnings. The arrival check now observes elapsed game time under hit pause, and the inventory test restores its prior spawn setting.
+Run `tools/environment/verify_snagback.gd` with Godot's `--script` option for focused armor, damage, recoil, reset, death and actual-player counterplay checks. It verifies that Jump and Dash clear the charge without damage and that standing in its path receives damage. Pass a capture directory after `--` when using a renderer to save review images.
+
+The final focused run passed 32 checks. The complete Blue Shore suite passed all 174 checks at normal timing. Earlier accelerated runs reported four Momentum failures, which were absent in this normal-timing run. Godot still emits shutdown resource warnings. A five-second silent in-game recording at 1.4 camera zoom is saved under `LocalOnly/Snagback/PolishV2`, alongside screenshots and logs.
 
 ## Krita Guide
 
