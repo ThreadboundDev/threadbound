@@ -7,6 +7,9 @@ const BASE_CRIT_CHANCE := 0.05
 const BASE_CRIT_DAMAGE := 1.5
 const MIN_GROUND_COMBO_SEGMENT_TIME := 0.25
 const FALLBACK_ATTACK_SPEED_CAP := 1.5
+const MIN_ATTACK_HIT_TIME := 0.05
+const MIN_FINISHER_QUEUE_TIME := 0.17
+const ATTACK_SOURCE_FPS := 30.0
 
 var weave_ranks: Dictionary[StringName, int] = {}
 var weave_empowerment_left := 0.0
@@ -25,6 +28,12 @@ var _last_mending_attack := -1
 var _follow_through_hits := 0
 var _last_follow_through_attack := -1
 var _last_echo_attack := -1
+var _ground_swing_landed := false
+var _consecutive_combo_hits := 0
+# Start of clip segment, start of contact, end of contact, and end of segment.
+var _attack_pose_bounds := Vector4.ZERO
+var _attack_pose_rate := 0.0
+var _attack_phase_scale := 1.0
 
 
 func _ready() -> void:
@@ -70,6 +79,9 @@ func reset_run_weaves() -> void:
 	_follow_through_hits = 0
 	_last_follow_through_attack = -1
 	_last_echo_attack = -1
+	_ground_swing_landed = false
+	_consecutive_combo_hits = 0
+	_attack_pose_rate = 0.0
 	if _weave_base_health > 0:
 		_set_run_max_health(_weave_base_health)
 		_weave_base_health = 0
@@ -151,12 +163,98 @@ func start_attack(is_special := false) -> void:
 
 func _begin_ground_combo_attack(family: StringName, visual_mode_override: StringName = &"") -> void:
 	_attack_sequence += 1
+	var previous_swing_landed := _ground_swing_landed
+	_ground_swing_landed = false
+	_attack_pose_rate = 0.0
 	super._begin_ground_combo_attack(family, visual_mode_override)
+	if ground_combo_step == 0 or current_attack_started_crouched:
+		_consecutive_combo_hits = 0
+	elif previous_swing_landed and _consecutive_combo_hits == ground_combo_step - 1:
+		_consecutive_combo_hits += 1
+	else:
+		_consecutive_combo_hits = 0
+	var acceleration := _weave_bonus(Weaves.ACCELERANDO) * _consecutive_combo_hits
+	if not live_3d_visual or (is_zero_approx(acceleration) and not weave_ranks.has(Weaves.SWIFT_FORM)):
+		return
+	var source_length := live_3d_visual.get_ground_combo_segment_duration(ground_combo_step, current_attack_started_crouched)
+	var source_rate := _uncapped_attack_speed() * (1.0 + acceleration)
+	source_rate *= ground_combo_playback_speed * live_3d_visual.base_playback_speed
+	ground_combo_attack_duration = _set_attack_phases(
+		_get_ground_combo_strike_frames(), source_length, source_rate,
+		MIN_GROUND_COMBO_SEGMENT_TIME, ground_combo_attack_duration
+	)
 
 
 func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	_attack_sequence += 1
+	_attack_pose_rate = 0.0
 	super._begin_air_double_attack(direction, water_step)
+	if not live_3d_visual or not weave_ranks.has(Weaves.SWIFT_FORM) or air_attack_duration <= 0.0:
+		return
+	var source_length := live_3d_visual.get_current_action_remaining_duration()
+	air_attack_duration = _set_attack_phases(
+		[_get_air_attack_active_frames()], source_length, source_length / air_attack_duration, 0.0, air_attack_duration
+	)
+
+
+func _set_attack_phases(
+	hit_windows: Array[Vector2i], source_length: float, requested_rate: float,
+	minimum_duration: float, default_duration: float
+) -> float:
+	var start := live_3d_visual.get_current_action_position()
+	var end := start + source_length
+	var hit_start := end
+	var hit_end := start
+	for window in hit_windows:
+		if window.x >= 0:
+			hit_start = minf(hit_start, maxf(start, window.x / ATTACK_SOURCE_FPS))
+			hit_end = maxf(hit_end, minf(end, (window.y + 1) / ATTACK_SOURCE_FPS))
+	if hit_end <= hit_start:
+		return default_duration
+	_attack_phase_scale = 1.0 - _weave_bonus(Weaves.SWIFT_FORM)
+	_attack_pose_bounds = Vector4(start, hit_start, hit_end, end)
+	var contact_length := hit_end - hit_start
+	var adjusted_length := contact_length + (source_length - contact_length) * _attack_phase_scale
+	_attack_pose_rate = minf(requested_rate, contact_length / MIN_ATTACK_HIT_TIME)
+	if minimum_duration > 0.0:
+		_attack_pose_rate = minf(_attack_pose_rate, adjusted_length / minimum_duration)
+	live_3d_visual.sample_attack_pose(start)
+	return adjusted_length / _attack_pose_rate
+
+
+func _sample_attack_phases() -> void:
+	if _attack_pose_rate <= 0.0:
+		return
+	var bounds := _attack_pose_bounds
+	var remaining := attack_timer * _attack_pose_rate
+	var windup := (bounds.y - bounds.x) * _attack_phase_scale
+	var contact := bounds.z - bounds.y
+	var position := bounds.x + remaining / _attack_phase_scale
+	if remaining >= windup + contact:
+		position = bounds.z + (remaining - windup - contact) / _attack_phase_scale
+	elif remaining >= windup:
+		position = bounds.y + remaining - windup
+	live_3d_visual.sample_attack_pose(minf(position, bounds.w))
+
+
+func _update_ground_combo_attack() -> void:
+	_sample_attack_phases()
+	if (weave_ranks.has(Weaves.UNBROKEN_CHAIN) and ground_combo_step == 2 and _ground_swing_landed
+		and ground_combo_queued and ground_combo_queued_family != &"" and not current_attack_started_crouched
+		and is_on_floor() and not is_dead and not is_hurt and attack_timer >= MIN_FINISHER_QUEUE_TIME
+		and _has_passed_attack_strike_frames(_get_ground_combo_strike_frames())):
+		var family := ground_combo_queued_family
+		var mode := ground_attack_visual_mode
+		_finish_ground_combo_attack()
+		attack_cooldown_timer = 0.0
+		_begin_ground_combo_attack(family, mode)
+		return
+	super._update_ground_combo_attack()
+
+
+func _update_air_double_attack() -> void:
+	_sample_attack_phases()
+	super._update_air_double_attack()
 
 
 func _record_mending_attack(damage: DamageData) -> void:
@@ -211,6 +309,8 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 	_record_mending_attack(damage)
 	var hit := damage
 	if is_attacking and not current_attack_is_special and (damage.is_melee or _resolving_grapple_hit):
+		if current_attack_uses_ground_combo and attack_hitbox.active:
+			_ground_swing_landed = true
 		hit = _apply_base_attack_weaves(damage, receiver)
 	if not _roll_crit_effect(_crit_chance()):
 		return hit

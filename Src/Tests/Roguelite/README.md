@@ -53,6 +53,9 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
 | Quick Stitch | Common | +8% attack speed. | +8 percentage points per rank. |
+| Swift Form | Rare | Shortens the windup and recovery of standard attacks by 15%. | +5 percentage points of reduction per rank, up to 35% at rank V. |
+| Accelerando | Epic | A landed opener speeds up swing two by 20%. Landing both speeds up the finisher by 40%. | +5 and +10 percentage points per rank respectively, up to 40% and 80% at rank V. |
+| Unbroken Chain | Legendary | Queue a follow-up after a landed ground finisher to restart immediately when its hit window closes. | Rank I is the maximum. |
 | Gathering Tempo | Rare | A landed crit grants +15% attack speed for 4 seconds. Another crit refreshes the buff. | +10 percentage points of attack speed and +0.5 seconds per rank. |
 
 #### Critical hits
@@ -68,7 +71,7 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 
 Offers use the cascading rarity rolls across the available tiers. **Y** is repeatable and uses the same pool as earned rewards.
 
-Blue Shore starts at 5% crit chance and 1.50× crit damage. Normal damage numbers are white and critical hits are gold. Inventory shows crit totals and distinguishes the attack speed cap from the bonuses feeding into it. The cap uses the shortest standing combo clip to preserve a quarter-second window for follow-up inputs with the current animation settings.
+Blue Shore starts at 5% crit chance and 1.50× crit damage. Normal damage numbers are white and critical hits are gold. Inventory shows crit totals and distinguishes the general attack speed cap from the bonuses feeding into it. Accelerando multiplies the requested Quick Stitch and Momentum speed for each eligible ground swing. Swift Form shortens just the time before and after contact. With these Weaves, the swing uses its own animation cap, preserving at least 250 ms for each full ground swing and at least 50 ms of active hit time. A buffered Unbroken Chain follow-up can skip the rest of the finisher's recovery once contact ends, with at least 170 ms to queue it from the start of the finisher.
 
 Unraveling adds the original target's burst damage to the crit number. Nearby enemies hit by the burst show white numbers. Those burst hits cannot trigger crit effects.
 

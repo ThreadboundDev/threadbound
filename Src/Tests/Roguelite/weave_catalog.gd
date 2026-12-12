@@ -10,6 +10,9 @@ const FOLLOW_THROUGH := &"follow_through"
 const FIRST_AND_FINAL_CUT := &"first_and_final_cut"
 const ECHO_STRIKE := &"echo_strike"
 const QUICK_STITCH := &"quick_stitch"
+const SWIFT_FORM := &"swift_form"
+const ACCELERANDO := &"accelerando"
+const UNBROKEN_CHAIN := &"unbroken_chain"
 const VITAL_THREAD := &"vital_thread"
 const WEIGHTLESS_EDGE := &"weightless_edge"
 const WOVEN_MOMENTUM := &"woven_momentum"
@@ -99,6 +102,18 @@ const WEAVES := {
 		"name": "Guarded Step", "rarity": Rarity.RARE, "first": 20.0, "per_rank": 10.0,
 		"effect": "Resistance after a dash", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
 	},
+	SWIFT_FORM: {
+		"name": "Swift Form", "rarity": Rarity.RARE, "first": 0.15, "per_rank": 0.05, "max_rank": 5,
+		"effect": "windup and recovery time", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
+	ACCELERANDO: {
+		"name": "Accelerando", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05, "max_rank": 5,
+		"effect": "attack speed after each landed combo strike", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
+	UNBROKEN_CHAIN: {
+		"name": "Unbroken Chain", "rarity": Rarity.LEGENDARY, "first": 0.0, "per_rank": 0.0, "max_rank": 1,
+		"effect": "follow-up after a landed finisher", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
 }
 
 
@@ -118,6 +133,10 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "+%d" % roundi(bonus(id, rank))
 	if id == MENDING_STITCH:
 		return "%.1f%%" % (bonus(id, rank) * 100.0)
+	if id == SWIFT_FORM:
+		return "−%d%%" % roundi(bonus(id, rank) * 100.0)
+	if id == UNBROKEN_CHAIN:
+		return "Immediate"
 	return "+%d%%" % roundi(bonus(id, rank) * 100.0)
 
 
@@ -138,6 +157,12 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == SWIFT_FORM:
+		return "Shortens the phases before and after a standard weapon swing's hit window."
+	if id == ACCELERANDO:
+		return "Land the opener to speed up swing two. Land both to give the finisher +%d%% before the speed cap." % roundi(bonus(id, rank) * 200.0)
+	if id == UNBROKEN_CHAIN:
+		return "Queue another attack to restart the combo when the hit window closes."
 	if id == FOLLOW_THROUGH:
 		return "Every third landed base attack."
 	if id == FIRST_AND_FINAL_CUT:

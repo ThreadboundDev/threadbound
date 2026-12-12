@@ -667,6 +667,11 @@ func get_current_action_position() -> float:
 	return _animation_player.current_animation_position if _animation_player else 0.0
 
 
+func sample_attack_pose(position_seconds: float) -> void:
+	_animation_player.pause()
+	_animation_player.seek(position_seconds, true)
+
+
 func get_current_action_frame_30fps() -> int:
 	return floori(get_current_action_position() * 30.0)
 

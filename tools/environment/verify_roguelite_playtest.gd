@@ -163,6 +163,7 @@ func verify() -> void:
 	await verify_health_resistance_weaves()
 	await verify_base_attack_weaves()
 	await verify_stacked_combo()
+	await verify_attack_speed_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -307,10 +308,12 @@ func verify_attack_tempo() -> void:
 		"The quicker air attack lands and recovers earlier than the original tempo.")
 
 
-func measure_attack(airborne: bool, speed: float, quick_ranks := 0) -> Vector2i:
+func measure_attack(airborne: bool, speed: float, quick_ranks := 0, swift_ranks := 0) -> Vector2i:
 	room.restart()
 	for _rank in quick_ranks:
 		player.call("add_run_weave", Weaves.QUICK_STITCH)
+	for _rank in swift_ranks:
+		player.call("add_run_weave", Weaves.SWIFT_FORM)
 	await move_to(Vector2(700, 730))
 	await frames(25)
 	if airborne:
@@ -964,6 +967,93 @@ func verify_stacked_combo() -> void:
 			player.call("start_attack")
 	check(active_strikes.has_all([0, 1, 2]), "Two follow-up presses at high stack counts reach all three live hit windows.")
 	room.restart()
+
+
+func verify_attack_speed_weaves() -> void:
+	var previous_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	var quick := await measure_weave_combo(Vector4i(1, 0, 0, 0))
+	var swift := await measure_weave_combo(Vector4i(1, 1, 0, 0))
+	var accelerated := await measure_weave_combo(Vector4i(1, 1, 1, 0))
+	var linked := await measure_weave_combo(Vector4i(1, 1, 1, 1))
+	var stacked := await measure_weave_combo(Vector4i(80, 20, 20, 4))
+	var missed := await measure_weave_combo(Vector4i(1, 1, 1, 1), [1])
+	print("WEAVE COMBO TICKS (duration/windup/contact at 60 Hz): Quick %s, Swift %s, Accelerando %s, Unbroken %s, stacked %s, misses %s" % [
+		quick, swift, accelerated, linked, stacked, missed,
+	])
+	if quick.size() >= 3 and swift.size() >= 3 and accelerated.size() >= 3 and missed.size() >= 3:
+		check(swift[0].x < quick[0].x and swift[0].y < quick[0].y and absi(swift[0].z - quick[0].z) <= 1,
+			"Swift Form shortens windup and recovery and keeps the opener's contact duration.")
+		check(accelerated[0] == swift[0] and accelerated[1].x < swift[1].x and accelerated[2].x < swift[2].x,
+			"Accelerando leaves the opener alone and speeds up both following swings when they qualify.")
+		check(missed.size() == 3 and missed[1] == swift[1] and missed[2] == swift[2],
+			"A missed opener breaks Accelerando and a missed finisher cannot start Unbroken Chain.")
+	else:
+		check(false, "The timing trials make it through the authored three-strike combo.")
+	check(linked.size() == 7 and accelerated.size() == 3 and linked[2].x < accelerated[2].x and linked[5] == linked[2],
+		"Unbroken Chain skips finisher recovery twice and restarts from the opener each time.")
+	var all_hits_survive := stacked.size() == 7
+	for swing in stacked:
+		all_hits_survive = all_hits_survive and swing.z >= 3
+	check(all_hits_survive, "Extreme combined ranks keep all seven hit windows live for at least three physics ticks.")
+	var air_speed: float = player.get("air_attack_playback_speed")
+	var air_quick := await measure_attack(true, air_speed, 80)
+	var air_swift := await measure_attack(true, air_speed, 80, 5)
+	check(air_swift.x > 0 and air_swift.x <= air_quick.x and air_swift.y < air_quick.y,
+		"Stacked Swift Form keeps the airborne attack's contact and shortens its recovery (%s → %s)." % [air_quick, air_swift])
+	room.restart()
+	room.spawns_paused = previous_pause
+
+
+func measure_weave_combo(ranks: Vector4i, landed_swings: Array[int] = [0, 1, 2, 3, 4, 5, 6]) -> Array[Vector3i]:
+	room.restart()
+	var ids := [Weaves.QUICK_STITCH, Weaves.SWIFT_FORM, Weaves.ACCELERANDO, Weaves.UNBROKEN_CHAIN]
+	for index in ids.size():
+		for _rank in ranks[index]:
+			player.call("add_run_weave", ids[index])
+	await move_to(Vector2(700, 730))
+	var target := make_crit_target(Vector2(1750, 700))
+	var target_health := target.get_node("HealthComponent")
+	var hitbox: Area2D = player.get("attack_hitbox")
+	var visual: Node = player.get("live_3d_visual")
+	var hit := DamageData.new()
+	hit.amount = 1
+	hit.source = player
+	hit.is_melee = true
+	var timings: Array[Vector3i] = []
+	var swing := Vector3i(0, -1, 0)
+	player.call("start_attack")
+	var sequence: int = player.get("_attack_sequence")
+	var valid_poses := true
+	for _tick in 230:
+		await physics_frame
+		var current_sequence: int = player.get("_attack_sequence")
+		var attacking: bool = player.get("current_attack_uses_ground_combo")
+		if not attacking or current_sequence != sequence:
+			timings.append(swing)
+			if not attacking or timings.size() == 7:
+				break
+			swing = Vector3i(0, -1, 0)
+			sequence = current_sequence
+		swing.x += 1
+		if swing.x == 10 and timings.size() < 6:
+			player.call("start_attack")
+		if hitbox.active:
+			var step: int = player.get("ground_combo_step")
+			var frame: int = visual.call("get_current_action_frame_30fps")
+			var window: Vector2i = player.call("_get_ground_combo_strike_frames")[0]
+			valid_poses = valid_poses and step == timings.size() % 3
+			if player.get("_attack_pose_rate") > 0.0:
+				valid_poses = valid_poses and frame >= window.x and frame <= window.y
+			if swing.y < 0:
+				swing.y = swing.x
+				if timings.size() in landed_swings:
+					target_health.configure(1000)
+					target_health.apply_damage(hit)
+			swing.z += 1
+	check(valid_poses, "Every active strike uses the matching authored pose and preserves swing order.")
+	target.queue_free()
+	return timings
 
 
 func seed_normal_hit() -> void:
