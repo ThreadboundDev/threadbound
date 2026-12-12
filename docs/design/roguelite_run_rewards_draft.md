@@ -100,7 +100,7 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 
 - **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
-- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Jump has its own draft. Dash and grapple augments are future Traversal Weaves.
+- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Jump and Dash have their own drafts. Grapple augments are future work.
 - **Life** changes health capacity, recovery, and rescue from fatal enemy damage. Regrowth gains 0.5 percentage points of max HP healed per second per extra rank. Second Breath gains 5 percentage points of max HP healed per rank, up to 30% at rank III. The Last Thread has one rank. The two emergency cooldowns start when their effects trigger.
 
 ### Jump Weaves draft
@@ -113,6 +113,19 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 | Legendary | **Open Sky** | Each instance of damage you deal to an enemy while airborne restores one spent air jump, up to your current capacity. |
 
 Air jumps use their usual 1 AP. Spare Step increases the number of jumps available, and Open Sky lets a player sustain airtime by following jumps with damaging hits. Extra High Stitch ranks add 10 percentage points of jump height. Late Lift adds 0.02 seconds per extra rank through rank V. Open Sky has one rank.
+
+### Dash Weaves draft
+
+For the first Blue Shore tuning pass, try raising the roll cooldown from 0.65 to 1.00 seconds, measured from the start of the roll. The current roll lasts 0.30 seconds and has 0.36 seconds of base invulnerability before Momentum bonuses. Tune a distinct air dash before drafting air-dash Weaves.
+
+| Rarity | Weave | Rank I proposal |
+| --- | --- | --- |
+| Common | **Long Step** | Roll 10% farther in the same amount of time. |
+| Rare | **Quick Reset** | Shaves 0.20 seconds off the proposed base cooldown, bringing it to 0.80 seconds. |
+| Epic | **Evasive Stitch** | Extends roll invulnerability by 0.10 seconds at the end of the roll. |
+| Legendary | **Breakthrough** | Dodge an enemy attack with a paid roll to earn one free follow-up roll in either direction. The follow-up can start as soon as the first roll ends and expires after 1 second. Only paid rolls earn a follow-up. |
+
+Evasive Stitch changes the roll's own protection window. Guarded Step stays in the hybrid pool because it grants a separate Resistance buff.
 
 ### Earlier offensive concepts
 
@@ -159,7 +172,8 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Momentum / Flow | Future Weaves that affect Momentum gain, loss, or the Flow state. | Varied actions build Momentum. Reaching 100 activates Flow, and the state continues as the meter drains toward zero. Future Weaves can change how players enter, sustain, or use that state. |
 | Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
 | Jump | High Stitch, Late Lift, Spare Step, Open Sky | Change jump height, ledge timing, and how many jumps a player can chain between landings. |
-| Traversal | Dash and grapple augments for a later pass. | Change how the player uses these traversal moves. The base kit can still complete the route. |
+| Dash | Long Step, Quick Reset, Evasive Stitch, Breakthrough | Change how the player covers ground, dodges attacks, and follows up a well-timed roll. |
+| Grapple | Augments for a later pass. | Change how the player uses the grapple. The base kit can still complete the route. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
 | Ability economy | Future AP recovery and cooldown Weaves. | Use equipment abilities more often. Try this once those abilities have distinct jobs. |
 
