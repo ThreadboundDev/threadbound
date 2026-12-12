@@ -98,7 +98,7 @@ The foundation has 24 Weaves, one of each rarity in each category. Every Weave w
 
 Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mending Stitch, Weightless Edge, Woven Momentum, and Unraveling fit the later hybrid pool. They connect crits to speed or crowd damage, attacks to healing, or movement to Resistance or damage.
 
-- **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
+- **Attack** uses base attack damage for standard weapon attacks. Damaging specials have a separate Skill Damage path. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
 - **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Jump and Dash have their own drafts. Grapple augments are deferred to the equipment-specific pass.
 - **Life** changes health capacity, recovery, and rescue from fatal enemy damage. Regrowth gains 0.5 percentage points of max HP healed per second per extra rank. Second Breath gains 5 percentage points of max HP healed per rank, up to 30% at rank III. The Last Thread has one rank. The two emergency cooldowns start when their effects trigger.
@@ -139,6 +139,19 @@ Blue Shore starts with six AP. Spent points normally recharge in parallel, with 
 | Legendary | **Open Spool** | Attempt an action you lack the AP to pay for. The action goes through and AP costs drop to zero for 3 seconds. Recharges in 45 seconds. |
 
 Keep the six existing HUD pips. Show charged reserve AP and total reserve capacity beside them, such as `+1/2`. Spend reserve AP first. At rank IV, Efficient Stitch refunds one whole AP per paid action. Higher ranks keep lowering the cost of multi-AP actions, up to the amount spent. Open Spool actions cost zero and generate zero refund credit.
+
+### Skill Damage Weaves draft
+
+The neutral smash and forward Spinning Slash are the first skills to use this path in Blue Shore. Other damaging skills can use the same Weaves as they come online.
+
+| Rarity | Weave | Rank I proposal |
+| --- | --- | --- |
+| Common | **Charged Thread** | +10% Skill Damage per rank. |
+| Rare | **Wide Weave** | Enemies after the first unique target hit by the same skill cast take 25% more skill damage from that cast. |
+| Epic | **Fray Mark** | A skill hit leaves a mark that deals 25% of that hit's damage over 2 seconds. Hitting a marked enemy with another skill refreshes one mark. |
+| Legendary | **Cross Stitch** | The first hit of a skill cast marks its impact location for 5 seconds. If another skill lands before it fades, a damaging thread snaps between the two impact points. Enemies it touches take 60% of the new skill's first hit damage. The new impact becomes the mark for the next cast. |
+
+Damage from Fray Mark and Cross Stitch is secondary. A direct hit from a skill cast starts each effect.
 
 ### Earlier offensive concepts
 
@@ -188,6 +201,7 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Dash | Long Step, Quick Reset, Evasive Stitch, Breakthrough | Change how the player covers ground, dodges attacks, and follows up a well-timed roll. |
 | Grapple | Deferred to the equipment-specific pass. | Build around the grapple on the equipped gloves. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
+| Skill Damage | Charged Thread, Wide Weave, Fray Mark, Cross Stitch | Build skill damage, hit crowds harder, or place successive skills to catch enemies between them. |
 | AP | Steady Current, Deep Reserve, Efficient Stitch, Open Spool | Build for faster recharge, more capacity, fractional refunds, or a burst of free actions. |
 
 Use Gunfire Reborn's Golden Goblets as a reference for choosing and ranking up an effect during a run. Risk of Rain 2 supplies examples of separately tuned stack values, and Riot's Arena and ARAM Mayhem augments show how rare effects can change the playstyle a player pursues. [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Riot's ARAM Mayhem design notes](https://www.leagueoflegends.com/en-gb/news/dev/dev-bringing-mayhem-to-aram/)
