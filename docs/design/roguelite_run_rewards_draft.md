@@ -83,7 +83,26 @@ Weaves change how the Threadborne fights during a run. Common Weaves improve a s
 
 Future equipment-specific Weaves enter the offer pool through the exact item currently equipped. Ranks earned for an item become dormant when it is swapped out and resume if it is re-equipped during the same run. Universal ranks stay active through swaps. Rarity colors can appear in the offer UI while the world retains its established use of color.
 
-### Offensive foundation
+### Six-category foundation
+
+The foundation has 24 Weaves, one of each rarity in each category. Every Weave works on its own. Its effect and any trigger belong to the same category. The effects below are rank I tuning proposals. The playtest catalog lists the current in-game tuning. [Current Blue Shore Weave catalog](../../Src/Tests/Roguelite/README.md#current-weave-catalog)
+
+| Category | Common | Rare | Epic | Legendary |
+| --- | --- | --- | --- | --- |
+| Attack | **Reinforced Thread** adds 5% attack damage. | **Follow Through** adds 40% damage to every third attack that lands. | **Deep Cut** adds 35% damage against enemies above 75% health. | **Closing Cut** doubles attack damage against enemies below 25% health. |
+| Attack Speed | **Quick Stitch** adds 8% attack speed. | **Quick Draw** shortens the first strike's windup by 15%. | **Fast Recovery** shortens combo-finisher recovery by 25%. | **Seamless Chain** starts a queued follow-up up to 0.08 seconds sooner after the preceding strike's hit window closes. |
+| Resistance | **Tight Weave** adds 10 Resistance. | **Steady Guard** adds 30 Resistance for the first damaging hit you take after 6 seconds without a hit. | **Staying Power** adds 12 Resistance for 4 seconds after each hit you take. Stacks up to three times, and a new hit refreshes the timer. | **Iron Weave** adds 25 Resistance and extends the mitigation curve from 35% at 99 Resistance to 45% at 125. |
+| Crit | **Keen Stitch** adds 5 percentage points of crit chance. | **Severing Edge** adds 0.10× to the crit multiplier. | **Perfect Severance** gives each crit a 50% chance to deal double its usual crit damage. | **Certain Cut** guarantees a crit after three consecutive landed attacks without one. Any crit resets the count. |
+| Move Speed / Flow | **Silken Step** adds 5% ground move speed. | **Fleet Turn** adds 25% ground acceleration and braking. | **Long Step** increases dash distance by 20% over the same duration. | **Airborne Flow** adds 25% to horizontal air speed and steering. |
+| Life | **Vital Thread** adds 10% max HP and preserves the current health percentage. | **Regrowth** restores 1% max HP per second after 4 seconds without taking damage. | **Second Breath** restores 20% max HP when a surviving hit drops you below 25% health. It can trigger once every 60 seconds. | **The Last Thread** saves you from a fatal combat hit and restores you to 30% max HP once every 120 seconds. |
+
+Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mending Stitch, Weightless Edge, Woven Momentum, and Unraveling fit the later hybrid pool. They connect crits to speed or crowd damage, attacks to healing, or movement to Resistance or damage.
+
+- **Attack Speed** keeps the existing combo speed cap and a usable follow-up input window. Each timing change moves the relevant animation and combat phase together.
+- **Move Speed / Flow** changes movement values such as steering, acceleration, and dash distance. These Weaves use movement values directly so their bonuses stay within the path.
+- **Life** changes health capacity, recovery, and rescue from fatal damage. Resistance changes the amount of incoming damage. The Last Thread uses its healing effect as the rescue.
+
+### Earlier offensive concepts
 
 | Rarity | Weave | First rank | Additional ranks |
 | --- | --- | --- | --- |
@@ -98,7 +117,7 @@ Future equipment-specific Weaves enter the offer pool through the exact item cur
 | Epic | Woven Momentum | Grapple, dash, or land a pogo to empower the next landed attack for +60% damage. The window lasts 4 seconds and the 3-second cooldown starts on the hit. | +30% damage per rank. |
 | Legendary | Unraveling | Critical hits have a 50% chance to send snapped threads outward, hitting the original target and nearby enemies. The blast deals 75% of the triggering hit's pre-critical damage within 192 px. | Rank II gives 75% chance, 100% damage, and 224 px. Rank III gives 100% chance, 125% damage, and 256 px. |
 
-### Defensive foundation
+### Earlier defensive concepts
 
 | Rarity | Weave | First rank | Additional ranks |
 | --- | --- | --- | --- |
