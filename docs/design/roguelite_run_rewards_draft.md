@@ -100,8 +100,17 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 
 - **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
-- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Review dash, jump, and grapple augments in a later Traversal pass.
+- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Jump has its own draft. Dash and grapple augments are future Traversal Weaves.
 - **Life** changes health capacity, recovery, and rescue from fatal enemy damage. Regrowth gains 0.5 percentage points of max HP healed per second per extra rank. Second Breath gains 5 percentage points of max HP healed per rank, up to 30% at rank III. The Last Thread has one rank. The two emergency cooldowns start when their effects trigger.
+
+### Jump Weaves draft
+
+| Rarity | Weave | Rank I proposal |
+| --- | --- | --- |
+| Common | **High Stitch** | Grounded jumps reach 10% higher when held. Releasing Jump early still gives a short hop. |
+| Rare | **Late Lift** | Adds 0.08 seconds to the window for a ground jump after leaving a ledge, increasing it from 0.10 to 0.18 seconds in Blue Shore. |
+| Epic | **Rebound Stitch** | A successful pogo restores a spent air jump once between landings. The restored jump costs its usual 1 AP. |
+| Legendary | **Open Sky** | After spending your air jump, press and hold Jump while falling to hover for up to 1.25 seconds. Horizontal steering stays available. Release Jump to resume falling. Refreshes on landing. |
 
 ### Earlier offensive concepts
 
@@ -147,7 +156,8 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Attack speed | Quick Stitch, Gathering Tempo | Shorten attack cycles and sustain faster tempo with critical hits. Gathering Tempo also serves the critical path. |
 | Momentum / Flow | Future Weaves that affect Momentum gain, loss, or the Flow state. | Varied actions build Momentum. Reaching 100 activates Flow, and the state continues as the meter drains toward zero. Future Weaves can change how players enter, sustain, or use that state. |
 | Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
-| Traversal | Dash, jump, and grapple augments for a later pass. | Change how the player uses traversal moves. The base kit can still complete the route. |
+| Jump | High Stitch, Late Lift, Rebound Stitch, Open Sky | Change jump height, ledge timing, air-jump recovery, and control over descent. |
+| Traversal | Dash and grapple augments for a later pass. | Change how the player uses these traversal moves. The base kit can still complete the route. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
 | Ability economy | Future AP recovery and cooldown Weaves. | Use equipment abilities more often. Try this once those abilities have distinct jobs. |
 
