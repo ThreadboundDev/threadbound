@@ -19,21 +19,49 @@ Inventory shows the current loadout, run stats, and Weaves in three columns. Att
 
 Threadlings grant 2 EXP, Loomkin grant 3, Snagbacks grant 4, and Tensioners grant 5. Green, blue, yellow, and red outlines add 1, 2, 3, and 4 EXP respectively. Enemies spawned at or after 10, 20, and 30 minutes grant a clock bonus of +1, +2, and +3 EXP, capped at +3. The crescent between the Pattern and AP orbs shows progress. Extra EXP carries into the next reward, and the **Y** offer leaves earned EXP and future costs alone.
 
-| Weave | First rank | Each additional rank |
-| --- | --- | --- |
-| Reinforced Thread | +5% attack damage. | +5 percentage points. |
-| Quick Stitch | +8% attack speed. | +8 percentage points. |
-| Vital Thread | +10% maximum health. Your current health percentage stays the same. | +10 percentage points. |
-| Weightless Edge | +15% attack damage while airborne. | +10 percentage points. |
-| Woven Momentum | Grapple, dash, or pogo for +60% damage on your next landed enemy hit. The effect lasts up to 4 seconds and recharges 3 seconds after that hit. | +30 percentage points. |
-| Keen Stitch | +5 percentage points of crit chance. | +5 percentage points up to 100% total. |
-| Severing Edge | +0.10× critical damage multiplier. | +0.10× per rank. |
-| Gathering Tempo | A landed crit grants +15% attack speed for 4 seconds. Each crit refreshes the buff. | +10 percentage points of attack speed and +0.5 seconds per rank. |
-| Perfect Severance (Epic) | Crits have a 50% chance to deal double their usual crit damage and display a red number. | 100% at rank II. |
-| Unraveling (Legendary) | Crits have a 50% chance to hit the original target and nearby enemies for 75% of the pre-crit damage within 192 px. | Rank II grants 75% chance, 100% damage, and 224 px. Rank III grants 100% chance, 125% damage, and 256 px. |
-| Tight Weave (Common) | +10 Resistance. | +10 per rank. |
-| Mending Stitch (Rare) | Every fourth attack that damages an enemy restores 1.5% max HP, rounded to whole HP. The next count begins after a 3-second cooldown. | +1 percentage point of max HP per rank. |
-| Guarded Step (Rare) | A dash grants +20 Resistance for 2.5 seconds. Dashing again refreshes the buff. | +10 Resistance and +0.5 seconds per rank. |
+### Current Weave catalog
+
+Each category names the main effect. Triggers such as dashing, landing a crit, and staying airborne are listed with the effect.
+
+#### Health and healing
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Vital Thread | Common | +10% maximum health. Your current health percentage stays the same. | +10 percentage points per rank. |
+| Mending Stitch | Rare | Every fourth attack that damages an enemy restores 1.5% max HP, rounded to whole HP. The next count begins after a 3-second cooldown. | +1 percentage point of max HP healed per rank. |
+
+#### Resistance
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Tight Weave | Common | +10 Resistance. | +10 Resistance per rank. |
+| Guarded Step | Rare | Dashing grants +20 Resistance for 2.5 seconds. Another dash refreshes the buff. | +10 Resistance and +0.5 seconds per rank. |
+
+#### Attack damage
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Reinforced Thread | Common | +5% attack damage. | +5 percentage points per rank. |
+| Weightless Edge | Rare | +15% attack damage while airborne. | +10 percentage points per rank. |
+| Woven Momentum | Epic | A grapple, dash, or pogo primes your next landed enemy hit for +60% damage. The window lasts 4 seconds and the cooldown lasts 3 seconds after that hit. | +30 percentage points per rank. |
+
+#### Attack speed
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Quick Stitch | Common | +8% attack speed. | +8 percentage points per rank. |
+| Gathering Tempo | Rare | A landed crit grants +15% attack speed for 4 seconds. Another crit refreshes the buff. | +10 percentage points of attack speed and +0.5 seconds per rank. |
+
+#### Critical hits
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Keen Stitch | Common | +5 percentage points of crit chance. | +5 percentage points per rank, up to 100% total crit chance. |
+| Severing Edge | Common | +0.10× critical damage multiplier. | +0.10× per rank. |
+| Perfect Severance | Epic | Crits have a 50% chance to deal double their usual crit damage and display a red number. | Rank II guarantees doubled crits and is the maximum. |
+| Unraveling | Legendary | Crits have a 50% chance to hit the original target and nearby enemies for 75% of the pre-crit damage within 192 px. | Rank II gives 75% chance, 100% damage, and 224 px. Rank III gives 100% chance, 125% damage, and 256 px, and is the maximum. |
+
+### Playtest rules
 
 Offers use the cascading rarity rolls across the available tiers. **Y** is repeatable and uses the same pool as earned rewards.
 

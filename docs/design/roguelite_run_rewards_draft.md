@@ -115,6 +115,8 @@ Future equipment-specific Weaves enter the offer pool through the exact item cur
 
 ### Build paths
 
+See the playtest reference for the live pool, rarities, and stack values. [Current Blue Shore Weave catalog](../../Src/Tests/Roguelite/README.md#current-weave-catalog)
+
 Paths describe what gets stronger as the player takes related Weaves. A run can mix paths freely, and each eligible Weave can appear on its own. Rarity determines the kind of effect on offer. Rank determines what another pick of that same Weave improves. For example, Keen Stitch and Unraveling share a path, and players can discover either one first.
 
 | Path | Starting choices | What a deeper build should change |
