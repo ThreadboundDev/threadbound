@@ -100,7 +100,7 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 
 - **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. Follow Through counts each landed swing once and adds 20 percentage points per extra rank. First and Final Cut checks the enemy's health before the hit and adds 10 percentage points per extra rank. Echo Strike has one rank and uses damage before conditional bonuses and crits, including Reinforced Thread.
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
-- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Jump and Dash have their own drafts. Grapple augments are future work.
+- **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Jump and Dash have their own drafts. Grapple augments are deferred to the equipment-specific pass.
 - **Life** changes health capacity, recovery, and rescue from fatal enemy damage. Regrowth gains 0.5 percentage points of max HP healed per second per extra rank. Second Breath gains 5 percentage points of max HP healed per rank, up to 30% at rank III. The Last Thread has one rank. The two emergency cooldowns start when their effects trigger.
 
 ### Jump Weaves draft
@@ -126,6 +126,19 @@ Blue Shore uses a 1.00-second roll cooldown, measured from the start of the roll
 | Legendary | **Breakthrough** | Dodge an enemy attack with a paid roll to earn one free follow-up roll in either direction. The follow-up can start as soon as the first roll ends and expires after 1 second. Only paid rolls earn a follow-up. |
 
 Extra Long Step ranks add 10 percentage points of distance. Quick Reset subtracts another 0.05 seconds per rank through rank III. Evasive Stitch adds another 0.02 seconds of invulnerability per rank through rank III. Breakthrough has one rank, and its free roll uses the original paid roll's cooldown. Guarded Step stays in the hybrid pool because it grants a separate Resistance buff.
+
+### AP Weaves draft
+
+Blue Shore starts with six AP. Spent points normally recharge in parallel, with a base time of 10 seconds per point. An air jump or paid roll spends 1 AP. The neutral special spends 2 AP.
+
+| Rarity | Weave | Rank I proposal |
+| --- | --- | --- |
+| Common | **Steady Current** | +10% AP recharge rate per rank. |
+| Rare | **Deep Reserve** | +1 maximum AP per rank. Each new point starts charged. |
+| Epic | **Efficient Stitch** | Spending at least 2 AP on a single action immediately refunds 1 AP. Recharges in 8 seconds. |
+| Legendary | **Open Spool** | Spending your last AP immediately refills your entire AP pool. Recharges in 30 seconds. |
+
+Open Spool takes priority if both refunds trigger on the same spend. Efficient Stitch stays ready. Deep Reserve requires the run HUD and player capacity to support values above the current six-point limit.
 
 ### Earlier offensive concepts
 
@@ -173,9 +186,9 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
 | Jump | High Stitch, Late Lift, Spare Step, Open Sky | Change jump height, ledge timing, and how many jumps a player can chain between landings. |
 | Dash | Long Step, Quick Reset, Evasive Stitch, Breakthrough | Change how the player covers ground, dodges attacks, and follows up a well-timed roll. |
-| Grapple | Augments for a later pass. | Change how the player uses the grapple. The base kit can still complete the route. |
+| Grapple | Deferred to the equipment-specific pass. | Build around the grapple on the equipped gloves. |
 | Attack damage | Reinforced Thread, Follow Through | Improve each hit or build toward a predictable burst. |
-| Ability economy | Future AP recovery and cooldown Weaves. | Use equipment abilities more often. Try this once those abilities have distinct jobs. |
+| AP | Steady Current, Deep Reserve, Efficient Stitch, Open Spool | Build for faster recharge, more capacity, cheaper multi-point actions, or a second full burst. |
 
 Use Gunfire Reborn's Golden Goblets as a reference for choosing and ranking up an effect during a run. Risk of Rain 2 supplies examples of separately tuned stack values, and Riot's Arena and ARAM Mayhem augments show how rare effects can change the playstyle a player pursues. [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Riot's ARAM Mayhem design notes](https://www.leagueoflegends.com/en-gb/news/dev/dev-bringing-mayhem-to-aram/)
 
