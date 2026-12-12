@@ -18,6 +18,11 @@ var gathering_tempo_left := 0.0
 var guarded_step_left := 0.0
 var mending_cooldown_left := 0.0
 var mending_attacks := 0
+var _bob_and_weave_left := 0.0
+var _slipstream_warmup := 0.0
+var _slipstream_left := 0.0
+var _thread_the_needle_left := 0.0
+var _needle_enemy_cooldowns: Dictionary[int, float] = {}
 var _weave_base_health := 0
 var _resolving_grapple_hit := false
 var _crit_rng := RandomNumberGenerator.new()
@@ -51,7 +56,19 @@ func _physics_process(delta: float) -> void:
 	gathering_tempo_left = maxf(0.0, gathering_tempo_left - delta)
 	guarded_step_left = maxf(0.0, guarded_step_left - delta)
 	mending_cooldown_left = maxf(0.0, mending_cooldown_left - delta)
+	_bob_and_weave_left = maxf(0.0, _bob_and_weave_left - delta)
+	_slipstream_left = maxf(0.0, _slipstream_left - delta)
+	_thread_the_needle_left = maxf(0.0, _thread_the_needle_left - delta)
+	for enemy_id: int in _needle_enemy_cooldowns.keys():
+		var remaining := _needle_enemy_cooldowns[enemy_id] - delta
+		if remaining <= 0.0:
+			_needle_enemy_cooldowns.erase(enemy_id)
+		else:
+			_needle_enemy_cooldowns[enemy_id] = remaining
+	var previous_position := global_position
 	super._physics_process(delta)
+	if not is_dead and (weave_ranks.has(Weaves.SLIPSTREAM) or weave_ranks.has(Weaves.THREAD_THE_NEEDLE)):
+		_update_move_speed_weaves(previous_position, delta)
 
 
 func add_run_weave(id: StringName) -> void:
@@ -74,6 +91,11 @@ func reset_run_weaves() -> void:
 	guarded_step_left = 0.0
 	mending_cooldown_left = 0.0
 	mending_attacks = 0
+	_bob_and_weave_left = 0.0
+	_slipstream_warmup = 0.0
+	_slipstream_left = 0.0
+	_thread_the_needle_left = 0.0
+	_needle_enemy_cooldowns.clear()
 	_attack_sequence = 0
 	_last_mending_attack = -1
 	_follow_through_hits = 0
@@ -107,6 +129,9 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"attack_speed": get_momentum_attack_speed_multiplier(),
 		"attack_speed_bonus": _attack_speed_weave_bonus(),
 		"attack_speed_capped": _uncapped_attack_speed() > _attack_speed_cap(),
+		"move_speed": speed * get_momentum_move_speed_multiplier(),
+		"swim_speed": get_swim_cruise_speed(),
+		"move_speed_bonus": _move_speed_weave_bonus(),
 		"crit_chance": _crit_chance(),
 		"crit_damage": _crit_damage_multiplier(),
 		"skill_damage": player_stats.skill_damage_multiplier,
@@ -136,6 +161,58 @@ func _set_run_max_health(new_max: int) -> void:
 
 func _weave_bonus(id: StringName) -> float:
 	return Weaves.bonus(id, weave_ranks.get(id, 0))
+
+
+func get_momentum_move_speed_multiplier() -> float:
+	return super.get_momentum_move_speed_multiplier() * (1.0 + _move_speed_weave_bonus())
+
+
+func get_swim_cruise_speed() -> float:
+	return super.get_swim_cruise_speed() * (1.0 + _move_speed_weave_bonus())
+
+
+func _move_speed_weave_bonus() -> float:
+	var bonus := _weave_bonus(Weaves.SILKEN_STEP)
+	if _bob_and_weave_left > 0.0:
+		bonus += _weave_bonus(Weaves.BOB_AND_WEAVE)
+	if _slipstream_left > 0.0:
+		bonus += _weave_bonus(Weaves.SLIPSTREAM)
+	if _thread_the_needle_left > 0.0:
+		bonus += _weave_bonus(Weaves.THREAD_THE_NEEDLE)
+	return bonus
+
+
+func _update_move_speed_weaves(previous_position: Vector2, delta: float) -> void:
+	var horizontal := Input.get_axis(&"move_left", &"move_right")
+	var direction := _get_swim_input_direction(horizontal) if is_in_prototype_water() else Vector2(horizontal, 0.0)
+	var moving := not is_hurt and not is_dash_active() and direction.dot(global_position - previous_position) > 0.01
+	if weave_ranks.has(Weaves.SLIPSTREAM):
+		if moving:
+			_slipstream_warmup = minf(_slipstream_warmup + delta, Weaves.SLIPSTREAM_WARMUP)
+			if _slipstream_warmup >= Weaves.SLIPSTREAM_WARMUP or _slipstream_left > 0.0:
+				_slipstream_left = Weaves.SLIPSTREAM_STOP_GRACE
+		else:
+			_slipstream_warmup = 0.0
+	if moving and weave_ranks.has(Weaves.THREAD_THE_NEEDLE):
+		_check_needle_pass(previous_position)
+
+
+func _check_needle_pass(previous_position: Vector2) -> void:
+	var radius_squared := Weaves.THREAD_THE_NEEDLE_RANGE * Weaves.THREAD_THE_NEEDLE_RANGE
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Node2D
+		if not enemy or _needle_enemy_cooldowns.has(enemy.get_instance_id()):
+			continue
+		var enemy_health := enemy.get_node_or_null("HealthComponent") as HealthComponent
+		if not enemy_health or enemy_health.is_dead:
+			continue
+		var point := enemy.global_position
+		if previous_position.distance_squared_to(point) <= radius_squared:
+			continue
+		var closest := Geometry2D.get_closest_point_to_segment(point, previous_position, global_position)
+		if closest.distance_squared_to(point) <= radius_squared:
+			_thread_the_needle_left = Weaves.THREAD_THE_NEEDLE_DURATION
+			_needle_enemy_cooldowns[enemy.get_instance_id()] = Weaves.THREAD_THE_NEEDLE_ENEMY_COOLDOWN
 
 
 func get_effective_resistance() -> int:
@@ -306,6 +383,8 @@ func _crit_damage_multiplier() -> float:
 func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageData:
 	if damage.is_secondary or not receiver or not receiver.is_in_group(&"enemies"):
 		return damage
+	if weave_ranks.has(Weaves.BOB_AND_WEAVE):
+		_bob_and_weave_left = Weaves.BOB_AND_WEAVE_DURATION
 	_record_mending_attack(damage)
 	var hit := damage
 	if is_attacking and not current_attack_is_special and (damage.is_melee or _resolving_grapple_hit):

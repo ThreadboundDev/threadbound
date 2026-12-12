@@ -13,6 +13,10 @@ const QUICK_STITCH := &"quick_stitch"
 const SWIFT_FORM := &"swift_form"
 const ACCELERANDO := &"accelerando"
 const UNBROKEN_CHAIN := &"unbroken_chain"
+const SILKEN_STEP := &"silken_step"
+const BOB_AND_WEAVE := &"bob_and_weave"
+const SLIPSTREAM := &"slipstream"
+const THREAD_THE_NEEDLE := &"thread_the_needle"
 const VITAL_THREAD := &"vital_thread"
 const WEIGHTLESS_EDGE := &"weightless_edge"
 const WOVEN_MOMENTUM := &"woven_momentum"
@@ -36,6 +40,12 @@ const FOLLOW_THROUGH_ATTACKS := 3
 const FIRST_CUT_HEALTH := 0.8
 const FINAL_CUT_HEALTH := 0.2
 const ECHO_STRIKE_DELAY := 0.25
+const BOB_AND_WEAVE_DURATION := 2.0
+const SLIPSTREAM_WARMUP := 1.5
+const SLIPSTREAM_STOP_GRACE := 0.5
+const THREAD_THE_NEEDLE_RANGE := 150.0
+const THREAD_THE_NEEDLE_DURATION := 1.5
+const THREAD_THE_NEEDLE_ENEMY_COOLDOWN := 6.0
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -114,6 +124,22 @@ const WEAVES := {
 		"name": "Unbroken Chain", "rarity": Rarity.LEGENDARY, "first": 0.0, "per_rank": 0.0, "max_rank": 1,
 		"effect": "follow-up after a landed finisher", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
+	SILKEN_STEP: {
+		"name": "Silken Step", "rarity": Rarity.COMMON, "first": 0.05, "per_rank": 0.05,
+		"effect": "move speed", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
+	BOB_AND_WEAVE: {
+		"name": "Bob and Weave", "rarity": Rarity.RARE, "first": 0.15, "per_rank": 0.05,
+		"effect": "move speed after a landed attack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	SLIPSTREAM: {
+		"name": "Slipstream", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05,
+		"effect": "move speed while moving continuously", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
+	THREAD_THE_NEEDLE: {
+		"name": "Thread the Needle", "rarity": Rarity.LEGENDARY, "first": 0.60, "per_rank": 0.0, "max_rank": 1,
+		"effect": "move speed after moving close to an enemy", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
 }
 
 
@@ -157,6 +183,16 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == SILKEN_STEP:
+		return "Applies to running, air movement, and swimming."
+	if id == BOB_AND_WEAVE:
+		return "Lasts %ss. Another direct hit refreshes it." % str(BOB_AND_WEAVE_DURATION).trim_suffix(".0")
+	if id == SLIPSTREAM:
+		return "Starts after %.1fs of movement. Wears off after %.1fs without it." % [SLIPSTREAM_WARMUP, SLIPSTREAM_STOP_GRACE]
+	if id == THREAD_THE_NEEDLE:
+		return "Lasts %.1fs. Pass another enemy to refresh it. Each enemy recharges in %ds." % [
+			THREAD_THE_NEEDLE_DURATION, int(THREAD_THE_NEEDLE_ENEMY_COOLDOWN),
+		]
 	if id == SWIFT_FORM:
 		return "Shortens the phases before and after a standard weapon swing's hit window."
 	if id == ACCELERANDO:

@@ -164,6 +164,7 @@ func verify() -> void:
 	await verify_base_attack_weaves()
 	await verify_stacked_combo()
 	await verify_attack_speed_weaves()
+	await verify_move_speed_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -472,6 +473,10 @@ func verify_run_inventory() -> void:
 		and health_row.get_child(2).text == "+20%", "The stat sheet shows live HP and the stacked Vital Thread bonus.")
 	var speed_row := page.get_node("%StatRows").get_child(4)
 	check(speed_row.get_child(2).text == "+16%", "The attack-speed row reports the current Quick Stitch bonus.")
+	var movement: Dictionary = player.call("get_run_inventory_snapshot")
+	check(read_stat_row(page.get_node("%StatRows"), "Run speed") == "%d px/s" % roundi(movement.move_speed)
+		and read_stat_row(page.get_node("%StatRows"), "Swim speed") == "%d px/s" % roundi(movement.swim_speed),
+		"The stat sheet shows both Weave-adjusted movement speeds.")
 	var chance_row := page.get_node("%StatRows").get_child(6)
 	var crit_damage_row := page.get_node("%StatRows").get_child(8)
 	check(chance_row.get_child(1).text == "15%" and chance_row.get_child(2).text == "+10%"
@@ -1054,6 +1059,116 @@ func measure_weave_combo(ranks: Vector4i, landed_swings: Array[int] = [0, 1, 2, 
 	check(valid_poses, "Every active strike uses the matching authored pose and preserves swing order.")
 	target.queue_free()
 	return timings
+
+
+func verify_move_speed_weaves() -> void:
+	var previous_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var original: Dictionary = player.call("get_run_inventory_snapshot")
+	await pick_test_weave(Weaves.SILKEN_STEP)
+	await pick_test_weave(Weaves.SILKEN_STEP)
+	var stacked: Dictionary = player.call("get_run_inventory_snapshot")
+	check(is_equal_approx(stacked.move_speed, original.move_speed * 1.10)
+		and is_equal_approx(stacked.swim_speed, original.swim_speed * 1.10),
+		"Two Silken Step ranks add 10% to both regular movement caps.")
+	action(&"move_right", true)
+	await frames(3)
+	check(is_equal_approx(player.velocity.x, stacked.move_speed), "Silken Step increases real running speed.")
+	action(&"Jump", true)
+	await frames(5)
+	action(&"Jump", false)
+	action(&"move_right", false)
+	var air_control: float = player.get("air_control_mult") * player.call("get_momentum_air_control_multiplier")
+	var airborne: Dictionary = player.call("get_run_inventory_snapshot")
+	check(not player.is_on_floor() and is_equal_approx(player.velocity.x, airborne.move_speed * air_control),
+		"Silken Step also increases normal horizontal air movement (%s px/s)." % player.velocity.x)
+	await move_to(Vector2(2790, 1200))
+	action(&"move_right", true)
+	await frames(20)
+	action(&"move_right", false)
+	check(player.call("is_in_prototype_water") and is_equal_approx(player.velocity.x, stacked.swim_speed),
+		"The higher swim speed is reached through the real lake controls.")
+
+	await move_to(Vector2(650, 730))
+	player.call("add_run_weave", Weaves.BOB_AND_WEAVE)
+	player.call("add_run_weave", Weaves.SLIPSTREAM)
+	player.call("add_run_weave", Weaves.THREAD_THE_NEEDLE)
+	var target := make_crit_target(Vector2(1950, 730))
+	var hurtbox := target.get_node("Hurtbox") as Area2D
+	check(hit(hurtbox, 1, player) and is_equal_approx(move_speed_test_bonus(), 0.25),
+		"A landed hit adds Bob and Weave's 15% to Silken Step's 10%.")
+	await frames(20)
+	var bob_remaining: float = player.get("_bob_and_weave_left")
+	var secondary := DamageData.new()
+	secondary.source = player
+	secondary.amount = 1
+	secondary.is_secondary = true
+	check(hurtbox.receive_hit(secondary) and is_equal_approx(float(player.get("_bob_and_weave_left")), bob_remaining),
+		"Secondary damage leaves Bob and Weave's existing timer alone.")
+	await frames(12)
+	check(hit(hurtbox, 1, player) and is_equal_approx(float(player.get("_bob_and_weave_left")), Weaves.BOB_AND_WEAVE_DURATION),
+		"A new direct hit refreshes Bob and Weave.")
+	action(&"move_right", true)
+	await frames(78)
+	check(is_zero_approx(float(player.get("_slipstream_left"))), "Slipstream waits for 1.5 seconds of movement.")
+	await frames(23)
+	check(is_equal_approx(move_speed_test_bonus(), 0.45), "Slipstream adds 20% after the warmup alongside both earlier bonuses.")
+	target.global_position = player.global_position + Vector2(190, 0)
+	await frames(8)
+	action(&"move_right", false)
+	check(is_equal_approx(move_speed_test_bonus(), 1.05), "Passing an enemy adds Thread the Needle for a combined 105% move speed bonus.")
+	await frames(15)
+	check(float(player.get("_slipstream_left")) > 0.0, "Slipstream survives a short stop.")
+	await frames(20)
+	check(is_zero_approx(float(player.get("_slipstream_left"))) and is_zero_approx(float(player.get("_bob_and_weave_left"))),
+		"Bob and Weave and Slipstream expire independently.")
+	target.queue_free()
+	await verify_thread_the_needle()
+	room.restart()
+	check(is_zero_approx(move_speed_test_bonus()) and player.get("_needle_enemy_cooldowns").is_empty(),
+		"Retry clears movement buffs and per-enemy cooldowns.")
+	room.spawns_paused = previous_pause
+
+
+func move_speed_test_bonus() -> float:
+	var stats: Dictionary = player.call("get_run_inventory_snapshot")
+	return stats.move_speed_bonus
+
+
+func verify_thread_the_needle() -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var start := player.global_position
+	await pick_test_weave(Weaves.THREAD_THE_NEEDLE)
+	var first := make_crit_target(start + Vector2(185, 0))
+	var second := make_crit_target(start + Vector2(420, 0))
+	action(&"move_right", true)
+	await frames(8)
+	var cooldowns: Dictionary = player.get("_needle_enemy_cooldowns")
+	check(is_equal_approx(move_speed_test_bonus(), 0.60) and cooldowns.has(first.get_instance_id()) and cooldowns.size() == 1,
+		"Entering one living enemy's range starts Thread the Needle without an attack.")
+	await frames(25)
+	action(&"move_right", false)
+	check(cooldowns.has(second.get_instance_id()) and float(player.get("_thread_the_needle_left")) > 1.2,
+		"Passing a second enemy refreshes the burst while the first is on cooldown.")
+	second.queue_free()
+	await move_to(start)
+	var left: float = player.get("_thread_the_needle_left")
+	action(&"move_right", true)
+	await frames(12)
+	action(&"move_right", false)
+	check(float(player.get("_thread_the_needle_left")) < left, "Reentering the first enemy's range during cooldown does not refresh the burst.")
+	await frames(355)
+	check(cooldowns.is_empty() and is_zero_approx(move_speed_test_bonus()), "A lone target recharges independently after six seconds.")
+	await move_to(start)
+	action(&"move_right", true)
+	await frames(8)
+	action(&"move_right", false)
+	check(cooldowns.has(first.get_instance_id()) and is_equal_approx(move_speed_test_bonus(), 0.60),
+		"Leaving and reentering a lone enemy's range after cooldown starts another burst.")
+	first.queue_free()
 
 
 func seed_normal_hit() -> void:

@@ -58,6 +58,17 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 | Unbroken Chain | Legendary | Queue a follow-up after a landed ground finisher to restart immediately when its hit window closes. | Rank I is the maximum. |
 | Gathering Tempo | Rare | A landed crit grants +15% attack speed for 4 seconds. Another crit refreshes the buff. | +10 percentage points of attack speed and +0.5 seconds per rank. |
 
+#### Move speed
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Silken Step | Common | +5% movement speed. | +5 percentage points per rank. |
+| Bob and Weave | Rare | A landed attack grants +15% movement speed for 2 seconds. Another direct hit refreshes the buff. | +5 percentage points per rank. |
+| Slipstream | Epic | Move for 1.5 seconds to gain +20% movement speed. It wears off after 0.5 seconds without movement. | +5 percentage points per rank. |
+| Thread the Needle | Legendary | Move within 150 px of a living enemy to gain +60% movement speed for 1.5 seconds. A different enemy can refresh the buff right away. Each enemy can trigger it again after 6 seconds if you leave and reenter its range. | Rank I is the maximum. |
+
+Move Speed bonuses add together on regular running, horizontal air movement, and swimming. Inventory shows the resulting run and swim speeds and the active Weave bonus.
+
 #### Critical hits
 
 | Weave | Rarity | First rank | Additional ranks |

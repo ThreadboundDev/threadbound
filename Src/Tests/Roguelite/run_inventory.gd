@@ -100,6 +100,9 @@ func _show_stats(stats: Dictionary) -> void:
 	_add_stat_row("Action points", "%d / %d" % [stats.ap.x, stats.ap.y])
 	_add_stat_row("AP recharge", _percent(stats.ap_recharge))
 	_add_stat_row("Momentum gain", _percent(stats.momentum_gain))
+	var move_bonus := "+%s" % _percent(stats.move_speed_bonus) if stats.move_speed_bonus > 0.0 else ""
+	_add_stat_row("Run speed", "%d px/s" % roundi(stats.move_speed), move_bonus)
+	_add_stat_row("Swim speed", "%d px/s" % roundi(stats.swim_speed), move_bonus)
 	if ranks.has(Weaves.WEIGHTLESS_EDGE):
 		_add_stat_row("Airborne damage", Weaves.bonus_text(Weaves.WEIGHTLESS_EDGE, ranks[Weaves.WEIGHTLESS_EDGE]))
 	if ranks.has(Weaves.WOVEN_MOMENTUM):

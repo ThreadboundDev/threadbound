@@ -1928,12 +1928,17 @@ func _process_prototype_swim_movement(delta: float, horizontal_input: float) -> 
 	if _prototype_swim_exit_lock_timer > 0.0:
 		return
 	var input_direction := _get_swim_input_direction(horizontal_input)
-	var target := input_direction * lake_swim_speed
+	var cruise_speed := get_swim_cruise_speed()
+	var target := input_direction * cruise_speed
 	var rate := lake_swim_acceleration if input_direction.length_squared() > 0.001 else lake_swim_braking
 	# A dash or bulb may exceed cruise speed; shed that excess progressively.
-	if velocity.length() > lake_swim_speed + 30.0 and input_direction.dot(velocity) > 0.0:
+	if velocity.length() > cruise_speed + 30.0 and input_direction.dot(velocity) > 0.0:
 		rate = lake_swim_burst_resistance
 	velocity = velocity.move_toward(target, rate * delta)
+
+
+func get_swim_cruise_speed() -> float:
+	return lake_swim_speed
 
 
 func _get_swim_input_direction(horizontal_input: float) -> Vector2:
