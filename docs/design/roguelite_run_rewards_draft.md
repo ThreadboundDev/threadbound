@@ -89,7 +89,7 @@ The foundation has 24 Weaves, one of each rarity in each category. Every Weave w
 
 | Category | Common | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- |
-| Attack | **Reinforced Thread** adds 5% attack damage. | **Follow Through** adds 40% damage to every third attack that lands. | **Deep Cut** adds 35% damage against enemies above 75% health. | **Closing Cut** doubles attack damage against enemies below 25% health. |
+| Attack | **Reinforced Thread** adds 5% base attack damage. | **Follow Through** adds 40% base attack damage to every third attack that lands. | **First and Final Cut** adds 35% base attack damage against enemies at 80% health or higher, or at 20% or lower. | **Echo Strike** repeats each landed weapon swing at its original location after 0.25 seconds, dealing 60% of the swing's base attack damage in the same area. |
 | Attack Speed | **Quick Stitch** adds 8% attack speed. | **Quick Draw** shortens the first strike's windup by 15%. | **Fast Recovery** shortens combo-finisher recovery by 25%. | **Seamless Chain** starts a queued follow-up up to 0.08 seconds sooner after the preceding strike's hit window closes. |
 | Resistance | **Tight Weave** adds 10 Resistance. | **Steady Guard** adds 30 Resistance for the first damaging hit you take after 6 seconds without a hit. | **Staying Power** adds 12 Resistance for 4 seconds after each hit you take. Stacks up to three times, and a new hit refreshes the timer. | **Iron Weave** adds 25 Resistance and extends the mitigation curve from 35% at 99 Resistance to 45% at 125. |
 | Crit | **Keen Stitch** adds 5 percentage points of crit chance. | **Severing Edge** adds 0.10× to the crit multiplier. | **Perfect Severance** gives each crit a 50% chance to deal double its usual crit damage. | **Certain Cut** guarantees a crit after three consecutive landed attacks without one. Any crit resets the count. |
@@ -98,6 +98,7 @@ The foundation has 24 Weaves, one of each rarity in each category. Every Weave w
 
 Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mending Stitch, Weightless Edge, Woven Momentum, and Unraveling fit the later hybrid pool. They connect crits to speed or crowd damage, attacks to healing, or movement to Resistance or damage.
 
+- **Attack** uses base attack damage for standard weapon attacks. Skill Damage can have its own Weaves later. First and Final Cut checks the enemy's health before the hit. Echo Strike creates one echo per landed swing. The echo deals a share of the original swing's base damage, and Follow Through counts original swings.
 - **Attack Speed** keeps the existing combo speed cap and a usable follow-up input window. Each timing change moves the relevant animation and combat phase together.
 - **Move Speed / Flow** changes movement values such as steering, acceleration, and dash distance. These Weaves use movement values directly so their bonuses stay within the path.
 - **Life** changes health capacity, recovery, and rescue from fatal damage. Resistance changes the amount of incoming damage. The Last Thread uses its healing effect as the rescue.
