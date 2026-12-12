@@ -6,6 +6,9 @@ const BREAKABLE_WALL := "res://Src/Environment/Greybox/greybox_breakable_wall.ts
 const WATER := "res://Src/Environment/Greybox/greybox_polygon_water.tscn"
 const HAZARD := "res://Src/Environment/Greybox/greybox_hazard.tscn"
 const BUMPER := "res://Src/Environment/Greybox/greybox_bumper.tscn"
+const STARTER_AIR_POCKET := [
+	Vector2(-192, -96), Vector2(192, -96), Vector2(192, 96), Vector2(-192, 96),
+]
 
 var plugin: EditorPlugin
 @onready var status: Label = %Status
@@ -21,7 +24,7 @@ func _ready() -> void:
 	%OneWay.pressed.connect(_add.bind(SOLID, "OneWayBlock", true, {"one_way": true}))
 	%BreakableWall.pressed.connect(_add.bind(BREAKABLE_WALL, "BreakableWall", true, {}))
 	%Water.pressed.connect(_add_polygon_water)
-	%AirPocket.pressed.connect(_add.bind(WATER, "AirPocket", false, {"air_pocket": true}))
+	%AirPocket.pressed.connect(_add_air_pocket)
 	%EditWaterShape.pressed.connect(_edit_water_shape)
 	%MoveWater.pressed.connect(_select_water_root)
 	%Hazard.pressed.connect(_add.bind(HAZARD, "SpikeHazard", false, {}))
@@ -34,10 +37,10 @@ func _select_or_add_terrain() -> void:
 
 func _add_polygon_water() -> void:
 	_add(WATER, "Water", false, {})
-	set_status(
-		"Water added. Move it now, then press Edit Water Points to draw its shape.",
-		false
-	)
+
+
+func _add_air_pocket() -> void:
+	_add(WATER, "AirPocket", false, {"air_pocket": true, "points": PackedVector2Array(STARTER_AIR_POCKET)})
 
 
 func _edit_water_shape() -> void:
@@ -49,12 +52,7 @@ func _select_water_root() -> void:
 
 
 func _add(path: String, node_name: String, snap: bool, properties: Dictionary) -> void:
-	plugin.call("add_greybox_scene", path, node_name, snap)
-	var selected := EditorInterface.get_selection().get_selected_nodes()
-	if selected.size() != 1:
-		return
-	for property_name in properties:
-		selected[0].set(property_name, properties[property_name])
+	plugin.call("add_greybox_scene", path, node_name, snap, properties)
 
 
 func set_status(message: String, is_error: bool) -> void:

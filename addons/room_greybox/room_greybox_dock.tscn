@@ -60,7 +60,8 @@ text = "Breakable Wall"
 [node name="Water" type="Button" parent="Margin/Rows/Geometry"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Polygon Water"
+tooltip_text = "Add swimmable polygon water using the area's current water settings."
+text = "Add Water"
 
 [node name="EditWaterShape" type="Button" parent="Margin/Rows/Geometry"]
 unique_name_in_owner = true
@@ -70,7 +71,8 @@ text = "Edit Water / Air Points"
 [node name="AirPocket" type="Button" parent="Margin/Rows/Geometry"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Air Pocket"
+tooltip_text = "Add a dry polygon inside the current water. Move and shape it with the water tools."
+text = "Add Air Pocket"
 
 [node name="MoveWater" type="Button" parent="Margin/Rows/Geometry"]
 unique_name_in_owner = true
