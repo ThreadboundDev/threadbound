@@ -116,16 +116,16 @@ Air jumps use their usual 1 AP. Spare Step increases the number of jumps availab
 
 ### Dash Weaves draft
 
-For the first Blue Shore tuning pass, try raising the roll cooldown from 0.65 to 1.00 seconds, measured from the start of the roll. The current roll lasts 0.30 seconds and has 0.36 seconds of base invulnerability before Momentum bonuses. Tune a distinct air dash before drafting air-dash Weaves.
+Blue Shore uses a 1.00-second roll cooldown, measured from the start of the roll. The current roll lasts 0.30 seconds and has 0.36 seconds of base invulnerability before Momentum bonuses. Tune a distinct air dash before drafting air-dash Weaves.
 
 | Rarity | Weave | Rank I proposal |
 | --- | --- | --- |
 | Common | **Long Step** | Roll 10% farther in the same amount of time. |
-| Rare | **Quick Reset** | Shaves 0.20 seconds off the proposed base cooldown, bringing it to 0.80 seconds. |
+| Rare | **Quick Reset** | Shaves 0.20 seconds off the base cooldown, bringing it to 0.80 seconds. |
 | Epic | **Evasive Stitch** | Extends roll invulnerability by 0.10 seconds at the end of the roll. |
 | Legendary | **Breakthrough** | Dodge an enemy attack with a paid roll to earn one free follow-up roll in either direction. The follow-up can start as soon as the first roll ends and expires after 1 second. Only paid rolls earn a follow-up. |
 
-Evasive Stitch changes the roll's own protection window. Guarded Step stays in the hybrid pool because it grants a separate Resistance buff.
+Extra Long Step ranks add 10 percentage points of distance. Quick Reset subtracts another 0.05 seconds per rank through rank III. Evasive Stitch adds another 0.02 seconds of invulnerability per rank through rank III. Breakthrough has one rank, and its free roll uses the original paid roll's cooldown. Guarded Step stays in the hybrid pool because it grants a separate Resistance buff.
 
 ### Earlier offensive concepts
 

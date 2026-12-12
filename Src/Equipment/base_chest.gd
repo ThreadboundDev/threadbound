@@ -22,11 +22,14 @@ func handle_secondary(_delta: float, state: ActionState) -> void:
 		_start_dash()
 
 func _start_dash() -> bool:
-	if not player or is_dashing or dash_cooldown_timer > 0.0:
+	if not player or is_dashing:
+		return false
+	var free_followup: bool = player.has_method("can_use_free_roll") and player.can_use_free_roll()
+	if dash_cooldown_timer > 0.0 and not free_followup:
 		return false
 	if player.has_method("can_start_dash") and not player.can_start_dash():
 		return false
-	if player.has_method("spend_action_points") and not player.spend_action_points(1):
+	if not free_followup and player.has_method("spend_action_points") and not player.spend_action_points(1):
 		return false
 	var requested_direction: int = player.last_direction if player.last_direction != 0 else 1
 	if player.has_method("get_dash_direction_intent"):
@@ -43,7 +46,10 @@ func _start_dash() -> bool:
 
 	is_dashing = true
 	dash_timer = dash_duration
-	dash_cooldown_timer = dash_cooldown
+	if not free_followup:
+		dash_cooldown_timer = player.get_roll_cooldown() if player.has_method("get_roll_cooldown") else dash_cooldown
+	if player.has_method("on_roll_started"):
+		player.on_roll_started(free_followup)
 	AudioManager.play_sfx(&"player_dash_evade")
 	if player.has_method("start_dash_iframe"):
 		player.start_dash_iframe(

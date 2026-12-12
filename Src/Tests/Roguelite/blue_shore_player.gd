@@ -10,6 +10,9 @@ const FALLBACK_ATTACK_SPEED_CAP := 1.5
 const MIN_ATTACK_HIT_TIME := 0.05
 const MIN_FINISHER_QUEUE_TIME := 0.17
 const ATTACK_SOURCE_FPS := 30.0
+const BASE_ROLL_COOLDOWN := 1.0
+
+enum BreakthroughState { INACTIVE, PAID_ROLL, FOLLOWUP }
 
 var weave_ranks: Dictionary[StringName, int] = {}
 var weave_empowerment_left := 0.0
@@ -27,6 +30,8 @@ var _regrowth_wait_left := 0.0
 var _regrowth_partial_hp := 0.0
 var _second_breath_cooldown_left := 0.0
 var _last_thread_cooldown_left := 0.0
+var _breakthrough_state := BreakthroughState.INACTIVE
+var _breakthrough_time_since_roll := 0.0
 var _weave_base_health := 0
 var _resolving_grapple_hit := false
 var _crit_rng := RandomNumberGenerator.new()
@@ -64,6 +69,10 @@ func _physics_process(delta: float) -> void:
 	_bob_and_weave_left = maxf(0.0, _bob_and_weave_left - delta)
 	_slipstream_left = maxf(0.0, _slipstream_left - delta)
 	_thread_the_needle_left = maxf(0.0, _thread_the_needle_left - delta)
+	if _breakthrough_state != BreakthroughState.INACTIVE and not is_dash_active():
+		_breakthrough_time_since_roll += delta
+		if _breakthrough_time_since_roll >= Weaves.BREAKTHROUGH_FOLLOWUP_WINDOW:
+			_breakthrough_state = BreakthroughState.INACTIVE
 	for enemy_id: int in _needle_enemy_cooldowns.keys():
 		var remaining := _needle_enemy_cooldowns[enemy_id] - delta
 		if remaining <= 0.0:
@@ -109,6 +118,11 @@ func reset_run_weaves() -> void:
 	_regrowth_partial_hp = 0.0
 	_second_breath_cooldown_left = 0.0
 	_last_thread_cooldown_left = 0.0
+	_breakthrough_state = BreakthroughState.INACTIVE
+	_breakthrough_time_since_roll = 0.0
+	if current_chest is BaseChest:
+		current_chest.stop_dash_on_enemy_contact()
+		current_chest.dash_cooldown_timer = 0.0
 	_attack_sequence = 0
 	_last_mending_attack = -1
 	_follow_through_hits = 0
@@ -189,6 +203,46 @@ func get_ground_jump_grace_time() -> float:
 
 func get_air_jump_capacity() -> int:
 	return super.get_air_jump_capacity() + roundi(_weave_bonus(Weaves.SPARE_STEP))
+
+
+func get_roll_cooldown() -> float:
+	return BASE_ROLL_COOLDOWN - _weave_bonus(Weaves.QUICK_RESET)
+
+
+func get_momentum_dash_speed_multiplier() -> float:
+	return super.get_momentum_dash_speed_multiplier() * (1.0 + _weave_bonus(Weaves.LONG_STEP))
+
+
+func start_dash_iframe(duration: float, direction := Vector2.ZERO) -> void:
+	super.start_dash_iframe(duration, direction)
+	_dash_iframe_timer = maxf(_dash_iframe_timer, _dash_contact_phase_timer + _weave_bonus(Weaves.EVASIVE_STITCH))
+
+
+func on_roll_started(free_followup: bool) -> void:
+	_breakthrough_time_since_roll = 0.0
+	_breakthrough_state = BreakthroughState.INACTIVE
+	if not free_followup and weave_ranks.has(Weaves.BREAKTHROUGH):
+		_breakthrough_state = BreakthroughState.PAID_ROLL
+
+
+func get_breakthrough_followup_time() -> float:
+	if _breakthrough_state == BreakthroughState.FOLLOWUP:
+		return maxf(0.0, Weaves.BREAKTHROUGH_FOLLOWUP_WINDOW - _breakthrough_time_since_roll)
+	return 0.0
+
+
+func can_use_free_roll() -> bool:
+	return not is_dash_active() and get_breakthrough_followup_time() > 0.0
+
+
+func receive_ignored_health_hit(damage: DamageData) -> void:
+	if (
+		_breakthrough_state == BreakthroughState.PAID_ROLL and _dash_iframe_timer > 0.0
+		and not god_mode_enabled and damage.amount > 0
+		and is_instance_valid(damage.source) and damage.source.is_in_group(&"enemies")
+	):
+		_breakthrough_state = BreakthroughState.FOLLOWUP
+	super.receive_ignored_health_hit(damage)
 
 
 func _update_life_weaves(delta: float) -> void:

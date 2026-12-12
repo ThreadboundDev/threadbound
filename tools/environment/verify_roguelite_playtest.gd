@@ -167,6 +167,7 @@ func verify() -> void:
 	await verify_move_speed_weaves()
 	await verify_life_weaves()
 	await verify_jump_weaves()
+	await verify_dash_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -849,7 +850,8 @@ func verify_health_resistance_weaves() -> void:
 		"A real dash applies Guarded Step II for +30 Resistance for 3 seconds.")
 	var guarded_hit: DamageData = player.call("modify_incoming_health_damage", incoming)
 	check(guarded_hit.amount < base_hit.amount, "Guarded Step improves mitigation while active.")
-	await frames(48)
+	var roll: Node = player.get("current_chest")
+	await frames(ceili(roll.get_dash_cooldown_remaining() * Engine.physics_ticks_per_second) + 1)
 	var previous_time: float = player.get("guarded_step_left")
 	action(&"Dash", true)
 	await frames(3)
@@ -1351,6 +1353,94 @@ func verify_spare_step_and_open_sky() -> void:
 		"Damage dealt on the ground restores no jumps through Open Sky.")
 	first.queue_free()
 	second.queue_free()
+
+
+func verify_dash_weaves() -> void:
+	var original_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	var base := await measure_test_roll(false)
+	var boosted := await measure_test_roll(true)
+	check(base.y >= 0.94 and base.y <= 1.0 and boosted.y >= 0.74 and boosted.y <= 0.8,
+		"The paid roll uses a one-second base cooldown and Quick Reset brings it to 0.8 seconds.")
+	check(base.x > 0.0 and absf(boosted.x / base.x - 1.10) < 0.01 and is_equal_approx(base.w, boosted.w),
+		"Long Step increases real roll distance by 10% over the same duration.")
+	check(is_zero_approx(base.z) and is_equal_approx(boosted.z, 0.10),
+		"Evasive Stitch adds a tenth of a second of invulnerability beyond normal roll phasing.")
+	await verify_breakthrough()
+	room.spawns_paused = original_pause
+
+
+func measure_test_roll(boosted: bool) -> Vector4:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	if boosted:
+		for id in [Weaves.LONG_STEP, Weaves.QUICK_RESET, Weaves.EVASIVE_STITCH]:
+			player.call("add_run_weave", id)
+	player.call("set_momentum", 45.0)
+	player.set("last_direction", 1)
+	var origin := player.global_position.x
+	await tap_test_roll()
+	var roll: Node = player.get("current_chest")
+	var cooldown: float = roll.get_dash_cooldown_remaining()
+	var tail: float = player.get("_dash_iframe_timer") - player.get("_dash_contact_phase_timer")
+	var duration: float = roll.dash_timer
+	for _tick in 25:
+		if not player.call("is_dash_active"):
+			break
+		await frames(1)
+	return Vector4(player.global_position.x - origin, cooldown, tail, duration)
+
+
+func tap_test_roll() -> void:
+	action(&"Dash", true)
+	await frames(2)
+	action(&"Dash", false)
+	await frames(1)
+
+
+func verify_breakthrough() -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	await pick_test_weave(Weaves.BREAKTHROUGH)
+	var attacker := make_crit_target(Vector2(1950, 730))
+	var hurtbox := player.get_node("Hurtbox") as Area2D
+	var roll: Node = player.get("current_chest")
+	var original_hp: int = health.current_health
+	var original_ap: int = player.get("current_action_points")
+	await tap_test_roll()
+	check(player.get("current_action_points") == original_ap - 1, "The first roll is paid in the usual way.")
+	hit(hurtbox, 10, null)
+	check(is_zero_approx(float(player.call("get_breakthrough_followup_time"))), "An ignored hit without an enemy source earns no follow-up.")
+	hit(hurtbox, 10, attacker)
+	await frames(2)
+	check(health.current_health == original_hp and room.weave_status.text.contains("Breakthrough ready")
+		and not player.call("can_use_free_roll"), "Dodging an enemy attack arms Breakthrough until the paid roll finishes.")
+	await frames(22)
+	var paid_cooldown: float = roll.get_dash_cooldown_remaining()
+	check(paid_cooldown > 0.0 and player.call("can_use_free_roll"), "Breakthrough opens while the original cooldown is active.")
+	player.call("spend_action_points", player.get("current_action_points"))
+	action(&"move_left", true)
+	await tap_test_roll()
+	action(&"move_left", false)
+	check(player.call("is_dash_active") and roll.dash_direction == -1 and player.get("current_action_points") == 0
+		and roll.get_dash_cooldown_remaining() < paid_cooldown, "The follow-up can reverse direction and spend zero AP without restarting the paid cooldown.")
+	hit(hurtbox, 10, attacker)
+	check(health.current_health == original_hp and is_zero_approx(float(player.call("get_breakthrough_followup_time"))),
+		"A free roll keeps normal protection and cannot earn another follow-up.")
+	room.restart()
+	check(not player.call("is_dash_active") and is_zero_approx(roll.get_dash_cooldown_remaining()),
+		"Retry clears the active roll and its cooldown.")
+	await move_to(Vector2(700, 730))
+	player.call("add_run_weave", Weaves.BREAKTHROUGH)
+	await tap_test_roll()
+	hit(hurtbox, 10, attacker)
+	await frames(80)
+	player.call("spend_action_points", player.get("current_action_points"))
+	await tap_test_roll()
+	check(not player.call("is_dash_active") and is_zero_approx(float(player.call("get_breakthrough_followup_time"))),
+		"A follow-up left unused for more than one second after the roll expires.")
+	attacker.queue_free()
+	room.restart()
 
 
 func seed_normal_hit() -> void:

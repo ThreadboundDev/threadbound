@@ -21,6 +21,10 @@ const HIGH_STITCH := &"high_stitch"
 const LATE_LIFT := &"late_lift"
 const SPARE_STEP := &"spare_step"
 const OPEN_SKY := &"open_sky"
+const LONG_STEP := &"long_step"
+const QUICK_RESET := &"quick_reset"
+const EVASIVE_STITCH := &"evasive_stitch"
+const BREAKTHROUGH := &"breakthrough"
 const VITAL_THREAD := &"vital_thread"
 const REGROWTH := &"regrowth"
 const SECOND_BREATH := &"second_breath"
@@ -57,6 +61,7 @@ const REGROWTH_DELAY := 4.0
 const SECOND_BREATH_THRESHOLD := 0.25
 const SECOND_BREATH_COOLDOWN := 60.0
 const THE_LAST_THREAD_COOLDOWN := 120.0
+const BREAKTHROUGH_FOLLOWUP_WINDOW := 1.0
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -179,6 +184,22 @@ const WEAVES := {
 		"name": "Open Sky", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
 		"effect": "air jump restored per airborne hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
 	},
+	LONG_STEP: {
+		"name": "Long Step", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
+		"effect": "roll distance", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
+	QUICK_RESET: {
+		"name": "Quick Reset", "rarity": Rarity.RARE, "first": 0.20, "per_rank": 0.05, "max_rank": 3,
+		"effect": "roll cooldown", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
+	EVASIVE_STITCH: {
+		"name": "Evasive Stitch", "rarity": Rarity.EPIC, "first": 0.10, "per_rank": 0.02, "max_rank": 3,
+		"effect": "roll invulnerability", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+	},
+	BREAKTHROUGH: {
+		"name": "Breakthrough", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
+		"effect": "free follow-up roll after a dodge", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
 }
 
 
@@ -194,10 +215,12 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "+%.2f×" % bonus(id, rank)
 	if id in [PERFECT_SEVERANCE, UNRAVELING, ECHO_STRIKE]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
-	if id in [TIGHT_WEAVE, GUARDED_STEP, SPARE_STEP, OPEN_SKY]:
+	if id in [TIGHT_WEAVE, GUARDED_STEP, SPARE_STEP, OPEN_SKY, BREAKTHROUGH]:
 		return "+%d" % roundi(bonus(id, rank))
-	if id == LATE_LIFT:
+	if id in [LATE_LIFT, EVASIVE_STITCH]:
 		return "+%.2fs" % bonus(id, rank)
+	if id == QUICK_RESET:
+		return "−%.2fs" % bonus(id, rank)
 	if id in [MENDING_STITCH, REGROWTH]:
 		return "%.1f%%" % (bonus(id, rank) * 100.0)
 	if id in [SECOND_BREATH, THE_LAST_THREAD]:
@@ -226,6 +249,12 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == LONG_STEP:
+		return "Roll farther in the same amount of time."
+	if id == EVASIVE_STITCH:
+		return "Adds invulnerability at the end of the roll."
+	if id == BREAKTHROUGH:
+		return "Dodge an enemy attack with a paid roll. Use the free roll within %ss after that roll ends." % str(BREAKTHROUGH_FOLLOWUP_WINDOW).trim_suffix(".0")
 	if id == HIGH_STITCH:
 		return "Hold Jump for full height. Release early for a short hop."
 	if id == SPARE_STEP:

@@ -83,6 +83,19 @@ Move Speed bonuses add together on regular running, horizontal air movement, and
 
 The run HUD shows air jumps remaining and total capacity when you own Spare Step or Open Sky. Every air jump costs the usual 1 AP. Land and take off again to refill your air jumps, or land damaging hits in the air with Open Sky.
 
+#### Dash
+
+Blue Shore's roll cooldown is 1.00 seconds from the start of a paid roll. Each paid roll costs 1 AP.
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Long Step | Common | Roll 10% farther in the same amount of time. | +10 percentage points per rank. |
+| Quick Reset | Rare | Reduces the roll cooldown to 0.80 seconds. | 0.75 seconds at rank II and 0.70 at rank III, the maximum. |
+| Evasive Stitch | Epic | Adds 0.10 seconds of invulnerability at the end of the roll. | +0.02 seconds per rank, up to +0.14 seconds at rank III. |
+| Breakthrough | Legendary | Blocking enemy damage with a paid roll's invulnerability earns one free roll in either direction. Use it within 1 second after the paid roll ends. | Rank I is the maximum. |
+
+Breakthrough's free roll can start during the paid roll's remaining cooldown. It uses no AP and leaves that cooldown counting down. The run HUD shows the available follow-up.
+
 #### Critical hits
 
 | Weave | Rarity | First rank | Additional ranks |
