@@ -16,6 +16,7 @@ var _weave_base_health := 0
 var _resolving_grapple_hit := false
 var _crit_rng := RandomNumberGenerator.new()
 var _shortest_ground_segment := INF
+var _run_generation := 0
 
 
 func _ready() -> void:
@@ -35,7 +36,10 @@ func _physics_process(delta: float) -> void:
 
 
 func add_run_weave(id: StringName) -> void:
-	weave_ranks[id] = weave_ranks.get(id, 0) + 1
+	var current_rank: int = weave_ranks.get(id, 0)
+	if not Weaves.can_rank_up(id, current_rank):
+		return
+	weave_ranks[id] = current_rank + 1
 	if id == Weaves.VITAL_THREAD:
 		if _weave_base_health == 0:
 			_weave_base_health = health_component.max_health
@@ -43,6 +47,7 @@ func add_run_weave(id: StringName) -> void:
 
 
 func reset_run_weaves() -> void:
+	_run_generation += 1
 	weave_ranks.clear()
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
@@ -130,18 +135,57 @@ func _crit_damage_multiplier() -> float:
 
 
 func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageData:
-	if not receiver or not receiver.is_in_group(&"enemies"):
+	if damage.is_secondary or not receiver or not receiver.is_in_group(&"enemies"):
 		return damage
-	var chance := _crit_chance()
-	if chance < 1.0 and _crit_rng.randf() >= chance:
+	if not _roll_crit_effect(_crit_chance()):
 		return damage
 	var critical := damage.duplicate_for_hit(damage.source, damage.hit_position)
-	critical.amount = roundi(damage.amount * _crit_damage_multiplier())
 	critical.is_critical = true
+	critical.is_perfect_critical = _roll_crit_effect(_weave_bonus(Weaves.PERFECT_SEVERANCE))
+	var multiplier := _crit_damage_multiplier()
+	if critical.is_perfect_critical:
+		multiplier *= Weaves.PERFECT_DAMAGE_MULTIPLIER
+	critical.amount = roundi(damage.amount * multiplier)
 	var tempo_rank: int = weave_ranks.get(Weaves.GATHERING_TEMPO, 0)
 	if tempo_rank > 0:
 		gathering_tempo_left = Weaves.tempo_duration(tempo_rank)
+	if _roll_crit_effect(_weave_bonus(Weaves.UNRAVELING)):
+		var rank: int = weave_ranks[Weaves.UNRAVELING]
+		var burst_damage := roundi(damage.amount * Weaves.unraveling_damage_multiplier(rank))
+		# Apply the original target's share with the crit so it takes one hit and dies at most once.
+		critical.amount += burst_damage
+		var center: Vector2 = receiver.global_position if receiver is Node2D else damage.hit_position
+		_apply_unraveling_to_neighbors.call_deferred(
+			center, receiver.get_instance_id(), burst_damage, Weaves.unraveling_radius(rank), _run_generation
+		)
 	return critical
+
+
+func _roll_crit_effect(chance: float) -> bool:
+	return chance >= 1.0 or (chance > 0.0 and _crit_rng.randf() < chance)
+
+
+func _apply_unraveling_to_neighbors(center: Vector2, original_id: int, amount: int, radius: float, generation: int) -> void:
+	if generation != _run_generation or is_dead:
+		return
+	var radius_squared := radius * radius
+	for enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if not enemy is Node2D or enemy.get_instance_id() == original_id or enemy.is_queued_for_deletion():
+			continue
+		if center.distance_squared_to(enemy.global_position) > radius_squared:
+			continue
+		var hurtbox := enemy.get_node_or_null("Hurtbox") as HurtboxComponent
+		if not hurtbox:
+			continue
+		var burst := DamageData.new()
+		burst.amount = amount
+		burst.source = self
+		burst.hit_position = hurtbox.global_position
+		burst.hitstun = 0.0
+		burst.hit_pause = 0.0
+		burst.use_receiver_screen_shake_fallback = false
+		burst.is_secondary = true
+		hurtbox.receive_hit(burst)
 
 
 func _run_damage_multiplier(empowered: bool) -> float:

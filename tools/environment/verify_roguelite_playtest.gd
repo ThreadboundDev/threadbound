@@ -159,6 +159,7 @@ func verify() -> void:
 	await verify_weave_offers()
 	await verify_run_inventory()
 	await verify_crit_weaves()
+	await verify_advanced_crit_weaves()
 	await verify_stacked_combo()
 	await verify_weave_combat()
 	await verify_combat_hud()
@@ -649,6 +650,137 @@ func verify_crit_weaves() -> void:
 	room.restart()
 
 
+func verify_advanced_crit_weaves() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	var settings := root.get_node("GameplaySettings")
+	var damage_numbers_before: bool = settings.damage_numbers
+	settings.damage_numbers = true
+	await open_crit_test_offer()
+	check(paused and room.weave_offer.offered == Weaves.CRIT_TEST_WEAVES,
+		"Shift+Y opens Perfect Severance, Unraveling, and Keen Stitch in order.")
+	await capture("blue-roguelite-crit-offer")
+	await take_crit_test_weave(Weaves.PERFECT_SEVERANCE)
+	for _rank in 19:
+		player.call("add_run_weave", Weaves.KEEN_STITCH)
+	var center := player.global_position + Vector2(185, -110)
+	var target := make_crit_target(center)
+	var nearby := make_crit_target(center + Vector2(250, 0))
+	var distant := make_crit_target(center + Vector2(257, 65))
+	var target_health := target.get_node("HealthComponent")
+	var nearby_health := nearby.get_node("HealthComponent")
+	var distant_health := distant.get_node("HealthComponent")
+	var hit_data := DamageData.new()
+	hit_data.source = player
+	hit_data.amount = 100
+	hit_data.hit_position = center
+	var rng: RandomNumberGenerator = player.get("_crit_rng")
+	var probe := RandomNumberGenerator.new()
+	probe.seed = 1
+	while probe.randf() < 0.5:
+		probe.seed += 1
+	rng.seed = probe.seed
+	check(target_health.apply_damage(hit_data) and target_health.current_health == 850,
+		"A Perfect Severance rank I miss stays at the ordinary crit multiplier.")
+	check_latest_damage_number("150", Color("ffd152"), "An ordinary crit stays gold with Perfect Severance equipped.")
+	await open_crit_test_offer()
+	var perfect_card := room.weave_offer.choices.get_child(0) as Button
+	check(perfect_card.accessibility_name.contains("50% → 100%"), "Perfect Severance previews the rank II guarantee.")
+	await take_crit_test_weave(Weaves.PERFECT_SEVERANCE)
+	target_health.configure(1000)
+	check(target_health.apply_damage(hit_data) and target_health.current_health == 700,
+		"Perfect Severance rank II deals double the ordinary crit damage.")
+	check_latest_damage_number("300", Color("ff625f"), "Perfect Severance displays the double crit in red.")
+	for rank in range(1, 4):
+		await open_crit_test_offer()
+		var index: int = room.weave_offer.offered.find(Weaves.UNRAVELING)
+		check(index >= 0 and Weaves.PERFECT_SEVERANCE not in room.weave_offer.offered,
+			"Shift+Y still offers Unraveling at rank %d and omits maxed Perfect Severance." % rank)
+		if index >= 0:
+			var card := room.weave_offer.choices.get_child(index) as Button
+			check(card.accessibility_name.contains("%d px" % Weaves.unraveling_radius(rank))
+				and card.accessibility_name.contains("%d%% of pre-crit damage" % roundi(100.0 * Weaves.unraveling_damage_multiplier(rank))),
+				"Unraveling previews both blast parameters for rank %d." % rank)
+		await take_crit_test_weave(Weaves.UNRAVELING)
+	var ranks: Dictionary = player.get("weave_ranks")
+	check(ranks.get(Weaves.PERFECT_SEVERANCE) == 2 and ranks.get(Weaves.UNRAVELING) == 3
+		and room.earned_weaves == 0 and room.run_experience == 0, "The shortcut stacks both Weaves without spending EXP.")
+	await open_crit_test_offer()
+	check(room.weave_offer.offered.size() == 3 and Weaves.KEEN_STITCH in room.weave_offer.offered
+		and Weaves.PERFECT_SEVERANCE not in room.weave_offer.offered and Weaves.UNRAVELING not in room.weave_offer.offered,
+		"When the proc Weaves max out, the shortcut fills the remaining slots from ordinary rolls.")
+	await take_crit_test_weave(Weaves.KEEN_STITCH)
+	var rolls_skip_maxed := true
+	for _roll in 80:
+		var offer := Weaves.roll_offer(probe, ranks)
+		rolls_skip_maxed = rolls_skip_maxed and offer.size() == 3 and Weaves.PERFECT_SEVERANCE not in offer and Weaves.UNRAVELING not in offer
+	check(rolls_skip_maxed, "Ordinary offers also skip both maxed Weaves.")
+	target_health.configure(1000)
+	check(target_health.apply_damage(hit_data) and target_health.current_health == 575,
+		"A double crit adds one 125-point blast share to the original target.")
+	check_latest_damage_number("425", Color("ff625f"), "The original target shows one red number with its blast share included.")
+	await frames(2)
+	check(nearby_health.current_health == 875 and distant_health.current_health == 1000,
+		"A neighbor inside 256 px receives 125 damage once, with no extra crit or chain burst.")
+	check_latest_damage_number("125", Color("f7f5ef"), "Unraveling's secondary hits have white damage numbers.")
+	await capture("blue-roguelite-perfect-severance")
+	target_health.configure(350)
+	nearby_health.configure(1000)
+	check(target_health.apply_damage(hit_data) and target_health.is_dead,
+		"The original target can die from a combined crit and burst.")
+	await frames(2)
+	check(nearby_health.current_health == 875, "A lethal crit still sends its blast to nearby enemies.")
+	target_health.configure(1000)
+	nearby_health.configure(1000)
+	target_health.apply_damage(hit_data)
+	room.restart()
+	await frames(2)
+	check(nearby_health.current_health == 1000, "Retry discards a queued burst from the previous run.")
+	settings.damage_numbers = damage_numbers_before
+	for actor in [target, nearby, distant]:
+		actor.queue_free()
+	room.spawns_paused = previous_spawn_pause
+
+
+func open_crit_test_offer() -> void:
+	key(KEY_Y, true, true)
+	await frames(2)
+	key(KEY_Y, false, true)
+
+
+func take_crit_test_weave(id: StringName) -> void:
+	var index: int = room.weave_offer.offered.find(id)
+	if index < 0:
+		room.weave_offer.dismiss()
+		return
+	key(KEY_1 + index)
+	await frames(2)
+	key(KEY_1 + index, false)
+
+
+func make_crit_target(point: Vector2) -> Node2D:
+	var target := Node2D.new()
+	target.position = point
+	target.add_to_group("enemies")
+	var target_health: Node = load("res://Src/Components/health_component.gd").new()
+	target_health.name = "HealthComponent"
+	target.add_child(target_health)
+	var hurtbox: Area2D = load("res://Src/Components/hurtbox_component.gd").new()
+	hurtbox.name = "Hurtbox"
+	hurtbox.health_component_path = ^"../HealthComponent"
+	hurtbox.hurtbox_owner_path = ^".."
+	target.add_child(hurtbox)
+	room.add_child(target)
+	target_health.configure(1000)
+	return target
+
+
+func check_latest_damage_number(value: String, color: Color, message: String) -> void:
+	var number := room.get_child(-1) as Label
+	check(number and number.text == value and number.get_theme_color("font_color").is_equal_approx(color), message)
+
+
 func verify_stacked_combo() -> void:
 	room.restart()
 	await move_to(Vector2(700, 730))
@@ -1038,10 +1170,11 @@ func verify_paint_and_lake() -> void:
 		material.shader.resource_path.ends_with("polygon_lake.gdshader"), "The swimmable cistern uses the reflective Blue lake presentation.")
 
 
-func key(code: Key, pressed := true) -> void:
+func key(code: Key, pressed := true, shift_pressed := false) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
 	event.pressed = pressed
+	event.shift_pressed = shift_pressed
 	Input.parse_input_event(event)
 
 

@@ -121,7 +121,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				pressure_time += CLOCK_SKIP
 				next_wave *= spawn_interval() / previous_interval
 		KEY_Y:
-			_open_weave_offer()
+			_open_weave_offer(event.shift_pressed)
 		_:
 			return
 	_refresh_hud()
@@ -410,10 +410,13 @@ func _offer_earned_weave() -> void:
 		earned_weave_offer = true
 
 
-func _open_weave_offer() -> bool:
+func _open_weave_offer(test_crits := false) -> bool:
 	if get_tree().paused or retry_queued or player.is_dead:
 		return false
-	weave_offer.present(Weaves.roll_offer(weave_rng), player.weave_ranks)
+	var preferred: Array[StringName] = []
+	if test_crits:
+		preferred = Weaves.CRIT_TEST_WEAVES
+	weave_offer.present(Weaves.roll_offer(weave_rng, player.weave_ranks, preferred), player.weave_ranks)
 	return true
 
 
@@ -482,7 +485,7 @@ func _refresh_hud() -> void:
 func _refresh_weave_status() -> void:
 	var required := experience_to_next_weave()
 	var progress := mini(run_experience, required)
-	var lines := PackedStringArray(["Y Weaves   •   EXP %d/%d" % [progress, required]])
+	var lines := PackedStringArray(["Y Weaves   •   Shift+Y Crit test   •   EXP %d/%d" % [progress, required]])
 	var ranks := PackedStringArray()
 	for id: StringName in Weaves.WEAVES:
 		var rank: int = player.weave_ranks.get(id, 0)

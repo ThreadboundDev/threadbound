@@ -8,11 +8,17 @@ const HOLD_DURATION := 0.22
 const FADE_DURATION := 0.38
 const NORMAL_COLOR := Color("f7f5ef")
 const CRITICAL_COLOR := Color("ffd152")
+const PERFECT_CRITICAL_COLOR := Color("ff625f")
 
 
-func show_damage(amount: int, world_position: Vector2, is_critical := false, use_roguelite_colors := false) -> void:
+func show_damage(
+	amount: int, world_position: Vector2, is_critical := false,
+	use_roguelite_colors := false, is_perfect_critical := false
+) -> void:
 	text = str(amount)
-	if is_critical:
+	if is_perfect_critical:
+		add_theme_color_override(&"font_color", PERFECT_CRITICAL_COLOR)
+	elif is_critical:
 		add_theme_color_override(&"font_color", CRITICAL_COLOR)
 	elif use_roguelite_colors:
 		add_theme_color_override(&"font_color", NORMAL_COLOR)

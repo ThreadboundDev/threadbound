@@ -73,7 +73,10 @@ func _spawn_damage_number(amount: int, damage: DamageData) -> void:
 
 	var damage_number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	scene_root.add_child(damage_number)
-	damage_number.show_damage(amount, spawn_position, damage.is_critical, scene_root.is_in_group(&"roguelite_damage_numbers"))
+	damage_number.show_damage(
+		amount, spawn_position, damage.is_critical,
+		scene_root.is_in_group(&"roguelite_damage_numbers"), damage.is_perfect_critical
+	)
 
 func heal(amount: int) -> void:
 	if is_dead:

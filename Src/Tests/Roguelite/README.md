@@ -6,6 +6,7 @@ Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses f
 - **P** pauses or resumes spawning and its timer while play continues. The normal game pause also freezes spawning.
 - **T** advances the difficulty clock by **5 minutes**. New arrivals reflect the new difficulty so you can jump straight to later tiers.
 - **Y** opens a Weave offer on demand. Choose with **1–3**, by clicking a card, or by moving focus and confirming.
+- **Shift+Y** offers Perfect Severance, Unraveling, and Keen Stitch for repeatable crit testing. Once a Weave reaches its rank limit, ordinary rolls fill the available slots.
 - **I** or **D-pad Up** opens Inventory. Hover or focus an equipped item or Weave to inspect it. Increase a Weave's rank and reopen the menu to see the new total and stack count.
 - **R** restarts the attempt at the selected speed. **B** switches between escalating spawns and the placed-enemy comparison.
 
@@ -27,10 +28,14 @@ Threadlings grant 2 EXP, Loomkin grant 3, Snagbacks grant 4, and Tensioners gran
 | Keen Stitch | +5 percentage points of crit chance. | +5 percentage points up to 100% total. |
 | Severing Edge | +0.10× critical damage multiplier. | +0.10× per rank. |
 | Gathering Tempo | A landed crit grants +15% attack speed for 4 seconds. Each crit refreshes the buff. | +10 percentage points of attack speed and +0.5 seconds per rank. |
+| Perfect Severance (Epic) | Crits have a 50% chance to deal double their usual crit damage and display a red number. | 100% at rank II. |
+| Unraveling (Legendary) | Crits have a 50% chance to hit the original target and nearby enemies for 75% of the pre-crit damage within 192 px. | Rank II grants 75% chance, 100% damage, and 224 px. Rank III grants 100% chance, 125% damage, and 256 px. |
 
 Offers use the cascading rarity rolls across the available tiers. **Y** is repeatable and uses the same pool as earned rewards.
 
 Blue Shore starts at 5% crit chance and 1.50× crit damage. Normal damage numbers are white and critical hits are gold. Inventory shows crit totals and distinguishes the attack speed cap from the bonuses feeding into it. The cap uses the shortest standing combo clip to preserve a quarter-second window for follow-up inputs with the current animation settings.
+
+Unraveling adds the original target's burst damage to the crit number. Nearby enemies hit by the burst show white numbers. Those burst hits cannot trigger crit effects.
 
 ## Route
 
