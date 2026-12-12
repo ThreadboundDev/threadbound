@@ -86,7 +86,17 @@ func _show_stats(stats: Dictionary) -> void:
 	_add_stat_row("Crit chance", _percent(stats.crit_chance), _bonus_suffix(Weaves.KEEN_STITCH, ranks))
 	_add_stat_row("Crit damage", "%.2f×" % stats.crit_damage, _bonus_suffix(Weaves.SEVERING_EDGE, ranks))
 	_add_stat_row("Skill damage", _percent(stats.skill_damage))
-	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)])
+	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)], _bonus_suffix(Weaves.TIGHT_WEAVE, ranks))
+	if ranks.has(Weaves.GUARDED_STEP):
+		var guard_status := "Ready on dash"
+		if stats.guarded_step_left > 0.0:
+			guard_status = "+%d Res.  ·  %.1fs left" % [stats.guarded_step_bonus, stats.guarded_step_left]
+		_add_stat_row("Guarded Step", guard_status)
+	if ranks.has(Weaves.MENDING_STITCH):
+		var mending_status := "%d/%d attacks" % [stats.mending_attacks, Weaves.MENDING_ATTACKS]
+		if stats.mending_cooldown_left > 0.0:
+			mending_status = "%.1fs cooldown" % stats.mending_cooldown_left
+		_add_stat_row("Mending Stitch", "%d HP  ·  %s" % [stats.mending_heal, mending_status])
 	_add_stat_row("Action points", "%d / %d" % [stats.ap.x, stats.ap.y])
 	_add_stat_row("AP recharge", _percent(stats.ap_recharge))
 	_add_stat_row("Momentum gain", _percent(stats.momentum_gain))
@@ -99,7 +109,7 @@ func _show_stats(stats: Dictionary) -> void:
 
 func _add_stat_row(title: String, value: String, bonus := "") -> void:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 37.0
+	row.custom_minimum_size.y = 32.0
 	row.add_theme_constant_override("separation", 10)
 	_stat_rows.add_child(row)
 	var key := _add_label(row, title, 21, MUTED)

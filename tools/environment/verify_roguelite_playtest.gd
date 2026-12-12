@@ -160,6 +160,7 @@ func verify() -> void:
 	await verify_run_inventory()
 	await verify_crit_weaves()
 	await verify_advanced_crit_weaves()
+	await verify_health_resistance_weaves()
 	await verify_stacked_combo()
 	await verify_weave_combat()
 	await verify_combat_hud()
@@ -779,6 +780,151 @@ func make_crit_target(point: Vector2) -> Node2D:
 func check_latest_damage_number(value: String, color: Color, message: String) -> void:
 	var number := room.get_child(-1) as Label
 	check(number and number.text == value and number.get_theme_color("font_color").is_equal_approx(color), message)
+
+
+func verify_health_resistance_weaves() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var opener := room.get_node("HUD/RunPanel/Margin/Rows/DevWeavesButton") as Button
+	var picker := room.get_node("HUD/DevWeaves") as Control
+	click_button(opener)
+	await frames(2)
+	check(paused and picker.visible, "The Dev Weaves HUD button opens the picker and pauses Blue Shore.")
+	if not picker.visible:
+		room.spawns_paused = previous_spawn_pause
+		return
+	var ranks: Dictionary = player.get("weave_ranks")
+	for id in [Weaves.TIGHT_WEAVE, Weaves.MENDING_STITCH, Weaves.GUARDED_STEP, Weaves.VITAL_THREAD]:
+		var choice := picker.find_child(String(id), true, false) as Button
+		for _rank in 2:
+			click_button(choice)
+			await frames(2)
+		check(choice.text.contains("×2") and ranks.get(id) == 2, "The picker applies and displays repeated %s picks." % Weaves.WEAVES[id].name)
+	check(paused and picker.visible and room.run_experience == 0 and room.earned_weaves == 0,
+		"Repeated picks keep the dev list open and preserve earned EXP.")
+	var perfect := picker.find_child(String(Weaves.PERFECT_SEVERANCE), true, false) as Button
+	for _rank in 2:
+		click_button(perfect)
+		await frames(2)
+	check(perfect.disabled and perfect.text.contains("Max"), "The dev list shows the intrinsic rank limit for Perfect Severance.")
+	await capture("blue-roguelite-dev-weaves")
+	var resume := picker.find_child("ResumeButton", true, false) as Button
+	click_button(resume)
+	await frames(2)
+	check(not paused and not picker.visible, "Resume run closes the dev list and restores play.")
+	check(player.call("get_effective_resistance") == 20 and player.get("player_stats").resistance == 0,
+		"Tight Weave grants 20 run Resistance while the base stat stays at zero.")
+	var incoming := DamageData.new()
+	incoming.amount = 100
+	var base_hit: DamageData = player.call("modify_incoming_health_damage", incoming)
+	check(base_hit.amount == roundi(100.0 * (1.0 - float(player.call("get_effective_resistance_mitigation"))))
+		and base_hit.amount < incoming.amount, "Incoming damage uses the same Resistance mitigation as the stat sheet.")
+	action(&"Dash", true)
+	await frames(3)
+	action(&"Dash", false)
+	var guarded: Dictionary = player.call("get_run_inventory_snapshot")
+	check(guarded.resistance == 50 and guarded.guarded_step_bonus == 30 and guarded.guarded_step_left > 2.8,
+		"A real dash applies Guarded Step II for +30 Resistance for 3 seconds.")
+	var guarded_hit: DamageData = player.call("modify_incoming_health_damage", incoming)
+	check(guarded_hit.amount < base_hit.amount, "Guarded Step improves mitigation while active.")
+	await frames(48)
+	var previous_time: float = player.get("guarded_step_left")
+	action(&"Dash", true)
+	await frames(3)
+	action(&"Dash", false)
+	check(float(player.get("guarded_step_left")) > previous_time and player.call("get_effective_resistance") == 50,
+		"A second dash refreshes Guarded Step without stacking another copy.")
+	action(&"open_inventory", true)
+	await frames(3)
+	action(&"open_inventory", false)
+	var menu := get_first_node_in_group("game_menu")
+	var sheet := menu.get_node_or_null("MenuRoot/Pages/RunInventory") if menu else null
+	if sheet:
+		var rows := sheet.get_node("%StatRows")
+		check(read_stat_row(rows, "Resistance").begins_with("50  ·") and read_stat_row(rows, "Guarded Step").begins_with("+30 Res.")
+			and read_stat_row(rows, "Mending Stitch") == "3 HP  ·  0/4 attacks", "Inventory shows effective Resistance, active Guarded Step, and stacked healing.")
+		await capture("blue-roguelite-health-resistance-stats")
+		key(KEY_ESCAPE)
+		await frames(3)
+		key(KEY_ESCAPE, false)
+	else:
+		check(false, "The health and Resistance build opens the run stat sheet.")
+	player.set("guarded_step_left", 0.025)
+	await frames(4)
+	check(player.call("get_effective_resistance") == 20, "Guarded Step expires back to Tight Weave's permanent run bonus.")
+	for _rank in 10:
+		player.call("add_run_weave", Weaves.TIGHT_WEAVE)
+	check(player.call("get_effective_resistance") == 99 and is_equal_approx(player.call("get_effective_resistance_mitigation"), 0.35),
+		"Large stacks cap at 99 Resistance and 35% damage reduction.")
+	await verify_mending_attacks()
+	room.spawns_paused = previous_spawn_pause
+	room.restart()
+	check(player.call("get_effective_resistance") == 0 and is_zero_approx(player.get("guarded_step_left"))
+		and is_zero_approx(player.get("mending_cooldown_left")) and int(player.get("mending_attacks")) == 0,
+		"Retry resets run Resistance, the dash buff, and Mending Stitch progress.")
+
+
+func verify_mending_attacks() -> void:
+	await move_to(Vector2(700, 730))
+	var first := make_crit_target(Vector2(1010, 780))
+	var second := make_crit_target(Vector2(1200, 780))
+	var first_hurtbox := first.get_node("Hurtbox")
+	var second_hurtbox := second.get_node("Hurtbox")
+	health.current_health = 50
+	var hitbox: Area2D = player.get("attack_hitbox")
+	for attack in range(1, 6):
+		player.call("start_attack")
+		for _tick in 45:
+			await physics_frame
+			if hitbox.active:
+				break
+		check(hitbox.active, "Attack %d reaches its active hit window." % attack)
+		if attack == 1:
+			var secondary := DamageData.new()
+			secondary.amount = 1
+			secondary.source = player
+			secondary.is_melee = true
+			secondary.is_secondary = true
+			first_hurtbox.receive_hit(secondary)
+			check(int(player.get("mending_attacks")) == 0, "Secondary damage does not advance Mending Stitch.")
+		first.get_node("HealthComponent").configure(1000)
+		second.get_node("HealthComponent").configure(1000)
+		hitbox.call("_on_area_entered", first_hurtbox)
+		hitbox.call("_on_area_entered", second_hurtbox)
+		var expected_count := attack if attack < 4 else 0
+		check(int(player.get("mending_attacks")) == expected_count,
+			"One swing against two enemies advances the counter once when the cooldown is ready.")
+		check(health.current_health == (50 if attack < 4 else 53), "Only the fourth distinct qualifying attack heals 3 HP.")
+		for _tick in 45:
+			await physics_frame
+			if not player.get("is_attacking"):
+				break
+	check(float(player.get("mending_cooldown_left")) > 0.0, "The fourth attack starts a three-second heal cooldown.")
+	first.queue_free()
+	second.queue_free()
+
+
+func read_stat_row(rows: Node, title: String) -> String:
+	for row in rows.get_children():
+		if row is HBoxContainer and row.get_child(0).text == title:
+			return row.get_child(1).text
+	return ""
+
+
+func click_button(button: Button) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = button.get_global_rect().get_center()
+	click.global_position = click.position
+	click.pressed = true
+	click.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(click, true)
+	var release := click.duplicate() as InputEventMouseButton
+	release.pressed = false
+	release.button_mask = 0
+	root.push_input(release, true)
 
 
 func verify_stacked_combo() -> void:

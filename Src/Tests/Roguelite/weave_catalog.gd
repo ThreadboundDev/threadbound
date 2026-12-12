@@ -15,12 +15,17 @@ const SEVERING_EDGE := &"severing_edge"
 const GATHERING_TEMPO := &"gathering_tempo"
 const PERFECT_SEVERANCE := &"perfect_severance"
 const UNRAVELING := &"unraveling"
+const TIGHT_WEAVE := &"tight_weave"
+const MENDING_STITCH := &"mending_stitch"
+const GUARDED_STEP := &"guarded_step"
 const CRIT_TEST_WEAVES: Array[StringName] = [PERFECT_SEVERANCE, UNRAVELING, KEEN_STITCH]
 const PERFECT_DAMAGE_MULTIPLIER := 2.0
 const EMPOWERMENT_DURATION := 4.0
 const EMPOWERMENT_COOLDOWN := 3.0
 const TEMPO_DURATION := 4.0
 const TEMPO_DURATION_PER_RANK := 0.5
+const MENDING_ATTACKS := 4
+const MENDING_COOLDOWN := 3.0
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -63,6 +68,18 @@ const WEAVES := {
 		"name": "Unraveling", "rarity": Rarity.LEGENDARY, "first": 0.50, "per_rank": 0.25, "max_rank": 3,
 		"effect": "chance to burst on crit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
 	},
+	TIGHT_WEAVE: {
+		"name": "Tight Weave", "rarity": Rarity.COMMON, "first": 10.0, "per_rank": 10.0,
+		"effect": "Resistance", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+	},
+	MENDING_STITCH: {
+		"name": "Mending Stitch", "rarity": Rarity.RARE, "first": 0.015, "per_rank": 0.01,
+		"effect": "of max HP restored", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+	},
+	GUARDED_STEP: {
+		"name": "Guarded Step", "rarity": Rarity.RARE, "first": 20.0, "per_rank": 10.0,
+		"effect": "Resistance after a dash", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+	},
 }
 
 
@@ -78,11 +95,19 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "+%.2f×" % bonus(id, rank)
 	if id == PERFECT_SEVERANCE or id == UNRAVELING:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
+	if id == TIGHT_WEAVE or id == GUARDED_STEP:
+		return "+%d" % roundi(bonus(id, rank))
+	if id == MENDING_STITCH:
+		return "%.1f%%" % (bonus(id, rank) * 100.0)
 	return "+%d%%" % roundi(bonus(id, rank) * 100.0)
 
 
 static func tempo_duration(rank: int) -> float:
 	return TEMPO_DURATION + (rank - 1) * TEMPO_DURATION_PER_RANK
+
+
+static func guarded_step_duration(rank: int) -> float:
+	return 2.5 + (rank - 1) * 0.5
 
 
 static func unraveling_damage_multiplier(rank: int) -> float:
@@ -104,6 +129,10 @@ static func activation_text(id: StringName, rank: int) -> String:
 		return "Lasts %ss. Another crit refreshes the timer." % str(tempo_duration(rank)).trim_suffix(".0")
 	if id == PERFECT_SEVERANCE:
 		return "Doubled crits show a red damage number."
+	if id == MENDING_STITCH:
+		return "Every %d attacks that damage an enemy. %ds cooldown after healing." % [MENDING_ATTACKS, MENDING_COOLDOWN]
+	if id == GUARDED_STEP:
+		return "Lasts %ss. Another dash refreshes the timer." % str(guarded_step_duration(rank)).trim_suffix(".0")
 	if id == UNRAVELING:
 		return "Hits the original target and enemies within %d px for %d%% of pre-crit damage." % [
 			unraveling_radius(rank), roundi(unraveling_damage_multiplier(rank) * 100.0),

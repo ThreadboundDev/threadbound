@@ -12,11 +12,16 @@ var weave_ranks: Dictionary[StringName, int] = {}
 var weave_empowerment_left := 0.0
 var weave_cooldown_left := 0.0
 var gathering_tempo_left := 0.0
+var guarded_step_left := 0.0
+var mending_cooldown_left := 0.0
+var mending_attacks := 0
 var _weave_base_health := 0
 var _resolving_grapple_hit := false
 var _crit_rng := RandomNumberGenerator.new()
 var _shortest_ground_segment := INF
 var _run_generation := 0
+var _attack_sequence := 0
+var _last_mending_attack := -1
 
 
 func _ready() -> void:
@@ -32,6 +37,8 @@ func _physics_process(delta: float) -> void:
 	weave_empowerment_left = maxf(0.0, weave_empowerment_left - delta)
 	weave_cooldown_left = maxf(0.0, weave_cooldown_left - delta)
 	gathering_tempo_left = maxf(0.0, gathering_tempo_left - delta)
+	guarded_step_left = maxf(0.0, guarded_step_left - delta)
+	mending_cooldown_left = maxf(0.0, mending_cooldown_left - delta)
 	super._physics_process(delta)
 
 
@@ -52,6 +59,11 @@ func reset_run_weaves() -> void:
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
 	gathering_tempo_left = 0.0
+	guarded_step_left = 0.0
+	mending_cooldown_left = 0.0
+	mending_attacks = 0
+	_attack_sequence = 0
+	_last_mending_attack = -1
 	if _weave_base_health > 0:
 		_set_run_max_health(_weave_base_health)
 		_weave_base_health = 0
@@ -80,8 +92,13 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"crit_chance": _crit_chance(),
 		"crit_damage": _crit_damage_multiplier(),
 		"skill_damage": player_stats.skill_damage_multiplier,
-		"resistance": player_stats.resistance,
-		"mitigation": player_stats.get_resistance_mitigation(),
+		"resistance": get_effective_resistance(),
+		"mitigation": get_effective_resistance_mitigation(),
+		"guarded_step_bonus": _guarded_step_bonus(),
+		"guarded_step_left": guarded_step_left,
+		"mending_heal": _mending_heal_amount(),
+		"mending_attacks": mending_attacks,
+		"mending_cooldown_left": mending_cooldown_left,
 		"ap": Vector2i(current_action_points, max_action_points),
 		"ap_recharge": ap_recharge,
 		"momentum_gain": player_stats.momentum_generation_multiplier * get_pattern_momentum_generation_multiplier(),
@@ -101,6 +118,54 @@ func _set_run_max_health(new_max: int) -> void:
 
 func _weave_bonus(id: StringName) -> float:
 	return Weaves.bonus(id, weave_ranks.get(id, 0))
+
+
+func get_effective_resistance() -> int:
+	return clampi(
+		super.get_effective_resistance() + roundi(_weave_bonus(Weaves.TIGHT_WEAVE)) + _guarded_step_bonus(),
+		0, int(PlayerStats.MAX_RESISTANCE)
+	)
+
+
+func _guarded_step_bonus() -> int:
+	return roundi(_weave_bonus(Weaves.GUARDED_STEP)) if guarded_step_left > 0.0 else 0
+
+
+func _mending_heal_amount() -> int:
+	return roundi(health_component.max_health * _weave_bonus(Weaves.MENDING_STITCH))
+
+
+func start_attack(is_special := false) -> void:
+	var was_attacking := is_attacking
+	var sequence := _attack_sequence
+	super.start_attack(is_special)
+	if not was_attacking and is_attacking and sequence == _attack_sequence:
+		_attack_sequence += 1
+
+
+func _begin_ground_combo_attack(family: StringName, visual_mode_override: StringName = &"") -> void:
+	_attack_sequence += 1
+	super._begin_ground_combo_attack(family, visual_mode_override)
+
+
+func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
+	_attack_sequence += 1
+	super._begin_air_double_attack(direction, water_step)
+
+
+func _record_mending_attack(damage: DamageData) -> void:
+	if not weave_ranks.has(Weaves.MENDING_STITCH) or is_dead or not is_attacking:
+		return
+	if (not damage.is_melee and not _resolving_grapple_hit) or _attack_sequence == _last_mending_attack:
+		return
+	_last_mending_attack = _attack_sequence
+	if mending_cooldown_left > 0.0:
+		return
+	mending_attacks += 1
+	if mending_attacks == Weaves.MENDING_ATTACKS:
+		mending_attacks = 0
+		mending_cooldown_left = Weaves.MENDING_COOLDOWN
+		health_component.heal(_mending_heal_amount())
 
 
 func get_momentum_attack_speed_multiplier() -> float:
@@ -137,6 +202,7 @@ func _crit_damage_multiplier() -> float:
 func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageData:
 	if damage.is_secondary or not receiver or not receiver.is_in_group(&"enemies"):
 		return damage
+	_record_mending_attack(damage)
 	if not _roll_crit_effect(_crit_chance()):
 		return damage
 	var critical := damage.duplicate_for_hit(damage.source, damage.hit_position)
@@ -234,6 +300,8 @@ func get_momentum_attack_damage_multiplier() -> float:
 
 func report_momentum_action(category: StringName, strength: float = 1.0) -> void:
 	super.report_momentum_action(category, strength)
+	if strength > 0.0 and category == MOMENTUM_CATEGORY_DASH and weave_ranks.has(Weaves.GUARDED_STEP):
+		guarded_step_left = Weaves.guarded_step_duration(weave_ranks[Weaves.GUARDED_STEP])
 	if strength <= 0.0 or weave_cooldown_left > 0.0 or not weave_ranks.has(Weaves.WOVEN_MOMENTUM):
 		return
 	if category in [MOMENTUM_CATEGORY_GRAPPLE, MOMENTUM_CATEGORY_DASH, MOMENTUM_CATEGORY_POGO]:

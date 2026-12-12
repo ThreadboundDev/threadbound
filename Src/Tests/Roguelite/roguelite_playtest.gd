@@ -72,12 +72,15 @@ var cache_collected := false
 var rng := RandomNumberGenerator.new()
 var elite_rng := RandomNumberGenerator.new()
 var weave_rng := RandomNumberGenerator.new()
+var _dev_weave_picker: Control
+var _dev_weave_buttons: Dictionary[StringName, Button] = {}
 
 
 func _ready() -> void:
 	add_to_group(&"roguelite_damage_numbers")
 	roaming.child_entered_tree.connect(_on_run_actor_entered)
 	weave_offer.weave_selected.connect(_on_weave_selected)
+	_build_dev_weave_picker()
 	elite_rng.randomize()
 	weave_rng.randomize()
 	restart()
@@ -147,6 +150,7 @@ func _queue_retry() -> void:
 
 
 func restart() -> void:
+	_close_dev_weaves()
 	stage = Stage.ENTRY
 	pressure_time = 0.0
 	next_wave = 0.65
@@ -429,6 +433,127 @@ func _on_weave_selected(id: StringName) -> void:
 	_refresh_hud()
 	_refresh_experience()
 	_offer_earned_weave.call_deferred()
+
+
+func _build_dev_weave_picker() -> void:
+	var opener := Button.new()
+	opener.name = "DevWeavesButton"
+	opener.text = "Dev Weaves"
+	opener.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	opener.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	opener.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	controls.get_parent().add_child(opener)
+	opener.pressed.connect(_open_dev_weaves)
+
+	_dev_weave_picker = Control.new()
+	_dev_weave_picker.name = "DevWeaves"
+	_dev_weave_picker.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	_dev_weave_picker.hide()
+	$HUD.add_child(_dev_weave_picker)
+	_dev_weave_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.02, 0.04, 0.07, 0.76)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dev_weave_picker.add_child(scrim)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var center := CenterContainer.new()
+	_dev_weave_picker.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(880, 560)
+	var run_panel := $HUD/RunPanel as PanelContainer
+	panel.add_theme_stylebox_override("panel", run_panel.get_theme_stylebox("panel"))
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	panel.add_child(margin)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 12)
+	margin.add_child(rows)
+	var heading := Label.new()
+	heading.text = "Dev Weaves"
+	heading.add_theme_font_size_override("font_size", 31)
+	rows.add_child(heading)
+	var instruction := Label.new()
+	instruction.text = "Select a Weave to add one rank."
+	instruction.add_theme_font_size_override("font_size", 20)
+	rows.add_child(instruction)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	rows.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 6)
+	scroll.add_child(grid)
+	for id: StringName in Weaves.WEAVES:
+		var weave: Dictionary = Weaves.WEAVES[id]
+		var choice := Button.new()
+		choice.name = id
+		choice.custom_minimum_size.y = 42.0
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		choice.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		choice.icon = weave.icon
+		choice.add_theme_constant_override("icon_max_width", 24)
+		choice.add_theme_font_size_override("font_size", 20)
+		choice.add_theme_color_override("font_color", Weaves.RARITY_COLORS[weave.rarity])
+		choice.pressed.connect(_add_dev_weave.bind(id))
+		grid.add_child(choice)
+		_dev_weave_buttons[id] = choice
+	var close := Button.new()
+	close.name = "ResumeButton"
+	close.text = "Resume run"
+	close.custom_minimum_size.y = 42.0
+	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	rows.add_child(close)
+	close.pressed.connect(_close_dev_weaves)
+
+
+func _open_dev_weaves() -> void:
+	if get_tree().paused or retry_queued or player.is_dead:
+		return
+	for id in _dev_weave_buttons:
+		_update_dev_weave_button(id)
+	get_tree().paused = true
+	player.set_flow_state_audio_suspended(true)
+	_dev_weave_picker.show()
+	_dev_weave_buttons[Weaves.REINFORCED_THREAD].grab_focus()
+
+
+func _close_dev_weaves() -> void:
+	if not _dev_weave_picker or not _dev_weave_picker.visible:
+		return
+	_dev_weave_picker.hide()
+	get_tree().paused = false
+	player.set_flow_state_audio_suspended(false)
+	_offer_earned_weave.call_deferred()
+
+
+func _add_dev_weave(id: StringName) -> void:
+	player.add_run_weave(id)
+	_update_dev_weave_button(id)
+	_refresh_hud()
+	_refresh_experience()
+
+
+func _update_dev_weave_button(id: StringName) -> void:
+	var rank: int = player.weave_ranks.get(id, 0)
+	var choice := _dev_weave_buttons[id]
+	var weave: Dictionary = Weaves.WEAVES[id]
+	choice.disabled = not Weaves.can_rank_up(id, rank)
+	choice.text = "%s   ×%d   %s" % [weave.name, rank, "Max" if choice.disabled else "+1"]
+	var preview_rank := rank if choice.disabled else rank + 1
+	var details := "%s %s" % [Weaves.bonus_text(id, preview_rank), weave.effect]
+	var activation := Weaves.activation_text(id, preview_rank)
+	choice.tooltip_text = details if activation.is_empty() else details + "\n" + activation
+	choice.accessibility_description = choice.tooltip_text
 
 
 func experience_to_next_weave() -> int:

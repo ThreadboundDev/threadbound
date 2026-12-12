@@ -4782,16 +4782,20 @@ func should_ignore_enemy_contact(_enemy: Node = null) -> bool:
 func set_grapple_strike_contact_guard(is_active: bool) -> void:
 	_grapple_strike_contact_guard = is_active
 
+func get_effective_resistance() -> int:
+	return player_stats.resistance if player_stats else 0
+
+
+func get_effective_resistance_mitigation() -> float:
+	return PlayerStats.get_resistance_mitigation_for(get_effective_resistance())
+
+
 func modify_incoming_health_damage(damage: DamageData) -> DamageData:
 	_last_incoming_hit_blocked = (
 		is_blocking and _is_damage_from_facing_side(damage)
 	)
 	var block_ratio := block_damage_taken_ratio if _last_incoming_hit_blocked else 1.0
-	var resistance_mitigation := (
-		player_stats.get_resistance_mitigation()
-		if player_stats and player_stats.resistance > 0
-		else 0.0
-	)
+	var resistance_mitigation := get_effective_resistance_mitigation()
 	if is_equal_approx(block_ratio, 1.0) and is_zero_approx(resistance_mitigation):
 		return damage
 	var modified := damage.duplicate_for_hit(

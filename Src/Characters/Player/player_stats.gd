@@ -137,10 +137,14 @@ func _get_upgrade_progress(points: int) -> float:
 	return clampf(get_diminishing_return_total(points) / target_total, 0.0, 1.0)
 
 func get_resistance_mitigation() -> float:
-	if resistance <= 0:
+	return get_resistance_mitigation_for(resistance)
+
+
+static func get_resistance_mitigation_for(points: int) -> float:
+	if points <= 0:
 		return 0.0
 
-	var resistance_ratio := clampf(float(resistance) / MAX_RESISTANCE, 0.0, 1.0)
+	var resistance_ratio := clampf(float(points) / MAX_RESISTANCE, 0.0, 1.0)
 	return clampf(
 		MAX_RESISTANCE_MITIGATION * pow(resistance_ratio, RESISTANCE_MITIGATION_EXPONENT),
 		0.0,
