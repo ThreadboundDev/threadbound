@@ -77,7 +77,7 @@ func _show_stats(stats: Dictionary) -> void:
 	_clear(_stat_rows)
 	var ranks: Dictionary = stats.ranks
 	_add_stat_row("Health", "%d / %d" % [stats.current_health, stats.max_health], _bonus_suffix(Weaves.VITAL_THREAD, ranks))
-	_add_stat_row("Attack rating", "%.1f" % stats.attack_rating, _bonus_suffix(Weaves.REINFORCED_THREAD, ranks))
+	_add_stat_row("Base attack damage", "%.1f" % stats.base_attack_damage, _bonus_suffix(Weaves.REINFORCED_THREAD, ranks))
 	var speed_bonus := "+%d%%" % roundi(100.0 * stats.attack_speed_bonus) if stats.attack_speed_bonus > 0.0 else ""
 	var attack_speed := _percent(stats.attack_speed)
 	if stats.attack_speed_capped:

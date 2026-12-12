@@ -6,6 +6,9 @@ const RARITY_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const RARITY_COLORS := [Color("d0dbe2"), Color("8bd0fb"), Color("d3b2ff"), Color("f5cc82")]
 const RARITY_ODDS := [1.0, 0.27 / 0.87, 0.10 / 0.97, 0.03]
 const REINFORCED_THREAD := &"reinforced_thread"
+const FOLLOW_THROUGH := &"follow_through"
+const FIRST_AND_FINAL_CUT := &"first_and_final_cut"
+const ECHO_STRIKE := &"echo_strike"
 const QUICK_STITCH := &"quick_stitch"
 const VITAL_THREAD := &"vital_thread"
 const WEIGHTLESS_EDGE := &"weightless_edge"
@@ -26,11 +29,27 @@ const TEMPO_DURATION := 4.0
 const TEMPO_DURATION_PER_RANK := 0.5
 const MENDING_ATTACKS := 4
 const MENDING_COOLDOWN := 3.0
+const FOLLOW_THROUGH_ATTACKS := 3
+const FIRST_CUT_HEALTH := 0.8
+const FINAL_CUT_HEALTH := 0.2
+const ECHO_STRIKE_DELAY := 0.25
 
 const WEAVES := {
 	REINFORCED_THREAD: {
 		"name": "Reinforced Thread", "rarity": Rarity.COMMON, "first": 0.05, "per_rank": 0.05,
-		"effect": "attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	FOLLOW_THROUGH: {
+		"name": "Follow Through", "rarity": Rarity.RARE, "first": 0.40, "per_rank": 0.20,
+		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	FIRST_AND_FINAL_CUT: {
+		"name": "First and Final Cut", "rarity": Rarity.EPIC, "first": 0.35, "per_rank": 0.10,
+		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
+	ECHO_STRIKE: {
+		"name": "Echo Strike", "rarity": Rarity.LEGENDARY, "first": 0.40, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of the swing's base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
 	QUICK_STITCH: {
 		"name": "Quick Stitch", "rarity": Rarity.COMMON, "first": 0.08, "per_rank": 0.08,
@@ -93,7 +112,7 @@ static func bonus(id: StringName, rank: int) -> float:
 static func bonus_text(id: StringName, rank: int) -> String:
 	if id == SEVERING_EDGE:
 		return "+%.2f×" % bonus(id, rank)
-	if id == PERFECT_SEVERANCE or id == UNRAVELING:
+	if id in [PERFECT_SEVERANCE, UNRAVELING, ECHO_STRIKE]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id == TIGHT_WEAVE or id == GUARDED_STEP:
 		return "+%d" % roundi(bonus(id, rank))
@@ -119,6 +138,14 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == FOLLOW_THROUGH:
+		return "Every third landed base attack."
+	if id == FIRST_AND_FINAL_CUT:
+		return "Against enemies at %d%% HP or higher, or %d%% HP or lower." % [
+			roundi(FIRST_CUT_HEALTH * 100.0), roundi(FINAL_CUT_HEALTH * 100.0),
+		]
+	if id == ECHO_STRIKE:
+		return "A landed weapon swing strikes again in place after %.2fs." % ECHO_STRIKE_DELAY
 	if id == WOVEN_MOMENTUM:
 		return "After a grapple, dash, or pogo. %ss window, %ss cooldown." % [
 			str(EMPOWERMENT_DURATION).trim_suffix(".0"), str(EMPOWERMENT_COOLDOWN).trim_suffix(".0"),

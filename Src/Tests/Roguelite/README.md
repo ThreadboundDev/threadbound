@@ -15,7 +15,7 @@ Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses f
 
 The first earned reward costs 8 EXP. Each earned pick adds 2 EXP to the next cost, so the first five costs are 8, 10, 12, 14 and 16. The scene pauses while you choose one of three distinct Weaves. Taking the same Weave again increases its rank, and its card previews the current and next values. The HUD lists your ranks and shows when Woven Momentum is ready. Retry or defeat resets the cost and ranks.
 
-Inventory shows the current loadout, run stats, and Weaves in three columns. Attack rating is the stat that scales individual attacks. Attack speed shows the current multiplier, including Quick Stitch and Momentum. Conditional boosts have their own rows. Each owned Weave uses the same icon and rarity color as its offer card, with the count and cumulative effect for this attempt.
+Inventory shows the current loadout, run stats, and Weaves in three columns. Base attack damage shows the stat that scales standard weapon attacks. Attack speed shows the current multiplier, including Quick Stitch and Momentum. Conditional boosts have their own rows. Each owned Weave uses the same icon and rarity color as its offer card, with the count and cumulative effect for this attempt.
 
 Threadlings grant 2 EXP, Loomkin grant 3, Snagbacks grant 4, and Tensioners grant 5. Green, blue, yellow, and red outlines add 1, 2, 3, and 4 EXP respectively. Enemies spawned at or after 10, 20, and 30 minutes grant a clock bonus of +1, +2, and +3 EXP, capped at +3. The crescent between the Pattern and AP orbs shows progress. Extra EXP carries into the next reward, and the **Y** offer leaves earned EXP and future costs alone.
 
@@ -41,7 +41,10 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
-| Reinforced Thread | Common | +5% attack damage. | +5 percentage points per rank. |
+| Reinforced Thread | Common | +5% base attack damage. | +5 percentage points per rank. |
+| Follow Through | Rare | +40% base attack damage on every third landed attack. A swing counts once, even if it hits several enemies. | +20 percentage points per rank. |
+| First and Final Cut | Epic | +35% base attack damage if the enemy has at least 80% HP or at most 20% HP before the hit. | +10 percentage points per rank. |
+| Echo Strike | Legendary | A landed weapon swing repeats in place after 0.25 seconds for 40% of the swing's base attack damage, including Reinforced Thread and before conditional bonuses and crits. Echo damage is secondary. | Rank I is the maximum. |
 | Weightless Edge | Rare | +15% attack damage while airborne. | +10 percentage points per rank. |
 | Woven Momentum | Epic | A grapple, dash, or pogo primes your next landed enemy hit for +60% damage. The window lasts 4 seconds and the cooldown lasts 3 seconds after that hit. | +30 percentage points per rank. |
 

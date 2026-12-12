@@ -161,6 +161,7 @@ func verify() -> void:
 	await verify_crit_weaves()
 	await verify_advanced_crit_weaves()
 	await verify_health_resistance_weaves()
+	await verify_base_attack_weaves()
 	await verify_stacked_combo()
 	await verify_weave_combat()
 	await verify_combat_hud()
@@ -798,6 +799,9 @@ func verify_health_resistance_weaves() -> void:
 	var ranks: Dictionary = player.get("weave_ranks")
 	for id in [Weaves.TIGHT_WEAVE, Weaves.MENDING_STITCH, Weaves.GUARDED_STEP, Weaves.VITAL_THREAD]:
 		var choice := picker.find_child(String(id), true, false) as Button
+		var scroll := choice.get_parent().get_parent() as ScrollContainer
+		scroll.ensure_control_visible(choice)
+		await frames(1)
 		for _rank in 2:
 			click_button(choice)
 			await frames(2)
@@ -805,6 +809,9 @@ func verify_health_resistance_weaves() -> void:
 	check(paused and picker.visible and room.run_experience == 0 and room.earned_weaves == 0,
 		"Repeated picks keep the dev list open and preserve earned EXP.")
 	var perfect := picker.find_child(String(Weaves.PERFECT_SEVERANCE), true, false) as Button
+	var scroll := perfect.get_parent().get_parent() as ScrollContainer
+	scroll.ensure_control_visible(perfect)
+	await frames(1)
 	for _rank in 2:
 		click_button(perfect)
 		await frames(2)
@@ -966,6 +973,124 @@ func seed_normal_hit() -> void:
 	while probe.randf() < float(player.call("_crit_chance")):
 		probe.seed += 1
 	rng.seed = probe.seed
+
+
+func verify_base_attack_weaves() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var stats_before: Dictionary = player.call("get_run_inventory_snapshot")
+	await pick_test_weave(Weaves.REINFORCED_THREAD)
+	await pick_test_weave(Weaves.FOLLOW_THROUGH)
+	await pick_test_weave(Weaves.FIRST_AND_FINAL_CUT)
+	var stats_after: Dictionary = player.call("get_run_inventory_snapshot")
+	check(is_equal_approx(stats_after.base_attack_damage, stats_before.base_attack_damage * 1.05)
+		and is_equal_approx(stats_after.skill_damage, stats_before.skill_damage),
+		"Reinforced Thread increases base attack damage in the run stats and leaves Skill Damage at its previous value.")
+
+	var enemy := make_crit_target(Vector2(1800, 700))
+	var other := make_crit_target(Vector2(1900, 700))
+	player.call("_begin_ground_combo_attack", &"forward")
+	check(foundation_test_hit(enemy, 800) == 142 and foundation_test_hit(other, 200) == 142,
+		"First and Final Cut uses pre-hit health and includes both the 80% and 20% thresholds.")
+	player.call("_begin_ground_combo_attack", &"forward")
+	check(foundation_test_hit(enemy, 500) == 105, "A second landed swing in mid-health uses the Reinforced Thread bonus alone.")
+	player.call("_begin_ground_combo_attack", &"forward")
+	check(foundation_test_hit(enemy, 500) == 147 and foundation_test_hit(other, 500) == 147,
+		"Follow Through boosts both targets on the third swing and counts a multi-hit swing only once.")
+	player.call("_begin_ground_combo_attack", &"forward")
+	check(foundation_test_hit(enemy, 799) == 105 and foundation_test_hit(other, 201) == 105,
+		"Follow Through rolls over and First and Final Cut excludes targets just outside both thresholds.")
+	player.set("current_attack_is_special", true)
+	enemy.global_position = player.call("_get_neutral_special_ground_contact_position")
+	check(foundation_test_hit(enemy, 800) == 100, "Base attack Weaves leave the damage of a skill hit unchanged.")
+	enemy.queue_free()
+	other.queue_free()
+	await verify_echo_strike()
+	room.restart()
+	room.spawns_paused = previous_spawn_pause
+
+
+func foundation_test_hit(enemy: Node2D, starting_hp: int) -> int:
+	seed_normal_hit()
+	var hurtbox := enemy.get_node("Hurtbox") as Area2D
+	hurtbox.health_component.configure(1000)
+	hurtbox.health_component.current_health = starting_hp
+	var hitbox: Area2D = player.get("attack_hitbox")
+	var damage := DamageData.new()
+	damage.amount = 100
+	damage.is_melee = true
+	damage.hit_pause = 0.0
+	hitbox.damage = damage
+	hitbox.enable()
+	hitbox._on_area_entered(hurtbox)
+	hitbox.disable()
+	return starting_hp - hurtbox.health_component.current_health
+
+
+func verify_echo_strike() -> void:
+	room.restart()
+	await move_to(Vector2(700, 730))
+	await pick_test_weave(Weaves.ECHO_STRIKE)
+	await pick_test_weave(Weaves.REINFORCED_THREAD)
+	await pick_test_weave(Weaves.REINFORCED_THREAD)
+	await pick_test_weave(Weaves.FIRST_AND_FINAL_CUT)
+	var enemy := make_crit_target(Vector2(1800, 700))
+	var other := make_crit_target(Vector2(1900, 700))
+	var newcomer := make_crit_target(Vector2(2000, 700))
+	for target in [enemy, other, newcomer]:
+		var hurtbox := target.get_node("Hurtbox") as Area2D
+		hurtbox.collision_layer = 2
+		var collider := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = 10.0
+		collider.shape = circle
+		hurtbox.add_child(collider)
+
+	player.set("last_direction", 1)
+	player.call("_begin_ground_combo_attack", &"forward")
+	var hitbox: Area2D = player.get("attack_hitbox")
+	for _tick in 28:
+		if hitbox.active:
+			break
+		await frames(1)
+	check(hitbox.active, "The Echo Strike test reaches the real combo hit window.")
+	if not hitbox.active:
+		for target in [enemy, other, newcomer]:
+			target.queue_free()
+		return
+	var collision := player.get("attack_collision_polygon") as CollisionPolygon2D
+	var points := collision.polygon
+	var inside := (points[0] + points[1] + points[2]) / 3.0
+	enemy.global_position = collision.to_global(inside)
+	other.global_position = collision.to_global(inside * 1.15)
+	var expected_echo := roundi(hitbox.damage.amount * 1.10 * 0.40)
+	var expected_swing := roundi(roundi(hitbox.damage.amount * 1.10) * 1.35)
+	for target in [enemy, other]:
+		seed_normal_hit()
+		hitbox._on_area_entered(target.get_node("Hurtbox"))
+	var enemy_health := enemy.get_node("HealthComponent")
+	var other_health := other.get_node("HealthComponent")
+	var newcomer_health := newcomer.get_node("HealthComponent")
+	check(enemy_health.current_health == 1000 - expected_swing and other_health.current_health == 1000 - expected_swing,
+		"The original swing lands on both targets with the full-health bonus.")
+	var echo_point := enemy.global_position
+	player.global_position -= Vector2(380, 0)
+	await frames(5)
+	other.global_position = Vector2(1900, 700)
+	newcomer.global_position = echo_point
+	check(enemy_health.current_health == 1000 - expected_swing and newcomer_health.current_health == 1000,
+		"Echo Strike waits before applying damage.")
+	await frames(13)
+	check(enemy_health.current_health == 1000 - expected_swing - expected_echo
+		and other_health.current_health == 1000 - expected_swing
+		and newcomer_health.current_health == 1000 - expected_echo,
+		"One echo repeats the original area for 40% of reinforced base damage and hits the enemies there at that moment.")
+	check(player.find_child("EchoStrikeSweep*", false, false) != null, "Echo Strike draws a visible sweep over the original hit area.")
+	await capture("blue-roguelite-echo-strike")
+	for target in [enemy, other, newcomer]:
+		target.queue_free()
 
 
 func verify_weave_combat() -> void:

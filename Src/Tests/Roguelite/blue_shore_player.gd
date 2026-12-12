@@ -22,6 +22,9 @@ var _shortest_ground_segment := INF
 var _run_generation := 0
 var _attack_sequence := 0
 var _last_mending_attack := -1
+var _follow_through_hits := 0
+var _last_follow_through_attack := -1
+var _last_echo_attack := -1
 
 
 func _ready() -> void:
@@ -64,6 +67,9 @@ func reset_run_weaves() -> void:
 	mending_attacks = 0
 	_attack_sequence = 0
 	_last_mending_attack = -1
+	_follow_through_hits = 0
+	_last_follow_through_attack = -1
+	_last_echo_attack = -1
 	if _weave_base_health > 0:
 		_set_run_max_health(_weave_base_health)
 		_weave_base_health = 0
@@ -75,8 +81,8 @@ func get_run_inventory_scene() -> PackedScene:
 
 func get_run_inventory_snapshot() -> Dictionary:
 	# Attack profiles have their own base damage. Report the stat that scales them.
-	var attack_rating := float(player_stats.attack_damage) * get_momentum_attack_damage_multiplier()
-	attack_rating *= 1.0 + _weave_bonus(Weaves.REINFORCED_THREAD)
+	var base_attack_damage := float(player_stats.attack_damage) * get_momentum_attack_damage_multiplier()
+	base_attack_damage *= 1.0 + _weave_bonus(Weaves.REINFORCED_THREAD)
 	var ap_recharge := player_stats.action_point_recharge_multiplier * get_pattern_action_point_recharge_multiplier()
 	ap_recharge *= get_momentum_action_point_recharge_multiplier()
 	if is_meditating:
@@ -85,7 +91,7 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"ranks": weave_ranks.duplicate(),
 		"current_health": health_component.current_health,
 		"max_health": health_component.max_health,
-		"attack_rating": attack_rating,
+		"base_attack_damage": base_attack_damage,
 		"attack_speed": get_momentum_attack_speed_multiplier(),
 		"attack_speed_bonus": _attack_speed_weave_bonus(),
 		"attack_speed_capped": _uncapped_attack_speed() > _attack_speed_cap(),
@@ -203,21 +209,24 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 	if damage.is_secondary or not receiver or not receiver.is_in_group(&"enemies"):
 		return damage
 	_record_mending_attack(damage)
+	var hit := damage
+	if is_attacking and not current_attack_is_special and (damage.is_melee or _resolving_grapple_hit):
+		hit = _apply_base_attack_weaves(damage, receiver)
 	if not _roll_crit_effect(_crit_chance()):
-		return damage
-	var critical := damage.duplicate_for_hit(damage.source, damage.hit_position)
+		return hit
+	var critical := hit.duplicate_for_hit(hit.source, hit.hit_position)
 	critical.is_critical = true
 	critical.is_perfect_critical = _roll_crit_effect(_weave_bonus(Weaves.PERFECT_SEVERANCE))
 	var multiplier := _crit_damage_multiplier()
 	if critical.is_perfect_critical:
 		multiplier *= Weaves.PERFECT_DAMAGE_MULTIPLIER
-	critical.amount = roundi(damage.amount * multiplier)
+	critical.amount = roundi(hit.amount * multiplier)
 	var tempo_rank: int = weave_ranks.get(Weaves.GATHERING_TEMPO, 0)
 	if tempo_rank > 0:
 		gathering_tempo_left = Weaves.tempo_duration(tempo_rank)
 	if _roll_crit_effect(_weave_bonus(Weaves.UNRAVELING)):
 		var rank: int = weave_ranks[Weaves.UNRAVELING]
-		var burst_damage := roundi(damage.amount * Weaves.unraveling_damage_multiplier(rank))
+		var burst_damage := roundi(hit.amount * Weaves.unraveling_damage_multiplier(rank))
 		# Apply the original target's share with the crit so it takes one hit and dies at most once.
 		critical.amount += burst_damage
 		var center: Vector2 = receiver.global_position if receiver is Node2D else damage.hit_position
@@ -225,6 +234,102 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 			center, receiver.get_instance_id(), burst_damage, Weaves.unraveling_radius(rank), _run_generation
 		)
 	return critical
+
+
+func _apply_base_attack_weaves(damage: DamageData, receiver: Node) -> DamageData:
+	var bonus := _follow_through_bonus()
+	if weave_ranks.has(Weaves.FIRST_AND_FINAL_CUT):
+		var enemy_health := receiver.get_node_or_null("HealthComponent") as HealthComponent
+		if enemy_health:
+			var health_ratio := float(enemy_health.current_health) / enemy_health.max_health
+			if health_ratio >= Weaves.FIRST_CUT_HEALTH or health_ratio <= Weaves.FINAL_CUT_HEALTH:
+				bonus += _weave_bonus(Weaves.FIRST_AND_FINAL_CUT)
+	if weave_ranks.has(Weaves.ECHO_STRIKE) and not _resolving_grapple_hit and attack_hitbox.active:
+		_queue_echo_strike()
+	if is_zero_approx(bonus):
+		return damage
+	var boosted := damage.duplicate_for_hit(damage.source, damage.hit_position)
+	boosted.amount = roundi(damage.amount * (1.0 + bonus))
+	return boosted
+
+
+func _follow_through_bonus() -> float:
+	if not weave_ranks.has(Weaves.FOLLOW_THROUGH):
+		return 0.0
+	if _last_follow_through_attack != _attack_sequence:
+		_last_follow_through_attack = _attack_sequence
+		_follow_through_hits = (_follow_through_hits + 1) % Weaves.FOLLOW_THROUGH_ATTACKS
+	return _weave_bonus(Weaves.FOLLOW_THROUGH) if _follow_through_hits == 0 else 0.0
+
+
+func _queue_echo_strike() -> void:
+	if _last_echo_attack == _attack_sequence or not attack_hitbox.damage:
+		return
+	_last_echo_attack = _attack_sequence
+	var pose := attack_collision_polygon.global_transform
+	var points := attack_collision_polygon.polygon
+	var base_damage := attack_hitbox.damage.amount * (1.0 + _weave_bonus(Weaves.REINFORCED_THREAD))
+	var amount := roundi(base_damage * _weave_bonus(Weaves.ECHO_STRIKE))
+	var generation := _run_generation
+	await get_tree().create_timer(Weaves.ECHO_STRIKE_DELAY, false, true).timeout
+	if generation == _run_generation and not is_dead:
+		_apply_echo_strike(pose, points, amount)
+
+
+func _apply_echo_strike(pose: Transform2D, points: PackedVector2Array, amount: int) -> void:
+	_show_echo_strike(pose, points)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.transform = pose
+	query.collision_mask = attack_hitbox.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit_hurtboxes: Dictionary[HurtboxComponent, bool] = {}
+	for convex in Geometry2D.decompose_polygon_in_convex(points):
+		var shape := ConvexPolygonShape2D.new()
+		shape.points = convex
+		query.shape = shape
+		for overlap in get_world_2d().direct_space_state.intersect_shape(query, 64):
+			var hurtbox := overlap.collider as HurtboxComponent
+			if not is_instance_valid(hurtbox) or not is_instance_valid(hurtbox.hurtbox_owner):
+				continue
+			if not hurtbox.hurtbox_owner.is_in_group(&"enemies") or hit_hurtboxes.has(hurtbox):
+				continue
+			hit_hurtboxes[hurtbox] = true
+			var echo := DamageData.new()
+			echo.amount = amount
+			echo.source = self
+			echo.hit_position = _get_hurtbox_feedback_position(hurtbox)
+			echo.hit_pause = 0.0
+			echo.use_receiver_screen_shake_fallback = false
+			echo.is_secondary = true
+			hurtbox.receive_hit(echo)
+
+
+func _show_echo_strike(pose: Transform2D, points: PackedVector2Array) -> void:
+	var echo := Polygon2D.new()
+	echo.name = "EchoStrikeSweep"
+	echo.top_level = true
+	echo.z_as_relative = false
+	echo.z_index = 25
+	echo.polygon = points
+	echo.color = Color(1.0, 0.82, 0.45, 0.20)
+	var unlit := CanvasItemMaterial.new()
+	unlit.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	echo.material = unlit
+	add_child(echo, true)
+	echo.global_transform = pose
+	var edge := Line2D.new()
+	var is_sector := not points.is_empty() and points[0].is_zero_approx()
+	edge.points = points.slice(1) if is_sector else points
+	edge.closed = not is_sector
+	edge.width = 3.0
+	edge.default_color = Color("ffe2a0")
+	edge.antialiased = true
+	edge.use_parent_material = true
+	echo.add_child(edge)
+	var fade := echo.create_tween()
+	fade.tween_property(echo, "modulate:a", 0.0, 0.24)
+	fade.tween_callback(echo.queue_free)
 
 
 func _roll_crit_effect(chance: float) -> bool:
@@ -255,7 +360,7 @@ func _apply_unraveling_to_neighbors(center: Vector2, original_id: int, amount: i
 
 
 func _run_damage_multiplier(empowered: bool) -> float:
-	var bonus := _weave_bonus(Weaves.REINFORCED_THREAD)
+	var bonus := _weave_bonus(Weaves.REINFORCED_THREAD) if not current_attack_is_special else 0.0
 	if not is_on_floor() and not is_in_prototype_water():
 		bonus += _weave_bonus(Weaves.WEIGHTLESS_EDGE)
 	if empowered:
