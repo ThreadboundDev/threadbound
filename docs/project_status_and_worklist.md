@@ -6,7 +6,7 @@
 
 Chase approved armor during both brace and sprint. Hits reduce HP while the committed attack resists hit stun, knockback and incoming-hit pause. Lethal hits still end the attack. The sprint is 650 px/s for up to one second. Wall hits produce a larger recoil, impact audio, camera feedback and dust, followed by the one-second harmless stun. Hits during that stun preserve its remaining punish window.
 
-Walk and charge now have sixteen generated poses with torso registration, and collision has twelve poses. Source art, prompts and registration notes are in `ArtSource/Enemies/Snagback/AnimationPolishV2`. Review gait, foot contact, charge speed and impact feel in game. Broader enemy hit-stun tuning remains a follow-up after this first enemy pass.
+Chase rejected the walk after review. All movement now uses the sixteen-pose dash sheet with torso registration, and collision has twelve poses. The walk sheet is retained as source history and is no longer loaded by Snagback. Source art, prompts and registration notes are in `ArtSource/Enemies/Snagback/AnimationPolishV2`. Review dash playback, charge speed and impact feel in game. Broader enemy hit-stun tuning remains a follow-up after this first enemy pass.
 
 Validation passed 32 focused checks, including actual-player jump/dash counterplay, and all 174 complete Blue Shore checks at normal timing. Earlier accelerated runs reported Momentum failures that were absent at normal timing. Shutdown resource warnings remain. The silent in-game review clip and logs are in `LocalOnly/Snagback/PolishV2`. Task checkpoint subject is `fix: improve Snagback charge armor and animation`.
 

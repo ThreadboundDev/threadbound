@@ -31,9 +31,9 @@ func verify() -> void:
 	var enemy: CharacterBody2D = spawn_enemy()
 	await frames(3)
 	check(enemy.health_component.max_health == 160, "Snagback has 160 base HP.")
-	check(enemy.sprite.hframes == 4 and enemy.sprite.vframes == 4, "Walk and charge use sixteen-frame sheets.")
-	check(enemy.walk_frame_offsets.size() == 16 and enemy.charge_frame_offsets.size() == 16,
-		"Walk and charge poses have per-frame torso registration.")
+	check(enemy.sprite.hframes == 4 and enemy.sprite.vframes == 4, "Movement and charge use the sixteen-frame dash sheet.")
+	check(enemy.sprite.texture == enemy.charge_texture and enemy.charge_frame_offsets.size() == 16,
+		"Ordinary movement uses the registered dash poses.")
 	var hit := DamageData.new()
 	hit.amount = 10
 	hit.knockback = Vector2(-300, -120)
