@@ -154,7 +154,7 @@ The neutral smash and forward Spinning Slash are the first skills to use this pa
 
 Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Extra Wide Weave ranks add 10 percentage points of damage. Extra Overrun ranks raise its transfer cap by 10 percentage points through rank VI. Cross Stitch has one rank. Reserve bleed for a future neutral Weave.
 
-### Momentum / Flow tuning proposal
+### Momentum / Flow tuning in Blue Shore
 
 Scale Momentum loss from hits while building the meter and during Flow. Let `M` be current Momentum, `P` be `min(M / 100, 1)`, and `D` be HP damage actually taken. Before Steadfast, the loss is `M × min(0.60, (0.15 + 0.35 × P) × D / 25)`. A 25-damage hit takes about 2 Momentum at 10, 6 at 25, 16 at 50, 31 at 75, and 50 at 100. Apply Steadfast after the per-hit cap. Normal Flow entry stays at 100 and passive drain still carries Flow down to zero.
 
@@ -162,12 +162,14 @@ Scale Momentum loss from hits while building the meter and during Flow. Let `M` 
 | --- | --- | --- |
 | Common | **Rising Thread** | +10% Momentum gain per rank. |
 | Rare | **Steadfast** | Lose 25% less Momentum when hit. Extra ranks add 10 percentage points through rank V. |
-| Epic | **Held Flow** | The first damaging hit in each Flow takes its normal Momentum. It then pauses further Momentum loss from hits and passive drain for 1.5 seconds. You can still gain Momentum during that window. |
+| Epic | **Second Wind** | Take damage during Flow, then land an attack within 2 seconds to recover 50% of the Momentum the hit cost, on top of the attack's normal gain. A successful recovery starts a 3-second cooldown. Extra ranks add 10 percentage points through rank IV (80%). |
 | Legendary | **Overflow** | Entering Flow at 100 grants an extra 25 Momentum and raises the cap to 125. Above 100, existing Flow bonuses are 50% stronger. Drain and hits spend the extra Momentum first. |
+
+While Second Wind is ready, each damaging hit refreshes the window and sets the refund from the most recent loss after Steadfast. Flow ending clears the window.
 
 Keep **Encore** for a possible one-off reward. Its re-entry challenge asks for three different deliberate actions within 4 seconds after Flow ends and restarts Flow at 50 Momentum.
 
-Build toward three four-card paths in the same family. **Build the meter** covers gain, capacity, and how much Momentum a hit costs. **Sustain Flow** covers drain and protection windows. **Amplify Flow** covers stronger Flow bonuses and new effects during the state. The four proposals above give the first playtest examples from each path.
+Build toward three four-card paths in the same family. **Build the meter** covers gain, capacity, and how much Momentum a hit costs. **Sustain Flow** covers drain and recovery windows. **Amplify Flow** covers stronger Flow bonuses and new effects during the state. The four Weaves above give the first playtest examples from these paths.
 
 ### Earlier offensive concepts
 
@@ -211,7 +213,7 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Armor / Resistance | Tight Weave, Guarded Step | Take a smaller hit or time a dash before entering a crowd. Refusal to Fray can reward fighting while wounded. |
 | Critical hits | Keen Stitch, Severing Edge | Raise critical frequency or impact. Perfect Severance adds burst, and Unraveling can turn one hit into crowd damage. |
 | Attack speed | Quick Stitch, Gathering Tempo | Shorten attack cycles and sustain faster tempo with critical hits. Gathering Tempo also serves the critical path. |
-| Momentum / Flow | Rising Thread, Steadfast, Held Flow, Overflow | Build the meter, sustain Flow, and amplify its bonuses. |
+| Momentum / Flow | Rising Thread, Steadfast, Second Wind, Overflow | Build the meter, sustain Flow, and amplify its bonuses. |
 | Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
 | Jump | High Stitch, Late Lift, Spare Step, Open Sky | Change jump height, ledge timing, and how many jumps a player can chain between landings. |
 | Dash | Long Step, Quick Reset, Evasive Stitch, Breakthrough | Change how the player covers ground, dodges attacks, and follows up a well-timed roll. |

@@ -166,7 +166,7 @@ const ATTACK_PROFILE_AIR_SECOND := {
 
 @export_range(0.0, 100.0, 1.0) var momentum := 0.0:
 	set(value):
-		momentum = clampf(value, 0.0, 100.0)
+		momentum = clampf(value, 0.0, _get_momentum_capacity())
 		_update_momentum_state()
 		_sync_hud()
 		_sync_flow_vfx_momentum()
@@ -4338,16 +4338,12 @@ func get_momentum_grapple_pull_multiplier() -> float:
 	return _get_momentum_multiplier(momentum_grapple_pull_low, momentum_grapple_pull_mid, momentum_grapple_pull_high, momentum_grapple_pull_flow)
 
 func get_momentum_attack_speed_multiplier() -> float:
-	if _flow_state_active:
-		return momentum_attack_speed_flow
-	if momentum >= momentum_high_threshold:
+	if not _flow_state_active and momentum >= momentum_high_threshold:
 		return momentum_attack_speed_high
 	return _get_momentum_multiplier(momentum_attack_speed_low, momentum_attack_speed_mid, momentum_attack_speed_high, momentum_attack_speed_flow)
 
 func get_momentum_attack_damage_multiplier() -> float:
-	if _flow_state_active:
-		return momentum_attack_damage_flow
-	if momentum >= momentum_high_threshold:
+	if not _flow_state_active and momentum >= momentum_high_threshold:
 		return momentum_attack_damage_high
 	return _get_momentum_multiplier(
 		momentum_attack_damage_low,
@@ -4528,9 +4524,12 @@ func _change_momentum(amount: float) -> void:
 	if amount == 0.0:
 		return
 
-	momentum = clampf(momentum + amount, 0.0, 100.0)
+	momentum += amount
 	if momentum >= 100.0 and not _flow_state_active:
 		_enter_flow_state()
+
+func _get_momentum_capacity() -> float:
+	return 100.0
 
 func _enter_flow_state() -> void:
 	if _flow_state_active:

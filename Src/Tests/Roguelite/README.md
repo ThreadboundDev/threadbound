@@ -125,8 +125,10 @@ The neutral smash and forward Spinning Slash use these Weaves. Inventory shows t
 | --- | --- | --- |
 | Rising Thread | Common | +10% Momentum gain per rank. |
 | Steadfast | Rare | Lose 25% less Momentum on a hit. +10 percentage points per rank, through rank V. |
-| Held Flow | Epic | Flow starts draining 2 seconds later. +0.5 seconds per rank, through rank III. |
-| Encore | Legendary | When Flow ends at zero Momentum, complete three different deliberate actions within 4 seconds to start Flow again at 50 Momentum. Once per Flow entered at 100. |
+| Second Wind | Epic | After taking a hit in Flow, land an attack within 2 seconds to recover 50% of the Momentum the hit took, in addition to the attack's normal gain. Successful recovery starts a 3-second cooldown. +10 percentage points through rank IV (80%). |
+| Overflow | Legendary | Entering Flow grants 25 extra Momentum and raises capacity to 125 for that Flow. Above 100, Flow bonuses are 50% stronger. |
+
+Hits cost less Momentum while the meter is low and more when it is nearly full. A 25 HP hit costs about 2 at 10 Momentum and 50 at 100 before Steadfast. The run panel shows the pending Second Wind refund and displays excess Momentum while Overflow is active.
 
 #### Critical hits
 

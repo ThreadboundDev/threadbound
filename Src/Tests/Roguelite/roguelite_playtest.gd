@@ -641,8 +641,10 @@ func _refresh_weave_status() -> void:
 		lines.append("Steady Guard   %.1fs" % player.steady_guard_left if player.steady_guard_left > 0.0 else "Steady Guard ready")
 	if player.iron_brace_left > 0.0:
 		lines.append("Iron Weave · Brace   %.1fs" % player.iron_brace_left)
-	if player.encore_left > 0.0:
-		lines.append("Encore %d/%d   %.1fs" % [player.encore_actions.size(), Weaves.ENCORE_ACTIONS, player.encore_left])
+	if player.second_wind_left > 0.0:
+		lines.append("Second Wind   +%.1f Momentum   %.1fs" % [player.get_second_wind_recovery(), player.second_wind_left])
+	if player.is_overflow_active():
+		lines.append("Overflow   %.1f / 125 Momentum" % player.momentum)
 	if player.weave_empowerment_left > 0.0:
 		lines.append("Woven Momentum ready   %.1fs" % player.weave_empowerment_left)
 	weave_status.text = "\n".join(lines)

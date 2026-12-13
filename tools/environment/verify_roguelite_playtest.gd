@@ -1587,35 +1587,86 @@ func verify_resistance_foundation() -> void:
 
 func verify_flow_weaves() -> void:
 	room.restart()
-	player.call("set_momentum", 50.0)
 	var incoming := DamageData.new()
-	incoming.amount = 1
-	player.call("_lose_momentum_from_damage", incoming)
-	var regular_loss: float = 50.0 - player.get("momentum")
+	incoming.amount = 25
+	for sample in [Vector2(10.0, 1.85), Vector2(50.0, 16.25), Vector2(100.0, 50.0)]:
+		player.call("set_momentum", sample.x)
+		player.call("_lose_momentum_from_damage", incoming)
+		check(is_equal_approx(sample.x - float(player.get("momentum")), sample.y),
+			"A 25 HP hit costs %.2f Momentum at %.0f Momentum." % [sample.y, sample.x])
 	player.call("set_momentum", 50.0)
 	player.call("add_run_weave", Weaves.STEADFAST)
 	player.call("_lose_momentum_from_damage", incoming)
-	check(is_equal_approx(50.0 - player.get("momentum"), regular_loss * 0.75), "Steadfast removes one quarter of the normal Momentum loss.")
+	check(is_equal_approx(50.0 - player.get("momentum"), 16.25 * 0.75), "Steadfast removes one quarter of the normal Momentum loss.")
 	var gain: float = player.call("_get_momentum_gain_curve_multiplier")
 	player.call("add_run_weave", Weaves.RISING_THREAD)
 	check(is_equal_approx(float(player.call("_get_momentum_gain_curve_multiplier")), gain * 1.10), "Rising Thread scales the existing Momentum gain curve.")
-	player.call("add_run_weave", Weaves.HELD_FLOW)
-	player.call("add_run_weave", Weaves.ENCORE)
+
+	room.restart()
+	var marker := room.spawn_lanes[0].get_child(1) as Marker2D
+	var enemy: Node2D = room._spawn_enemy(0, marker.global_position, roaming)
+	var player_hurtbox := player.get_node("Hurtbox") as Area2D
 	player.call("set_momentum", 100.0)
+	check(hit(player_hurtbox, 25, enemy), "A real enemy hit reaches the player during Flow.")
+	var after_hit: float = player.get("momentum")
+	player.get("_momentum_staleness").clear()
+	player.get("_momentum_recent_categories").clear()
+	foundation_test_hit(enemy, 1000)
+	var normal_gain: float = float(player.get("momentum")) - after_hit
+	check(normal_gain > 0.0, "The control attack gains Momentum on contact.")
+
+	player.call("add_run_weave", Weaves.SECOND_WIND)
+	player.call("set_momentum", 100.0)
+	health.configure(health.max_health)
+	hit(player_hurtbox, 25, enemy)
+	var recovery := float(player.call("get_second_wind_recovery"))
+	check(is_equal_approx(recovery, (100.0 - after_hit) * 0.50), "Second Wind banks half the actual hit loss.")
+	check(is_equal_approx(float(player.get("second_wind_left")), Weaves.SECOND_WIND_WINDOW), "Second Wind opens its two-second counterattack window.")
+	player.get("_momentum_staleness").clear()
+	player.get("_momentum_recent_categories").clear()
+	foundation_test_hit(enemy, 1000)
+	check(is_equal_approx(float(player.get("momentum")), after_hit + normal_gain + recovery),
+		"A landed counterattack awards normal Momentum and adds the Second Wind recovery.")
+	check(is_zero_approx(float(player.call("get_second_wind_recovery")))
+		and is_equal_approx(float(player.get("_second_wind_cooldown_left")), Weaves.SECOND_WIND_COOLDOWN),
+		"Recovering spends the window and starts the three-second cooldown.")
+	player.call("_lose_momentum_from_damage", incoming)
+	check(is_zero_approx(float(player.get("second_wind_left"))), "Hits during the cooldown cannot bank another recovery.")
+
+	room.restart()
+	for rank in 5:
+		player.call("add_run_weave", Weaves.SECOND_WIND)
+	player.call("set_momentum", 100.0)
+	player.call("_lose_momentum_from_damage", incoming)
+	check(is_equal_approx(float(player.call("get_second_wind_recovery")), 40.0), "Second Wind caps at four ranks and 80% recovery.")
+	player.call("_physics_process", Weaves.SECOND_WIND_WINDOW)
+	check(is_zero_approx(float(player.call("get_second_wind_recovery"))), "Second Wind expires after two seconds.")
+
+	room.restart()
+	player.call("add_run_weave", Weaves.OVERFLOW)
+	player.call("set_momentum", 100.0)
+	check(is_equal_approx(float(player.get("momentum")), 125.0) and player.call("is_overflow_active"),
+		"Overflow starts Flow at 125 Momentum.")
+	var move_bonus: float = float(player.get("momentum_move_speed_flow")) - 1.0
+	var attack_bonus: float = float(player.get("momentum_attack_damage_flow")) - 1.0
+	check(is_equal_approx(float(player.call("get_momentum_move_speed_multiplier")), 1.0 + move_bonus * 1.50)
+		and is_equal_approx(float(player.call("get_momentum_attack_damage_multiplier")), 1.0 + attack_bonus * 1.50),
+		"Overflow strengthens existing Flow bonuses by 50%.")
+	player.call("_change_momentum", 10.0)
+	check(is_equal_approx(float(player.get("momentum")), 125.0), "Overflow caps the meter at 125.")
 	player.call("_process_momentum", 2.0)
-	check(player.get("momentum") == 100.0, "Held Flow delays the first drain past the normal 1.35 seconds.")
-	player.call("_process_momentum", 1.4)
-	check(player.get("momentum") < 100.0 and player.get("_flow_state_active"), "Flow drains once the extended grace ends.")
+	check(float(player.get("momentum")) < 125.0 and player.call("is_overflow_active"), "Passive drain spends the excess first.")
+	incoming.amount = 1000
+	var before_heavy_hit: float = player.get("momentum")
+	player.call("_lose_momentum_from_damage", incoming)
+	check(is_equal_approx(float(player.get("momentum")), before_heavy_hit * 0.40),
+		"Even a very heavy hit takes at most 60% of the current meter.")
+	check(not player.call("is_overflow_active") and player.get("_flow_state_active")
+		and is_equal_approx(float(player.call("get_momentum_move_speed_multiplier")), 1.0 + move_bonus),
+		"Flow persists with its ordinary bonuses after losing excess Momentum.")
 	player.call("set_momentum", 0.0)
-	check(player.get("encore_left") == 4.0, "A full Flow opens the four-second Encore window when depleted.")
-	for category in [&"Jump", &"Jump", &"Movement", &"Dash"]:
-		player.call("report_momentum_action", category)
-	check(player.get("encore_actions").size() == 2 and not player.get("_flow_state_active"),
-		"Repeated actions and ordinary movement add no extra Encore progress.")
-	player.call("report_momentum_action", &"Attack")
-	check(player.get("momentum") == 50.0 and player.get("_flow_state_active"), "Three distinct actions restart Flow at 50 Momentum.")
-	player.call("set_momentum", 0.0)
-	check(is_zero_approx(float(player.get("encore_left"))), "An Encore has to be earned again from a fresh full Flow.")
+	player.call("set_momentum", 100.0)
+	check(is_equal_approx(float(player.get("momentum")), 125.0), "A new Flow grants Overflow again.")
 	room.restart()
 
 
