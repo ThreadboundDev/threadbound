@@ -1,5 +1,75 @@
 # Threadbound current TODO list
 
+## Demo 2.0 roguelite direction — December 13
+
+Chase wants the complete demo-level rebuild to include the developing roguelite
+run systems. This is the current Demo 2.0 priority and supersedes the November 30
+launch sequence. Red combat, Blue traversal and Yellow puzzles remain the
+starting points for the rebuilt spaces. Design their challenges, rewards and
+return routes around repeat attempts and the player's changing run build.
+
+Source review at `b6cd2dab` found the following work to build on.
+
+- Blue Shore has escalating spawns and elite tiers, enemy EXP, three-choice
+  Weave offers, stacking ranks, and a run inventory showing gear and effects.
+  Its first five Weaves are Reinforced Thread, Quick Stitch, Vital Thread,
+  Weightless Edge and Woven Momentum. Defeat or retry resets temporary ranks
+  and EXP. Faster basic attacks and stronger air steering are implemented in
+  that test. These are candidates for demo integration and tuning.
+- The test now has Chamber presentation, brass platforms, regional foliage,
+  editable cistern water and air pockets. These provide existing tools and
+  visual references for rebuilding the demo.
+- The [run and boss reward draft](design/roguelite_run_rewards_draft.md)
+  proposes Chamber loadout selection, a route with temporary Weaves, an authored
+  boss, and a return with persistent gear or Pattern options. Area-to-area EXP
+  continuity, boss rewards and those persistent unlocks need implementation
+  and acceptance. The broader Weave catalog remains a proposal.
+
+### Revised launch order
+
+- [ ] **R2-01 — Define the playable demo run.** Draw start, exploration areas,
+  optional detours, boss, success and defeat return. Decide whether the Red,
+  Blue and Yellow spaces share a run or are separate choices from the Chamber.
+  Select the demo boss and reward. Record run length, what persists, and how
+  New Journey, Continue and retry handle a run. Revisit the old fragment-door
+  objectives against that flow before retaining them.
+- [ ] **R2-02 — Connect the existing run foundations.** Scope the files for
+  integrating loadout selection, EXP, earned Weave offers, ranks, inventory,
+  encounter pressure and reset behavior. Carry EXP, costs and ranks between
+  areas in one run. Test the existing five Weaves across actual fights and
+  traversal, and compare the same gear under different drafts.
+- [ ] **R2-03 — Rebuild the full demo layout around the chosen run.** Review a
+  sketch and asset kit for each included space, then author its geometry,
+  landmarks, encounters, reward placement and recovery paths. Give Red clear
+  enemy roles and commitment windows, Blue grapple and landing sequences with
+  a water-route comparison, and Yellow readable puzzle rules and clues.
+  Decide how the pressure clock behaves during puzzles, conversations,
+  rewards and boss encounters. Compare the time and payoff of optional
+  challenges with proceeding toward the boss.
+- [ ] **R2-04 — Finish the boss and repeat-run payoff.** Integrate the selected
+  boss transition, resolution and return. If Absorb/Spare is included, scope
+  its story and reward implementation against the existing draft. Make the
+  earned reward usable and show what the next attempt retains. Test death,
+  success, returning to the Chamber and starting again with fresh run state.
+- [ ] **R2-05 — Polish the rebuilt level and player feedback.** Fit the current
+  wooden doll, gear, animation, camera, lighting, VFX and audio to each space.
+  Review title, Pause, Options and run inventory together. Make objectives,
+  elite threats, Weave ranks and reward effects readable at gameplay scale.
+- [ ] **R2-06 — Verify the Windows candidate.** Test complete successful and
+  failed runs, several upgrade combinations, repeated retries, area changes,
+  save/load behavior, controller and keyboard input, menu focus and sustained
+  encounter performance. Exercise the exported main-menu build and approved
+  old-save behavior. Keep playtest shortcuts out of the release input flow.
+- [ ] **R2-07 — Launch Demo 2.0.** Record the accepted revision, version,
+  validation and known issues. Publish after release approval, verify the
+  itch.io download, and use footage of the rebuilt route and run choices for
+  the announcement.
+
+First action is R2-01. The complete run flow establishes the scope for the
+integration and room proposals. Combat, equipment, scene restructuring, lore
+and asset replacements follow the file-specific approval requirements.
+Mark an item complete with its commit and required validation and acceptance.
+
 ## December 11 Snagback integration
 
 **Charge polish implemented, hands-on review pending.** Snagback remains between Loomkin and Tensioner with 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The initial integration is checkpointed in `3286d659`.
