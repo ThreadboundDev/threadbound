@@ -161,6 +161,7 @@ func verify() -> void:
 	verify_experience_rewards()
 	await verify_weave_offers()
 	await verify_run_inventory()
+	await verify_collapsible_weave_list()
 	await verify_crit_weaves()
 	await verify_advanced_crit_weaves()
 	await verify_health_resistance_weaves()
@@ -443,7 +444,8 @@ func verify_weave_offers() -> void:
 	var stacked_max := roundi(normal_max * 1.2)
 	check(ranks.get(Weaves.VITAL_THREAD) == 2 and health.max_health == stacked_max and
 		health.current_health == roundi(stacked_max * 0.5), "Two Vital Thread ranks add 20% max health and preserve the current health percentage.")
-	check(room.weave_status.text.contains("Vital Thread ×2"), "The run HUD shows the acquired stack count.")
+	check(room.weave_list_toggle.text == "Show Weaves (1)" and not room.owned_weaves.visible,
+		"The collapsed HUD shows one distinct Weave after two ranks of Vital Thread.")
 
 	for role in [room.EnemyRole.THREADLING, room.EnemyRole.LOOMKIN, room.EnemyRole.TENSIONER]:
 		var enemy: Node2D = room._spawn_enemy(role, Vector2(810 + role * 180, 780), roaming)
@@ -1138,6 +1140,7 @@ func verify_move_speed_weaves() -> void:
 	room.spawns_paused = true
 	room.restart()
 	await move_to(Vector2(700, 730))
+	player.call("set_momentum", 45.0)
 	var original: Dictionary = player.call("get_run_inventory_snapshot")
 	await pick_test_weave(Weaves.SILKEN_STEP)
 	await pick_test_weave(Weaves.SILKEN_STEP)
@@ -1420,6 +1423,30 @@ func verify_spare_step_and_open_sky() -> void:
 	second.queue_free()
 
 
+func verify_collapsible_weave_list() -> void:
+	room.restart()
+	var panel := room.get_node("HUD/RunPanel") as Control
+	var toggle := panel.find_child("WeaveListToggle", true, false) as Button
+	var list := panel.find_child("OwnedWeaves", true, false) as Label
+	var ids := Weaves.WEAVES.keys()
+	for index in 20:
+		player.call("add_run_weave", ids[index])
+	player.call("add_run_weave", Weaves.VITAL_THREAD)
+	room.call("_refresh_hud")
+	await frames(4)
+	var collapsed_height := panel.size.y
+	check(not list.visible and toggle.text == "Show Weaves (20)", "Owned Weaves start collapsed while the HUD shows the count.")
+	click_button(toggle)
+	await frames(4)
+	check(list.visible and list.text.contains("Vital Thread ×2") and panel.size.y > collapsed_height + 100.0
+		and not paused, "Toggling the list reveals owned ranks without pausing the run.")
+	click_button(toggle)
+	await frames(4)
+	check(not list.visible and is_equal_approx(panel.size.y, collapsed_height), "Collapsing the list restores the compact HUD height.")
+	await capture("blue-shore-collapsed-weaves")
+	room.restart()
+
+
 func verify_dash_weaves() -> void:
 	var original_pause: bool = room.spawns_paused
 	room.spawns_paused = true
@@ -1429,8 +1456,11 @@ func verify_dash_weaves() -> void:
 		"The paid roll uses a one-second base cooldown and Quick Reset brings it to 0.8 seconds.")
 	check(base.x > 0.0 and absf(boosted.x / base.x - 1.10) < 0.01 and is_equal_approx(base.w, boosted.w),
 		"Long Step increases real roll distance by 10% over the same duration.")
+	check(base.x > 295.0 and base.x < 335.0 and base.w > 0.39,
+		"The slower ground roll still covers a little over 300 pixels.")
 	check(is_zero_approx(base.z) and is_equal_approx(boosted.z, 0.10),
 		"Evasive Stitch adds a tenth of a second of invulnerability beyond normal roll phasing.")
+	await verify_roll_contact()
 	await verify_breakthrough()
 	room.spawns_paused = original_pause
 
@@ -1449,7 +1479,7 @@ func measure_test_roll(boosted: bool) -> Vector4:
 	var cooldown: float = roll.get_dash_cooldown_remaining()
 	var tail: float = player.get("_dash_iframe_timer") - player.get("_dash_contact_phase_timer")
 	var duration: float = roll.dash_timer
-	for _tick in 25:
+	for _tick in 35:
 		if not player.call("is_dash_active"):
 			break
 		await frames(1)
@@ -1461,6 +1491,43 @@ func tap_test_roll() -> void:
 	await frames(2)
 	action(&"Dash", false)
 	await frames(1)
+
+
+func verify_roll_contact() -> void:
+	room.restart()
+	await move_to(Vector2(530, 730))
+	player.call("set_momentum", 45.0)
+	var origin := player.global_position
+	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, origin + Vector2(185.0, 0.0), roaming)
+	enemy.set_physics_process(false)
+	player.set("last_direction", 1)
+	await tap_test_roll()
+	await frames(35)
+	check(player.global_position.x > enemy.global_position.x + 80.0 and health.current_health == health.max_health,
+		"A ground roll passes all the way through a Loomkin and clears it without damage.")
+	check(is_equal_approx(float(player.get("live_3d_visual").roll_duration), 0.46),
+		"The live roll animation uses the longer ground travel duration.")
+
+	room.restart()
+	await move_to(Vector2(530, 730))
+	player.call("set_momentum", 45.0)
+	origin = player.global_position
+	enemy = room._spawn_enemy(room.EnemyRole.LOOMKIN, origin + Vector2(315.0, 0.0), roaming)
+	enemy.set_physics_process(false)
+	var accepted_hits := [0]
+	var record_hit := func(_damage: DamageData) -> void: accepted_hits[0] += 1
+	health.damaged.connect(record_hit)
+	player.set("last_direction", 1)
+	await tap_test_roll()
+	await frames(26)
+	check(health.current_health == health.max_health and player.call("_roll_contact_at", player.global_position) == enemy,
+		"An overlapping enemy stays harmless through the roll's grace window.")
+	await frames(36)
+	health.damaged.disconnect(record_hit)
+	check(accepted_hits[0] == 1 and health.current_health < health.max_health
+		and not player.call("_roll_contact_at", player.global_position),
+		"Ending the roll inside a Loomkin resolves one contact hit and ejects the player.")
+	room.restart()
 
 
 func verify_breakthrough() -> void:
@@ -1480,7 +1547,7 @@ func verify_breakthrough() -> void:
 	await frames(2)
 	check(health.current_health == original_hp and room.weave_status.text.contains("Breakthrough ready")
 		and not player.call("can_use_free_roll"), "Dodging an enemy attack arms Breakthrough until the paid roll finishes.")
-	await frames(22)
+	await frames(32)
 	var paid_cooldown: float = roll.get_dash_cooldown_remaining()
 	check(paid_cooldown > 0.0 and player.call("can_use_free_roll"), "Breakthrough opens while the original cooldown is active.")
 	player.call("spend_action_points", player.get("current_action_points"))
@@ -1499,7 +1566,7 @@ func verify_breakthrough() -> void:
 	player.call("add_run_weave", Weaves.BREAKTHROUGH)
 	await tap_test_roll()
 	hit(hurtbox, 10, attacker)
-	await frames(80)
+	await frames(95)
 	player.call("spend_action_points", player.get("current_action_points"))
 	await tap_test_roll()
 	check(not player.call("is_dash_active") and is_zero_approx(float(player.call("get_breakthrough_followup_time"))),
@@ -1779,20 +1846,26 @@ func verify_bleed_weaves() -> void:
 
 	for _rank in 10:
 		player.call("add_run_weave", Weaves.DRAW_BLOOD)
-	player.call("add_run_weave", Weaves.LINGERING_CUT)
 	target = make_crit_target(Vector2(960, 690))
 	target_health = target.get_node("HealthComponent")
 	target_health.configure(70)
 	target_health.invincible_after_hit = 0.0
 	skill_test_hit(target, 1)
+	player.call("_update_bleed", 4.0)
+	check(target_health.current_health == 68, "A base Bleed stack on a healthy Threadling deals at least 1 damage after four seconds.")
+	check_latest_damage_number("1", Color("f17d96"), "The first Threadling-sized Bleed proc has a visible rose number.")
+	player.call("add_run_weave", Weaves.LINGERING_CUT)
+	player.set("_attack_sequence", 1)
+	skill_test_hit(target, 1)
 	var active_bleed: Dictionary = player.get("_bleed_targets")
 	check(active_bleed[target.get_instance_id()].pending_ticks == 5, "Lingering Cut adds one tick to each new Bleed stack.")
 	player.call("_update_bleed", 5.0)
-	check(target_health.current_health == 69, "A sub-HP result carries forward on a low-health target.")
-	player.set("_attack_sequence", 1)
+	check(target_health.current_health == 66, "The longer stack also deals at least 1 damage on a low-health target.")
+	player.set("_attack_sequence", 2)
 	skill_test_hit(target, 1)
 	player.call("_update_bleed", 5.0)
-	check(target_health.current_health == 67, "Lingering Cut adds a tick and fractional damage accumulates across stacks.")
+	check(target_health.current_health == 64 and active_bleed[target.get_instance_id()].damage_units == 200,
+		"Lingering Cut preserves fractional damage beyond the one-damage minimum.")
 	target.queue_free()
 	room.restart()
 

@@ -11,6 +11,10 @@ const MIN_ATTACK_HIT_TIME := 0.05
 const MIN_FINISHER_QUEUE_TIME := 0.17
 const ATTACK_SOURCE_FPS := 30.0
 const BASE_ROLL_COOLDOWN := 1.0
+const GROUND_ROLL_DURATION := 0.46
+const GROUND_ROLL_SPEED := 690.0
+const ROLL_EXIT_STEP := 12
+const ROLL_EXIT_RANGE := 180
 const MOMENTUM_LOSS_REFERENCE_DAMAGE := 25.0
 const MOMENTUM_LOSS_FRACTION_CAP := 0.60
 
@@ -46,6 +50,8 @@ var _second_breath_cooldown_left := 0.0
 var _last_thread_cooldown_left := 0.0
 var _breakthrough_state := BreakthroughState.INACTIVE
 var _breakthrough_time_since_roll := 0.0
+var _roll_needs_overlap_check := false
+var _roll_last_clear_position := Vector2.INF
 var _weave_base_health := 0
 var _resolving_grapple_hit := false
 var _crit_rng := RandomNumberGenerator.new()
@@ -81,6 +87,7 @@ var _consecutive_combo_hits := 0
 var _attack_pose_bounds := Vector4.ZERO
 var _attack_pose_rate := 0.0
 var _attack_phase_scale := 1.0
+@onready var _roll_hurt_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
 
 
 func _ready() -> void:
@@ -127,6 +134,8 @@ func _physics_process(delta: float) -> void:
 			_needle_enemy_cooldowns[enemy_id] = remaining
 	var previous_position := global_position
 	super._physics_process(delta)
+	if _roll_needs_overlap_check:
+		_update_roll_overlap()
 	_update_life_weaves(delta)
 	if not _bleed_targets.is_empty():
 		_update_bleed(delta)
@@ -309,6 +318,14 @@ func get_roll_cooldown() -> float:
 	return BASE_ROLL_COOLDOWN - _weave_bonus(Weaves.QUICK_RESET)
 
 
+func get_dash_duration(default_duration: float) -> float:
+	return GROUND_ROLL_DURATION if is_on_floor() and not is_in_prototype_water() else default_duration
+
+
+func get_dash_travel_speed(default_speed: float) -> float:
+	return GROUND_ROLL_SPEED if is_on_floor() and not is_in_prototype_water() else default_speed
+
+
 func _get_momentum_gain_curve_multiplier() -> float:
 	return super._get_momentum_gain_curve_multiplier() * (1.0 + _weave_bonus(Weaves.RISING_THREAD))
 
@@ -382,11 +399,90 @@ func start_dash_iframe(duration: float, direction := Vector2.ZERO) -> void:
 	_dash_iframe_timer = maxf(_dash_iframe_timer, _dash_contact_phase_timer + _weave_bonus(Weaves.EVASIVE_STITCH))
 
 
+func stop_dash_on_enemy_contact(_enemy_position_x: float) -> void:
+	# Blue Shore rolls travel through enemies while protected.
+	pass
+
+
+func _cancel_dash_iframe() -> void:
+	super._cancel_dash_iframe()
+	_roll_needs_overlap_check = false
+	_roll_last_clear_position = Vector2.INF
+
+
 func on_roll_started(free_followup: bool) -> void:
+	_roll_needs_overlap_check = true
+	if live_3d_visual and current_chest is BaseChest:
+		live_3d_visual.roll_duration = current_chest.dash_timer
 	_breakthrough_time_since_roll = 0.0
 	_breakthrough_state = BreakthroughState.INACTIVE
 	if not free_followup and weave_ranks.has(Weaves.BREAKTHROUGH):
 		_breakthrough_state = BreakthroughState.PAID_ROLL
+
+
+func _roll_contact_at(at: Vector2) -> EnemyBase:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _roll_hurt_shape.shape
+	query.transform = _roll_hurt_shape.global_transform.translated(at - global_position)
+	query.collision_mask = hurtbox.collision_mask
+	query.collide_with_bodies = false
+	query.collide_with_areas = true
+	var closest: EnemyBase
+	var closest_distance := INF
+	for overlap in get_world_2d().direct_space_state.intersect_shape(query, 64):
+		var area := overlap.collider as Area2D
+		if not area or area.name != &"ContactHitbox" or not area.monitoring:
+			continue
+		var enemy := area.get_parent() as EnemyBase
+		if not enemy or enemy.is_dead:
+			continue
+		var distance := enemy.global_position.distance_squared_to(at)
+		if distance < closest_distance:
+			closest = enemy
+			closest_distance = distance
+	return closest
+
+
+func _update_roll_overlap() -> void:
+	if is_dead:
+		_roll_needs_overlap_check = false
+		return
+	var enemy := _roll_contact_at(global_position)
+	if _dash_iframe_timer > 0.0 or is_dash_active():
+		if not enemy:
+			_roll_last_clear_position = global_position
+		return
+
+	_roll_needs_overlap_check = false
+	if not enemy:
+		_roll_last_clear_position = Vector2.INF
+		return
+	var direction := signf(global_position.x - enemy.global_position.x)
+	if is_zero_approx(direction):
+		direction = float(last_direction)
+	var exit_position := _find_roll_exit(direction)
+	_roll_last_clear_position = Vector2.INF
+	# Resolve one normal contact while the hitboxes are still overlapping.
+	enemy._try_contact_hurtbox(hurtbox)
+	if exit_position.is_finite():
+		var exit_direction := signf(exit_position.x - global_position.x)
+		global_position = exit_position
+		velocity.x = absf(velocity.x) * exit_direction
+		reset_physics_interpolation()
+
+
+func _find_roll_exit(direction: float) -> Vector2:
+	for distance in range(ROLL_EXIT_STEP, ROLL_EXIT_RANGE + 1, ROLL_EXIT_STEP):
+		for side: float in [direction, -direction]:
+			var offset := Vector2(side * distance, 0.0)
+			var candidate := global_position + offset
+			if not _roll_contact_at(candidate) and not test_move(global_transform, offset):
+				return candidate
+	if _roll_last_clear_position.is_finite():
+		var offset := _roll_last_clear_position - global_position
+		if not _roll_contact_at(_roll_last_clear_position) and not test_move(global_transform, offset):
+			return _roll_last_clear_position
+	return Vector2.INF
 
 
 func get_breakthrough_followup_time() -> float:
@@ -764,7 +860,9 @@ func _update_bleed(delta: float) -> void:
 			continue
 
 		var hp_units := Weaves.BLEED_DAMAGE_UNITS_PER_HP
-		var pending_damage := target.pending_ticks * health.max_health + target.damage_units
+		@warning_ignore("integer_division")
+		var units_per_tick := maxi(health.max_health, hp_units / Weaves.BLEED_BASE_TICKS)
+		var pending_damage := target.pending_ticks * units_per_tick + target.damage_units
 		if can_execute and pending_damage >= health.current_health * hp_units:
 			_bleed_targets.erase(id)
 			_deal_bleed_damage(target.hurtbox, health.current_health)
@@ -773,7 +871,7 @@ func _update_bleed(delta: float) -> void:
 		@warning_ignore("integer_division")
 		var tier := target.stacks.size() / Weaves.OPEN_WOUND_STACKS_PER_TIER
 		var ticks := _advance_bleed_ticks(target, delta * (1.0 + tier * open_wound))
-		target.damage_units += ticks * health.max_health
+		target.damage_units += ticks * units_per_tick
 		@warning_ignore("integer_division")
 		var amount := target.damage_units / hp_units
 		if amount > 0:

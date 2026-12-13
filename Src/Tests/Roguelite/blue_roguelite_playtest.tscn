@@ -667,6 +667,22 @@ theme_override_font_sizes/font_size = 19
 text = "Y Weaves   •   EXP 0/8"
 autowrap_mode = 3
 
+[node name="WeaveListToggle" type="Button" parent="HUD/RunPanel/Margin/Rows"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+toggle_mode = true
+text = "Show Weaves"
+
+[node name="OwnedWeaves" type="Label" parent="HUD/RunPanel/Margin/Rows"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.76, 1)
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 3
+
 [node name="WeaveOffer" parent="HUD" instance=ExtResource("12_weave_offer")]
 
 [editable path="Player"]

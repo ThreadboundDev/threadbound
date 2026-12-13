@@ -10,6 +10,7 @@ The upper-right spindle shows elapsed run time. The badge below advances through
 - **Y** opens a Weave offer on demand. Choose with **1–3**, by clicking a card, or by moving focus and confirming.
 - **Shift+Y** offers Perfect Severance, Unraveling, and Keen Stitch for repeatable crit testing. Once a Weave reaches its rank limit, ordinary rolls fill the available slots.
 - Click **Dev Weaves** in the run HUD to add ranks from the full list without spending EXP. The list stays open for repeated picks and displays the current rank. **Resume run** closes it.
+- Use **Show Weaves** to expand the owned ranks in the run HUD. It starts collapsed so the playtest panel stays compact during combat.
 - **I** or **D-pad Up** opens Inventory. Hover or focus an equipped item or Weave to inspect it. Increase a Weave's rank and reopen the menu to see the new total and stack count.
 - **R** restarts the attempt at the selected speed. **B** switches between escalating spawns and the placed-enemy comparison.
 
@@ -90,7 +91,7 @@ The run HUD shows air jumps remaining and total capacity when you own Spare Step
 
 #### Dash
 
-Blue Shore's roll cooldown is 1.00 seconds from the start of a paid roll. Each paid roll costs 1 AP.
+Blue Shore's roll cooldown is 1.00 seconds from the start of a paid roll. Each paid roll costs 1 AP. The 0.46-second ground roll travels about 317 px at base speed and has 0.06 seconds of base grace at the end. Rolls pass through enemies during protection. Ending protection inside a damaging enemy resolves one normal contact hit and pushes the player to a clear side when available.
 
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
@@ -146,8 +147,8 @@ Hits cost less Momentum while the meter is low and more when it is nearly full. 
 
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
-| Draw Blood | Common | A direct hit rolls once per swing per enemy for a 10% chance to apply a Bleed stack. Each stack deals 1% of the target's maximum HP over four seconds at base. | +10 percentage points through rank X (100%). |
-| Lingering Cut | Rare | Each new stack gets one extra tick of 0.25% max HP. | +1 tick per rank. |
+| Draw Blood | Common | A direct hit rolls once per swing per enemy for a 10% chance to apply a Bleed stack. Each stack deals 1% of the target's maximum HP over four seconds at base, with a minimum of 1 damage. | +10 percentage points through rank X (100%). |
+| Lingering Cut | Rare | Each new stack gets one extra tick worth 0.25% max HP, with a 0.25 HP minimum. | +1 tick per rank. |
 | Open Wound | Epic | Every five active stacks add one step of base tick speed on that enemy. Five stacks tick at 2×, ten at 3×, and so on. | Each rank adds another step per group of five. The total damage per stack stays the same. |
 | Blood Debt | Legendary | When the remaining Bleed can kill its target, it resolves immediately as an execute. | One rank. |
 

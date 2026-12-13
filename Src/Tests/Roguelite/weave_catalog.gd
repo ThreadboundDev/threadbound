@@ -98,7 +98,7 @@ const SECOND_WIND_WINDOW := 2.0
 const SECOND_WIND_COOLDOWN := 3.0
 const OVERFLOW_BONUS_STRENGTH := 0.50
 const BLEED_BASE_TICKS := 4
-# Each tick deals 1 / 400 of the target's max HP and carries forward fractional HP.
+# Each tick deals 1 / 400 of max HP, with a quarter-HP floor.
 const BLEED_DAMAGE_UNITS_PER_HP := 400
 const OPEN_WOUND_STACKS_PER_TIER := 5
 
@@ -391,9 +391,9 @@ static func unraveling_radius(rank: int) -> float:
 
 static func activation_text(id: StringName, rank: int) -> String:
 	if id == DRAW_BLOOD:
-		return "One roll per attack per target. Each stack deals 1% max HP over 4s at base and expires independently."
+		return "One roll per attack per target. Each stack deals 1% max HP (minimum 1 damage) over 4s at base."
 	if id == LINGERING_CUT:
-		return "Each extra tick deals 0.25% of the target's max HP."
+		return "Each extra tick deals 0.25% of the target's max HP, with a minimum of 0.25 HP."
 	if id == OPEN_WOUND:
 		return "More active stacks speed up every tick. Each stack keeps its total damage."
 	if id == BLOOD_DEBT:

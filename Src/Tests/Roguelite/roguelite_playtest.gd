@@ -51,10 +51,13 @@ enum Stage { ENTRY, SHORE, DOCK }
 @onready var roaming: Node2D = $RunActors/Roaming
 @onready var combat_hud: CombatHUD = $HUD/CombatHUD
 @onready var spindle_timer: SpindleTimer = $HUD/SpindleTimer
+@onready var run_panel: PanelContainer = $HUD/RunPanel
 @onready var objective: Label = $HUD/RunPanel/Margin/Rows/Objective
 @onready var stats: Label = $HUD/RunPanel/Margin/Rows/Stats
 @onready var controls: Label = $HUD/RunPanel/Margin/Rows/Controls
 @onready var weave_status: Label = $HUD/RunPanel/Margin/Rows/Weaves
+@onready var weave_list_toggle: Button = $HUD/RunPanel/Margin/Rows/WeaveListToggle
+@onready var owned_weaves: Label = $HUD/RunPanel/Margin/Rows/OwnedWeaves
 @onready var weave_offer: WeaveOffer = $HUD/WeaveOffer
 @onready var spawn_lanes: Array[Node] = $SpawnLanes.get_children()
 
@@ -83,6 +86,8 @@ func _ready() -> void:
 	add_to_group(&"roguelite_damage_numbers")
 	roaming.child_entered_tree.connect(_on_run_actor_entered)
 	weave_offer.weave_selected.connect(_on_weave_selected)
+	weave_list_toggle.toggled.connect(_on_weave_list_toggled)
+	run_panel.minimum_size_changed.connect(_fit_run_panel)
 	_build_dev_weave_picker()
 	_ap_reserve_badge = Label.new()
 	_ap_reserve_badge.name = "APReserveBadge"
@@ -473,7 +478,6 @@ func _build_dev_weave_picker() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(880, 560)
-	var run_panel := $HUD/RunPanel as PanelContainer
 	panel.add_theme_stylebox_override("panel", run_panel.get_theme_stylebox("panel"))
 	center.add_child(panel)
 	var margin := MarginContainer.new()
@@ -625,13 +629,7 @@ func _refresh_weave_status() -> void:
 	var required := experience_to_next_weave()
 	var progress := mini(run_experience, required)
 	var lines := PackedStringArray(["Y Weaves   •   Shift+Y Crit test   •   EXP %d/%d" % [progress, required]])
-	var ranks := PackedStringArray()
-	for id: StringName in Weaves.WEAVES:
-		var rank: int = player.weave_ranks.get(id, 0)
-		if rank > 0:
-			ranks.append("%s ×%d" % [Weaves.WEAVES[id].name, rank])
-	if not ranks.is_empty():
-		lines.append("   ·   ".join(ranks))
+	_refresh_owned_weaves()
 	if player.weave_ranks.has(Weaves.SPARE_STEP) or player.weave_ranks.has(Weaves.OPEN_SKY):
 		lines.append("Air jumps %d/%d" % [player.air_jumps_remaining, player.get_air_jump_capacity()])
 	var followup: float = player.get_breakthrough_followup_time()
@@ -650,3 +648,26 @@ func _refresh_weave_status() -> void:
 	if player.weave_empowerment_left > 0.0:
 		lines.append("Woven Momentum ready   %.1fs" % player.weave_empowerment_left)
 	weave_status.text = "\n".join(lines)
+
+
+func _on_weave_list_toggled(_expanded: bool) -> void:
+	_refresh_owned_weaves()
+
+
+func _refresh_owned_weaves() -> void:
+	var count := player.weave_ranks.size()
+	var expanded := weave_list_toggle.button_pressed
+	weave_list_toggle.text = "%s Weaves (%d)" % ["Hide" if expanded else "Show", count]
+	owned_weaves.visible = expanded and count > 0
+	if not owned_weaves.visible:
+		return
+	var ranks := PackedStringArray()
+	for id: StringName in Weaves.WEAVES:
+		var rank: int = player.weave_ranks.get(id, 0)
+		if rank > 0:
+			ranks.append("%s ×%d" % [Weaves.WEAVES[id].name, rank])
+	owned_weaves.text = "   ·   ".join(ranks)
+
+
+func _fit_run_panel() -> void:
+	run_panel.size.y = run_panel.get_combined_minimum_size().y

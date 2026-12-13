@@ -11,6 +11,7 @@ var dash_timer: float = 0.0
 var dash_cooldown_timer: float = 0.0
 var dash_direction: int = 1
 var _water_dash_direction := Vector2.ZERO
+var _active_dash_speed := 0.0
 
 func _init(_player = null):
 	super(_player)
@@ -44,8 +45,14 @@ func _start_dash() -> bool:
 	if player.has_method("prepare_for_dash"):
 		player.prepare_for_dash(dash_direction)
 
+	var duration := dash_duration
+	if player.has_method("get_dash_duration"):
+		duration = player.get_dash_duration(dash_duration)
+	_active_dash_speed = dash_speed
+	if player.has_method("get_dash_travel_speed"):
+		_active_dash_speed = player.get_dash_travel_speed(dash_speed)
 	is_dashing = true
-	dash_timer = dash_duration
+	dash_timer = duration
 	if not free_followup:
 		dash_cooldown_timer = player.get_roll_cooldown() if player.has_method("get_roll_cooldown") else dash_cooldown
 	if player.has_method("on_roll_started"):
@@ -53,7 +60,7 @@ func _start_dash() -> bool:
 	AudioManager.play_sfx(&"player_dash_evade")
 	if player.has_method("start_dash_iframe"):
 		player.start_dash_iframe(
-			dash_duration + maxf(0.0, dash_iframe_grace),
+			duration + maxf(0.0, dash_iframe_grace),
 			_water_dash_direction if not _water_dash_direction.is_zero_approx() else Vector2(float(dash_direction), 0.0)
 		)
 	if player.has_method("report_momentum_action"):
@@ -67,11 +74,11 @@ func process_passive(delta: float) -> void:
 		var speed_multiplier: float = player.get_momentum_dash_speed_multiplier() if player.has_method("get_momentum_dash_speed_multiplier") else 1.0
 		if not _water_dash_direction.is_zero_approx():
 			if player.is_in_prototype_water():
-				player.velocity = _water_dash_direction * dash_speed * speed_multiplier
+				player.velocity = _water_dash_direction * _active_dash_speed * speed_multiplier
 			# After a breach, the existing launch/gravity controller owns velocity.
 			# Do not inject facing-based horizontal speed into an upward exit.
 		else:
-			player.velocity.x = dash_direction * dash_speed * speed_multiplier
+			player.velocity.x = dash_direction * _active_dash_speed * speed_multiplier
 		
 		if dash_timer <= 0.0:
 			is_dashing = false

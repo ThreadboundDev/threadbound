@@ -117,7 +117,7 @@ Air jumps use their usual 1 AP. Spare Step increases the number of jumps availab
 
 ### Dash Weaves draft
 
-Blue Shore uses a 1.00-second roll cooldown, measured from the start of the roll. The current roll lasts 0.30 seconds and has 0.36 seconds of base invulnerability before Momentum bonuses. Tune a distinct air dash before drafting air-dash Weaves.
+Blue Shore uses a 1.00-second roll cooldown from the start of the roll. The ground roll lasts 0.46 seconds, travels about 317 px at base speed, and has 0.06 seconds of base grace before Momentum bonuses. Rolls travel through enemies during protection. If the player is still overlapping an enemy when protection ends, resolve one normal contact hit and push the player to a clear side when possible. Tune a distinct air dash before drafting air-dash Weaves.
 
 | Rarity | Weave | Rank I proposal |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ Build toward three four-card paths in the same family. **Build the meter** cover
 
 Bleed scales with the target's maximum HP, including the extra health from elite tiers. If Poison is added later, give it flat damage per tick so the two effects scale differently.
 
-For the first Bleed test, start at 1% of the target's maximum HP per stack over four seconds. Each stack starts with four ticks of 0.25% max HP, one second apart. Stacks expire independently and have no per-target cap. Carry fractional damage forward between ticks on the same enemy so small ticks still add up on targets such as the 70 HP Threadling. Bleed ticks are secondary damage and cannot crit, trigger crit effects, or apply Bleed.
+Each Bleed stack deals 1% of the target's maximum HP over four seconds at base, with a minimum of 1 damage. It starts with four ticks spaced one second apart. Each tick is worth 0.25% max HP with a 0.25 HP minimum. Stacks expire independently and have no per-target cap. Carry fractional damage forward between ticks on the same enemy. Bleed ticks are secondary damage and cannot crit, trigger crit effects, or apply Bleed.
 
 | Rarity | Weave | First-rank design |
 | --- | --- | --- |
