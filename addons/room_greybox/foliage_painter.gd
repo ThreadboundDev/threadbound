@@ -11,6 +11,7 @@ const CATALOG := [
 	["Broadleaf Accent", "fan_tuft.png", Vector2(104, 42)],
 ]
 const GRASS_BRUSH_COUNT := 3
+const GRASS_PALETTES := [Color("73a858"), Color("9b8584")]
 const DEFAULT_HELP := "Click or drag to stamp. [ / ] resize, Q / E rotate, F flips. Right-click erases."
 
 var _plugin: EditorPlugin
@@ -31,6 +32,8 @@ var _textures: Dictionary[String, Texture2D] = {}
 var _stroke_root: Node2D
 var _stroke_parent: Node2D
 var _stroke: Array[Node2D] = []
+var _preview: MeshInstance2D
+var _preview_overlay: Control
 var _last_cursor := Vector2.ZERO
 var _distance_to_stamp := 0.0
 var _grass_roll := 0
@@ -53,6 +56,12 @@ func _ready() -> void:
 	rows.add_child(choices)
 	_paint = _toggle(choices, "Paint", false)
 	_paint.toggled.connect(_paint_toggled)
+	var grass_palette := OptionButton.new()
+	grass_palette.add_item("Blue Grass")
+	grass_palette.add_item("Red Ash Grass")
+	grass_palette.tooltip_text = "Set the starting tint for the grass brushes."
+	grass_palette.item_selected.connect(_pick_grass_palette)
+	choices.add_child(grass_palette)
 	_palette = OptionButton.new()
 	_palette.add_item("Mixed Grass")
 	for brush in CATALOG:
@@ -63,6 +72,8 @@ func _ready() -> void:
 	_layer = OptionButton.new()
 	_layer.add_item("Front of Player")
 	_layer.add_item("Behind Player")
+	_layer.item_selected.connect(_refresh_overlay)
+	_layer.tooltip_text = "Both layers tuck roots into painted ground. Front blades overlap the player."
 	choices.add_child(_layer)
 	var move := Button.new()
 	move.text = "Send Selection to Layer"
@@ -82,7 +93,7 @@ func _ready() -> void:
 	color_label.text = "Tint"
 	color_settings.add_child(color_label)
 	_color = ColorPickerButton.new()
-	_color.color = Color("73a858")
+	_color.color = GRASS_PALETTES[0]
 	_color.edit_alpha = false
 	_color.custom_minimum_size.x = 54
 	_color.tooltip_text = "Pick a tint or use the eyedropper in the color popup to sample from the screen."
@@ -105,6 +116,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not _stroke.is_empty() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_finish_stroke()
+	if is_instance_valid(_preview) and is_instance_valid(_preview_overlay):
+		if not _active() or Input.is_key_pressed(KEY_SPACE) or not Rect2(Vector2.ZERO, _preview_overlay.size).has_point(_preview_overlay.get_local_mouse_position()):
+			_preview.hide()
 
 
 func _toggle(parent: Control, caption: String, checked: bool) -> CheckButton:
@@ -165,7 +179,7 @@ func forward_canvas_input(event: InputEvent) -> bool:
 	var root := EditorInterface.get_edited_scene_root() as Node2D
 	var layer := _target(_layers(root))
 	if layer == null:
-		_status.text = "Open Blue Blockout or a room with FrontFoliage and BackFoliage layers."
+		_status.text = "Open Blue Shore, Blue Blockout, or a room with FrontFoliage and BackFoliage layers."
 		return false
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		_erase_at(root, layer, point)
@@ -203,28 +217,26 @@ func _world_to_canvas() -> Transform2D:
 
 
 func draw_canvas_overlay(overlay: Control) -> void:
+	_preview_overlay = overlay
 	if not _active() or Input.is_key_pressed(KEY_SPACE):
+		_clear_preview()
 		return
 	var root := EditorInterface.get_edited_scene_root() as Node2D
-	if _target(_layers(root)) == null:
+	var target := _target(_layers(root))
+	if target == null:
+		_clear_preview()
 		return
 	var cursor := overlay.get_local_mouse_position()
 	if not Rect2(Vector2.ZERO, overlay.size).has_point(cursor):
+		_clear_preview()
 		return
 	var index := _brush_index()
 	var brush_texture := _brush_texture(index)
 	if brush_texture == null:
+		_clear_preview()
 		return
-	var view := _world_to_canvas()
-	var transform := view * _brush_transform(view.affine_inverse() * cursor)
-	if _brush_flipped():
-		transform.x = -transform.x
-	var brush_size: Vector2 = CATALOG[index][2]
-	var bounds := Rect2(Vector2(-brush_size.x * 0.5, -brush_size.y), brush_size)
-	var tint := Color(_brush_tint(index), 0.66)
-	overlay.draw_set_transform_matrix(transform)
-	overlay.draw_texture_rect(brush_texture, bounds, false, tint)
-	overlay.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var point := _world_to_canvas().affine_inverse() * cursor
+	_update_preview(target, point, index, brush_texture)
 	overlay.draw_circle(cursor, 3.0, Color("ddeced"))
 
 
@@ -257,7 +269,13 @@ func _brush_tint(index: int) -> Color:
 
 
 func _refresh_overlay(_value: Variant = null) -> void:
-	_plugin.update_overlays()
+	if is_instance_valid(_plugin):
+		_plugin.update_overlays()
+
+
+func _pick_grass_palette(index: int) -> void:
+	_color.color = GRASS_PALETTES[index]
+	_refresh_overlay()
 
 
 func _brush_texture(index: int) -> Texture2D:
@@ -296,18 +314,46 @@ func _place_stamp(point: Vector2) -> void:
 	var brush_texture := _brush_texture(index)
 	if brush_texture == null:
 		return
-	var brush: Array = CATALOG[index]
 	var stamp := MeshInstance2D.new()
 	stamp.set_script(STAMP_SCRIPT)
-	stamp.name = str(brush[0]).replace(" ", "")
-	stamp.texture = brush_texture
-	stamp.set("stamp_size", brush[2])
-	stamp.set("flip_horizontal", _brush_flipped())
-	stamp.modulate = _brush_tint(index)
-	stamp.transform = _stroke_parent.global_transform.affine_inverse() * _brush_transform(point)
+	stamp.name = str(CATALOG[index][0]).replace(" ", "")
+	_configure_stamp(stamp, _stroke_parent, point, index, brush_texture, 1.0)
 	_stroke_parent.add_child(stamp, true)
 	_stroke.append(stamp)
 	_roll_next_stamp()
+
+
+func _update_preview(target: Node2D, point: Vector2, index: int, texture: Texture2D) -> void:
+	if not is_instance_valid(_preview) or _preview.get_parent() != target:
+		_clear_preview()
+		_preview = MeshInstance2D.new()
+		_preview.name = "FoliageBrushPreview"
+		_preview.set_script(STAMP_SCRIPT)
+		_preview.set_meta(&"_edit_lock_", true)
+		_configure_stamp(_preview, target, point, index, texture, 0.66)
+		# The ghost uses the same draw depth and terrain mask as a real stamp.
+		# Keeping it internal and unowned excludes it from scene saves.
+		target.add_child(_preview, false, Node.INTERNAL_MODE_BACK)
+	else:
+		_configure_stamp(_preview, target, point, index, texture, 0.66)
+	_preview.show()
+
+
+func _configure_stamp(stamp: MeshInstance2D, target: Node2D, point: Vector2, index: int,
+		texture: Texture2D, opacity: float) -> void:
+	stamp.texture = texture
+	if stamp.get("stamp_size") != CATALOG[index][2]:
+		stamp.set("stamp_size", CATALOG[index][2])
+	stamp.set("flip_horizontal", _brush_flipped())
+	stamp.modulate = Color(_brush_tint(index), opacity)
+	stamp.transform = target.global_transform.affine_inverse() * _brush_transform(point)
+
+
+func _clear_preview() -> void:
+	if is_instance_valid(_preview):
+		_preview.hide()
+		_preview.queue_free()
+	_preview = null
 
 
 func _finish_stroke() -> void:
@@ -330,6 +376,7 @@ func _finish_stroke() -> void:
 
 
 func cancel_stroke() -> void:
+	_clear_preview()
 	for stamp in _stroke:
 		if is_instance_valid(stamp):
 			stamp.queue_free()
@@ -392,11 +439,13 @@ func _paint_toggled(active: bool) -> void:
 			EditorInterface.edit_node(layers)
 	else:
 		_finish_stroke()
+		_clear_preview()
 	_plugin.update_overlays()
 
 
 func _visibility_changed() -> void:
 	if not is_visible_in_tree():
 		_finish_stroke()
+		_clear_preview()
 		if is_instance_valid(_plugin):
 			_plugin.update_overlays()

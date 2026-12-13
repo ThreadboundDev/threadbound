@@ -2432,6 +2432,13 @@ func verify_paint_and_lake() -> void:
 	var painting := room.get_node("Paint/ShorePainting") as Sprite2D
 	check(painting.texture.get_size() == Vector2(6390, 1950) and painting.position == Vector2(-240, -330) and not painting.centered,
 		"The Krita export lines up with the 1:1 blockout canvas.")
+	var rear_grass := room.get_node("FoliageStamps/BackFoliage") as Node2D
+	var front_grass := room.get_node("FoliageStamps/FrontFoliage") as Node2D
+	check(rear_grass.z_index < painting.z_index and painting.z_index < player.z_index and player.z_index < front_grass.z_index,
+		"Rear grass can tuck behind terrain while foreground blades overlap the player.")
+	var front_mask := front_grass.material as ShaderMaterial
+	check(front_grass.get("terrain_ink") == painting and front_mask.get_shader_parameter(&"terrain_ink") == painting.texture,
+		"Foreground grass uses the painted terrain alpha to cover its roots.")
 	var paint_image := painting.texture.get_image()
 	check(paint_image.get_pixel(3180, 150).a == 0.0 and paint_image.get_pixel(570, 1210).a > 0.9,
 		"The painted shore is opaque and its empty sky shows the parallax behind it.")

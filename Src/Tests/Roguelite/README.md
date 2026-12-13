@@ -208,6 +208,8 @@ Validation passed 20 focused Snagback checks and 159 accepted Blue Shore roster 
 
 The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The grounded player and walking enemies render four world pixels lower so their feet sit into the terrain. The painted ledges are one-way platforms. The lower pier uses the existing Blue plank decks, and `Volumes` carries the reflective lake and the dry ramp pocket. The Blue Village cliffs and buildings scroll separately behind the paint.
 
+In the **Foliage Painter**, choose **Front of Player** for blades that overlap the character but clip against the painted shore, or **Behind Player** to tuck the whole layer behind the terrain. The brush preview uses the selected layer, so you can drag with the stamp roots tucked into the paint. **Send Selection to Layer** moves existing stamps at their current positions. Grass reacts to passing feet, rolls, landings, and nearby swings.
+
 The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita/Blue_Shore_Roguelite.kra). Hide its `Reff` layer for the transparent runtime export at [blue_shore_paint.png](../../../Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png). The canvas is 6,390 × 1,950 pixels with its top-left at Godot position `(-240, -330)`. Keep that position and leave **Centered** off when replacing the texture. The `BlockoutBackdrop` group and terrain outlines are available for layout review.
 
 ## Verification

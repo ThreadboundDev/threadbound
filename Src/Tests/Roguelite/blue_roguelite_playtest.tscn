@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://Src/Tests/Roguelite/weave_offer.tscn" id="12_weave_offer"]
 [ext_resource type="Script" path="res://Src/Tests/Roguelite/spindle_timer.gd" id="13_spindle_timer"]
 [ext_resource type="FontFile" path="res://Assets/UI/Fonts/Almendra/Almendra-Bold.ttf" id="14_spindle_font"]
+[ext_resource type="Script" path="res://Src/Environment/BlueBiome/ArtPlaceables/Foliage/foliage_ink_layer_2d.gd" id="15_foliage_ink"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_panel"]
 bg_color = Color(0.055, 0.085, 0.13, 0.90)
@@ -404,6 +405,17 @@ detail_scale = 0.25
 position = Vector2(2605, 1296)
 span_width = 370.0
 detail_scale = 0.25
+
+[node name="FoliageStamps" type="Node2D" parent="."]
+editor_description = "Use Foliage Painter to place grass against the painted shore."
+
+[node name="BackFoliage" type="Node2D" parent="FoliageStamps"]
+z_index = -8
+
+[node name="FrontFoliage" type="Node2D" parent="FoliageStamps" node_paths=PackedStringArray("terrain_ink")]
+z_index = 11
+script = ExtResource("15_foliage_ink")
+terrain_ink = NodePath("../../Paint/ShorePainting")
 
 [node name="Markers" type="Node2D" parent="."]
 
