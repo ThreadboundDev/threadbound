@@ -45,6 +45,13 @@ func apply_damage(damage: DamageData) -> bool:
 	if is_instance_valid(source) and source.has_method("modify_accepted_health_hit"):
 		damage = source.call("modify_accepted_health_hit", damage, get_parent())
 		amount = damage.amount
+	var receiver := get_parent()
+	if receiver and receiver.has_method("modify_accepted_incoming_health_hit"):
+		damage = receiver.call("modify_accepted_incoming_health_hit", damage)
+		amount = damage.amount
+		if amount <= 0:
+			_invincible_timer = invincible_after_hit
+			return true
 
 	current_health = max(0, current_health - amount)
 	_invincible_timer = invincible_after_hit

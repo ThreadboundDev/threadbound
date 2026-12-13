@@ -38,6 +38,9 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
 | Tight Weave | Common | +10 Resistance. | +10 Resistance per rank. |
+| Steady Guard | Rare | Absorbs one hit and recharges in 12 seconds. | 10, 8, then 6 seconds at rank IV. |
+| Staying Power | Epic | +25 Resistance for 4 seconds after taking damage. A new hit refreshes it. | +10 Resistance per rank. |
+| Iron Weave | Legendary | A hit activates Brace for 3 seconds. Resistance applies twice to that hit and subsequent hits while braced. Recharges in 15 seconds. | Rank I is the maximum. |
 | Guarded Step | Rare | Dashing grants +20 Resistance for 2.5 seconds. Another dash refreshes the buff. | +10 Resistance and +0.5 seconds per rank. |
 
 #### Attack damage
@@ -134,7 +137,7 @@ Blue Shore starts at 5% crit chance and 1.50× crit damage. Normal damage number
 
 Unraveling adds the original target's burst damage to the crit number. Nearby enemies hit by the burst show white numbers. Those burst hits cannot trigger crit effects.
 
-Inventory shows effective Resistance and damage reduction, Guarded Step's remaining buff time, and Mending Stitch's heal and hit count or cooldown. Resistance uses the existing curve and caps at 99 points and 35% damage reduction. A swing that hits several enemies adds one Mending Stitch count. Unraveling damage adds none.
+Inventory shows effective Resistance and damage reduction, Guarded Step's remaining buff time, and Mending Stitch's heal and hit count or cooldown. Blue Shore Resistance has no points cap. Passive damage reduction reaches 35% at 99 Resistance and approaches 70% with diminishing returns. A swing that hits several enemies adds one Mending Stitch count. Unraveling damage adds none.
 
 Inventory shows Regrowth's healing rate and time until it starts, plus readiness or cooldown for Second Breath and The Last Thread. Regrowth accumulates fractional healing until it can restore whole HP. The Last Thread protects against fatal enemy hits. Falls and scripted resets follow the usual retry path.
 

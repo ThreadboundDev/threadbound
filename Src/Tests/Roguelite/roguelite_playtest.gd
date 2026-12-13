@@ -637,6 +637,10 @@ func _refresh_weave_status() -> void:
 		lines.append("Breakthrough ready   %.1fs" % followup)
 	if player.open_spool_left > 0.0:
 		lines.append("Open Spool   %.1fs" % player.open_spool_left)
+	if player.weave_ranks.has(Weaves.STEADY_GUARD):
+		lines.append("Steady Guard   %.1fs" % player.steady_guard_left if player.steady_guard_left > 0.0 else "Steady Guard ready")
+	if player.iron_brace_left > 0.0:
+		lines.append("Iron Weave · Brace   %.1fs" % player.iron_brace_left)
 	if player.weave_empowerment_left > 0.0:
 		lines.append("Woven Momentum ready   %.1fs" % player.weave_empowerment_left)
 	weave_status.text = "\n".join(lines)

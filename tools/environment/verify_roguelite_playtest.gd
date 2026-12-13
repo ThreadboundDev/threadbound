@@ -170,6 +170,7 @@ func verify() -> void:
 	await verify_dash_weaves()
 	await verify_skill_damage_weaves()
 	await verify_ap_weaves()
+	await verify_resistance_foundation()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -882,8 +883,8 @@ func verify_health_resistance_weaves() -> void:
 	check(player.call("get_effective_resistance") == 20, "Guarded Step expires back to Tight Weave's permanent run bonus.")
 	for _rank in 10:
 		player.call("add_run_weave", Weaves.TIGHT_WEAVE)
-	check(player.call("get_effective_resistance") == 99 and is_equal_approx(player.call("get_effective_resistance_mitigation"), 0.35),
-		"Large stacks cap at 99 Resistance and 35% damage reduction.")
+	check(player.call("get_effective_resistance") == 120 and is_equal_approx(player.call("get_effective_resistance_mitigation"), 0.70 * 120.0 / 219.0),
+		"Large stacks keep adding Resistance with the revised diminishing-returns curve.")
 	await verify_mending_attacks()
 	room.spawns_paused = previous_spawn_pause
 	room.restart()
@@ -1553,6 +1554,34 @@ func verify_ap_weaves() -> void:
 	room.restart()
 	check(player.get("max_action_points") == 6 and player.get("current_action_points") == 6,
 		"Retry restores the original AP pool.")
+
+
+func verify_resistance_foundation() -> void:
+	room.restart()
+	var original_cap: int = health.max_health
+	var attacker := make_crit_target(Vector2(1800, 700))
+	var hurtbox := player.get_node("Hurtbox") as Area2D
+	for _rank in 10:
+		player.call("add_run_weave", Weaves.TIGHT_WEAVE)
+	var mitigation: float = player.call("get_effective_resistance_mitigation")
+	check(player.call("get_effective_resistance") == 100 and absf(mitigation - 0.35) < 0.005,
+		"Resistance can pass 99 points and still reduces damage with diminishing returns.")
+	player.call("add_run_weave", Weaves.IRON_WEAVE)
+	health.configure(1000)
+	check(hit(hurtbox, 100, attacker) and health.current_health == 958,
+		"Iron Weave applies Resistance twice to the triggering hit.")
+	player.call("add_run_weave", Weaves.STEADY_GUARD)
+	player.call("add_run_weave", Weaves.STAYING_POWER)
+	health.configure(1000)
+	check(hit(hurtbox, 100, attacker) and health.current_health == 1000 and player.get("steady_guard_left") == 12.0
+		and is_zero_approx(float(player.get("_staying_power_left"))), "Steady Guard absorbs the whole hit and starts recharge without taking health damage.")
+	check(not hit(hurtbox, 100, attacker) and health.current_health == 1000, "The absorbed impact preserves ordinary hit immunity.")
+	health.configure(1000)
+	check(hit(hurtbox, 100, attacker) and health.current_health == 958 and player.call("get_effective_resistance") == 125,
+		"The next accepted hit still uses Brace and activates Staying Power for later hits.")
+	health.configure(original_cap)
+	attacker.queue_free()
+	room.restart()
 
 
 func seed_normal_hit() -> void:

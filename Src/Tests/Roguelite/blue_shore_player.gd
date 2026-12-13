@@ -52,6 +52,10 @@ var _ap_refund_quarters := 0
 var open_spool_left := 0.0
 var _open_spool_cooldown := 0.0
 var _certain_cut_bonus := 0.0
+var steady_guard_left := 0.0
+var _staying_power_left := 0.0
+var iron_brace_left := 0.0
+var _iron_weave_cooldown := 0.0
 var _ground_swing_landed := false
 var _consecutive_combo_hits := 0
 # Start of clip segment, start of contact, end of contact, and end of segment.
@@ -72,6 +76,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	steady_guard_left = maxf(0.0, steady_guard_left - delta)
+	_staying_power_left = maxf(0.0, _staying_power_left - delta)
+	iron_brace_left = maxf(0.0, iron_brace_left - delta)
+	_iron_weave_cooldown = maxf(0.0, _iron_weave_cooldown - delta)
 	open_spool_left = maxf(0.0, open_spool_left - delta)
 	_open_spool_cooldown = maxf(0.0, _open_spool_cooldown - delta)
 	weave_empowerment_left = maxf(0.0, weave_empowerment_left - delta)
@@ -126,6 +134,10 @@ func reset_run_weaves() -> void:
 	open_spool_left = 0.0
 	_open_spool_cooldown = 0.0
 	_certain_cut_bonus = 0.0
+	steady_guard_left = 0.0
+	_staying_power_left = 0.0
+	iron_brace_left = 0.0
+	_iron_weave_cooldown = 0.0
 	air_jump_available = true
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
@@ -324,6 +336,8 @@ func _update_life_weaves(delta: float) -> void:
 
 
 func _resolve_life_weaves_on_hit(damage: DamageData) -> void:
+	if weave_ranks.has(Weaves.STAYING_POWER):
+		_staying_power_left = Weaves.STAYING_POWER_DURATION
 	_regrowth_wait_left = Weaves.REGROWTH_DELAY
 	_regrowth_partial_hp = 0.0
 	# HealthComponent emits damaged before publishing the new HP or checking for death.
@@ -398,10 +412,31 @@ func _check_needle_pass(previous_position: Vector2) -> void:
 
 
 func get_effective_resistance() -> int:
-	return clampi(
-		super.get_effective_resistance() + roundi(_weave_bonus(Weaves.TIGHT_WEAVE)) + _guarded_step_bonus(),
-		0, int(PlayerStats.MAX_RESISTANCE)
-	)
+	var staying := _weave_bonus(Weaves.STAYING_POWER) if _staying_power_left > 0.0 else 0.0
+	return maxi(0, super.get_effective_resistance() + roundi(_weave_bonus(Weaves.TIGHT_WEAVE) + staying) + _guarded_step_bonus())
+
+
+func get_effective_resistance_mitigation() -> float:
+	var resistance := float(get_effective_resistance())
+	return 0.70 * resistance / (resistance + 99.0)
+
+
+func modify_accepted_incoming_health_hit(damage: DamageData) -> DamageData:
+	if steady_guard_left <= 0.0 and weave_ranks.has(Weaves.STEADY_GUARD):
+		steady_guard_left = _weave_bonus(Weaves.STEADY_GUARD)
+		var absorbed := damage.duplicate_for_hit(damage.source, damage.hit_position)
+		absorbed.amount = 0
+		return absorbed
+	if not weave_ranks.has(Weaves.IRON_WEAVE):
+		return damage
+	if _iron_weave_cooldown <= 0.0:
+		_iron_weave_cooldown = Weaves.IRON_WEAVE_COOLDOWN
+		iron_brace_left = Weaves.IRON_WEAVE_DURATION
+	if iron_brace_left <= 0.0:
+		return damage
+	var braced := damage.duplicate_for_hit(damage.source, damage.hit_position)
+	braced.amount = maxi(1, roundi(damage.amount * (1.0 - get_effective_resistance_mitigation())))
+	return braced
 
 
 func _guarded_step_bonus() -> int:

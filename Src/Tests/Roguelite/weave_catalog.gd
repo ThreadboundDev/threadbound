@@ -46,6 +46,9 @@ const PERFECT_SEVERANCE := &"perfect_severance"
 const CERTAIN_CUT := &"certain_cut"
 const UNRAVELING := &"unraveling"
 const TIGHT_WEAVE := &"tight_weave"
+const STEADY_GUARD := &"steady_guard"
+const STAYING_POWER := &"staying_power"
+const IRON_WEAVE := &"iron_weave"
 const MENDING_STITCH := &"mending_stitch"
 const GUARDED_STEP := &"guarded_step"
 const CRIT_TEST_WEAVES: Array[StringName] = [PERFECT_SEVERANCE, UNRAVELING, KEEN_STITCH]
@@ -79,6 +82,9 @@ const OVERRUN_DELAY := 0.15
 const CROSS_STITCH_DELAY := 0.30
 const OPEN_SPOOL_DURATION := 3.0
 const OPEN_SPOOL_COOLDOWN := 45.0
+const STAYING_POWER_DURATION := 4.0
+const IRON_WEAVE_DURATION := 3.0
+const IRON_WEAVE_COOLDOWN := 15.0
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -140,6 +146,18 @@ const WEAVES := {
 	TIGHT_WEAVE: {
 		"name": "Tight Weave", "rarity": Rarity.COMMON, "first": 10.0, "per_rank": 10.0,
 		"effect": "Resistance", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+	},
+	STEADY_GUARD: {
+		"name": "Steady Guard", "rarity": Rarity.RARE, "first": 12.0, "per_rank": -2.0, "max_rank": 4,
+		"effect": "to recharge a full hit absorb", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+	},
+	STAYING_POWER: {
+		"name": "Staying Power", "rarity": Rarity.EPIC, "first": 25.0, "per_rank": 10.0,
+		"effect": "Resistance after taking damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+	},
+	IRON_WEAVE: {
+		"name": "Iron Weave", "rarity": Rarity.LEGENDARY, "first": 3.0, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of Brace on hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
 	},
 	MENDING_STITCH: {
 		"name": "Mending Stitch", "rarity": Rarity.RARE, "first": 0.015, "per_rank": 0.01,
@@ -264,6 +282,10 @@ static func bonus(id: StringName, rank: int) -> float:
 
 
 static func bonus_text(id: StringName, rank: int) -> String:
+	if id in [STEADY_GUARD, IRON_WEAVE]:
+		return "%ds" % int(bonus(id, rank))
+	if id == STAYING_POWER:
+		return "+%d" % roundi(bonus(id, rank))
 	if id == DEEP_RESERVE:
 		return "+%d" % roundi(bonus(id, rank))
 	if id == EFFICIENT_STITCH:
@@ -308,6 +330,12 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == STEADY_GUARD:
+		return "Absorbs the entire next hit when charged."
+	if id == STAYING_POWER:
+		return "Lasts %ds. Each damaging hit refreshes it." % int(STAYING_POWER_DURATION)
+	if id == IRON_WEAVE:
+		return "Brace applies Resistance twice, including to the triggering hit. %ds cooldown." % int(IRON_WEAVE_COOLDOWN)
 	if id == DEEP_RESERVE:
 		return "New reserve points start charged and are spent first."
 	if id == EFFICIENT_STITCH:
