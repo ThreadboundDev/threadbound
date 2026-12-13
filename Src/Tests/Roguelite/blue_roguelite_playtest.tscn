@@ -458,7 +458,7 @@ detail_scale = 0.25
 editor_description = "Use the Foliage Painter dock to plant Blue Grass or Red Ash Grass along the brass."
 
 [node name="BackFoliage" type="Node2D" parent="FoliageStamps"]
-z_index = 4
+z_index = -8
 
 [node name="FrontFoliage" type="Node2D" parent="FoliageStamps" node_paths=PackedStringArray("terrain_ink")]
 z_index = 11
