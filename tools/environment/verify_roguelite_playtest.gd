@@ -171,6 +171,7 @@ func verify() -> void:
 	await verify_skill_damage_weaves()
 	await verify_ap_weaves()
 	await verify_resistance_foundation()
+	await verify_flow_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -357,7 +358,7 @@ func verify_weave_offers() -> void:
 	fixture_rng.seed = 59
 	var unique_offers := true
 	var seen := {}
-	for _roll in 600:
+	for _roll in 1200:
 		var offer := Weaves.roll_offer(fixture_rng)
 		unique_offers = unique_offers and offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2]
 		for id in offer:
@@ -1581,6 +1582,40 @@ func verify_resistance_foundation() -> void:
 		"The next accepted hit still uses Brace and activates Staying Power for later hits.")
 	health.configure(original_cap)
 	attacker.queue_free()
+	room.restart()
+
+
+func verify_flow_weaves() -> void:
+	room.restart()
+	player.call("set_momentum", 50.0)
+	var incoming := DamageData.new()
+	incoming.amount = 1
+	player.call("_lose_momentum_from_damage", incoming)
+	var regular_loss: float = 50.0 - player.get("momentum")
+	player.call("set_momentum", 50.0)
+	player.call("add_run_weave", Weaves.STEADFAST)
+	player.call("_lose_momentum_from_damage", incoming)
+	check(is_equal_approx(50.0 - player.get("momentum"), regular_loss * 0.75), "Steadfast removes one quarter of the normal Momentum loss.")
+	var gain: float = player.call("_get_momentum_gain_curve_multiplier")
+	player.call("add_run_weave", Weaves.RISING_THREAD)
+	check(is_equal_approx(float(player.call("_get_momentum_gain_curve_multiplier")), gain * 1.10), "Rising Thread scales the existing Momentum gain curve.")
+	player.call("add_run_weave", Weaves.HELD_FLOW)
+	player.call("add_run_weave", Weaves.ENCORE)
+	player.call("set_momentum", 100.0)
+	player.call("_process_momentum", 2.0)
+	check(player.get("momentum") == 100.0, "Held Flow delays the first drain past the normal 1.35 seconds.")
+	player.call("_process_momentum", 1.4)
+	check(player.get("momentum") < 100.0 and player.get("_flow_state_active"), "Flow drains once the extended grace ends.")
+	player.call("set_momentum", 0.0)
+	check(player.get("encore_left") == 4.0, "A full Flow opens the four-second Encore window when depleted.")
+	for category in [&"Jump", &"Jump", &"Movement", &"Dash"]:
+		player.call("report_momentum_action", category)
+	check(player.get("encore_actions").size() == 2 and not player.get("_flow_state_active"),
+		"Repeated actions and ordinary movement add no extra Encore progress.")
+	player.call("report_momentum_action", &"Attack")
+	check(player.get("momentum") == 50.0 and player.get("_flow_state_active"), "Three distinct actions restart Flow at 50 Momentum.")
+	player.call("set_momentum", 0.0)
+	check(is_zero_approx(float(player.get("encore_left"))), "An Encore has to be earned again from a fresh full Flow.")
 	room.restart()
 
 

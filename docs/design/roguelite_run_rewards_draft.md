@@ -154,6 +154,17 @@ The neutral smash and forward Spinning Slash are the first skills to use this pa
 
 Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Extra Wide Weave ranks add 10 percentage points of damage. Extra Overrun ranks raise its transfer cap by 10 percentage points through rank VI. Cross Stitch has one rank. Reserve bleed for a future neutral Weave.
 
+### Momentum / Flow Weaves
+
+| Rarity | Weave | Rank I |
+| --- | --- | --- |
+| Common | **Rising Thread** | +10% Momentum gain per rank. |
+| Rare | **Steadfast** | Lose 25% less Momentum when hit. Extra ranks add 10 percentage points through rank V. |
+| Epic | **Held Flow** | Adds 2 seconds before Flow starts draining. Extra ranks add 0.5 seconds through rank III. |
+| Legendary | **Encore** | After Flow ends at zero Momentum, perform three different deliberate actions in 4 seconds to re-enter Flow at 50 Momentum. Once per Flow entered at 100. |
+
+Encore counts jumps, dashes, grapples, landed attacks, pogos, and utility actions. It has one rank.
+
 ### Earlier offensive concepts
 
 | Rarity | Weave | First rank | Additional ranks |
@@ -196,7 +207,7 @@ Paths describe what gets stronger as the player takes related Weaves. A run can 
 | Armor / Resistance | Tight Weave, Guarded Step | Take a smaller hit or time a dash before entering a crowd. Refusal to Fray can reward fighting while wounded. |
 | Critical hits | Keen Stitch, Severing Edge | Raise critical frequency or impact. Perfect Severance adds burst, and Unraveling can turn one hit into crowd damage. |
 | Attack speed | Quick Stitch, Gathering Tempo | Shorten attack cycles and sustain faster tempo with critical hits. Gathering Tempo also serves the critical path. |
-| Momentum / Flow | Future Weaves that affect Momentum gain, loss, or the Flow state. | Varied actions build Momentum. Reaching 100 activates Flow, and the state continues as the meter drains toward zero. Future Weaves can change how players enter, sustain, or use that state. |
+| Momentum / Flow | Rising Thread, Steadfast, Held Flow, Encore | Enter Flow more often, sustain it longer, or earn a second burst with varied actions. |
 | Move Speed | Silken Step, Bob and Weave | Move faster across terrain and reposition between attacks. |
 | Jump | High Stitch, Late Lift, Spare Step, Open Sky | Change jump height, ledge timing, and how many jumps a player can chain between landings. |
 | Dash | Long Step, Quick Reset, Evasive Stitch, Breakthrough | Change how the player covers ground, dodges attacks, and follows up a well-timed roll. |

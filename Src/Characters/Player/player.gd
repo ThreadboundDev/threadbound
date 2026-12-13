@@ -4692,7 +4692,10 @@ func _lose_momentum_from_damage(damage: DamageData) -> void:
 	var severity := maxf(1.0, float(damage.amount))
 	var resistance := _get_momentum_multiplier(momentum_decay_resistance_low, momentum_decay_resistance_mid, momentum_decay_resistance_high, momentum_decay_resistance_flow)
 	var loss := (momentum_damage_loss_per_damage * severity) + (momentum * momentum_damage_loss_current_scale * severity)
-	_change_momentum(-loss * (1.0 - clampf(resistance, 0.0, 0.9)))
+	_change_momentum(-loss * (1.0 - clampf(resistance, 0.0, 0.9)) * get_momentum_damage_loss_multiplier())
+
+func get_momentum_damage_loss_multiplier() -> float:
+	return 1.0
 
 func _get_momentum_multiplier(low_value: float, mid_value: float, high_value: float, flow_value: float) -> float:
 	if _flow_state_active:

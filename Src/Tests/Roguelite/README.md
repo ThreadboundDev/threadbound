@@ -119,6 +119,15 @@ The neutral smash and forward Spinning Slash use these Weaves. Inventory shows t
 | Efficient Stitch | Epic | Refunds 0.25 AP per rank on a paid action, up to the amount spent. Fractions carry forward. |
 | Open Spool | Legendary | The first action you cannot afford starts three seconds of free AP actions. A 45-second cooldown starts on activation. Rank I is the maximum. |
 
+#### Momentum and Flow
+
+| Weave | Rarity | Effect |
+| --- | --- | --- |
+| Rising Thread | Common | +10% Momentum gain per rank. |
+| Steadfast | Rare | Lose 25% less Momentum on a hit. +10 percentage points per rank, through rank V. |
+| Held Flow | Epic | Flow starts draining 2 seconds later. +0.5 seconds per rank, through rank III. |
+| Encore | Legendary | When Flow ends at zero Momentum, complete three different deliberate actions within 4 seconds to start Flow again at 50 Momentum. Once per Flow entered at 100. |
+
 #### Critical hits
 
 | Weave | Rarity | First rank | Additional ranks |

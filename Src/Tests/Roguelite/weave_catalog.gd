@@ -33,6 +33,10 @@ const STEADY_CURRENT := &"steady_current"
 const DEEP_RESERVE := &"deep_reserve"
 const EFFICIENT_STITCH := &"efficient_stitch"
 const OPEN_SPOOL := &"open_spool"
+const RISING_THREAD := &"rising_thread"
+const STEADFAST := &"steadfast"
+const HELD_FLOW := &"held_flow"
+const ENCORE := &"encore"
 const VITAL_THREAD := &"vital_thread"
 const REGROWTH := &"regrowth"
 const SECOND_BREATH := &"second_breath"
@@ -85,6 +89,8 @@ const OPEN_SPOOL_COOLDOWN := 45.0
 const STAYING_POWER_DURATION := 4.0
 const IRON_WEAVE_DURATION := 3.0
 const IRON_WEAVE_COOLDOWN := 15.0
+const ENCORE_WINDOW := 4.0
+const ENCORE_ACTIONS := 3
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -271,6 +277,22 @@ const WEAVES := {
 		"name": "Open Spool", "rarity": Rarity.LEGENDARY, "first": 3.0, "per_rank": 0.0, "max_rank": 1,
 		"effect": "of free AP actions", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
 	},
+	RISING_THREAD: {
+		"name": "Rising Thread", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
+		"effect": "Momentum gain", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
+	STEADFAST: {
+		"name": "Steadfast", "rarity": Rarity.RARE, "first": 0.25, "per_rank": 0.10, "max_rank": 5,
+		"effect": "Momentum lost when hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+	},
+	HELD_FLOW: {
+		"name": "Held Flow", "rarity": Rarity.EPIC, "first": 2.0, "per_rank": 0.50, "max_rank": 3,
+		"effect": "before Flow starts draining", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
+	ENCORE: {
+		"name": "Encore", "rarity": Rarity.LEGENDARY, "first": 50.0, "per_rank": 0.0, "max_rank": 1,
+		"effect": "Momentum to re-enter Flow", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
 }
 
 
@@ -282,6 +304,12 @@ static func bonus(id: StringName, rank: int) -> float:
 
 
 static func bonus_text(id: StringName, rank: int) -> String:
+	if id == STEADFAST:
+		return "−%d%%" % roundi(bonus(id, rank) * 100.0)
+	if id == HELD_FLOW:
+		return "+%.1fs" % bonus(id, rank)
+	if id == ENCORE:
+		return "%d" % roundi(bonus(id, rank))
 	if id in [STEADY_GUARD, IRON_WEAVE]:
 		return "%ds" % int(bonus(id, rank))
 	if id == STAYING_POWER:
@@ -330,6 +358,8 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == ENCORE:
+		return "After Flow ends, perform %d different actions in %ds. Once per full Flow." % [ENCORE_ACTIONS, int(ENCORE_WINDOW)]
 	if id == STEADY_GUARD:
 		return "Absorbs the entire next hit when charged."
 	if id == STAYING_POWER:

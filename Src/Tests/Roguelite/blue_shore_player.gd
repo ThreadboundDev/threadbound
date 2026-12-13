@@ -56,6 +56,9 @@ var steady_guard_left := 0.0
 var _staying_power_left := 0.0
 var iron_brace_left := 0.0
 var _iron_weave_cooldown := 0.0
+var encore_left := 0.0
+var encore_actions: Dictionary[StringName, bool] = {}
+var _encore_eligible := false
 var _ground_swing_landed := false
 var _consecutive_combo_hits := 0
 # Start of clip segment, start of contact, end of contact, and end of segment.
@@ -76,6 +79,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	encore_left = maxf(0.0, encore_left - delta)
 	steady_guard_left = maxf(0.0, steady_guard_left - delta)
 	_staying_power_left = maxf(0.0, _staying_power_left - delta)
 	iron_brace_left = maxf(0.0, iron_brace_left - delta)
@@ -138,6 +142,9 @@ func reset_run_weaves() -> void:
 	_staying_power_left = 0.0
 	iron_brace_left = 0.0
 	_iron_weave_cooldown = 0.0
+	encore_left = 0.0
+	encore_actions.clear()
+	_encore_eligible = false
 	air_jump_available = true
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
@@ -215,7 +222,7 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"last_thread_cooldown_left": _last_thread_cooldown_left,
 		"ap": Vector2i(current_action_points, max_action_points),
 		"ap_recharge": ap_recharge,
-		"momentum_gain": player_stats.momentum_generation_multiplier * get_pattern_momentum_generation_multiplier(),
+		"momentum_gain": player_stats.momentum_generation_multiplier * get_pattern_momentum_generation_multiplier() * (1.0 + _weave_bonus(Weaves.RISING_THREAD)),
 		"empowered": weave_empowerment_left > 0.0,
 	}
 
@@ -280,6 +287,45 @@ func spend_action_points(amount: int) -> bool:
 
 func get_roll_cooldown() -> float:
 	return BASE_ROLL_COOLDOWN - _weave_bonus(Weaves.QUICK_RESET)
+
+
+func _get_momentum_gain_curve_multiplier() -> float:
+	return super._get_momentum_gain_curve_multiplier() * (1.0 + _weave_bonus(Weaves.RISING_THREAD))
+
+
+func get_momentum_damage_loss_multiplier() -> float:
+	return 1.0 - _weave_bonus(Weaves.STEADFAST)
+
+
+func _enter_flow_state() -> void:
+	if _flow_state_active:
+		return
+	super._enter_flow_state()
+	_flow_state_duration -= _weave_bonus(Weaves.HELD_FLOW)
+	_encore_eligible = momentum >= 100.0 and weave_ranks.has(Weaves.ENCORE)
+	encore_left = 0.0
+	encore_actions.clear()
+
+
+func _exit_flow_state() -> void:
+	var can_encore := _flow_state_active and _encore_eligible and momentum <= 0.0
+	super._exit_flow_state()
+	_encore_eligible = false
+	if can_encore:
+		encore_left = Weaves.ENCORE_WINDOW
+		encore_actions.clear()
+
+
+func _record_encore_action(category: StringName, strength: float) -> void:
+	if encore_left <= 0.0 or strength <= 0.0:
+		return
+	if category not in [MOMENTUM_CATEGORY_JUMP, MOMENTUM_CATEGORY_DASH, MOMENTUM_CATEGORY_GRAPPLE,
+		MOMENTUM_CATEGORY_ATTACK, MOMENTUM_CATEGORY_POGO, MOMENTUM_CATEGORY_UTILITY]:
+		return
+	encore_actions[category] = true
+	if encore_actions.size() >= Weaves.ENCORE_ACTIONS:
+		momentum = _weave_bonus(Weaves.ENCORE)
+		_enter_flow_state()
 
 
 func get_momentum_dash_speed_multiplier() -> float:
@@ -941,6 +987,7 @@ func get_momentum_attack_damage_multiplier() -> float:
 
 func report_momentum_action(category: StringName, strength: float = 1.0) -> void:
 	super.report_momentum_action(category, strength)
+	_record_encore_action(category, strength)
 	if strength > 0.0 and category == MOMENTUM_CATEGORY_DASH and weave_ranks.has(Weaves.GUARDED_STEP):
 		guarded_step_left = Weaves.guarded_step_duration(weave_ranks[Weaves.GUARDED_STEP])
 	if strength <= 0.0 or weave_cooldown_left > 0.0 or not weave_ranks.has(Weaves.WOVEN_MOMENTUM):
