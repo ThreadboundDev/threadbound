@@ -168,6 +168,7 @@ func verify() -> void:
 	await verify_life_weaves()
 	await verify_jump_weaves()
 	await verify_dash_weaves()
+	await verify_skill_damage_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -1441,6 +1442,79 @@ func verify_breakthrough() -> void:
 		"A follow-up left unused for more than one second after the roll expires.")
 	attacker.queue_free()
 	room.restart()
+
+
+func verify_skill_damage_weaves() -> void:
+	var original_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	for id in [Weaves.CHARGED_THREAD, Weaves.WIDE_WEAVE, Weaves.OVERRUN]:
+		await pick_test_weave(id)
+	var first := make_crit_target(Vector2(1000, 690))
+	var second := make_crit_target(Vector2(1150, 690))
+	var third := make_crit_target(Vector2(1300, 690))
+	var outside := make_crit_target(Vector2(1150, 820))
+	start_skill_test_cast()
+	check(skill_test_hit(first, 100) == 110 and skill_test_hit(second, 100) == 135,
+		"Charged Thread boosts both hits and Wide Weave boosts the second enemy in the same cast.")
+	var stats: Dictionary = player.call("get_run_inventory_snapshot")
+	check(is_equal_approx(stats.skill_damage, 1.10), "The stat sheet uses the charged Skill Damage multiplier.")
+	start_skill_test_cast()
+	first.get_node("HealthComponent").configure(1000)
+	first.get_node("HealthComponent").current_health = 30
+	skill_test_hit(first, 100)
+	var second_hp: int = second.get_node("HealthComponent").current_health
+	await frames(13)
+	check(second.get_node("HealthComponent").current_health == second_hp - 55,
+		"Overrun transfers the capped excess to the nearest living target.")
+	second.get_node("HealthComponent").configure(1000)
+	second.get_node("HealthComponent").current_health = 20
+	skill_test_hit(second, 100)
+	await frames(13)
+	check(third.get_node("HealthComponent").current_health == 1000, "Overrun triggers only once in a cast.")
+
+	room.restart()
+	await move_to(Vector2(700, 730))
+	await pick_test_weave(Weaves.CROSS_STITCH)
+	for enemy in [first, second, third, outside]:
+		enemy.get_node("HealthComponent").configure(1000)
+	start_skill_test_cast()
+	skill_test_hit(first, 100)
+	skill_test_hit(second, 100)
+	var mark := player.get_node_or_null("CrossStitchMark") as Node2D
+	check(mark and mark.global_position == first.global_position, "Cross Stitch marks only the first hit of a cast.")
+	start_skill_test_cast()
+	skill_test_hit(third, 100)
+	await frames(21)
+	check(first.get_node("HealthComponent").current_health == 840 and second.get_node("HealthComponent").current_health == 840
+		and third.get_node("HealthComponent").current_health == 840 and outside.get_node("HealthComponent").current_health == 1000,
+		"Cross Stitch hits both endpoints and the enemy between them for 60% while leaving enemies off the line alone.")
+	await capture("blue-roguelite-cross-stitch")
+	for enemy in [first, second, third, outside]:
+		enemy.queue_free()
+	room.restart()
+	check(not is_instance_valid(player.get("_cross_stitch_mark")), "Retry clears the Cross Stitch mark.")
+	room.spawns_paused = original_pause
+
+
+func start_skill_test_cast() -> void:
+	player.set("is_attacking", false)
+	player.set("attack_cooldown_timer", 0.0)
+	player.call("start_attack", true)
+
+
+func skill_test_hit(target: Node2D, amount: int) -> int:
+	seed_normal_hit()
+	var damage := DamageData.new()
+	damage.source = player
+	damage.is_melee = true
+	damage.amount = amount
+	damage.hit_position = target.global_position
+	var target_health := target.get_node("HealthComponent")
+	var before: int = target_health.current_health
+	target_health.apply_damage(damage)
+	return before - target_health.current_health
 
 
 func seed_normal_hit() -> void:

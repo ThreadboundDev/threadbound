@@ -25,6 +25,10 @@ const LONG_STEP := &"long_step"
 const QUICK_RESET := &"quick_reset"
 const EVASIVE_STITCH := &"evasive_stitch"
 const BREAKTHROUGH := &"breakthrough"
+const CHARGED_THREAD := &"charged_thread"
+const WIDE_WEAVE := &"wide_weave"
+const OVERRUN := &"overrun"
+const CROSS_STITCH := &"cross_stitch"
 const VITAL_THREAD := &"vital_thread"
 const REGROWTH := &"regrowth"
 const SECOND_BREATH := &"second_breath"
@@ -62,6 +66,11 @@ const SECOND_BREATH_THRESHOLD := 0.25
 const SECOND_BREATH_COOLDOWN := 60.0
 const THE_LAST_THREAD_COOLDOWN := 120.0
 const BREAKTHROUGH_FOLLOWUP_WINDOW := 1.0
+const OVERRUN_RADIUS := 180.0
+const CROSS_STITCH_MARK_DURATION := 5.0
+const CROSS_STITCH_HALF_WIDTH := 26.0
+const OVERRUN_DELAY := 0.15
+const CROSS_STITCH_DELAY := 0.30
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -200,6 +209,22 @@ const WEAVES := {
 		"name": "Breakthrough", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
 		"effect": "free follow-up roll after a dodge", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
 	},
+	CHARGED_THREAD: {
+		"name": "Charged Thread", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
+		"effect": "skill damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
+	WIDE_WEAVE: {
+		"name": "Wide Weave", "rarity": Rarity.RARE, "first": 0.25, "per_rank": 0.10,
+		"effect": "skill damage to additional targets", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
+	OVERRUN: {
+		"name": "Overrun", "rarity": Rarity.EPIC, "first": 0.50, "per_rank": 0.10, "max_rank": 6,
+		"effect": "of the killing hit can carry over", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	CROSS_STITCH: {
+		"name": "Cross Stitch", "rarity": Rarity.LEGENDARY, "first": 0.60, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of the next skill hit along the thread", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+	},
 }
 
 
@@ -213,7 +238,7 @@ static func bonus(id: StringName, rank: int) -> float:
 static func bonus_text(id: StringName, rank: int) -> String:
 	if id == SEVERING_EDGE:
 		return "+%.2f×" % bonus(id, rank)
-	if id in [PERFECT_SEVERANCE, UNRAVELING, ECHO_STRIKE]:
+	if id in [PERFECT_SEVERANCE, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id in [TIGHT_WEAVE, GUARDED_STEP, SPARE_STEP, OPEN_SKY, BREAKTHROUGH]:
 		return "+%d" % roundi(bonus(id, rank))
@@ -249,6 +274,12 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == WIDE_WEAVE:
+		return "Applies to enemies reached after the first target of a skill cast."
+	if id == OVERRUN:
+		return "A skill's excess killing damage jumps to an enemy within %d px, once per cast." % int(OVERRUN_RADIUS)
+	if id == CROSS_STITCH:
+		return "Land two skills within %ds to snap a damaging thread between their first hits." % int(CROSS_STITCH_MARK_DURATION)
 	if id == LONG_STEP:
 		return "Roll farther in the same amount of time."
 	if id == EVASIVE_STITCH:

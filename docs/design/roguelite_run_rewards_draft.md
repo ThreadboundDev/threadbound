@@ -151,7 +151,7 @@ The neutral smash and forward Spinning Slash are the first skills to use this pa
 | Epic | **Overrun** | When a skill overkills an enemy, send the excess damage to the nearest living enemy within 180 px of the defeated enemy. The transfer is capped at 50% of the killing hit and can trigger once per cast. |
 | Legendary | **Cross Stitch** | The first hit of a skill cast marks its impact location for 5 seconds. If another skill lands before it fades, a damaging thread snaps between the two impact points. Enemies it touches take 60% of the new skill's first hit damage. The new impact becomes the mark for the next cast. |
 
-Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Reserve bleed for a future neutral Weave.
+Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Extra Wide Weave ranks add 10 percentage points of damage. Extra Overrun ranks raise its transfer cap by 10 percentage points through rank VI. Cross Stitch has one rank. Reserve bleed for a future neutral Weave.
 
 ### Earlier offensive concepts
 

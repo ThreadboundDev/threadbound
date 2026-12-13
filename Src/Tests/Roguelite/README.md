@@ -96,6 +96,17 @@ Blue Shore's roll cooldown is 1.00 seconds from the start of a paid roll. Each p
 
 Breakthrough's free roll can start during the paid roll's remaining cooldown. It uses no AP and leaves that cooldown counting down. The run HUD shows the available follow-up.
 
+#### Skill damage
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Charged Thread | Common | +10% skill damage. | +10 percentage points per rank. |
+| Wide Weave | Rare | +25% skill damage to each enemy after the first target hit by the cast. | +10 percentage points per rank. |
+| Overrun | Epic | Once per cast, excess damage from a killing skill hit jumps to a nearby enemy within 180 px, up to 50% of the killing hit. | +10 percentage points to the transfer cap per rank, through rank VI. |
+| Cross Stitch | Legendary | The first hit of a skill marks its location for 5 seconds. Land another skill to snap a thread between the two marks for 60% of the new hit's damage. | Rank I is the maximum. |
+
+The neutral smash and forward Spinning Slash use these Weaves. Inventory shows the Charged Thread bonus in Skill Damage. The Overrun and Cross Stitch hits are secondary damage.
+
 #### Critical hits
 
 | Weave | Rarity | First rank | Additional ranks |

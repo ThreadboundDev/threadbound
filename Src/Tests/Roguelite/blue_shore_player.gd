@@ -42,6 +42,11 @@ var _last_mending_attack := -1
 var _follow_through_hits := 0
 var _last_follow_through_attack := -1
 var _last_echo_attack := -1
+var _skill_cast_sequence := -1
+var _skill_first_target_id := 0
+var _last_overrun_cast := -1
+var _cross_stitch_left := 0.0
+var _cross_stitch_mark: Polygon2D
 var _ground_swing_landed := false
 var _consecutive_combo_hits := 0
 # Start of clip segment, start of contact, end of contact, and end of segment.
@@ -69,6 +74,10 @@ func _physics_process(delta: float) -> void:
 	_bob_and_weave_left = maxf(0.0, _bob_and_weave_left - delta)
 	_slipstream_left = maxf(0.0, _slipstream_left - delta)
 	_thread_the_needle_left = maxf(0.0, _thread_the_needle_left - delta)
+	if _cross_stitch_left > 0.0:
+		_cross_stitch_left = maxf(0.0, _cross_stitch_left - delta)
+		if _cross_stitch_left == 0.0:
+			_clear_cross_stitch_mark()
 	if _breakthrough_state != BreakthroughState.INACTIVE and not is_dash_active():
 		_breakthrough_time_since_roll += delta
 		if _breakthrough_time_since_roll >= Weaves.BREAKTHROUGH_FOLLOWUP_WINDOW:
@@ -128,6 +137,10 @@ func reset_run_weaves() -> void:
 	_follow_through_hits = 0
 	_last_follow_through_attack = -1
 	_last_echo_attack = -1
+	_skill_cast_sequence = -1
+	_skill_first_target_id = 0
+	_last_overrun_cast = -1
+	_clear_cross_stitch_mark()
 	_ground_swing_landed = false
 	_consecutive_combo_hits = 0
 	_attack_pose_rate = 0.0
@@ -161,7 +174,7 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"move_speed_bonus": _move_speed_weave_bonus(),
 		"crit_chance": _crit_chance(),
 		"crit_damage": _crit_damage_multiplier(),
-		"skill_damage": player_stats.skill_damage_multiplier,
+		"skill_damage": player_stats.skill_damage_multiplier * (1.0 + _weave_bonus(Weaves.CHARGED_THREAD)),
 		"resistance": get_effective_resistance(),
 		"mitigation": get_effective_resistance_mitigation(),
 		"guarded_step_bonus": _guarded_step_bonus(),
@@ -512,10 +525,24 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 		_bob_and_weave_left = Weaves.BOB_AND_WEAVE_DURATION
 	_record_mending_attack(damage)
 	var hit := damage
+	var skill_hit := is_attacking and current_attack_is_special and damage.is_melee
+	var first_skill_hit := skill_hit and _skill_cast_sequence != _attack_sequence
+	if skill_hit:
+		if first_skill_hit:
+			_skill_cast_sequence = _attack_sequence
+			_skill_first_target_id = receiver.get_instance_id()
+		hit = _apply_skill_weave_damage(damage, receiver.get_instance_id())
 	if is_attacking and not current_attack_is_special and (damage.is_melee or _resolving_grapple_hit):
 		if current_attack_uses_ground_combo and attack_hitbox.active:
 			_ground_swing_landed = true
 		hit = _apply_base_attack_weaves(damage, receiver)
+	hit = _apply_crit_weaves(hit, receiver)
+	if skill_hit:
+		_apply_skill_followups(hit, receiver, first_skill_hit)
+	return hit
+
+
+func _apply_crit_weaves(hit: DamageData, receiver: Node) -> DamageData:
 	if not _roll_crit_effect(_crit_chance()):
 		return hit
 	var critical := hit.duplicate_for_hit(hit.source, hit.hit_position)
@@ -533,11 +560,127 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 		var burst_damage := roundi(hit.amount * Weaves.unraveling_damage_multiplier(rank))
 		# Apply the original target's share with the crit so it takes one hit and dies at most once.
 		critical.amount += burst_damage
-		var center: Vector2 = receiver.global_position if receiver is Node2D else damage.hit_position
+		var center: Vector2 = receiver.global_position if receiver is Node2D else hit.hit_position
 		_apply_unraveling_to_neighbors.call_deferred(
 			center, receiver.get_instance_id(), burst_damage, Weaves.unraveling_radius(rank), _run_generation
 		)
 	return critical
+
+
+func _apply_skill_weave_damage(damage: DamageData, target_id: int) -> DamageData:
+	var bonus := _weave_bonus(Weaves.CHARGED_THREAD)
+	if target_id != _skill_first_target_id:
+		bonus += _weave_bonus(Weaves.WIDE_WEAVE)
+	if is_zero_approx(bonus):
+		return damage
+	var boosted := damage.duplicate_for_hit(damage.source, damage.hit_position)
+	boosted.amount = roundi(damage.amount * (1.0 + bonus))
+	return boosted
+
+
+func _apply_skill_followups(hit: DamageData, receiver: Node, first_hit: bool) -> void:
+	if first_hit and weave_ranks.has(Weaves.CROSS_STITCH):
+		var point := hit.hit_position
+		if is_instance_valid(_cross_stitch_mark):
+			var amount := roundi(hit.amount * _weave_bonus(Weaves.CROSS_STITCH))
+			_apply_cross_stitch(_cross_stitch_mark.global_position, point, amount, _run_generation)
+		_clear_cross_stitch_mark()
+		_place_cross_stitch_mark(point)
+	if not weave_ranks.has(Weaves.OVERRUN) or _last_overrun_cast == _attack_sequence:
+		return
+	var target_health := receiver.get_node_or_null("HealthComponent") as HealthComponent
+	if not target_health or hit.amount <= target_health.current_health:
+		return
+	var excess := mini(hit.amount - target_health.current_health, roundi(hit.amount * _weave_bonus(Weaves.OVERRUN)))
+	_last_overrun_cast = _attack_sequence
+	_apply_overrun(hit.hit_position, receiver.get_instance_id(), excess, _run_generation)
+
+
+func _apply_overrun(point: Vector2, original_id: int, amount: int, generation: int) -> void:
+	await get_tree().create_timer(Weaves.OVERRUN_DELAY, false, true).timeout
+	if generation != _run_generation or is_dead:
+		return
+	var nearest: HurtboxComponent
+	var nearest_distance := Weaves.OVERRUN_RADIUS * Weaves.OVERRUN_RADIUS
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		if node.get_instance_id() == original_id:
+			continue
+		var hurtbox := _get_living_skill_target(node)
+		if not hurtbox:
+			continue
+		var distance := point.distance_squared_to(_get_hurtbox_feedback_position(hurtbox))
+		if distance <= nearest_distance:
+			nearest = hurtbox
+			nearest_distance = distance
+	if nearest:
+		_damage_skill_followup(nearest, amount)
+
+
+func _apply_cross_stitch(from: Vector2, to: Vector2, amount: int, generation: int) -> void:
+	var line := Line2D.new()
+	line.name = "CrossStitchThread"
+	line.top_level = true
+	line.z_as_relative = false
+	line.z_index = 25
+	line.points = PackedVector2Array([from, to])
+	line.width = 5.0
+	line.default_color = Color("fef1bb")
+	line.antialiased = true
+	add_child(line, true)
+	line.global_position = Vector2.ZERO
+	var fade := line.create_tween()
+	fade.tween_property(line, "modulate:a", 0.0, 0.42)
+	fade.tween_callback(line.queue_free)
+	await get_tree().create_timer(Weaves.CROSS_STITCH_DELAY, false, true).timeout
+	if generation != _run_generation or is_dead:
+		return
+	var radius_squared := Weaves.CROSS_STITCH_HALF_WIDTH * Weaves.CROSS_STITCH_HALF_WIDTH
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var hurtbox := _get_living_skill_target(node)
+		if not hurtbox:
+			continue
+		var point := _get_hurtbox_feedback_position(hurtbox)
+		var nearest := Geometry2D.get_closest_point_to_segment(point, from, to)
+		if point.distance_squared_to(nearest) <= radius_squared:
+			_damage_skill_followup(hurtbox, amount)
+
+
+func _place_cross_stitch_mark(point: Vector2) -> void:
+	_cross_stitch_left = Weaves.CROSS_STITCH_MARK_DURATION
+	_cross_stitch_mark = Polygon2D.new()
+	_cross_stitch_mark.name = "CrossStitchMark"
+	_cross_stitch_mark.top_level = true
+	_cross_stitch_mark.z_as_relative = false
+	_cross_stitch_mark.z_index = 25
+	_cross_stitch_mark.polygon = PackedVector2Array([Vector2(0, -10), Vector2(7, 0), Vector2(0, 10), Vector2(-7, 0)])
+	_cross_stitch_mark.color = Color("f4ce79")
+	add_child(_cross_stitch_mark, true)
+	_cross_stitch_mark.global_position = point
+
+
+func _clear_cross_stitch_mark() -> void:
+	_cross_stitch_left = 0.0
+	if is_instance_valid(_cross_stitch_mark):
+		_cross_stitch_mark.queue_free()
+	_cross_stitch_mark = null
+
+
+func _get_living_skill_target(enemy: Node) -> HurtboxComponent:
+	var hurtbox := enemy.get_node_or_null("Hurtbox") as HurtboxComponent
+	if hurtbox and hurtbox.health_component and not hurtbox.health_component.is_dead:
+		return hurtbox
+	return null
+
+
+func _damage_skill_followup(hurtbox: HurtboxComponent, amount: int) -> void:
+	var hit := DamageData.new()
+	hit.amount = amount
+	hit.source = self
+	hit.hit_position = _get_hurtbox_feedback_position(hurtbox)
+	hit.hit_pause = 0.0
+	hit.use_receiver_screen_shake_fallback = false
+	hit.is_secondary = true
+	hurtbox.receive_hit(hit)
 
 
 func _apply_base_attack_weaves(damage: DamageData, receiver: Node) -> DamageData:

@@ -85,7 +85,7 @@ func _show_stats(stats: Dictionary) -> void:
 	_add_stat_row("Attack speed", attack_speed, speed_bonus)
 	_add_stat_row("Crit chance", _percent(stats.crit_chance), _bonus_suffix(Weaves.KEEN_STITCH, ranks))
 	_add_stat_row("Crit damage", "%.2f×" % stats.crit_damage, _bonus_suffix(Weaves.SEVERING_EDGE, ranks))
-	_add_stat_row("Skill damage", _percent(stats.skill_damage))
+	_add_stat_row("Skill damage", _percent(stats.skill_damage), _bonus_suffix(Weaves.CHARGED_THREAD, ranks))
 	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)], _bonus_suffix(Weaves.TIGHT_WEAVE, ranks))
 	if ranks.has(Weaves.GUARDED_STEP):
 		var guard_status := "Ready on dash"
