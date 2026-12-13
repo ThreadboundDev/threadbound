@@ -171,6 +171,21 @@ Keep **Encore** for a possible one-off reward. Its re-entry challenge asks for t
 
 Build toward three four-card paths in the same family. **Build the meter** covers gain, capacity, and how much Momentum a hit costs. **Sustain Flow** covers drain and recovery windows. **Amplify Flow** covers stronger Flow bonuses and new effects during the state. The four Weaves above give the first playtest examples from these paths.
 
+### Neutral Bleed Weaves
+
+Bleed scales with the target's maximum HP, including the extra health from elite tiers. If Poison is added later, give it flat damage per tick so the two effects scale differently.
+
+For the first Bleed test, start at 1% of the target's maximum HP per stack over four seconds. Each stack starts with four ticks of 0.25% max HP, one second apart. Use independent stacks and a starting cap of five per target. Carry fractional damage forward between ticks on the same enemy so small ticks still add up on targets such as the 70 HP Threadling. Bleed ticks are secondary damage.
+
+| Rarity | Weave | First-rank design |
+| --- | --- | --- |
+| Common | **Draw Blood** | Direct attacks apply one Bleed stack per swing per target. |
+| Rare | **Lingering Cut** | Each stack gains one tick, adding one second to the base duration at the normal tick rate. |
+| Epic | **Open Wound** | At four or more active stacks, Bleed ticks twice as fast. Each stack keeps its remaining damage total. |
+| Legendary | **Blood Debt** | When the remaining Bleed is enough to kill its target, it resolves immediately on that target. Excess damage expires. |
+
+Once the player has a Bleed source, the other three enter their eligible rarity pools. These numbers are starting values for Blue Shore testing.
+
 ### Earlier offensive concepts
 
 | Rarity | Weave | First rank | Additional ranks |
