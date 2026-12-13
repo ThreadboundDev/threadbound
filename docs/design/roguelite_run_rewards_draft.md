@@ -92,7 +92,7 @@ The foundation has 24 Weaves, one of each rarity in each category. Every Weave w
 | Attack | **Reinforced Thread** adds 5% base attack damage. | **Follow Through** adds 40% base attack damage to every third attack that lands. | **First and Final Cut** adds 35% base attack damage against enemies at 80% health or higher, or at 20% or lower. | **Echo Strike** repeats each landed weapon swing at its original location after 0.25 seconds, dealing 40% of the swing's base attack damage in the same area. |
 | Attack Speed | **Quick Stitch** adds 8% attack speed. | **Swift Form** shortens standard attack windup and recovery by 15%. | **Accelerando** speeds up swing two by 20% if the opener lands. Landing both speeds up the finisher by 40%. | **Unbroken Chain** lets a landed finisher chain into a queued opener when its hit window closes. |
 | Resistance | **Tight Weave** adds 10 Resistance. | **Steady Guard** absorbs the next hit and recharges in 12 seconds, down to 6 seconds at rank IV. | **Staying Power** adds 25 Resistance for 4 seconds after taking damage. A new hit refreshes the timer. | **Iron Weave** activates Brace for 3 seconds on hit and applies Resistance twice, including to the triggering hit. Recharges in 15 seconds. |
-| Crit | **Keen Stitch** adds 5 percentage points of crit chance. | **Severing Edge** adds 0.10× to the crit multiplier, up to 2.50×. | **Certain Cut** closes 20% of the remaining gap to 100% chance on each landed non-crit. Crits reset it. | **Perfect Severance** adds 25 percentage points of crit chance. Excess chance above 100% gives red overcrits that add 1.00× of the original hit, up to 3.50× total damage at 2.50× normal crit damage. Overcrit chance caps at 100%. |
+| Crit | **Keen Stitch** adds 5 percentage points of crit chance. | **Severing Edge** adds 0.10× to the crit multiplier, up to 2.50×. | **Certain Cut** closes 20% of the remaining gap to 100% chance on each landed non-crit. Crits reset it. | **Perfect Severance** adds 25 percentage points of crit chance. Excess chance above 100% gives orange overcrits that add 1.00× of the original hit, up to 3.50× total damage at 2.50× normal crit damage. Overcrit chance caps at 100%. |
 | Move Speed | **Silken Step** adds 5% movement speed per rank on land, in the air, and while swimming. | **Bob and Weave** grants 15% movement speed for 2 seconds after a landed attack. Each landed attack refreshes the duration. | **Slipstream** grants 20% movement speed after moving for 1.5 seconds. It wears off after 0.5 seconds without movement. | **Thread the Needle** grants 60% movement speed for 1.5 seconds when you move within 150 px of a living enemy. A different enemy can refresh the burst. Each enemy has its own 6-second cooldown. |
 | Life | **Vital Thread** adds 10% max HP and preserves the current health percentage. | **Regrowth** restores 1% max HP per second after 4 seconds without taking damage. | **Second Breath** restores 20% max HP when a surviving hit drops you below 25% health. It can trigger once every 60 seconds. | **The Last Thread** saves you from a fatal combat hit and restores you to 30% max HP once every 120 seconds. |
 
@@ -152,7 +152,7 @@ The neutral smash and forward Spinning Slash are the first skills to use this pa
 | Epic | **Overrun** | When a skill overkills an enemy, send the excess damage to the nearest living enemy within 180 px of the defeated enemy. The transfer is capped at 50% of the killing hit and can trigger once per cast. |
 | Legendary | **Cross Stitch** | The first hit of a skill cast marks its impact location for 5 seconds. If another skill lands before it fades, a damaging thread snaps between the two impact points. Enemies it touches take 60% of the new skill's first hit damage. The new impact becomes the mark for the next cast. |
 
-Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Extra Wide Weave ranks add 10 percentage points of damage. Extra Overrun ranks raise its transfer cap by 10 percentage points through rank VI. Cross Stitch has one rank. Reserve bleed for a future neutral Weave.
+Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Extra Wide Weave ranks add 10 percentage points of damage. Extra Overrun ranks raise its transfer cap by 10 percentage points through rank VI. Cross Stitch has one rank. Bleed belongs to the neutral Weave pool.
 
 ### Momentum / Flow tuning in Blue Shore
 
@@ -180,13 +180,13 @@ For the first Bleed test, start at 1% of the target's maximum HP per stack over 
 | Rarity | Weave | First-rank design |
 | --- | --- | --- |
 | Common | **Draw Blood** | Each direct attack rolls once per swing per target for a 10% chance to apply one Bleed stack. Add 10 percentage points per rank through rank X (100%). |
-| Rare | **Lingering Cut** | Each stack gains one tick, adding one second to the base duration at the normal tick rate. |
-| Epic | **Open Wound** | Each full group of five active stacks adds 1× base tick speed on that target. The tick rate is 2× at five stacks, 3× at ten, and 4× at fifteen, with no tier cap. Each stack keeps its remaining damage total. |
-| Legendary | **Blood Debt** | When the remaining Bleed is enough to kill its target, it resolves immediately on that target. Excess damage expires. |
+| Rare | **Lingering Cut** | Each new stack gains one tick per rank, adding one second per rank to the base duration at the normal tick rate. |
+| Epic | **Open Wound** | Each full group of five active stacks adds 1× base tick speed on that target per rank. At rank I the tick rate is 2× at five stacks, 3× at ten, and 4× at fifteen, with no tier cap. Each stack keeps its remaining damage total. |
+| Legendary | **Blood Debt** | When the remaining Bleed is enough to kill its target, it resolves immediately on that target. Excess damage expires. One rank. |
 
 Once the player has a Bleed source, the other three enter their eligible rarity pools. Attack speed earns more rolls by landing more swings, and Draw Blood ranks increase the odds per swing. At four landed swings per second against one target, ranks I, V, and X average 0.4, 2, and 4 applications per second. Faster ticks also finish stacks sooner, so maintaining a higher Open Wound tier takes a higher application rate.
 
-For the damage-number playtest, use muted rose for Bleed and reserve violet for future Poison. Give ticks smaller numbers with the existing dark outline. Normal hits stay white, crits gold, and overcrits bright red.
+For the damage-number playtest, use rose-red for Bleed and reserve violet for future Poison. Bleed uses smaller numbers with the existing dark outline. Normal hits stay white, crits gold, and overcrits orange.
 
 ### Earlier offensive concepts
 

@@ -137,8 +137,19 @@ Hits cost less Momentum while the meter is low and more when it is nearly full. 
 | Keen Stitch | Common | +5 percentage points of crit chance. | +5 percentage points per rank. |
 | Severing Edge | Rare | +0.10× critical damage multiplier. | +0.10× per rank, up to 2.50× total normal crit damage. |
 | Certain Cut | Epic | A non-crit closes 20% of your remaining gap to 100% crit chance. A crit clears the temporary bonus. | +5 percentage points through rank V. |
-| Perfect Severance | Legendary | +25 percentage points of crit chance. Chance above 100% becomes a chance to overcrit. An overcrit adds 1.00× of the original damage and displays red. | Rank I is the maximum. Overcrits reach 100% frequency at 200% total crit chance. |
+| Perfect Severance | Legendary | +25 percentage points of crit chance. Chance above 100% becomes a chance to overcrit. An overcrit adds 1.00× of the original damage and displays orange. | Rank I is the maximum. Overcrits reach 100% frequency at 200% total crit chance. |
 | Unraveling | Legendary | Crits have a 50% chance to hit the original target and nearby enemies for 75% of the pre-crit damage within 192 px. | Rank II gives 75% chance, 100% damage, and 224 px. Rank III gives 100% chance, 125% damage, and 256 px, and is the maximum. |
+
+#### Bleed
+
+| Weave | Rarity | First rank | Additional ranks |
+| --- | --- | --- | --- |
+| Draw Blood | Common | A direct hit rolls once per swing per enemy for a 10% chance to apply a Bleed stack. Each stack deals 1% of the target's maximum HP over four seconds at base. | +10 percentage points through rank X (100%). |
+| Lingering Cut | Rare | Each new stack gets one extra tick of 0.25% max HP. | +1 tick per rank. |
+| Open Wound | Epic | Every five active stacks add one step of base tick speed on that enemy. Five stacks tick at 2×, ten at 3×, and so on. | Each rank adds another step per group of five. The total damage per stack stays the same. |
+| Blood Debt | Legendary | When the remaining Bleed can kill its target, it resolves immediately as an execute. | One rank. |
+
+All four appear in **Dev Weaves**. For a quick test, stack Draw Blood to ×10 and take Lingering Cut and Blood Debt. Leave an enemy at low health after a direct hit and watch for the rose-red execute number. Bleed stacks expire individually and can accumulate without a cap. Bleed ticks use smaller rose-red numbers and cannot crit, stagger enemies, or reset hit invulnerability. Normal offers add the three follow-ups after Draw Blood is owned.
 
 ### Playtest rules
 

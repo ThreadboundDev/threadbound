@@ -37,6 +37,11 @@ const RISING_THREAD := &"rising_thread"
 const STEADFAST := &"steadfast"
 const SECOND_WIND := &"second_wind"
 const OVERFLOW := &"overflow"
+const DRAW_BLOOD := &"draw_blood"
+const LINGERING_CUT := &"lingering_cut"
+const OPEN_WOUND := &"open_wound"
+const BLOOD_DEBT := &"blood_debt"
+const BLEED_FOLLOWUPS: Array[StringName] = [LINGERING_CUT, OPEN_WOUND, BLOOD_DEBT]
 const VITAL_THREAD := &"vital_thread"
 const REGROWTH := &"regrowth"
 const SECOND_BREATH := &"second_breath"
@@ -92,6 +97,10 @@ const IRON_WEAVE_COOLDOWN := 15.0
 const SECOND_WIND_WINDOW := 2.0
 const SECOND_WIND_COOLDOWN := 3.0
 const OVERFLOW_BONUS_STRENGTH := 0.50
+const BLEED_BASE_TICKS := 4
+# Each tick deals 1 / 400 of the target's max HP and carries forward fractional HP.
+const BLEED_DAMAGE_UNITS_PER_HP := 400
+const OPEN_WOUND_STACKS_PER_TIER := 5
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -140,7 +149,7 @@ const WEAVES := {
 	},
 	PERFECT_SEVERANCE: {
 		"name": "Perfect Severance", "rarity": Rarity.LEGENDARY, "first": 0.25, "per_rank": 0.0, "max_rank": 1,
-		"effect": "crit chance and unlocks red overcrits", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "crit chance and unlocks orange overcrits", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
 	CERTAIN_CUT: {
 		"name": "Certain Cut", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05, "max_rank": 5,
@@ -294,6 +303,22 @@ const WEAVES := {
 		"name": "Overflow", "rarity": Rarity.LEGENDARY, "first": 25.0, "per_rank": 0.0, "max_rank": 1,
 		"effect": "Momentum and capacity on entering Flow", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
 	},
+	DRAW_BLOOD: {
+		"name": "Draw Blood", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10, "max_rank": 10,
+		"effect": "chance to apply a Bleed stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	LINGERING_CUT: {
+		"name": "Lingering Cut", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
+		"effect": "extra ticks per Bleed stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	OPEN_WOUND: {
+		"name": "Open Wound", "rarity": Rarity.EPIC, "first": 1.0, "per_rank": 1.0,
+		"effect": "base tick speed per five active Bleed stacks", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	BLOOD_DEBT: {
+		"name": "Blood Debt", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
+		"effect": "when remaining Bleed damage is lethal", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
 }
 
 
@@ -305,6 +330,12 @@ static func bonus(id: StringName, rank: int) -> float:
 
 
 static func bonus_text(id: StringName, rank: int) -> String:
+	if id == LINGERING_CUT:
+		return "+%d" % int(bonus(id, rank))
+	if id == OPEN_WOUND:
+		return "+%d×" % int(bonus(id, rank))
+	if id == BLOOD_DEBT:
+		return "Execute"
 	if id == STEADFAST:
 		return "−%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id == SECOND_WIND:
@@ -359,6 +390,14 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == DRAW_BLOOD:
+		return "One roll per attack per target. Each stack deals 1% max HP over 4s at base and expires independently."
+	if id == LINGERING_CUT:
+		return "Each extra tick deals 0.25% of the target's max HP."
+	if id == OPEN_WOUND:
+		return "More active stacks speed up every tick. Each stack keeps its total damage."
+	if id == BLOOD_DEBT:
+		return "The target dies immediately when its pending Bleed can finish it."
 	if id == SECOND_WIND:
 		return "After taking a hit in Flow, land an attack within %ds to regain lost Momentum on top of the attack's normal gain. %ds cooldown." % [int(SECOND_WIND_WINDOW), int(SECOND_WIND_COOLDOWN)]
 	if id == OVERFLOW:
@@ -457,8 +496,9 @@ static func can_rank_up(id: StringName, current_rank: int) -> bool:
 
 static func roll_offer(rng: RandomNumberGenerator, ranks: Dictionary = {}, preferred: Array[StringName] = []) -> Array[StringName]:
 	var offer: Array[StringName] = []
+	var has_bleed := int(ranks.get(DRAW_BLOOD, 0)) > 0
 	for id in preferred:
-		if can_rank_up(id, ranks.get(id, 0)) and id not in offer:
+		if can_rank_up(id, ranks.get(id, 0)) and id not in offer and (has_bleed or id not in BLEED_FOLLOWUPS):
 			offer.append(id)
 	for _slot in range(offer.size(), 3):
 		for tier in range(Rarity.LEGENDARY, Rarity.COMMON - 1, -1):
@@ -466,7 +506,7 @@ static func roll_offer(rng: RandomNumberGenerator, ranks: Dictionary = {}, prefe
 				continue
 			var candidates: Array[StringName] = []
 			for id: StringName in WEAVES:
-				if WEAVES[id].rarity == tier and id not in offer and can_rank_up(id, ranks.get(id, 0)):
+				if WEAVES[id].rarity == tier and id not in offer and can_rank_up(id, ranks.get(id, 0)) and (has_bleed or id not in BLEED_FOLLOWUPS):
 					candidates.append(id)
 			if not candidates.is_empty():
 				offer.append(candidates[rng.randi_range(0, candidates.size() - 1)])

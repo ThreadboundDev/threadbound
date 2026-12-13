@@ -539,6 +539,8 @@ func modify_incoming_health_damage(damage: DamageData) -> DamageData:
 	return modified
 
 func _on_damaged(damage: DamageData) -> void:
+	if damage.is_bleed:
+		return
 	AudioManager.play_sfx(&"enemy_hit")
 
 	if hit_flash:

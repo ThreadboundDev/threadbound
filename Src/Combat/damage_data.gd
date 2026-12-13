@@ -12,6 +12,7 @@ extends Resource
 # Only direct melee hits recoil their source when popping traversal bulbs.
 @export var is_melee := false
 @export_storage var is_secondary := false
+@export_storage var is_bleed := false
 
 var source: Node = null
 var hit_position: Vector2 = Vector2.ZERO

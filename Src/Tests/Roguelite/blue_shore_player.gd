@@ -16,6 +16,18 @@ const MOMENTUM_LOSS_FRACTION_CAP := 0.60
 
 enum BreakthroughState { INACTIVE, PAID_ROLL, FOLLOWUP }
 
+class BleedStack:
+	var next_tick: float
+	var ticks_left: int
+
+class BleedTarget:
+	var hurtbox: HurtboxComponent
+	var stacks: Array[BleedStack] = []
+	var last_attack := -1
+	var tick_clock := 0.0
+	var pending_ticks := 0
+	var damage_units := 0
+
 var weave_ranks: Dictionary[StringName, int] = {}
 var weave_empowerment_left := 0.0
 var weave_cooldown_left := 0.0
@@ -37,6 +49,8 @@ var _breakthrough_time_since_roll := 0.0
 var _weave_base_health := 0
 var _resolving_grapple_hit := false
 var _crit_rng := RandomNumberGenerator.new()
+var _bleed_rng := RandomNumberGenerator.new()
+var _bleed_targets: Dictionary[int, BleedTarget] = {}
 var _shortest_ground_segment := INF
 var _run_generation := 0
 var _attack_sequence := 0
@@ -114,6 +128,8 @@ func _physics_process(delta: float) -> void:
 	var previous_position := global_position
 	super._physics_process(delta)
 	_update_life_weaves(delta)
+	if not _bleed_targets.is_empty():
+		_update_bleed(delta)
 	if not is_dead and (weave_ranks.has(Weaves.SLIPSTREAM) or weave_ranks.has(Weaves.THREAD_THE_NEEDLE)):
 		_update_move_speed_weaves(previous_position, delta)
 
@@ -136,6 +152,7 @@ func add_run_weave(id: StringName) -> void:
 func reset_run_weaves() -> void:
 	_run_generation += 1
 	weave_ranks.clear()
+	_bleed_targets.clear()
 	set_action_points(mini(current_action_points, _base_ap_capacity), _base_ap_capacity)
 	_ap_refund_quarters = 0
 	open_spool_left = 0.0
@@ -699,7 +716,98 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 	hit = _apply_crit_weaves(hit, receiver)
 	if skill_hit:
 		_apply_skill_followups(hit, receiver, first_skill_hit)
+	if weave_ranks.has(Weaves.DRAW_BLOOD):
+		_record_bleed_attack(receiver)
 	return hit
+
+
+func _record_bleed_attack(receiver: Node) -> void:
+	var id := receiver.get_instance_id()
+	var target: BleedTarget = _bleed_targets.get(id)
+	if not target:
+		var hurtbox := _get_living_skill_target(receiver)
+		if not hurtbox:
+			return
+		target = BleedTarget.new()
+		target.hurtbox = hurtbox
+		_bleed_targets[id] = target
+	if target.last_attack == _attack_sequence:
+		return
+	target.last_attack = _attack_sequence
+	var chance := _weave_bonus(Weaves.DRAW_BLOOD)
+	if chance < 1.0 and _bleed_rng.randf() >= chance:
+		return
+
+	var stack := BleedStack.new()
+	stack.next_tick = target.tick_clock + 1.0
+	stack.ticks_left = Weaves.BLEED_BASE_TICKS + int(_weave_bonus(Weaves.LINGERING_CUT))
+	target.stacks.append(stack)
+	target.pending_ticks += stack.ticks_left
+
+
+func _update_bleed(delta: float) -> void:
+	if is_dead:
+		_bleed_targets.clear()
+		return
+	var open_wound := _weave_bonus(Weaves.OPEN_WOUND)
+	var can_execute := weave_ranks.has(Weaves.BLOOD_DEBT)
+	for id: int in _bleed_targets.keys():
+		var target := _bleed_targets[id]
+		if not is_instance_valid(target.hurtbox) or not target.hurtbox.is_inside_tree():
+			_bleed_targets.erase(id)
+			continue
+		var health := target.hurtbox.health_component
+		if not is_instance_valid(health) or health.is_dead:
+			_bleed_targets.erase(id)
+			continue
+		if target.pending_ticks == 0:
+			continue
+
+		var hp_units := Weaves.BLEED_DAMAGE_UNITS_PER_HP
+		var pending_damage := target.pending_ticks * health.max_health + target.damage_units
+		if can_execute and pending_damage >= health.current_health * hp_units:
+			_bleed_targets.erase(id)
+			_deal_bleed_damage(target.hurtbox, health.current_health)
+			continue
+
+		@warning_ignore("integer_division")
+		var tier := target.stacks.size() / Weaves.OPEN_WOUND_STACKS_PER_TIER
+		var ticks := _advance_bleed_ticks(target, delta * (1.0 + tier * open_wound))
+		target.damage_units += ticks * health.max_health
+		@warning_ignore("integer_division")
+		var amount := target.damage_units / hp_units
+		if amount > 0:
+			target.damage_units %= hp_units
+			_deal_bleed_damage(target.hurtbox, amount)
+
+
+func _advance_bleed_ticks(target: BleedTarget, elapsed: float) -> int:
+	target.tick_clock += elapsed
+	var ticks := 0
+	for index in range(target.stacks.size() - 1, -1, -1):
+		var stack := target.stacks[index]
+		var due := mini(stack.ticks_left, floori(target.tick_clock - stack.next_tick + 0.000001) + 1)
+		if due <= 0:
+			continue
+		ticks += due
+		stack.ticks_left -= due
+		stack.next_tick += due
+		if stack.ticks_left == 0:
+			target.stacks.remove_at(index)
+	target.pending_ticks -= ticks
+	return ticks
+
+
+func _deal_bleed_damage(hurtbox: HurtboxComponent, amount: int) -> void:
+	var hit := DamageData.new()
+	hit.source = self
+	hit.amount = amount
+	hit.hit_position = _get_hurtbox_feedback_position(hurtbox)
+	hit.hit_pause = 0.0
+	hit.use_receiver_screen_shake_fallback = false
+	hit.is_secondary = true
+	hit.is_bleed = true
+	hurtbox.health_component.apply_damage(hit)
 
 
 func _apply_crit_weaves(hit: DamageData, receiver: Node) -> DamageData:

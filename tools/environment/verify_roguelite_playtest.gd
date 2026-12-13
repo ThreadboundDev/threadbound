@@ -172,6 +172,7 @@ func verify() -> void:
 	await verify_ap_weaves()
 	await verify_resistance_foundation()
 	await verify_flow_weaves()
+	await verify_bleed_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -360,6 +361,14 @@ func verify_weave_offers() -> void:
 	var seen := {}
 	for _roll in 1200:
 		var offer := Weaves.roll_offer(fixture_rng)
+		for id in offer:
+			seen[id] = true
+	check(seen.size() == Weaves.WEAVES.size() - Weaves.BLEED_FOLLOWUPS.size()
+		and seen.has(Weaves.DRAW_BLOOD) and not seen.has(Weaves.BLOOD_DEBT),
+		"The starting offer pool can roll Draw Blood and withholds its dependent Weaves.")
+	seen.clear()
+	for _roll in 1200:
+		var offer := Weaves.roll_offer(fixture_rng, {Weaves.DRAW_BLOOD: 1})
 		unique_offers = unique_offers and offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2]
 		for id in offer:
 			seen[id] = true
@@ -713,7 +722,7 @@ func verify_advanced_crit_weaves() -> void:
 	target_health.configure(1000)
 	check(target_health.apply_damage(hit_data) and target_health.current_health == 750,
 		"Perfect Severance adds one original hit's damage to a normal crit at guaranteed overcrit chance.")
-	check_latest_damage_number("250", Color("ff625f"), "Perfect Severance displays the overcrit in red.")
+	check_latest_damage_number("250", Color("ff963e"), "Perfect Severance displays the overcrit in orange.")
 	for rank in range(1, 4):
 		await open_crit_test_offer()
 		var index: int = room.weave_offer.offered.find(Weaves.UNRAVELING)
@@ -741,7 +750,7 @@ func verify_advanced_crit_weaves() -> void:
 	target_health.configure(1000)
 	check(target_health.apply_damage(hit_data) and target_health.current_health == 625,
 		"An overcrit adds one 125-point blast share to the original target.")
-	check_latest_damage_number("375", Color("ff625f"), "The original target shows one red number with its blast share included.")
+	check_latest_damage_number("375", Color("ff963e"), "The original target shows one orange number with its blast share included.")
 	await frames(2)
 	check(nearby_health.current_health == 875 and distant_health.current_health == 1000,
 		"A neighbor inside 256 px receives 125 damage once, with no extra crit or chain burst.")
@@ -799,8 +808,16 @@ func make_crit_target(point: Vector2) -> Node2D:
 
 
 func check_latest_damage_number(value: String, color: Color, message: String) -> void:
-	var number := room.get_child(-1) as Label
+	var number := latest_damage_number()
 	check(number and number.text == value and number.get_theme_color("font_color").is_equal_approx(color), message)
+
+
+func latest_damage_number() -> DamageNumber:
+	for index in range(room.get_child_count() - 1, -1, -1):
+		var number := room.get_child(index) as DamageNumber
+		if number:
+			return number
+	return null
 
 
 func verify_health_resistance_weaves() -> void:
@@ -1668,6 +1685,116 @@ func verify_flow_weaves() -> void:
 	player.call("set_momentum", 100.0)
 	check(is_equal_approx(float(player.get("momentum")), 125.0), "A new Flow grants Overflow again.")
 	room.restart()
+
+
+func verify_bleed_weaves() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	var opener := room.get_node("HUD/RunPanel/Margin/Rows/DevWeavesButton") as Button
+	var picker := room.get_node("HUD/DevWeaves") as Control
+	click_button(opener)
+	await frames(2)
+	check(paused and picker.visible, "Dev Weaves opens for independent Bleed testing.")
+	var ranks: Dictionary = player.get("weave_ranks")
+	for id in [Weaves.DRAW_BLOOD, Weaves.LINGERING_CUT, Weaves.OPEN_WOUND, Weaves.BLOOD_DEBT]:
+		var choice := picker.find_child(String(id), true, false) as Button
+		var scroll := choice.get_parent().get_parent() as ScrollContainer
+		scroll.ensure_control_visible(choice)
+		await frames(2)
+		click_button(choice)
+		click_button(choice)
+		var expected_rank := 1 if id == Weaves.BLOOD_DEBT else 2
+		check(ranks.get(id) == expected_rank and choice.text.contains("×%d" % expected_rank),
+			"Dev Weaves applies and displays %s at its expected rank." % Weaves.WEAVES[id].name)
+	click_button(picker.find_child("ResumeButton", true, false) as Button)
+	room.restart()
+
+	for _rank in 11:
+		player.call("add_run_weave", Weaves.DRAW_BLOOD)
+	check(ranks.get(Weaves.DRAW_BLOOD) == 10 and is_equal_approx(Weaves.bonus(Weaves.DRAW_BLOOD, 10), 1.0),
+		"Tenth-rank Draw Blood reaches 100% and caps the application chance.")
+	var target := make_crit_target(Vector2(960, 690))
+	var target_health: Node = target.get_node("HealthComponent")
+	target_health.configure(400)
+	target_health.invincible_after_hit = 0.0
+	skill_test_hit(target, 1)
+	skill_test_hit(target, 1)
+	var before_ticks: int = target_health.current_health
+	target_health.set("_invincible_timer", 5.0)
+	for _rank in 25:
+		player.call("add_run_weave", Weaves.KEEN_STITCH)
+	player.call("_update_bleed", 1.0)
+	check(target_health.current_health == before_ticks - 1 and is_equal_approx(float(target_health.get("_invincible_timer")), 5.0),
+		"One swing earns one stack per target, and Bleed passes through hit invulnerability without refreshing it.")
+	check_latest_damage_number("1", Color("f17d96"), "Bleed uses rose numbers even with guaranteed critical chance.")
+	var tick_number := latest_damage_number()
+	check(tick_number != null and tick_number.get_theme_font_size("font_size") == 24, "Bleed ticks render smaller than direct hits.")
+	player.call("_update_bleed", 3.0)
+	check(target_health.current_health == before_ticks - 4, "Draw Blood spends exactly 1% max HP over four ticks at base.")
+	target.queue_free()
+	room.restart()
+
+	for _rank in 10:
+		player.call("add_run_weave", Weaves.DRAW_BLOOD)
+	player.call("add_run_weave", Weaves.LINGERING_CUT)
+	target = make_crit_target(Vector2(960, 690))
+	target_health = target.get_node("HealthComponent")
+	target_health.configure(70)
+	target_health.invincible_after_hit = 0.0
+	skill_test_hit(target, 1)
+	var active_bleed: Dictionary = player.get("_bleed_targets")
+	check(active_bleed[target.get_instance_id()].pending_ticks == 5, "Lingering Cut adds one tick to each new Bleed stack.")
+	player.call("_update_bleed", 5.0)
+	check(target_health.current_health == 69, "A sub-HP result carries forward on a low-health target.")
+	player.set("_attack_sequence", 1)
+	skill_test_hit(target, 1)
+	player.call("_update_bleed", 5.0)
+	check(target_health.current_health == 67, "Lingering Cut adds a tick and fractional damage accumulates across stacks.")
+	target.queue_free()
+	room.restart()
+
+	for _rank in 10:
+		player.call("add_run_weave", Weaves.DRAW_BLOOD)
+	player.call("add_run_weave", Weaves.OPEN_WOUND)
+	target = make_crit_target(Vector2(960, 690))
+	target_health = target.get_node("HealthComponent")
+	target_health.invincible_after_hit = 0.0
+	for swing in 26:
+		player.set("_attack_sequence", swing)
+		skill_test_hit(target, 1)
+	before_ticks = target_health.current_health
+	player.call("_update_bleed", 0.15)
+	check(target_health.current_health == before_ticks, "Twenty-six active Bleed stacks wait for the first 6× tick.")
+	player.call("_update_bleed", 0.02)
+	check(target_health.current_health == before_ticks - 65, "Open Wound ticks all 26 stacks at 6× speed.")
+	player.call("_update_bleed", 0.50)
+	check(target_health.current_health == before_ticks - 260, "Open Wound preserves total damage with more than 25 stacks.")
+	target.queue_free()
+	room.restart()
+
+	for _rank in 10:
+		player.call("add_run_weave", Weaves.DRAW_BLOOD)
+	player.call("add_run_weave", Weaves.BLOOD_DEBT)
+	var marker := room.spawn_lanes[0].get_child(1) as Marker2D
+	var enemy: Node2D = room._spawn_enemy(0, marker.global_position, roaming)
+	enemy.health_component.configure(400)
+	enemy.health_component.current_health = 6
+	var neighbor := make_crit_target(enemy.global_position + Vector2.RIGHT * 60.0)
+	var neighbor_health: Node = neighbor.get_node("HealthComponent")
+	skill_test_hit(enemy, 2)
+	check(enemy.health_component.current_health == 4 and room.defeated_count == 0,
+		"The qualifying weapon hit leaves the Threadling alive at Blood Debt's exact threshold.")
+	player.call("_update_bleed", 0.0)
+	check(enemy.health_component.is_dead and room.defeated_count == 1 and room.run_experience == 2,
+		"Blood Debt executes before the first tick and grants normal kill credit and EXP.")
+	check(neighbor_health.current_health == neighbor_health.max_health, "Blood Debt leaves nearby targets intact.")
+	check_latest_damage_number("4", Color("f17d96"), "The Blood Debt execute uses the Bleed color.")
+	await capture("blue-roguelite-blood-debt")
+	neighbor.queue_free()
+	room.restart()
+	check(player.get("_bleed_targets").is_empty(), "Restart clears pending Bleed and fractional damage.")
+	room.spawns_paused = previous_spawn_pause
 
 
 func seed_normal_hit() -> void:
