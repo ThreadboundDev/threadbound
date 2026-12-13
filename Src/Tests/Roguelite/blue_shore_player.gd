@@ -51,6 +51,7 @@ var _base_ap_capacity := 6
 var _ap_refund_quarters := 0
 var open_spool_left := 0.0
 var _open_spool_cooldown := 0.0
+var _certain_cut_bonus := 0.0
 var _ground_swing_landed := false
 var _consecutive_combo_hits := 0
 # Start of clip segment, start of contact, end of contact, and end of segment.
@@ -124,6 +125,7 @@ func reset_run_weaves() -> void:
 	_ap_refund_quarters = 0
 	open_spool_left = 0.0
 	_open_spool_cooldown = 0.0
+	_certain_cut_bonus = 0.0
 	air_jump_available = true
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
@@ -186,6 +188,7 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"swim_speed": get_swim_cruise_speed(),
 		"move_speed_bonus": _move_speed_weave_bonus(),
 		"crit_chance": _crit_chance(),
+		"crit_chance_bonus": _crit_chance() - BASE_CRIT_CHANCE,
 		"crit_damage": _crit_damage_multiplier(),
 		"skill_damage": player_stats.skill_damage_multiplier * (1.0 + _weave_bonus(Weaves.CHARGED_THREAD)),
 		"resistance": get_effective_resistance(),
@@ -552,11 +555,14 @@ func _attack_speed_cap() -> float:
 
 
 func _crit_chance() -> float:
-	return minf(BASE_CRIT_CHANCE + _weave_bonus(Weaves.KEEN_STITCH), 1.0)
+	var chance := BASE_CRIT_CHANCE + _weave_bonus(Weaves.KEEN_STITCH) + _weave_bonus(Weaves.PERFECT_SEVERANCE)
+	if chance < 1.0:
+		return minf(1.0, chance + _certain_cut_bonus)
+	return minf(chance, 2.0 if weave_ranks.has(Weaves.PERFECT_SEVERANCE) else 1.0)
 
 
 func _crit_damage_multiplier() -> float:
-	return BASE_CRIT_DAMAGE + _weave_bonus(Weaves.SEVERING_EDGE)
+	return minf(BASE_CRIT_DAMAGE + _weave_bonus(Weaves.SEVERING_EDGE), Weaves.CRIT_DAMAGE_CAP)
 
 
 func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageData:
@@ -588,14 +594,17 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 
 
 func _apply_crit_weaves(hit: DamageData, receiver: Node) -> DamageData:
-	if not _roll_crit_effect(_crit_chance()):
+	var chance := _crit_chance()
+	if not _roll_crit_effect(chance):
+		_certain_cut_bonus += (1.0 - chance) * _weave_bonus(Weaves.CERTAIN_CUT)
 		return hit
+	_certain_cut_bonus = 0.0
 	var critical := hit.duplicate_for_hit(hit.source, hit.hit_position)
 	critical.is_critical = true
-	critical.is_perfect_critical = _roll_crit_effect(_weave_bonus(Weaves.PERFECT_SEVERANCE))
+	critical.is_perfect_critical = _roll_crit_effect(chance - 1.0)
 	var multiplier := _crit_damage_multiplier()
 	if critical.is_perfect_critical:
-		multiplier *= Weaves.PERFECT_DAMAGE_MULTIPLIER
+		multiplier += Weaves.OVERCRIT_DAMAGE_BONUS
 	critical.amount = roundi(hit.amount * multiplier)
 	var tempo_rank: int = weave_ranks.get(Weaves.GATHERING_TEMPO, 0)
 	if tempo_rank > 0:

@@ -487,7 +487,7 @@ func verify_run_inventory() -> void:
 		and read_stat_row(stat_rows, "The Last Thread") == "Ready", "Inventory shows the stacked Regrowth rate and both emergency Weaves.")
 	var chance_row := page.get_node("%StatRows").get_child(6)
 	var crit_damage_row := page.get_node("%StatRows").get_child(8)
-	check(chance_row.get_child(1).text == "15%" and chance_row.get_child(2).text == "+10%"
+	check(chance_row.get_child(1).text == "40%" and chance_row.get_child(2).text == "+35%"
 		and crit_damage_row.get_child(1).text == "1.70×" and crit_damage_row.get_child(2).text == "+0.20×",
 		"The sheet shows both live totals and rank bonuses for crit chance and damage.")
 	var tiles := page.get_node("%WeaveTiles")
@@ -638,6 +638,12 @@ func verify_crit_weaves() -> void:
 	var ordinary_number := room.get_child(-1) as Label
 	check(ordinary_number and ordinary_number.text == "100" and ordinary_number.get_theme_color("font_color").is_equal_approx(Color("f7f5ef")),
 		"An ordinary Blue Shore hit displays a white number.")
+	player.call("add_run_weave", Weaves.CERTAIN_CUT)
+	for _miss in 2:
+		target_health.configure(1000)
+		seed_normal_hit()
+		target_health.apply_damage(damage)
+	check(is_equal_approx(float(player.call("_crit_chance")), 0.392), "Two non-crits each close 20% of the remaining crit chance gap.")
 	for _rank in 24:
 		player.call("add_run_weave", Weaves.KEEN_STITCH)
 	for _rank in 2:
@@ -648,7 +654,8 @@ func verify_crit_weaves() -> void:
 		"An invulnerable enemy cannot trigger Gathering Tempo.")
 	target_health.configure(1000)
 	check(target_health.apply_damage(damage) and target_health.current_health == 830
-		and damage.amount == 100 and not damage.is_critical, "A guaranteed crit applies the 1.70× multiplier without mutating the attack payload.")
+		and damage.amount == 100 and not damage.is_critical and is_zero_approx(float(player.get("_certain_cut_bonus"))),
+		"A guaranteed crit applies the 1.70× multiplier and resets Certain Cut without mutating the attack payload.")
 	var crit_number := room.get_child(-1) as Label
 	check(crit_number and crit_number.text == "170" and crit_number.get_theme_color("font_color").is_equal_approx(Color("ffd152")),
 		"A Blue Shore critical hit displays the actual amount in gold.")
@@ -680,7 +687,7 @@ func verify_advanced_crit_weaves() -> void:
 		"Shift+Y opens Perfect Severance, Unraveling, and Keen Stitch in order.")
 	await capture("blue-roguelite-crit-offer")
 	await take_crit_test_weave(Weaves.PERFECT_SEVERANCE)
-	for _rank in 19:
+	for _rank in 14:
 		player.call("add_run_weave", Weaves.KEEN_STITCH)
 	var center := player.global_position + Vector2(185, -110)
 	var target := make_crit_target(center)
@@ -693,23 +700,18 @@ func verify_advanced_crit_weaves() -> void:
 	hit_data.source = player
 	hit_data.amount = 100
 	hit_data.hit_position = center
-	var rng: RandomNumberGenerator = player.get("_crit_rng")
 	var probe := RandomNumberGenerator.new()
 	probe.seed = 1
-	while probe.randf() < 0.5:
-		probe.seed += 1
-	rng.seed = probe.seed
 	check(target_health.apply_damage(hit_data) and target_health.current_health == 850,
-		"A Perfect Severance rank I miss stays at the ordinary crit multiplier.")
+		"With Perfect Severance at 100% chance, an ordinary crit uses the ordinary multiplier.")
 	check_latest_damage_number("150", Color("ffd152"), "An ordinary crit stays gold with Perfect Severance equipped.")
-	await open_crit_test_offer()
-	var perfect_card := room.weave_offer.choices.get_child(0) as Button
-	check(perfect_card.accessibility_name.contains("50% → 100%"), "Perfect Severance previews the rank II guarantee.")
-	await take_crit_test_weave(Weaves.PERFECT_SEVERANCE)
+	for _rank in 24:
+		player.call("add_run_weave", Weaves.KEEN_STITCH)
+	check(is_equal_approx(float(player.call("_crit_chance")), 2.0), "Overcrit chance caps at 200% total chance.")
 	target_health.configure(1000)
-	check(target_health.apply_damage(hit_data) and target_health.current_health == 700,
-		"Perfect Severance rank II deals double the ordinary crit damage.")
-	check_latest_damage_number("300", Color("ff625f"), "Perfect Severance displays the double crit in red.")
+	check(target_health.apply_damage(hit_data) and target_health.current_health == 750,
+		"Perfect Severance adds one original hit's damage to a normal crit at guaranteed overcrit chance.")
+	check_latest_damage_number("250", Color("ff625f"), "Perfect Severance displays the overcrit in red.")
 	for rank in range(1, 4):
 		await open_crit_test_offer()
 		var index: int = room.weave_offer.offered.find(Weaves.UNRAVELING)
@@ -722,7 +724,7 @@ func verify_advanced_crit_weaves() -> void:
 				"Unraveling previews both blast parameters for rank %d." % rank)
 		await take_crit_test_weave(Weaves.UNRAVELING)
 	var ranks: Dictionary = player.get("weave_ranks")
-	check(ranks.get(Weaves.PERFECT_SEVERANCE) == 2 and ranks.get(Weaves.UNRAVELING) == 3
+	check(ranks.get(Weaves.PERFECT_SEVERANCE) == 1 and ranks.get(Weaves.UNRAVELING) == 3
 		and room.earned_weaves == 0 and room.run_experience == 0, "The shortcut stacks both Weaves without spending EXP.")
 	await open_crit_test_offer()
 	check(room.weave_offer.offered.size() == 3 and Weaves.KEEN_STITCH in room.weave_offer.offered
@@ -735,9 +737,9 @@ func verify_advanced_crit_weaves() -> void:
 		rolls_skip_maxed = rolls_skip_maxed and offer.size() == 3 and Weaves.PERFECT_SEVERANCE not in offer and Weaves.UNRAVELING not in offer
 	check(rolls_skip_maxed, "Ordinary offers also skip both maxed Weaves.")
 	target_health.configure(1000)
-	check(target_health.apply_damage(hit_data) and target_health.current_health == 575,
-		"A double crit adds one 125-point blast share to the original target.")
-	check_latest_damage_number("425", Color("ff625f"), "The original target shows one red number with its blast share included.")
+	check(target_health.apply_damage(hit_data) and target_health.current_health == 625,
+		"An overcrit adds one 125-point blast share to the original target.")
+	check_latest_damage_number("375", Color("ff625f"), "The original target shows one red number with its blast share included.")
 	await frames(2)
 	check(nearby_health.current_health == 875 and distant_health.current_health == 1000,
 		"A neighbor inside 256 px receives 125 damage once, with no extra crit or chain burst.")

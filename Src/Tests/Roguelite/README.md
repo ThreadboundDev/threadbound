@@ -120,9 +120,10 @@ The neutral smash and forward Spinning Slash use these Weaves. Inventory shows t
 
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
-| Keen Stitch | Common | +5 percentage points of crit chance. | +5 percentage points per rank, up to 100% total crit chance. |
-| Severing Edge | Common | +0.10× critical damage multiplier. | +0.10× per rank. |
-| Perfect Severance | Epic | Crits have a 50% chance to deal double their usual crit damage and display a red number. | Rank II guarantees doubled crits and is the maximum. |
+| Keen Stitch | Common | +5 percentage points of crit chance. | +5 percentage points per rank. |
+| Severing Edge | Rare | +0.10× critical damage multiplier. | +0.10× per rank, up to 2.50× total normal crit damage. |
+| Certain Cut | Epic | A non-crit closes 20% of your remaining gap to 100% crit chance. A crit clears the temporary bonus. | +5 percentage points through rank V. |
+| Perfect Severance | Legendary | +25 percentage points of crit chance. Chance above 100% becomes a chance to overcrit. An overcrit adds 1.00× of the original damage and displays red. | Rank I is the maximum. Overcrits reach 100% frequency at 200% total crit chance. |
 | Unraveling | Legendary | Crits have a 50% chance to hit the original target and nearby enemies for 75% of the pre-crit damage within 192 px. | Rank II gives 75% chance, 100% damage, and 224 px. Rank III gives 100% chance, 125% damage, and 256 px, and is the maximum. |
 
 ### Playtest rules

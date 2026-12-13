@@ -83,7 +83,8 @@ func _show_stats(stats: Dictionary) -> void:
 	if stats.attack_speed_capped:
 		attack_speed += "  ·  Cap"
 	_add_stat_row("Attack speed", attack_speed, speed_bonus)
-	_add_stat_row("Crit chance", _percent(stats.crit_chance), _bonus_suffix(Weaves.KEEN_STITCH, ranks))
+	var crit_bonus := "+%s" % _percent(stats.crit_chance_bonus) if stats.crit_chance_bonus > 0.0 else ""
+	_add_stat_row("Crit chance", _percent(stats.crit_chance), crit_bonus)
 	_add_stat_row("Crit damage", "%.2f×" % stats.crit_damage, _bonus_suffix(Weaves.SEVERING_EDGE, ranks))
 	_add_stat_row("Skill damage", _percent(stats.skill_damage), _bonus_suffix(Weaves.CHARGED_THREAD, ranks))
 	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)], _bonus_suffix(Weaves.TIGHT_WEAVE, ranks))

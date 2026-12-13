@@ -43,12 +43,14 @@ const KEEN_STITCH := &"keen_stitch"
 const SEVERING_EDGE := &"severing_edge"
 const GATHERING_TEMPO := &"gathering_tempo"
 const PERFECT_SEVERANCE := &"perfect_severance"
+const CERTAIN_CUT := &"certain_cut"
 const UNRAVELING := &"unraveling"
 const TIGHT_WEAVE := &"tight_weave"
 const MENDING_STITCH := &"mending_stitch"
 const GUARDED_STEP := &"guarded_step"
 const CRIT_TEST_WEAVES: Array[StringName] = [PERFECT_SEVERANCE, UNRAVELING, KEEN_STITCH]
-const PERFECT_DAMAGE_MULTIPLIER := 2.0
+const OVERCRIT_DAMAGE_BONUS := 1.0
+const CRIT_DAMAGE_CAP := 2.50
 const EMPOWERMENT_DURATION := 4.0
 const EMPOWERMENT_COOLDOWN := 3.0
 const TEMPO_DURATION := 4.0
@@ -116,7 +118,7 @@ const WEAVES := {
 		"effect": "crit chance (percentage points)", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
 	SEVERING_EDGE: {
-		"name": "Severing Edge", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
+		"name": "Severing Edge", "rarity": Rarity.RARE, "first": 0.10, "per_rank": 0.10, "max_rank": 10,
 		"effect": "crit damage multiplier", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
 	},
 	GATHERING_TEMPO: {
@@ -124,8 +126,12 @@ const WEAVES := {
 		"effect": "attack speed after a crit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
 	},
 	PERFECT_SEVERANCE: {
-		"name": "Perfect Severance", "rarity": Rarity.EPIC, "first": 0.50, "per_rank": 0.50, "max_rank": 2,
-		"effect": "chance to double crit damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"name": "Perfect Severance", "rarity": Rarity.LEGENDARY, "first": 0.25, "per_rank": 0.0, "max_rank": 1,
+		"effect": "crit chance and unlocks red overcrits", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	},
+	CERTAIN_CUT: {
+		"name": "Certain Cut", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05, "max_rank": 5,
+		"effect": "of the remaining gap to 100% crit chance closed on a non-crit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
 	UNRAVELING: {
 		"name": "Unraveling", "rarity": Rarity.LEGENDARY, "first": 0.50, "per_rank": 0.25, "max_rank": 3,
@@ -266,7 +272,7 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "%ds" % int(OPEN_SPOOL_DURATION)
 	if id == SEVERING_EDGE:
 		return "+%.2f×" % bonus(id, rank)
-	if id in [PERFECT_SEVERANCE, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH]:
+	if id in [CERTAIN_CUT, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id in [TIGHT_WEAVE, GUARDED_STEP, SPARE_STEP, OPEN_SKY, BREAKTHROUGH]:
 		return "+%d" % roundi(bonus(id, rank))
@@ -363,11 +369,13 @@ static func activation_text(id: StringName, rank: int) -> String:
 			str(EMPOWERMENT_DURATION).trim_suffix(".0"), str(EMPOWERMENT_COOLDOWN).trim_suffix(".0"),
 		]
 	if id == KEEN_STITCH:
-		return "Total crit chance caps at 100%."
+		return "Crit chance caps at 100%, or 200% with Perfect Severance."
 	if id == GATHERING_TEMPO:
 		return "Lasts %ss. Another crit refreshes the timer." % str(tempo_duration(rank)).trim_suffix(".0")
 	if id == PERFECT_SEVERANCE:
-		return "Doubled crits show a red damage number."
+		return "Chance above 100% can overcrit for an extra 1.00× original damage."
+	if id == CERTAIN_CUT:
+		return "A crit resets the temporary bonus."
 	if id == MENDING_STITCH:
 		return "Every %d attacks that damage an enemy. %ds cooldown after healing." % [MENDING_ATTACKS, MENDING_COOLDOWN]
 	if id == GUARDED_STEP:
