@@ -2,6 +2,8 @@
 
 Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses faster ground combo and air attack playback with stronger horizontal steering in the air.
 
+The upper-right spindle shows elapsed run time. The badge below advances through Threadling, Loomkin, Snagback, Tensioner, and the demo boss every ten minutes. The five-segment difficulty meter fills over 50 minutes. The clock and scaling continue past 50:00. In placed-enemy mode the clock runs with an empty difficulty meter.
+
 - **+ / −** adjust spawn speed from **0.5× to 3×** during an attempt. The HUD shows the current rate.
 - **P** pauses or resumes spawning and its timer while play continues. The normal game pause also freezes spawning.
 - **T** advances the difficulty clock by **5 minutes**. New arrivals reflect the new difficulty so you can jump straight to later tiers.

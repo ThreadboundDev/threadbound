@@ -41,6 +41,7 @@ func verify() -> void:
 	check(player.is_on_floor() and room.stage == room.Stage.ENTRY, "The real player starts on the west landing.")
 	check(roaming.get_child_count() == 0, "The first arrival has a short lead-in.")
 	check(not room.has_node("BlockoutSigns"), "The in-world route labels were removed.")
+	verify_run_timer()
 	verify_paint_and_lake()
 	verify_music("bamboo_battle_1.wav")
 	await capture("blue-roguelite-entry")
@@ -100,6 +101,8 @@ func verify() -> void:
 	key(KEY_T)
 	await frames(2)
 	check(room.pressure_time >= before_skip + 300.0, "T advances the difficulty clock by five minutes.")
+	check(room.spindle_timer.clock.text.begins_with("%02d:" % floori(room.pressure_time / 60.0)),
+		"The visible timer follows the debug time skip.")
 
 	health.configure(normal_health)
 	key(KEY_B)
@@ -185,6 +188,41 @@ func verify() -> void:
 	quit(1 if failures else 0)
 
 
+func verify_run_timer() -> void:
+	var timer: Control = room.spindle_timer
+	var clock := timer.get_node("Clock") as Label
+	var panel := room.get_node("HUD/RunPanel") as Control
+	check(timer.get_global_rect().end.y < panel.get_global_rect().position.y
+		and is_equal_approx(timer.get_global_rect().end.x, panel.get_global_rect().end.x),
+		"The run timer sits above the playtest controls at the right edge.")
+	var original_time: float = room.pressure_time
+	var badges := ["Threadling", "Loomkin", "Snagback", "Tensioner", "Demo Boss"]
+	for tier in badges.size():
+		room.pressure_time = tier * 600.0
+		room._refresh_hud()
+		check(clock.text == "%02d:00" % (tier * 10) and timer.get("difficulty_index") == tier
+			and timer.tooltip_text.begins_with(badges[tier]),
+			"The timer shows %s at the %d-minute difficulty threshold." % [badges[tier], tier * 10])
+	room.pressure_time = 768.0
+	room._refresh_hud()
+	check(clock.text == "12:48" and is_equal_approx(float(timer.get("fill_ratio")), 768.0 / 3000.0)
+		and not room.stats.text.contains("12:48"), "The meter fills with time and the spindle shows the only clock.")
+	room.pressure_time = 3000.0
+	room._refresh_hud()
+	check(clock.text == "50:00" and timer.get("fill_ratio") == 1.0, "The meter is full at 50:00.")
+	room.pressure_time = 6032.0
+	room._refresh_hud()
+	check(clock.text == "100:32" and timer.get("fill_ratio") == 1.0 and timer.get("difficulty_index") == 4,
+		"The clock keeps counting after the last difficulty badge and full meter.")
+	room.placed_enemies = true
+	room._refresh_hud()
+	check(clock.text == "100:32" and timer.get("fill_ratio") == 0.0 and timer.get("difficulty_index") == 0,
+		"Placed mode still shows elapsed time at fixed difficulty.")
+	room.placed_enemies = false
+	room.pressure_time = original_time
+	room._refresh_hud()
+
+
 func verify_spawn_controls() -> void:
 	var default_interval: float = room.spawn_interval()
 	key(KEY_EQUAL)
@@ -204,10 +242,12 @@ func verify_spawn_controls() -> void:
 	var stopped_clock: float = room.pressure_time
 	var stopped_timer: float = room.next_wave
 	var stopped_count: int = room.total_spawned
+	var stopped_display: String = room.spindle_timer.clock.text
 	await frames(100)
 	check(room.spawns_paused and is_equal_approx(room.pressure_time, stopped_clock) and
 		is_equal_approx(room.next_wave, stopped_timer) and room.total_spawned == stopped_count,
 		"P freezes the spawn clock and pending arrival.")
+	check(room.spindle_timer.clock.text == stopped_display, "P freezes the displayed run time.")
 	key(KEY_P)
 	for _tick in range(300):
 		if room.total_spawned > stopped_count:
@@ -218,9 +258,11 @@ func verify_spawn_controls() -> void:
 	paused = true
 	stopped_clock = room.pressure_time
 	stopped_count = room.total_spawned
+	stopped_display = room.spindle_timer.clock.text
 	await frames(85)
 	check(is_equal_approx(room.pressure_time, stopped_clock) and room.total_spawned == stopped_count,
 		"Pausing the game also freezes arrivals.")
+	check(room.spindle_timer.clock.text == stopped_display, "Pausing the game freezes the displayed run time.")
 	paused = false
 
 

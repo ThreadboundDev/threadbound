@@ -12,6 +12,8 @@
 [ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png" id="10_paint"]
 [ext_resource type="Script" path="res://Src/Tests/Roguelite/blue_shore_player.gd" id="11_weave_player"]
 [ext_resource type="PackedScene" path="res://Src/Tests/Roguelite/weave_offer.tscn" id="12_weave_offer"]
+[ext_resource type="Script" path="res://Src/Tests/Roguelite/spindle_timer.gd" id="13_spindle_timer"]
+[ext_resource type="FontFile" path="res://Assets/UI/Fonts/Almendra/Almendra-Bold.ttf" id="14_spindle_font"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_panel"]
 bg_color = Color(0.055, 0.085, 0.13, 0.90)
@@ -586,14 +588,40 @@ layer = 20
 [node name="CombatHUD" parent="HUD" instance=ExtResource("5_hud")]
 health_per_layer = 100
 
+[node name="SpindleTimer" type="Control" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -328.0
+offset_top = 24.0
+offset_right = -28.0
+offset_bottom = 150.0
+mouse_filter = 1
+accessibility_name = "Run timer"
+script = ExtResource("13_spindle_timer")
+
+[node name="Clock" type="Label" parent="HUD/SpindleTimer"]
+layout_mode = 0
+offset_left = 47.0
+offset_top = 8.0
+offset_right = 253.0
+offset_bottom = 78.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.941, 0.831, 1)
+theme_override_fonts/font = ExtResource("14_spindle_font")
+theme_override_font_sizes/font_size = 54
+text = "00:00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="RunPanel" type="PanelContainer" parent="HUD"]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -606.0
-offset_top = 27.0
+offset_top = 166.0
 offset_right = -28.0
-offset_bottom = 154.0
+offset_bottom = 293.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_run_panel")
 

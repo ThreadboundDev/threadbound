@@ -3,6 +3,7 @@ extends Node2D
 const BlueShorePlayer := preload("res://Src/Tests/Roguelite/blue_shore_player.gd")
 const WeaveOffer := preload("res://Src/Tests/Roguelite/weave_offer.gd")
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
+const SpindleTimer := preload("res://Src/Tests/Roguelite/spindle_timer.gd")
 const FIRST_WEAVE_EXPERIENCE := 8
 const WEAVE_EXPERIENCE_STEP := 2
 
@@ -49,6 +50,7 @@ enum Stage { ENTRY, SHORE, DOCK }
 @onready var cache: Node2D = $Markers/CisternCache
 @onready var roaming: Node2D = $RunActors/Roaming
 @onready var combat_hud: CombatHUD = $HUD/CombatHUD
+@onready var spindle_timer: SpindleTimer = $HUD/SpindleTimer
 @onready var objective: Label = $HUD/RunPanel/Margin/Rows/Objective
 @onready var stats: Label = $HUD/RunPanel/Margin/Rows/Stats
 @onready var controls: Label = $HUD/RunPanel/Margin/Rows/Controls
@@ -595,6 +597,7 @@ func _retire_actor(actor: Node) -> void:
 
 
 func _refresh_hud() -> void:
+	spindle_timer.set_elapsed_time(pressure_time, placed_enemies)
 	match stage:
 		Stage.ENTRY:
 			objective.text = "Reach the eastern dock"
@@ -606,8 +609,7 @@ func _refresh_hud() -> void:
 	var mode := "Spawns paused" if spawns_paused else "Spawns %.1f×" % SPAWN_SPEEDS[spawn_speed_index]
 	if placed_enemies:
 		mode = "Placed enemies"
-	var seconds := floori(pressure_time)
-	stats.text = "%s  •  %02d:%02d  •  %d defeated" % [mode, floori(seconds / 60.0), seconds % 60, defeated_count]
+	stats.text = "%s  •  %d defeated" % [mode, defeated_count]
 	if placed_enemies:
 		controls.text = "R  Restart    B  Switch to spawns"
 	else:
