@@ -1,23 +1,43 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://csqk6qkskyllu"]
 
-[ext_resource type="Script" path="res://Src/Tests/Roguelite/roguelite_playtest.gd" id="1_run"]
-[ext_resource type="Script" path="res://Src/Tests/Roguelite/playtest_terrain.gd" id="2_terrain"]
-[ext_resource type="PackedScene" path="res://Src/Characters/Player/player.tscn" id="3_player"]
-[ext_resource type="PackedScene" path="res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb" id="4_doll"]
-[ext_resource type="PackedScene" path="res://Src/UI/combat_hud.tscn" id="5_hud"]
+[ext_resource type="Script" uid="uid://b2cik7wiuqslg" path="res://Src/Tests/Roguelite/roguelite_playtest.gd" id="1_run"]
+[ext_resource type="Script" uid="uid://2u10qwfb6ljq" path="res://Src/Tests/Roguelite/playtest_terrain.gd" id="2_terrain"]
+[ext_resource type="PackedScene" uid="uid://dia0qg14qiah1" path="res://Src/Characters/Player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" uid="uid://00gw3r4nuth2" path="res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb" id="4_doll"]
+[ext_resource type="PackedScene" uid="uid://bk6sithumcg8y" path="res://Src/UI/combat_hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://Src/Environment/Greybox/greybox_polygon_water.tscn" id="6_water"]
-[ext_resource type="Texture2D" path="res://Assets/BlueBiome/StillVillage/Backgrounds/far_sky_cliffs.png" id="7_cliffs"]
-[ext_resource type="Texture2D" path="res://Assets/BlueBiome/StillVillage/Backgrounds/near_lake_village.png" id="8_village"]
+[ext_resource type="Texture2D" uid="uid://d0vysum3ensxm" path="res://Assets/BlueBiome/StillVillage/Backgrounds/far_sky_cliffs.png" id="7_cliffs"]
+[ext_resource type="Texture2D" uid="uid://iqp1ao2ylmf5" path="res://Assets/BlueBiome/StillVillage/Backgrounds/near_lake_village.png" id="8_village"]
 [ext_resource type="PackedScene" path="res://Src/Environment/BlueBiome/ArtPlaceables/Platforms/bridge_deck_2d.tscn" id="9_deck"]
-[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png" id="10_paint"]
-[ext_resource type="Script" path="res://Src/Tests/Roguelite/blue_shore_player.gd" id="11_weave_player"]
+[ext_resource type="Texture2D" uid="uid://crxwsqbfl6hgh" path="res://Assets/BlueBiome/Art/CaveMouthFoliage/tall_strands.png" id="11_pr0ro"]
+[ext_resource type="Script" uid="uid://dgrfx8uc4lfb1" path="res://Src/Tests/Roguelite/blue_shore_player.gd" id="11_weave_player"]
+[ext_resource type="Script" uid="uid://djigik315g5u7" path="res://Src/Environment/BlueBiome/ArtPlaceables/Foliage/foliage_stamp_2d.gd" id="12_nwgrq"]
 [ext_resource type="PackedScene" path="res://Src/Tests/Roguelite/weave_offer.tscn" id="12_weave_offer"]
+[ext_resource type="Texture2D" uid="uid://o0j3y0dxhbng" path="res://Assets/BlueBiome/Art/Roguelite/chamber_terrain.png" id="13_chamber"]
+[ext_resource type="Texture2D" uid="uid://dxeytxmm0s2ym" path="res://Assets/BlueBiome/Art/CaveMouthFoliage/soft_strands.png" id="13_gw4dd"]
+[ext_resource type="Texture2D" uid="uid://caiagvhugtd53" path="res://Assets/BlueBiome/Art/CaveMouthFoliage/fine_strands.png" id="14_3rgmg"]
+[ext_resource type="Texture2D" uid="uid://drnh5ic635e1k" path="res://Assets/BlueBiome/Art/Roguelite/chamber_far.png" id="14_far"]
+[ext_resource type="Texture2D" uid="uid://cf6jem4hjtylh" path="res://Assets/BlueBiome/Art/Roguelite/chamber_mid.png" id="15_mid"]
+[ext_resource type="Texture2D" uid="uid://dpq4qyugyldug" path="res://Assets/BlueBiome/Art/Roguelite/chamber_near.png" id="16_near"]
+[ext_resource type="Script" uid="uid://bogg4t4rpclbs" path="res://Src/Environment/BlueBiome/ArtPlaceables/Foliage/foliage_ink_layer_2d.gd" id="17_foliage_ink"]
+[ext_resource type="PackedScene" path="res://Src/Environment/Greybox/greybox_block.tscn" id="17_krtm0"]
+[ext_resource type="Script" uid="uid://d2fjp7w1vsg1p" path="res://Src/Environment/Greybox/greybox_block.gd" id="18_0j38d"]
+
 [ext_resource type="Script" path="res://Src/Tests/Roguelite/spindle_timer.gd" id="13_spindle_timer"]
 [ext_resource type="FontFile" path="res://Assets/UI/Fonts/Almendra/Almendra-Bold.ttf" id="14_spindle_font"]
-[ext_resource type="Script" path="res://Src/Environment/BlueBiome/ArtPlaceables/Foliage/foliage_ink_layer_2d.gd" id="15_foliage_ink"]
+[sub_resource type="Gradient" id="Gradient_pned6"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_t4620"]
+gradient = SubResource("Gradient_pned6")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_panel"]
-bg_color = Color(0.055, 0.085, 0.13, 0.90)
+bg_color = Color(0.055, 0.085, 0.13, 0.9)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -25,32 +45,33 @@ border_width_bottom = 2
 border_color = Color(0.37, 0.51, 0.62, 0.78)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
-corner_radius_bottom_left = 12
 corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
 
-[node name="BlueRoguelitePlaytest" type="Node2D" groups=["tutorial_controllers"]]
+[node name="BlueRoguelitePlaytest" type="Node2D" unique_id=1732972178 groups=["tutorial_controllers"]]
 editor_description = "Standalone F6 playtest. Edit Geometry for collision, Paint for finished art, and SpawnLanes for enemy entry points."
 script = ExtResource("1_run")
 
-[node name="BlueVillageBackdrop" type="Node2D" parent="."]
+[node name="BlueVillageBackdrop" type="Node2D" parent="." unique_id=1026664207]
 editor_description = "Blue Village sky, cliffs and lakeside buildings on separate parallax layers."
+visible = false
 metadata/_edit_group_ = true
 
-[node name="Sky" type="Polygon2D" parent="BlueVillageBackdrop"]
+[node name="Sky" type="Polygon2D" parent="BlueVillageBackdrop" unique_id=1674526740]
 z_index = -105
 color = Color(0.419608, 0.784314, 0.956863, 1)
 polygon = PackedVector2Array(-10000, -5000, 16000, -5000, 16000, 874, -10000, 874)
 
-[node name="LakeDepth" type="Polygon2D" parent="BlueVillageBackdrop"]
+[node name="LakeDepth" type="Polygon2D" parent="BlueVillageBackdrop" unique_id=1167799757]
 z_index = -105
-color = Color(0.075, 0.20, 0.27, 1)
+color = Color(0.075, 0.2, 0.27, 1)
 polygon = PackedVector2Array(-10000, 874, 16000, 874, 16000, 3500, -10000, 3500)
 
-[node name="FarCliffs" type="Parallax2D" parent="BlueVillageBackdrop"]
+[node name="FarCliffs" type="Parallax2D" parent="BlueVillageBackdrop" unique_id=1485073947]
 z_index = -95
 scroll_scale = Vector2(0.16, 1)
 
-[node name="Art" type="Sprite2D" parent="BlueVillageBackdrop/FarCliffs"]
+[node name="Art" type="Sprite2D" parent="BlueVillageBackdrop/FarCliffs" unique_id=869331187]
 position = Vector2(-1800, -674)
 scale = Vector2(3.5, 2.42)
 texture = ExtResource("7_cliffs")
@@ -59,115 +80,156 @@ region_enabled = true
 region_rect = Rect2(0, 0, 2172, 640)
 region_filter_clip_enabled = true
 
-[node name="LakesideVillage" type="Parallax2D" parent="BlueVillageBackdrop"]
+[node name="LakesideVillage" type="Parallax2D" parent="BlueVillageBackdrop" unique_id=203127360]
 z_index = -80
 scroll_scale = Vector2(0.34, 1)
 
-[node name="Art" type="Sprite2D" parent="BlueVillageBackdrop/LakesideVillage"]
+[node name="Art" type="Sprite2D" parent="BlueVillageBackdrop/LakesideVillage" unique_id=259626640]
 position = Vector2(-1370, -400)
-scale = Vector2(3.10, 2.97)
+scale = Vector2(3.1, 2.97)
 texture = ExtResource("8_village")
 centered = false
 region_enabled = true
 region_rect = Rect2(0, 0, 2172, 429)
 region_filter_clip_enabled = true
 
-[node name="BlockoutBackdrop" type="Node2D" parent="."]
+[node name="RogueliteTestParallax" type="Node2D" parent="." unique_id=978095633]
+editor_description = "Cavern depth for the roguelite test. Far rock, pillars, and ceiling have separate camera scroll speeds."
+metadata/_edit_group_ = true
+
+[node name="CavernFill" type="Polygon2D" parent="RogueliteTestParallax" unique_id=1697064332]
+z_index = -105
+color = Color(0.071, 0.108, 0.145, 1)
+polygon = PackedVector2Array(-10000, -5000, 16000, -5000, 16000, 3500, -10000, 3500)
+
+[node name="FarCavern" type="Parallax2D" parent="RogueliteTestParallax" unique_id=1530885990]
+z_index = -98
+scroll_scale = Vector2(0.27, 0.1)
+
+[node name="Art" type="Sprite2D" parent="RogueliteTestParallax/FarCavern" unique_id=821753004]
+position = Vector2(-1570, -390)
+scale = Vector2(2.942, 3.177)
+texture = ExtResource("14_far")
+centered = false
+
+[node name="MidRockPillars" type="Parallax2D" parent="RogueliteTestParallax" unique_id=249713740]
+z_index = -90
+scroll_scale = Vector2(0.51, 0.23)
+
+[node name="Art" type="Sprite2D" parent="RogueliteTestParallax/MidRockPillars" unique_id=225319489]
+modulate = Color(1, 1, 1, 0.49)
+position = Vector2(-1130, -390)
+scale = Vector2(2.942, 3.177)
+texture = ExtResource("15_mid")
+centered = false
+
+[node name="NearCeiling" type="Parallax2D" parent="RogueliteTestParallax" unique_id=307942206]
+z_index = -82
+scroll_scale = Vector2(0.72, 0.4)
+
+[node name="Art" type="Sprite2D" parent="RogueliteTestParallax/NearCeiling" unique_id=1461434762]
+modulate = Color(1, 1, 1, 0.57)
+position = Vector2(-750, -390)
+scale = Vector2(2.942, 3.177)
+texture = ExtResource("16_near")
+centered = false
+
+[node name="BlockoutBackdrop" type="Node2D" parent="." unique_id=78034718]
+editor_description = "Original sketch landmarks, available for the Krita blockout reference."
 visible = false
 z_index = -18
-editor_description = "Original sketch landmarks, available for the Krita blockout reference."
 
-[node name="Sky" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="Sky" type="Polygon2D" parent="BlockoutBackdrop" unique_id=1833276270]
 color = Color(0.11, 0.17, 0.25, 1)
 polygon = PackedVector2Array(-400, -480, 6530, -480, 6530, 1800, -400, 1800)
 
-[node name="FarRidge" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="FarRidge" type="Polygon2D" parent="BlockoutBackdrop" unique_id=763824503]
 color = Color(0.16, 0.23, 0.31, 1)
 polygon = PackedVector2Array(-400, 440, 190, 260, 640, 330, 1370, 135, 1900, 305, 2320, 105, 2600, 230, 3000, 200, 3410, 350, 3880, 140, 4430, 325, 4700, 220, 5310, 360, 5890, 130, 6530, 300, 6530, 1400, -400, 1400)
 
-[node name="NearRidge" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="NearRidge" type="Polygon2D" parent="BlockoutBackdrop" unique_id=1745606803]
 color = Color(0.19, 0.28, 0.36, 1)
 polygon = PackedVector2Array(-400, 616, 250, 490, 730, 540, 1240, 420, 1620, 500, 2010, 390, 2390, 520, 2870, 360, 3230, 515, 3620, 460, 3990, 510, 4360, 435, 4880, 520, 5320, 382, 5800, 470, 6530, 420, 6530, 1300, -400, 1300)
 
-[node name="DistantSpillway" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="DistantSpillway" type="Polygon2D" parent="BlockoutBackdrop" unique_id=1518873161]
 color = Color(0.19, 0.32, 0.42, 1)
 polygon = PackedVector2Array(2460, 249, 2700, 249, 2700, 873, 2460, 873)
 
-[node name="LakeBand" type="Polygon2D" parent="BlockoutBackdrop"]
-color = Color(0.10, 0.20, 0.28, 1)
+[node name="LakeBand" type="Polygon2D" parent="BlockoutBackdrop" unique_id=895026562]
+color = Color(0.1, 0.2, 0.28, 1)
 polygon = PackedVector2Array(-400, 874, 6530, 874, 6530, 1560, -400, 1560)
 
-[node name="WestMouth" type="Polygon2D" parent="BlockoutBackdrop"]
-color = Color(0.10, 0.14, 0.21, 1)
+[node name="WestMouth" type="Polygon2D" parent="BlockoutBackdrop" unique_id=343763403]
+color = Color(0.1, 0.14, 0.21, 1)
 polygon = PackedVector2Array(-400, 75, 315, 75, 625, 262, 646, 520, 335, 430, 150, 455, -10, 676, -400, 690)
 
-[node name="EastDockLanternTower" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="EastDockLanternTower" type="Polygon2D" parent="BlockoutBackdrop" unique_id=1564175606]
 color = Color(0.15, 0.22, 0.29, 1)
 polygon = PackedVector2Array(4590, 798, 4590, 474, 4520, 474, 4492, 438, 4620, 384, 4775, 384, 4910, 438, 4882, 474, 4808, 474, 4808, 798)
 
-[node name="TowerWindow" type="Polygon2D" parent="BlockoutBackdrop"]
-color = Color(0.59, 0.40, 0.27, 1)
+[node name="TowerWindow" type="Polygon2D" parent="BlockoutBackdrop" unique_id=2026782606]
+color = Color(0.59, 0.4, 0.27, 1)
 polygon = PackedVector2Array(4672, 494, 4725, 494, 4725, 620, 4672, 620)
 
-[node name="DockShed" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="DockShed" type="Polygon2D" parent="BlockoutBackdrop" unique_id=1863114395]
 color = Color(0.18, 0.25, 0.32, 1)
 polygon = PackedVector2Array(5110, 807, 5110, 498, 5000, 498, 5260, 329, 5538, 498, 5420, 498, 5420, 807)
 
-[node name="WestPierSupport" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="WestPierSupport" type="Polygon2D" parent="BlockoutBackdrop" unique_id=490229509]
 color = Color(0.15, 0.23, 0.34, 1)
 polygon = PackedVector2Array(1530, 797, 1624, 797, 1580, 1427, 1492, 1437)
 
-[node name="EastPierSupport" type="Polygon2D" parent="BlockoutBackdrop"]
+[node name="EastPierSupport" type="Polygon2D" parent="BlockoutBackdrop" unique_id=342293684]
 color = Color(0.15, 0.23, 0.34, 1)
 polygon = PackedVector2Array(3410, 796, 3510, 796, 3550, 1420, 3464, 1423)
 
-[node name="Geometry" type="Node2D" parent="."]
+[node name="Geometry" type="Node2D" parent="." unique_id=388282535]
 editor_description = "Editable terrain. Moving a CollisionPolygon2D point updates the corresponding colored blockout."
 
-[node name="WestLanding" type="StaticBody2D" parent="Geometry"]
+[node name="WestLanding" type="StaticBody2D" parent="Geometry" unique_id=1770235126]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
-lip = Color(0.39, 0.54, 0.60, 1)
+lip = Color(0.39, 0.54, 0.6, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestLanding"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestLanding" unique_id=1953902904]
 polygon = PackedVector2Array(-240, 817, 960, 817, 1180, 800, 1360, 800, 1360, 1250, 1130, 1388, 630, 1440, -240, 1440)
 
-[node name="CisternBed" type="StaticBody2D" parent="Geometry"]
+[node name="CisternBed" type="StaticBody2D" parent="Geometry" unique_id=2017638143]
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
 lip = Color(0.25, 0.45, 0.54, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternBed"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternBed" unique_id=705255474]
 polygon = PackedVector2Array(1290, 1440, 1870, 1470, 2090, 1408, 2940, 1408, 3200, 1466, 3760, 1424, 4130, 1303, 4130, 1630, 1290, 1630)
 
-[node name="EastEmbankment" type="StaticBody2D" parent="Geometry"]
+[node name="EastEmbankment" type="StaticBody2D" parent="Geometry" unique_id=1594369206]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
-lip = Color(0.39, 0.54, 0.60, 1)
+lip = Color(0.39, 0.54, 0.6, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/EastEmbankment"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/EastEmbankment" unique_id=1850992892]
 polygon = PackedVector2Array(4100, 800, 6150, 800, 6150, 1530, 3480, 1530, 3480, 1200, 3640, 1125, 3700, 1080)
 
-[node name="WestBoundary" type="StaticBody2D" parent="Geometry"]
+[node name="WestBoundary" type="StaticBody2D" parent="Geometry" unique_id=1139873569]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 fill = Color(0.13, 0.19, 0.26, 1)
-lip = Color(0.39, 0.54, 0.60, 1)
+lip = Color(0.39, 0.54, 0.6, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestBoundary"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestBoundary" unique_id=1127330205]
 polygon = PackedVector2Array(-266, -280, -191, -280, -191, 1450, -266, 1450)
 
-[node name="EastBoundary" type="StaticBody2D" parent="Geometry"]
+[node name="EastBoundary" type="StaticBody2D" parent="Geometry" unique_id=2010881472]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
@@ -175,400 +237,1446 @@ fill = Color(0.13, 0.19, 0.26, 1)
 lip = Color(0.25, 0.38, 0.46, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/EastBoundary"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/EastBoundary" unique_id=696623261]
 polygon = PackedVector2Array(5930, -260, 6150, -260, 6150, 800, 5930, 800)
 
-[node name="WestPier" type="StaticBody2D" parent="Geometry"]
+[node name="WestPier" type="StaticBody2D" parent="Geometry" unique_id=1445689252]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestPier"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestPier" unique_id=15187064]
 polygon = PackedVector2Array(1265, 800, 2300, 800, 2300, 836, 1265, 836)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="EastPier" type="StaticBody2D" parent="Geometry"]
+[node name="EastPier" type="StaticBody2D" parent="Geometry" unique_id=826793168]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/EastPier"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/EastPier" unique_id=946844466]
 polygon = PackedVector2Array(2455, 800, 4100, 800, 4100, 836, 2455, 836)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="WestRig" type="StaticBody2D" parent="Geometry"]
+[node name="WestRig" type="StaticBody2D" parent="Geometry" unique_id=899537942]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestRig"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/WestRig" unique_id=1270428864]
 polygon = PackedVector2Array(1480, 604, 1734, 604, 1734, 630, 1480, 630)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="UpperSling" type="StaticBody2D" parent="Geometry"]
+[node name="UpperSling" type="StaticBody2D" parent="Geometry" unique_id=377489562]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/UpperSling"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/UpperSling" unique_id=1265109545]
 polygon = PackedVector2Array(1886, 468, 2331, 468, 2331, 497, 1886, 497)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="CisternRoofline" type="StaticBody2D" parent="Geometry"]
+[node name="CisternRoofline" type="StaticBody2D" parent="Geometry" unique_id=152864737]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternRoofline"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternRoofline" unique_id=2062037060]
 polygon = PackedVector2Array(2450, 417, 2703, 417, 2703, 443, 2450, 443)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="BrokenGantries" type="StaticBody2D" parent="Geometry"]
+[node name="BrokenGantries" type="StaticBody2D" parent="Geometry" unique_id=515716887]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/BrokenGantries"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/BrokenGantries" unique_id=1017423182]
 polygon = PackedVector2Array(3016, 490, 3455, 490, 3455, 517, 3016, 517)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="UpperDockEave" type="StaticBody2D" parent="Geometry"]
+[node name="UpperDockEave" type="StaticBody2D" parent="Geometry" unique_id=71245536]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/UpperDockEave"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/UpperDockEave" unique_id=292916597]
 polygon = PackedVector2Array(3262, 192, 4027, 192, 4027, 218, 3262, 218)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="DockLookout" type="StaticBody2D" parent="Geometry"]
+[node name="DockLookout" type="StaticBody2D" parent="Geometry" unique_id=1563372554]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/DockLookout"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/DockLookout" unique_id=51547274]
 polygon = PackedVector2Array(4190, 662, 4470, 662, 4470, 691, 4190, 691)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="DockFightingLedge" type="StaticBody2D" parent="Geometry"]
+[node name="DockFightingLedge" type="StaticBody2D" parent="Geometry" unique_id=554274060]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.22, 0.28, 0.40, 1)
+fill = Color(0.22, 0.28, 0.4, 1)
 lip = Color(0.52, 0.69, 0.78, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/DockFightingLedge"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/DockFightingLedge" unique_id=1092039615]
+polygon = PackedVector2Array(4825, 567, 5120, 567, 5120, 598, 4825, 598)
 one_way_collision = true
 one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4825, 567, 5120, 567, 5120, 598, 4825, 598)
 
-[node name="CacheShelf" type="StaticBody2D" parent="Geometry"]
+[node name="CacheShelf" type="StaticBody2D" parent="Geometry" unique_id=892253368]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
-fill = Color(0.17, 0.32, 0.40, 1)
+fill = Color(0.17, 0.32, 0.4, 1)
 lip = Color(0.35, 0.62, 0.67, 1)
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CacheShelf"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CacheShelf" unique_id=1747803886]
 polygon = PackedVector2Array(2605, 1296, 2975, 1296, 2975, 1329, 2605, 1329)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="RedWestOverhang" type="StaticBody2D" parent="Geometry"]
+[node name="RedWestOverhang" type="StaticBody2D" parent="Geometry" unique_id=130391138]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/RedWestOverhang"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/RedWestOverhang" unique_id=1196844299]
 polygon = PackedVector2Array(510, 280, 1316, 280, 1316, 308, 510, 308)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="RedHighShelf" type="StaticBody2D" parent="Geometry"]
+[node name="RedHighShelf" type="StaticBody2D" parent="Geometry" unique_id=2033040154]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/RedHighShelf"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/RedHighShelf" unique_id=1360678908]
 polygon = PackedVector2Array(1263, -69, 2028, -69, 2028, -39, 1263, -39)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="CisternLowShelf" type="StaticBody2D" parent="Geometry"]
+[node name="CisternLowShelf" type="StaticBody2D" parent="Geometry" unique_id=853263543]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternLowShelf"]
-one_way_collision = true
-one_way_collision_margin = 12.0
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/CisternLowShelf" unique_id=677175436]
 polygon = PackedVector2Array(2738, 644, 2990, 644, 2990, 668, 2738, 668)
+one_way_collision = true
+one_way_collision_margin = 12.0
 
-[node name="BlueDockRoof" type="StaticBody2D" parent="Geometry"]
+[node name="BlueDockRoof" type="StaticBody2D" parent="Geometry" unique_id=669816394]
 visible = false
 collision_mask = 0
 script = ExtResource("2_terrain")
 metadata/_edit_group_ = true
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/BlueDockRoof"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Geometry/BlueDockRoof" unique_id=1297662363]
+polygon = PackedVector2Array(4532, 309, 5544, 309, 5544, 333, 4532, 333)
 one_way_collision = true
 one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4532, 309, 5544, 309, 5544, 333, 4532, 333)
 
-[node name="Volumes" type="Node2D" parent="."]
+[node name="PaintedLight" type="PointLight2D" parent="Geometry" unique_id=1858168855]
+position = Vector2(5761.283, 31.743744)
+color = Color(0.5686275, 0.7411765, 1, 1)
+energy = 0.5
+range_item_cull_mask = 3
+shadow_enabled = true
+shadow_filter = 1
+shadow_item_cull_mask = 3
+texture = SubResource("GradientTexture2D_t4620")
+texture_scale = 1.40625
+metadata/painted_light = true
 
-[node name="CisternWater" parent="Volumes" instance=ExtResource("6_water")]
-editor_description = "Blue lake reflection, surface reveal and underwater tint at the authored cistern waterline."
+[node name="PaintedLight2" type="PointLight2D" parent="Geometry" unique_id=137229310]
+position = Vector2(4755.745, 27.846313)
+color = Color(0.5686275, 0.7411765, 1, 1)
+energy = 0.5
+range_item_cull_mask = 3
+shadow_enabled = true
+shadow_filter = 1
+shadow_item_cull_mask = 3
+texture = SubResource("GradientTexture2D_t4620")
+texture_scale = 1.40625
+metadata/painted_light = true
+
+[node name="PaintedLight3" type="PointLight2D" parent="Geometry" unique_id=1151023545]
+position = Vector2(5392.9756, 51.230896)
+color = Color(0.5686275, 0.7411765, 1, 1)
+energy = 0.5
+range_item_cull_mask = 3
+shadow_enabled = true
+shadow_filter = 1
+shadow_item_cull_mask = 3
+texture = SubResource("GradientTexture2D_t4620")
+texture_scale = 1.40625
+metadata/painted_light = true
+
+[node name="PaintedLight4" type="PointLight2D" parent="Geometry" unique_id=467570649]
+position = Vector2(4547.2324, 160.3591)
+color = Color(0.5686275, 0.7411765, 1, 1)
+energy = 0.5
+range_item_cull_mask = 3
+shadow_enabled = true
+shadow_filter = 1
+shadow_item_cull_mask = 3
+texture = SubResource("GradientTexture2D_t4620")
+texture_scale = 1.40625
+metadata/painted_light = true
+
+[node name="Volumes" type="Node2D" parent="." unique_id=1807044911]
+
+[node name="CisternWater" parent="Volumes" unique_id=825175633 instance=ExtResource("6_water")]
+editor_description = "Select CollisionPolygon2D or use Room Greybox > Edit Water Points to shape the reflecting cistern."
 lake_presentation = true
+immersion_opacity = 0.18
 painted_surface = true
 surface_opacity = 0.58
-immersion_opacity = 0.18
-water_color = Color(0.15, 0.48, 0.64, 0.40)
-points = PackedVector2Array(1326, 874, 3890, 874, 3830, 1248, 3750, 1465, 1940, 1515, 1310, 1450)
+points = PackedVector2Array(-227, 875, 3890, 874, 6134, 856, 6164, 1961, 2200, 1961, -234, 1938)
+water_color = Color(0.15, 0.48, 0.64, 0.4)
 
-[node name="CisternExitAir" parent="Volumes" instance=ExtResource("6_water")]
-editor_description = "Dry recovery pocket at the foot of the east ramp."
+[node name="CollisionPolygon2D" parent="Volumes/CisternWater" index="0"]
+self_modulate = Color(1, 1, 1, 0)
+polygon = PackedVector2Array(-227, 875, 3890, 874, 6134, 856, 6164, 1961, 2200, 1961, -234, 1938)
+
+[node name="CisternExitAir" parent="Volumes" unique_id=27091393 instance=ExtResource("6_water")]
+editor_description = "Editable dry recovery pocket at the foot of the east ramp."
 lake_presentation = true
 air_pocket = true
 pocket_caustic_intensity = 0.025
 pocket_edge_softness = 34.0
 points = PackedVector2Array(3690, 872, 4120, 872, 4120, 1350, 3690, 1350)
 
-[node name="Paint" type="Node2D" parent="."]
-editor_description = "Aligned Krita terrain paint and reused Blue pier decks. Geometry owns floors and grapple collision."
+[node name="CollisionPolygon2D" parent="Volumes/CisternExitAir" index="0"]
+self_modulate = Color(1, 1, 1, 0)
+polygon = PackedVector2Array(3690, 872, 4120, 872, 4120, 1350, 3690, 1350)
 
-[node name="ShorePainting" type="Sprite2D" parent="Paint"]
+[node name="Paint" type="Node2D" parent="." unique_id=159243128]
+editor_description = "Krita chamber terrain and brass decks fitted to the test's collision. The hidden deck nodes are the old wood art."
+
+[node name="ShorePainting" type="Sprite2D" parent="Paint" unique_id=1969390884]
 position = Vector2(-240, -330)
-texture = ExtResource("10_paint")
+texture = ExtResource("13_chamber")
 centered = false
 
-[node name="WestPierDeck" parent="Paint" instance=ExtResource("9_deck")]
-position = Vector2(1265, 800)
+[node name="WestPierDeck" parent="Paint" unique_id=60971056 instance=ExtResource("9_deck")]
+visible = false
+position = Vector2(1186, 813)
+rock_inset_left = 75.0
 span_width = 1035.0
 detail_scale = 0.32
-rock_inset_left = 75.0
 
-[node name="EastPierDeck" parent="Paint" instance=ExtResource("9_deck")]
+[node name="EastPierDeck" parent="Paint" unique_id=2067046710 instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(2455, 800)
+rock_inset_right = 24.0
 span_width = 1645.0
 detail_scale = 0.32
-rock_inset_right = 24.0
 
-[node name="DockLookoutDeck" parent="Paint" instance=ExtResource("9_deck")]
+[node name="DockLookoutDeck" parent="Paint" unique_id=651192358 instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(4190, 662)
 span_width = 280.0
 detail_scale = 0.25
 
-[node name="DockLedgeDeck" parent="Paint" instance=ExtResource("9_deck")]
+[node name="DockLedgeDeck" parent="Paint" unique_id=1993426502 instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(4825, 567)
 span_width = 295.0
 detail_scale = 0.25
 
-[node name="CisternSill" parent="Paint" instance=ExtResource("9_deck")]
+[node name="CisternSill" parent="Paint" unique_id=844935341 instance=ExtResource("9_deck")]
+visible = false
 position = Vector2(2605, 1296)
 span_width = 370.0
 detail_scale = 0.25
 
-[node name="FoliageStamps" type="Node2D" parent="."]
-editor_description = "Use Foliage Painter to place grass against the painted shore."
+[node name="FoliageStamps" type="Node2D" parent="." unique_id=1455022997]
+editor_description = "Use the Foliage Painter dock to plant Blue Grass or Red Ash Grass along the brass."
 
-[node name="BackFoliage" type="Node2D" parent="FoliageStamps"]
+[node name="BackFoliage" type="Node2D" parent="FoliageStamps" unique_id=364785524]
 z_index = -8
 
-[node name="FrontFoliage" type="Node2D" parent="FoliageStamps" node_paths=PackedStringArray("terrain_ink")]
+[node name="TallStrands" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=245619194]
+modulate = Color(0.4371278, 0.64348185, 0.33833584, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(4229.861, 803.69336)
+scale = Vector2(1.0042106, 1.0042106)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands2" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=48698727]
+modulate = Color(0.45406458, 0.64501005, 0.33901042, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(4347.8174, 800.68805)
+scale = Vector2(1.2462722, 1.2462722)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="TallStrands3" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=617789471]
+modulate = Color(0.46262637, 0.67302555, 0.3658095, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(4530.3867, 804.44464)
+scale = Vector2(1.048747, 1.048747)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands4" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=347622217]
+modulate = Color(0.45449167, 0.6495344, 0.33613092, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(4706.194, 807.4501)
+scale = Vector2(1.0479947, 1.0479947)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands5" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1312093500]
+modulate = Color(0.47441188, 0.680947, 0.3491008, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(5008.223, 805.1963)
+scale = Vector2(1.132569, 1.132569)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands6" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=740394205]
+modulate = Color(0.45921326, 0.68419546, 0.35777247, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(5042.0337, 807.4501)
+scale = Vector2(0.9362847, 0.9362847)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="SoftGrassPatch" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=2052578463]
+modulate = Color(0.46258265, 0.665521, 0.354001, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(4742.2593, 820.2224)
+scale = Vector2(0.9212766, 0.9212766)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="TallStrands7" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1128316749]
+modulate = Color(0.45609558, 0.66087925, 0.35228652, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(4190.794, 806.6986)
+scale = Vector2(1.1619744, 1.1619744)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="SoftGrassPatch2" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1779873575]
+modulate = Color(0.42612416, 0.6474429, 0.3352848, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(4247.1426, 826.2328)
+scale = Vector2(1.1370388, 1.1370388)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="SoftGrassPatch3" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=780169093]
+modulate = Color(0.45791438, 0.6815005, 0.35329267, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(4565.7, 818.71967)
+scale = Vector2(0.7966351, 0.7966351)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="FineStrands" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=230740684]
+modulate = Color(0.43981814, 0.645206, 0.3289612, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(4941.3574, 805.94745)
+scale = Vector2(0.8961535, 0.8961535)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="TallStrands8" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=62712508]
+modulate = Color(0.483399, 0.6817823, 0.36272863, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(5098.3823, 808.95276)
+scale = Vector2(1.06721, 1.06721)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch4" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=2057933142]
+modulate = Color(0.41889015, 0.6459407, 0.32328576, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(5120.1704, 826.233)
+scale = Vector2(1.016295, 1.016295)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="TallStrands9" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=628076474]
+modulate = Color(0.42773753, 0.64394957, 0.32655442, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(5244.887, 811.958)
+scale = Vector2(1.2478324, 1.2478324)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="FineStrands2" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1644812820]
+modulate = Color(0.43269104, 0.65157807, 0.34178215, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(5354.579, 807.4501)
+scale = Vector2(1.1917741, 1.1917741)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="TallStrands10" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1637740591]
+modulate = Color(0.41983163, 0.6377629, 0.32650018, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(5442.483, 811.20667)
+scale = Vector2(1.0705905, 1.0705905)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch5" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1505329291]
+modulate = Color(0.43987754, 0.6499004, 0.32696086, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(5530.3867, 823.979)
+scale = Vector2(1.0556661, 1.0556661)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="FineStrands3" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1642485666]
+modulate = Color(0.4532516, 0.67661726, 0.34262148, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(5715.961, 808.95276)
+scale = Vector2(1.0774698, 1.0774698)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands4" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1293082940]
+modulate = Color(0.4451358, 0.6338632, 0.33366615, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(5777.569, 808.2014)
+scale = Vector2(1.0405443, 1.0405443)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands5" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1642274448]
+modulate = Color(0.42622915, 0.6406953, 0.3288024, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(5822.648, 808.2014)
+scale = Vector2(0.86757076, 0.86757076)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="SoftGrassPatch6" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=621778406]
+modulate = Color(0.44304606, 0.6336488, 0.32958508, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(5725.728, 829.9896)
+scale = Vector2(1.248038, 1.248038)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="FineStrands6" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=598191832]
+modulate = Color(0.49019808, 0.6838189, 0.37082633, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(5863.97, 806.69885)
+scale = Vector2(0.9787725, 0.9787725)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="TallStrands11" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1239982093]
+modulate = Color(0.44103876, 0.66252124, 0.3457649, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(5933.091, 811.958)
+scale = Vector2(1.0317632, 1.0317632)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch7" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1333898693]
+modulate = Color(0.44486448, 0.67358744, 0.33891392, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(5981.9263, 827.73566)
+scale = Vector2(1.0276078, 1.0276078)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="SoftGrassPatch8" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=2144238212]
+modulate = Color(0.4578458, 0.6467089, 0.35486388, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(6049.545, 820.9738)
+scale = Vector2(0.9211614, 0.9211614)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="TallStrands12" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=2051162036]
+modulate = Color(0.45222124, 0.67244023, 0.33973068, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(6104.3906, 808.95276)
+scale = Vector2(1.0084815, 1.0084815)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="FineStrands7" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=733869619]
+modulate = Color(0.5870579, 0.50039953, 0.49294633, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(-57.75653, 817.24866)
+scale = Vector2(0.83860105, 0.83860105)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands8" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=230714769]
+modulate = Color(0.61136293, 0.5325083, 0.5302224, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(-102.08411, 818.75134)
+scale = Vector2(0.83064735, 0.83064735)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="FineStrands9" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1957266117]
+modulate = Color(0.6224419, 0.52659476, 0.52006376, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(-165.94586, 817.24866)
+scale = Vector2(1.169143, 1.169143)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="TallStrands13" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=551258240]
+modulate = Color(0.5941105, 0.49981254, 0.4934849, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(9.110474, 821.00525)
+scale = Vector2(0.9938938, 0.9938938)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch9" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1901526835]
+modulate = Color(0.6290981, 0.55165374, 0.5504429, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(-35.968384, 838.2855)
+scale = Vector2(0.9293814, 0.9293814)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="FineStrands10" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=656703748]
+modulate = Color(0.6312206, 0.53045416, 0.5241644, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(64.70776, 821.7566)
+scale = Vector2(0.81010294, 0.81010294)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="TallStrands14" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1335326810]
+modulate = Color(0.60434186, 0.50830126, 0.49967018, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(117.299805, 829.2697)
+scale = Vector2(1.1330042, 1.1330042)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="SoftGrassPatch10" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=626847874]
+modulate = Color(0.5907, 0.52299637, 0.5174287, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(-140.40115, 836.78284)
+scale = Vector2(0.898185, 0.898185)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="FineStrands11" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=624942810]
+modulate = Color(0.6146907, 0.5365927, 0.53274477, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(184.16708, 820.25397)
+scale = Vector2(0.9698077, 0.9698077)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands12" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1446887996]
+modulate = Color(0.61160666, 0.5179814, 0.51730406, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(223.98676, 824.01056)
+scale = Vector2(0.8737985, 0.8737985)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="TallStrands15" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1839426685]
+modulate = Color(0.6081274, 0.5230934, 0.5153246, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(264.5578, 824.76184)
+scale = Vector2(1.1867782, 1.1867782)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="SoftGrassPatch11" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=23311097]
+modulate = Color(0.58922654, 0.51367456, 0.5080572, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(322.70953, 835.20514)
+scale = Vector2(0.9617904, 0.9617904)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="TallStrands16" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1227162345]
+modulate = Color(0.6042244, 0.50721425, 0.5047608, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(381.3872, 817.0233)
+scale = Vector2(1.1411903, 1.1411903)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands17" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1636504233]
+modulate = Color(0.5860541, 0.5145466, 0.5076578, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(208.65997, 821.1555)
+scale = Vector2(1.046317, 1.046317)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="TallStrands18" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=1738385314]
+modulate = Color(0.6124956, 0.50888574, 0.50815946, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(426.01544, 818.6762)
+scale = Vector2(1.0041271, 1.0041271)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="FineStrands13" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=144274031]
+modulate = Color(0.5973907, 0.5143722, 0.51203376, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(468.16418, 816.1969)
+scale = Vector2(1.2060381, 1.2060381)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="FineStrands14" type="MeshInstance2D" parent="FoliageStamps/BackFoliage" unique_id=17272791]
+modulate = Color(0.61494815, 0.53963125, 0.536172, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(501.22205, 819.5027)
+scale = Vector2(0.77443326, 0.77443326)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="FrontFoliage" type="Node2D" parent="FoliageStamps" unique_id=1290618408 node_paths=PackedStringArray("terrain_ink")]
 z_index = 11
-script = ExtResource("15_foliage_ink")
+script = ExtResource("17_foliage_ink")
 terrain_ink = NodePath("../../Paint/ShorePainting")
 
-[node name="Markers" type="Node2D" parent="."]
+[node name="SoftGrassPatch" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=551390261]
+modulate = Color(0.43991873, 0.6621631, 0.3334099, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(4311.757, 819.47107)
+scale = Vector2(0.8454578, 0.8454578)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
 
-[node name="Entry" type="Marker2D" parent="Markers"]
+[node name="TallStrands" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1668919509]
+modulate = Color(0.46504325, 0.6662211, 0.36089608, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(4392.8984, 811.2066)
+scale = Vector2(1.2279304, 1.2279304)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=456046069]
+modulate = Color(0.4421805, 0.6356905, 0.32223073, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(4815.1377, 823.22766)
+scale = Vector2(1.0698849, 1.0698849)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="SoftGrassPatch3" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1797488311]
+modulate = Color(0.4707513, 0.6796832, 0.35287622, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(5011.2305, 829.23834)
+scale = Vector2(1.2032648, 1.2032648)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="SoftGrassPatch4" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=8741421]
+modulate = Color(0.45248508, 0.6437008, 0.33324856, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(5369.6074, 819.47125)
+scale = Vector2(0.8056343, 0.8056343)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="FineStrands" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1517083534]
+modulate = Color(0.44012523, 0.6331998, 0.32782766, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(4848.195, 804.44495)
+scale = Vector2(1.0040286, 1.0040286)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="SoftGrassPatch5" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=917839512]
+modulate = Color(0.41623732, 0.6368536, 0.32454547, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(5730.988, 829.98975)
+scale = Vector2(1.2595946, 1.2595946)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="SoftGrassPatch6" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=208965054]
+modulate = Color(0.43866062, 0.65616894, 0.33178434, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(6078.846, 828.4872)
+scale = Vector2(1.0557268, 1.0557268)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="TallStrands2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=571574078]
+modulate = Color(0.45035166, 0.669421, 0.350399, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(6087.8623, 808.20166)
+scale = Vector2(0.89081275, 0.89081275)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="TallStrands3" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=78285896]
+modulate = Color(0.4737315, 0.68027645, 0.3730165, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(5685.9097, 817.2173)
+scale = Vector2(1.1451504, 1.1451504)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands4" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1546010201]
+modulate = Color(0.45503324, 0.65547466, 0.35853076, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(4164.4966, 811.2065)
+scale = Vector2(1.0690198, 1.0690198)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch7" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=195189200]
+modulate = Color(0.4174217, 0.63531387, 0.3268671, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(4555.9316, 819.47095)
+scale = Vector2(0.94829524, 0.94829524)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="FineStrands2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1645302337]
+modulate = Color(0.4572078, 0.6661702, 0.33423588, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(4576.2173, 801.4394)
+scale = Vector2(1.1856843, 1.1856843)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands3" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1637390838]
+modulate = Color(0.6156571, 0.50984335, 0.5093971, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(708.66003, 823.6349)
+scale = Vector2(0.8574558, 0.8574558)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands4" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=567732539]
+modulate = Color(0.60929334, 0.5177104, 0.5101589, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(769.8171, 826.1142)
+scale = Vector2(1.1286075, 1.1286075)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands5" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1548736810]
+modulate = Color(0.614428, 0.5146463, 0.5119211, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(844.1972, 819.5026)
+scale = Vector2(1.1038696, 1.1038696)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="TallStrands5" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=2098803037]
+modulate = Color(0.63098234, 0.53829706, 0.53341025, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(783.86664, 828.5935)
+scale = Vector2(0.8214359, 0.8214359)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="TallStrands6" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=748678689]
+modulate = Color(0.622866, 0.53535366, 0.5267462, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(706.1807, 850.0812)
+scale = Vector2(1.2232281, 1.2232281)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="FineStrands6" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=331516234]
+modulate = Color(0.6096621, 0.51313144, 0.5126627, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(865.6848, 849.2547)
+scale = Vector2(1.2434574, 1.2434574)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="TallStrands7" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1226989922]
+modulate = Color(0.63210243, 0.54012364, 0.53365654, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(919.4038, 840.99023)
+scale = Vector2(0.7430379, 0.7430379)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="TallStrands8" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=121777932]
+modulate = Color(0.5880286, 0.5058256, 0.5041356, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(974.77576, 828.5935)
+scale = Vector2(1.1031784, 1.1031784)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands9" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1674532017]
+modulate = Color(0.6164409, 0.51848197, 0.5098541, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(985.51953, 828.5935)
+scale = Vector2(0.9662506, 0.9662506)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="TallStrands10" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1699104437]
+modulate = Color(0.61993784, 0.5498487, 0.5433644, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(1004.5278, 845.12244)
+scale = Vector2(1.1716799, 1.1716799)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch8" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=558369178]
+modulate = Color(0.60270303, 0.50946695, 0.5075261, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(1078.0815, 840.99023)
+scale = Vector2(1.0116378, 1.0116378)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="TallStrands11" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=2105765966]
+modulate = Color(0.61517215, 0.5283262, 0.5217034, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(1081.3872, 839.33734)
+scale = Vector2(0.75630826, 0.75630826)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="FineStrands7" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=17386977]
+modulate = Color(0.6009226, 0.5114546, 0.5105524, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(1087.9988, 832.72577)
+scale = Vector2(1.1351788, 1.1351788)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands8" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=196466527]
+modulate = Color(0.6238911, 0.54676497, 0.54085106, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(1114.4451, 828.5935)
+scale = Vector2(0.818916, 0.818916)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="FineStrands9" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1269240485]
+modulate = Color(0.588275, 0.5086423, 0.5079858, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(1130.9741, 836.85803)
+scale = Vector2(0.9521961, 0.9521961)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="FineStrands10" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1679555173]
+modulate = Color(0.5952007, 0.49520692, 0.49513996, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(1178.908, 828.5935)
+scale = Vector2(0.8762624, 0.8762624)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="FineStrands11" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1875079550]
+modulate = Color(0.60447985, 0.5091461, 0.5067877, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(1210.313, 823.6349)
+scale = Vector2(1.065933, 1.065933)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="FineStrands12" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1784400184]
+modulate = Color(0.6090752, 0.52020204, 0.51638633, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(1161.5525, 834.37866)
+scale = Vector2(0.99012417, 0.99012417)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="TallStrands12" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=201270143]
+modulate = Color(0.60344225, 0.51295644, 0.5096989, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(1108.66, 839.33734)
+scale = Vector2(1.0567529, 1.0567529)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="SoftGrassPatch9" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=463169677]
+modulate = Color(0.59606963, 0.5180461, 0.51556385, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(904.52783, 833.55225)
+scale = Vector2(0.815601, 0.815601)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="TallStrands13" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=881926456]
+modulate = Color(0.6039342, 0.5239408, 0.51737183, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(835.1063, 833.55225)
+scale = Vector2(0.8068888, 0.8068888)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch10" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1978793686]
+modulate = Color(0.60472727, 0.516372, 0.50849557, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(619.4038, 844.296)
+scale = Vector2(1.1731117, 1.1731117)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="SoftGrassPatch11" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1122994869]
+modulate = Color(0.611927, 0.52187556, 0.51752037, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(541.7179, 834.37866)
+scale = Vector2(0.8638477, 0.8638477)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+
+[node name="FineStrands13" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=433672300]
+modulate = Color(0.5857569, 0.51426387, 0.5119201, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(582.21375, 823.6349)
+scale = Vector2(0.74254984, 0.74254984)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+
+[node name="TallStrands14" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=956018643]
+modulate = Color(0.60795283, 0.52824414, 0.52169746, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(337.5856, 840.99023)
+scale = Vector2(1.1580681, 1.1580681)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="TallStrands15" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=651587178]
+modulate = Color(0.60867137, 0.5363696, 0.53242195, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(160.72614, 842.6431)
+scale = Vector2(0.7734563, 0.7734563)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="TallStrands16" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=638812534]
+modulate = Color(0.6215364, 0.53046185, 0.5234286, 1)
+instance_shader_parameters/flip_horizontal = false
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(-5.389557, 830.24646)
+scale = Vector2(0.80239546, 0.80239546)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+
+[node name="SoftGrassPatch12" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=264896941]
+modulate = Color(0.6172304, 0.5162701, 0.5138325, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 62.0
+instance_shader_parameters/stamp_width = 138.0
+position = Vector2(-87.20775, 832.72577)
+scale = Vector2(0.81835496, 0.81835496)
+texture = ExtResource("13_gw4dd")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(138, 62)
+flip_horizontal = true
+
+[node name="FineStrands14" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=368095276]
+modulate = Color(0.6171888, 0.5154157, 0.5136837, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 51.0
+instance_shader_parameters/stamp_width = 93.0
+position = Vector2(-123.57138, 817.84973)
+scale = Vector2(1.2115304, 1.2115304)
+texture = ExtResource("14_3rgmg")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="TallStrands17" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage" unique_id=1162217913]
+modulate = Color(0.60263246, 0.52303934, 0.5170742, 1)
+instance_shader_parameters/flip_horizontal = true
+instance_shader_parameters/stamp_height = 76.0
+instance_shader_parameters/stamp_width = 81.0
+position = Vector2(-188.03418, 815.3704)
+scale = Vector2(1.0316902, 1.0316902)
+texture = ExtResource("11_pr0ro")
+script = ExtResource("12_nwgrq")
+stamp_size = Vector2(81, 76)
+flip_horizontal = true
+
+[node name="Markers" type="Node2D" parent="." unique_id=1649668192]
+
+[node name="Entry" type="Marker2D" parent="Markers" unique_id=380939149]
 editor_description = "Start and retry position."
 position = Vector2(330, 745)
 
-[node name="ShoreStart" type="Marker2D" parent="Markers"]
+[node name="ShoreStart" type="Marker2D" parent="Markers" unique_id=198055168]
 editor_description = "Crossing this X position enters the shore and activates the placed-enemies comparison."
 position = Vector2(1100, 790)
 
-[node name="DockThreshold" type="Marker2D" parent="Markers"]
+[node name="DockThreshold" type="Marker2D" parent="Markers" unique_id=2081884186]
 editor_description = "Crossing this X position reaches the eastern dock and changes the music."
 position = Vector2(4400, 790)
 
-[node name="CisternCache" type="Node2D" parent="Markers"]
-position = Vector2(2790, 1210)
-z_index = 24
+[node name="CisternCache" type="Node2D" parent="Markers" unique_id=1161463412]
 editor_description = "Optional underwater cache. Restores health and AP once per attempt."
+z_index = 24
+position = Vector2(2790, 1210)
 
-[node name="Outer" type="Polygon2D" parent="Markers/CisternCache"]
-color = Color(0.97, 0.74, 0.40, 1)
+[node name="Outer" type="Polygon2D" parent="Markers/CisternCache" unique_id=1587542635]
+color = Color(0.97, 0.74, 0.4, 1)
 polygon = PackedVector2Array(-45, 0, 0, -37, 45, 0, 0, 37)
 
-[node name="Core" type="Polygon2D" parent="Markers/CisternCache"]
+[node name="Core" type="Polygon2D" parent="Markers/CisternCache" unique_id=919777366]
 color = Color(0.23, 0.26, 0.31, 1)
 polygon = PackedVector2Array(-19, 0, 0, -16, 19, 0, 0, 16)
 
-[node name="SpawnLanes" type="Node2D" parent="."]
+[node name="SpawnLanes" type="Node2D" parent="." unique_id=1067982297]
 editor_description = "The playtest picks nearby unoccupied markers at a safe distance. Each lane belongs to one enemy role."
 
-[node name="Flyer" type="Node2D" parent="SpawnLanes"]
+[node name="Flyer" type="Node2D" parent="SpawnLanes" unique_id=1948765766]
 
-[node name="Flyer1" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="Flyer1" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=2107311828]
 position = Vector2(1490, 520)
 
-[node name="Flyer2" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="Flyer2" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=570239852]
 position = Vector2(2010, 326)
 
-[node name="Flyer3" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="Flyer3" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=1846118822]
 position = Vector2(2670, 622)
 
-[node name="Flyer4" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="Flyer4" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=73938252]
 position = Vector2(3270, 334)
 
-[node name="Flyer5" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="Flyer5" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=60651912]
 position = Vector2(3800, 472)
 
-[node name="Flyer6" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="Flyer6" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=1429811524]
 position = Vector2(4180, 525)
 
-[node name="FlyerLanding" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="FlyerLanding" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=2032024800]
 position = Vector2(825, 455)
 
-[node name="FlyerWestDock" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="FlyerWestDock" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=1161839190]
 position = Vector2(4695, 445)
 
-[node name="FlyerEastDock" type="Marker2D" parent="SpawnLanes/Flyer"]
+[node name="FlyerEastDock" type="Marker2D" parent="SpawnLanes/Flyer" unique_id=716321635]
 position = Vector2(5700, 523)
 
-[node name="Bumper" type="Node2D" parent="SpawnLanes"]
+[node name="Bumper" type="Node2D" parent="SpawnLanes" unique_id=47503122]
 
-[node name="Bumper1" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="Bumper1" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=376161805]
 position = Vector2(1510, 735)
 
-[node name="Bumper2" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="Bumper2" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=1978344825]
 position = Vector2(1940, 736)
 
-[node name="Bumper3" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="Bumper3" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=314849933]
 position = Vector2(2190, 736)
 
-[node name="Bumper4" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="Bumper4" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=1612974940]
 position = Vector2(2700, 734)
 
-[node name="Bumper5" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="Bumper5" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=209324337]
 position = Vector2(3230, 735)
 
-[node name="Bumper6" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="Bumper6" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=783247274]
 position = Vector2(3790, 735)
 
-[node name="Bumper7" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="Bumper7" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=1486940562]
 position = Vector2(4160, 735)
 
-[node name="BumperLanding" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="BumperLanding" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=674167697]
 position = Vector2(810, 741)
 
-[node name="BumperWestDock" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="BumperWestDock" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=553884314]
 position = Vector2(4675, 736)
 
-[node name="BumperEastDock" type="Marker2D" parent="SpawnLanes/Bumper"]
+[node name="BumperEastDock" type="Marker2D" parent="SpawnLanes/Bumper" unique_id=1890943405]
 position = Vector2(5640, 735)
 
-[node name="Snagback" type="Node2D" parent="SpawnLanes"]
+[node name="Snagback" type="Node2D" parent="SpawnLanes" unique_id=1429175900]
 
-[node name="Snagback1" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="Snagback1" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=1178747533]
 position = Vector2(1510, 735)
 
-[node name="Snagback2" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="Snagback2" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=1719733750]
 position = Vector2(1750, 736)
 
-[node name="Snagback3" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="Snagback3" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=300204712]
 position = Vector2(2190, 736)
 
-[node name="Snagback4" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="Snagback4" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=1007024519]
 position = Vector2(2700, 734)
 
-[node name="Snagback5" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="Snagback5" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=139109818]
 position = Vector2(3230, 735)
 
-[node name="Snagback6" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="Snagback6" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=524495102]
 position = Vector2(3790, 735)
 
-[node name="Snagback7" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="Snagback7" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=823580520]
 position = Vector2(4160, 735)
 
-[node name="SnagbackLanding" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="SnagbackLanding" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=1668415721]
 position = Vector2(810, 741)
 
-[node name="SnagbackWestDock" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="SnagbackWestDock" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=282997894]
 position = Vector2(4675, 736)
 
-[node name="SnagbackEastDock" type="Marker2D" parent="SpawnLanes/Snagback"]
+[node name="SnagbackEastDock" type="Marker2D" parent="SpawnLanes/Snagback" unique_id=1065268687]
 position = Vector2(5640, 735)
 
-[node name="Bell" type="Node2D" parent="SpawnLanes"]
+[node name="Bell" type="Node2D" parent="SpawnLanes" unique_id=1322880222]
 
-[node name="Bell1" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="Bell1" type="Marker2D" parent="SpawnLanes/Bell" unique_id=454027164]
 position = Vector2(1660, 720)
 
-[node name="Bell2" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="Bell2" type="Marker2D" parent="SpawnLanes/Bell" unique_id=1186365481]
 position = Vector2(2020, 715)
 
-[node name="Bell3" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="Bell3" type="Marker2D" parent="SpawnLanes/Bell" unique_id=1643002837]
 position = Vector2(2805, 714)
 
-[node name="Bell4" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="Bell4" type="Marker2D" parent="SpawnLanes/Bell" unique_id=2065306121]
 position = Vector2(3500, 716)
 
-[node name="Bell5" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="Bell5" type="Marker2D" parent="SpawnLanes/Bell" unique_id=854387911]
 position = Vector2(4085, 712)
 
-[node name="BellLanding" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="BellLanding" type="Marker2D" parent="SpawnLanes/Bell" unique_id=607374767]
 position = Vector2(1065, 720)
 
-[node name="BellWestDock" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="BellWestDock" type="Marker2D" parent="SpawnLanes/Bell" unique_id=1214059603]
 position = Vector2(4475, 711)
 
-[node name="BellEastDock" type="Marker2D" parent="SpawnLanes/Bell"]
+[node name="BellEastDock" type="Marker2D" parent="SpawnLanes/Bell" unique_id=1782640698]
 position = Vector2(5800, 712)
 
-[node name="RunActors" type="Node2D" parent="."]
+[node name="RunActors" type="Node2D" parent="." unique_id=1456627205]
 
-[node name="Roaming" type="Node2D" parent="RunActors"]
+[node name="Roaming" type="Node2D" parent="RunActors" unique_id=54062315]
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 z_index = 10
@@ -698,4 +1806,22 @@ autowrap_mode = 3
 
 [node name="WeaveOffer" parent="HUD" instance=ExtResource("12_weave_offer")]
 
+[node name="LargeBlock" type="StaticBody2D" parent="." unique_id=1744749223 instance=ExtResource("17_krtm0")]
+z_index = 30
+position = Vector2(2693.0002, 1956)
+scale = Vector2(26.907436, -0.2757487)
+script = ExtResource("18_0j38d")
+
+[node name="LargeBlock2" type="StaticBody2D" parent="." unique_id=634894448 instance=ExtResource("17_krtm0")]
+z_index = 30
+position = Vector2(-283, 1743.0001)
+scale = Vector2(-0.5203441, 3.2080762)
+script = ExtResource("18_0j38d")
+
+[node name="LargeBlock2" parent="LargeBlock2" unique_id=411398273 instance=ExtResource("17_krtm0")]
+position = Vector2(-12366.816, -135.28362)
+scale = Vector2(-0.5203441, 3.2080762)
+
+[editable path="Volumes/CisternWater"]
+[editable path="Volumes/CisternExitAir"]
 [editable path="Player"]

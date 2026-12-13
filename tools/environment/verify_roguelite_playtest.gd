@@ -2430,8 +2430,9 @@ func verify_music(file: String) -> void:
 
 func verify_paint_and_lake() -> void:
 	var painting := room.get_node("Paint/ShorePainting") as Sprite2D
-	check(painting.texture.get_size() == Vector2(6390, 1950) and painting.position == Vector2(-240, -330) and not painting.centered,
-		"The Krita export lines up with the 1:1 blockout canvas.")
+	check(painting.texture.resource_path.ends_with("chamber_terrain.png") and
+		painting.texture.get_size() == Vector2(6390, 2300) and painting.position == Vector2(-240, -330) and not painting.centered,
+		"The chamber painting lines up with the 1:1 blockout canvas.")
 	var rear_grass := room.get_node("FoliageStamps/BackFoliage") as Node2D
 	var front_grass := room.get_node("FoliageStamps/FrontFoliage") as Node2D
 	check(rear_grass.z_index < painting.z_index and painting.z_index < player.z_index and player.z_index < front_grass.z_index,
@@ -2439,14 +2440,24 @@ func verify_paint_and_lake() -> void:
 	var front_mask := front_grass.material as ShaderMaterial
 	check(front_grass.get("terrain_ink") == painting and front_mask.get_shader_parameter(&"terrain_ink") == painting.texture,
 		"Foreground grass uses the painted terrain alpha to cover its roots.")
+	check(rear_grass.get_child_count() > 0 and front_grass.get_child_count() > 0,
+		"The authored foliage is present on both sides of the player.")
 	var paint_image := painting.texture.get_image()
 	check(paint_image.get_pixel(3180, 150).a == 0.0 and paint_image.get_pixel(570, 1210).a > 0.9,
-		"The painted shore is opaque and its empty sky shows the parallax behind it.")
-	var far := room.get_node("BlueVillageBackdrop/FarCliffs") as Parallax2D
-	var village := room.get_node("BlueVillageBackdrop/LakesideVillage") as Parallax2D
-	check(far.scroll_scale.x < village.scroll_scale.x and far.get_node("Art").texture.resource_path.ends_with("far_sky_cliffs.png") and
-		village.get_node("Art").texture.resource_path.ends_with("near_lake_village.png"), "Blue Village artwork uses two parallax speeds.")
+		"The chamber terrain is opaque and its open space shows the parallax behind it.")
+	var far := room.get_node("RogueliteTestParallax/FarCavern") as Parallax2D
+	var mid := room.get_node("RogueliteTestParallax/MidRockPillars") as Parallax2D
+	var near := room.get_node("RogueliteTestParallax/NearCeiling") as Parallax2D
+	check(far.is_visible_in_tree() and mid.is_visible_in_tree() and near.is_visible_in_tree() and
+		far.scroll_scale.x < mid.scroll_scale.x and mid.scroll_scale.x < near.scroll_scale.x and
+		far.get_node("Art").texture.resource_path.ends_with("chamber_far.png") and
+		mid.get_node("Art").texture.resource_path.ends_with("chamber_mid.png") and
+		near.get_node("Art").texture.resource_path.ends_with("chamber_near.png"),
+		"The chamber artwork uses three visible parallax speeds.")
 	var water: Node2D = room.get_node("Volumes/CisternWater")
+	var air_pocket: Node2D = room.get_node("Volumes/CisternExitAir")
+	check(room.is_editable_instance(water) and room.is_editable_instance(air_pocket) and air_pocket.get("air_pocket"),
+		"The cistern and its dry pocket expose their polygons in the editor.")
 	var fill := water.get_node("WaterPreviewFill") as Polygon2D
 	var material := fill.material as ShaderMaterial
 	check(water.get("lake_presentation") and water.get("painted_surface") and water.has_node("LakeReflectionCapture") and
@@ -2503,7 +2514,7 @@ func capture_paint_reference() -> void:
 	var viewport := SubViewport.new()
 	viewport.disable_3d = true
 	viewport.world_2d = World2D.new()
-	viewport.size = Vector2i(6390, 1950)
+	viewport.size = Vector2i(6390, 2300)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	viewport.canvas_transform = Transform2D(0.0, Vector2(240, 330))

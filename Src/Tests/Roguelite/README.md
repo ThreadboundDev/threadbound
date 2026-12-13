@@ -1,6 +1,6 @@
 # Blue Shore Roguelite Playtest
 
-Open `blue_roguelite_playtest.tscn` in Godot and press **F6**. Blue Shore uses faster ground combo and air attack playback with stronger horizontal steering in the air.
+On `threadbound/feature-roguelite`, open `res://Src/Tests/Roguelite/blue_roguelite_playtest.tscn` in Godot and press **F6**. This scene combines the latest saved chamber art with the full Weave catalog and spindle timer. Use this checkout for Blue Shore art edits and gameplay tests. Blue Shore uses faster ground combo and air attack playback with stronger horizontal steering in the air.
 
 The upper-right spindle shows elapsed run time. The badge below advances through Threadling, Loomkin, Snagback, Tensioner, and the demo boss every ten minutes. The five-segment difficulty meter fills over 50 minutes. The clock and scaling continue past 50:00. In placed-enemy mode the clock runs with an empty difficulty meter.
 
@@ -204,13 +204,15 @@ Run `tools/environment/verify_snagback.gd` with Godot's `--script` option for fo
 
 Validation passed 20 focused Snagback checks and 159 accepted Blue Shore roster checks with Snagback added. Rendered captures confirmed sprite placement, charge and wall impact in the level, using a temporary 1.4 camera zoom for review. The complete current suite ran 174 checks with four Woven Momentum assertion failures. A comparison against the committed three-enemy roster ran 163 checks and reproduced the same four failures. Their cause remains unresolved. Both runs also report existing shutdown resource warnings. The arrival check now observes elapsed game time under hit pause, and the inventory test restores its prior spawn setting.
 
-## Krita Guide
+## Chamber Art and Foliage
 
-The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The grounded player and walking enemies render four world pixels lower so their feet sit into the terrain. The painted ledges are one-way platforms. The lower pier uses the existing Blue plank decks, and `Volumes` carries the reflective lake and the dry ramp pocket. The Blue Village cliffs and buildings scroll separately behind the paint.
+The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The grounded player and walking enemies render four world pixels lower so their feet sit into the terrain. The painted brass ledges are one-way platforms. `RogueliteTestParallax` contains the far cavern, middle pillars, and near ceiling at different scroll speeds.
 
 In the **Foliage Painter**, choose **Front of Player** for blades that overlap the character but clip against the painted shore, or **Behind Player** to tuck the whole layer behind the terrain. The brush preview uses the selected layer, so you can drag with the stamp roots tucked into the paint. **Send Selection to Layer** moves existing stamps at their current positions. Grass reacts to passing feet, rolls, landings, and nearby swings.
 
-The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita/Blue_Shore_Roguelite.kra). Hide its `Reff` layer for the transparent runtime export at [blue_shore_paint.png](../../../Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png). The canvas is 6,390 × 1,950 pixels with its top-left at Godot position `(-240, -330)`. Keep that position and leave **Centered** off when replacing the texture. The `BlockoutBackdrop` group and terrain outlines are available for layout review.
+In **Room Greybox**, select `Volumes/CisternWater` or `Volumes/CisternExitAir` and choose **Edit Water / Air Points** to shape the polygon. **Add Water** uses the cistern's presentation and **Add Air Pocket** starts a dry polygon inside it. **Move Water** positions either volume in the 2D editor.
+
+The [chamber terrain export](../../../Assets/BlueBiome/Art/Roguelite/chamber_terrain.png) is 6,390 × 2,300 pixels with its top-left at `(-240, -330)` and **Centered** off. `BlockoutBackdrop` and the terrain outlines are available for layout review. The earlier [Blue Shore Krita drawing](../../../ArtSource/BlueBiome/Krita/Blue_Shore_Roguelite.kra) is available for reference.
 
 ## Verification
 
