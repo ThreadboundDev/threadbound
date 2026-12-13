@@ -1,0 +1,35 @@
+# Demo 2.0 painting kit
+
+Paint the five sections separately and use the [Chamber painting map](Chamber%20Painting%20Map.jpg) to see how they fit. Each file is at full game scale. Matching door crosses sit at the same world positions in both neighboring files. Start with the Neutral Hub and establish the floor and ceiling at each entrance. Continue those shapes in the wing files. The Hub owns the door frames and the immediate thresholds. Leave some paint overlap around each doorway for fitting the join.
+
+| Workbook | Size in pixels | Top-left in Godot world coordinates |
+| --- | ---: | ---: |
+| [Red Wing](Red%20Wing.kra) | 7,936 × 5,024 | (−8,960, −4,864) |
+| [Blue Wing](Blue%20Wing.kra) | 6,784 × 5,256 | (1,408, −4,864) |
+| [Yellow Wing](Yellow%20Wing.kra) | 7,296 × 5,008 | (−8,576, −144) |
+| [Neutral Hub](Neutral%20Hub.kra) | 6,400 × 9,984 | (−2,944, −5,120) |
+| [Boss Wing](Boss%20Wing.kra) | 7,040 × 4,544 | (1,408, 320) |
+
+Use **Gameplay Guide — 1:1** for the floor, walls, and floating-platform locations. **Door Registration and Scale** has the shared door crosses, a 126 px player-height ruler, and a 256 px tile ruler. The [section registration file](Section%20Registration.json) records how to place each uncropped workbook in the 18,688 × 11,008 master. The [original full-chamber draw-over](../Demo20ChamberDrawOver/Chamber_Draw_Over.kra) is also available for overview work. These guides use the saved Demo 2.0 layout.
+
+## Start painting
+
+1. Keep the canvas size and origin. Block out the floors, walls, and ceilings on their named layers. Use the large floor, ramp, wall, and ceiling stamps to establish the silhouettes. Use a fill brush or pattern inside your selection to carry the stone through long faces.
+2. Put the new ledges on **Floating Platforms** and align their flat brass tops to the blue platform guide. Short, medium, and long start at 256, 448, and 768 px. The ledges already have brass. Use **Brass Path Notes** for a rough guide wherever the fixed floors, returns, or door thresholds should get brass later. Keep the **Brass Pass** layer available for the fitted trim.
+3. Stamp backing moss and leaves on **Rear Foliage**. Keep flower heads and small overlapping plants on **Foreground Foliage**. Leave some space along the rail for the animated grass in Godot.
+4. Toggle off the registration, gameplay, and paper layers when reviewing transparent art. Keep the layered KRA files so the outlines, brass paths, and foliage remain adjustable during assembly.
+
+## Krita stamp bundles
+
+Use the **Threadbound Demo - Red**, **Blue**, **Yellow**, or **Neutral** tags in Brush Presets. For a second workstation, use **Settings → Manage Resource Libraries → Import** for each bundle. The cross-color **Threadbound Demo - Floating Platforms** and **Threadbound Demo - Foliage** tags also work in the Boss workbook.
+
+| Bundle | Palette and use |
+| --- | --- |
+| [Red](Threadbound%20Demo%20-%20Red.bundle) | Oxblood ironstone, warmer brass on ledges, charcoal grass, ash blossoms, and ember spires |
+| [Blue](Threadbound%20Demo%20-%20Blue.bundle) | Woven navy slate, gold brass on ledges, green grass, brassleaf blossoms, and cool moss |
+| [Yellow](Threadbound%20Demo%20-%20Yellow.bundle) | Honey limestone, warm brass on ledges, muted plum reeds, and indigo flowers |
+| [Neutral](Threadbound%20Demo%20-%20Neutral.bundle) | Gray and charcoal stone, aged brass on ledges, sage moss, and flax seed heads |
+
+Use Neutral for the central route and the shared doorway materials. In the boss room, use the same Neutral base and mix the Red, Blue, and Yellow pieces wherever those colors should read clearly. Every color includes three distinct floating-platform silhouettes with shaped rock undersides and riveted brass built in. Foliage presets named **Scatter** vary size and mirror horizontally. The other stamps place with a single click and keep their proportions.
+
+[Terrain and foliage preview](Terrain%20and%20Foliage%20Preview.jpg) · [Floating platforms preview](Floating%20Platforms%20Preview.jpg) · [Generation notes](Generation%20Notes.md)

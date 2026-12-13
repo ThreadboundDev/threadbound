@@ -1,0 +1,106 @@
+{
+  "master_pixels": [
+    18688,
+    11008
+  ],
+  "master_world_origin": [
+    -9984,
+    -5632
+  ],
+  "scale": "one Godot world unit per pixel",
+  "doors": {
+    "Blue door": [
+      2432.0,
+      -1024.0
+    ],
+    "Boss door": [
+      2431.99975585938,
+      3565.99951171875
+    ],
+    "Red door": [
+      -2816.0,
+      -768.0
+    ],
+    "Yellow door": [
+      -2687.0,
+      1245.0
+    ]
+  },
+  "sections": [
+    {
+      "file": "Red Wing.kra",
+      "master_offset": [
+        1024,
+        768
+      ],
+      "world_origin": [
+        -8960,
+        -4864
+      ],
+      "size": [
+        7936,
+        5024
+      ]
+    },
+    {
+      "file": "Blue Wing.kra",
+      "master_offset": [
+        11392,
+        768
+      ],
+      "world_origin": [
+        1408,
+        -4864
+      ],
+      "size": [
+        6784,
+        5256
+      ]
+    },
+    {
+      "file": "Yellow Wing.kra",
+      "master_offset": [
+        1408,
+        5488
+      ],
+      "world_origin": [
+        -8576,
+        -144
+      ],
+      "size": [
+        7296,
+        5008
+      ]
+    },
+    {
+      "file": "Boss Wing.kra",
+      "master_offset": [
+        11392,
+        5952
+      ],
+      "world_origin": [
+        1408,
+        320
+      ],
+      "size": [
+        7040,
+        4544
+      ]
+    },
+    {
+      "file": "Neutral Hub.kra",
+      "master_offset": [
+        7040,
+        512
+      ],
+      "world_origin": [
+        -2944,
+        -5120
+      ],
+      "size": [
+        6400,
+        9984
+      ]
+    }
+  ]
+}
