@@ -91,7 +91,7 @@ The run HUD shows air jumps remaining and total capacity when you own Spare Step
 
 #### Dash
 
-Blue Shore's roll cooldown is 1.00 seconds from the start of a paid roll. Each paid roll costs 1 AP. The 0.46-second ground roll travels about 317 px at base speed and has 0.06 seconds of base grace at the end. Rolls pass through enemies during protection. Ending protection inside a damaging enemy resolves one normal contact hit and pushes the player to a clear side when available.
+Blue Shore's roll starts from the ground and has a 1.00-second cooldown from the start of a paid roll. Each paid roll costs 1 AP. A midair press spends no AP. Swimming has its separate burst. The 0.46-second ground roll travels about 317 px at base speed and has 0.06 seconds of base grace at the end. Rolls pass through enemies during protection. Ending protection inside a damaging enemy resolves one normal contact hit and pushes the player to a clear side when available.
 
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
@@ -206,7 +206,7 @@ Validation passed 20 focused Snagback checks and 159 accepted Blue Shore roster 
 
 ## Krita Guide
 
-The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The painted ledges are one-way platforms. The lower pier uses the existing Blue plank decks, and `Volumes` carries the reflective lake and the dry ramp pocket. The Blue Village cliffs and buildings scroll separately behind the paint.
+The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The grounded player and walking enemies render four world pixels lower so their feet sit into the terrain. The painted ledges are one-way platforms. The lower pier uses the existing Blue plank decks, and `Volumes` carries the reflective lake and the dry ramp pocket. The Blue Village cliffs and buildings scroll separately behind the paint.
 
 The editable source is [Blue Shore Roguelite](../../../ArtSource/BlueBiome/Krita/Blue_Shore_Roguelite.kra). Hide its `Reff` layer for the transparent runtime export at [blue_shore_paint.png](../../../Assets/BlueBiome/Art/Roguelite/blue_shore_paint.png). The canvas is 6,390 × 1,950 pixels with its top-left at Godot position `(-240, -330)`. Keep that position and leave **Centered** off when replacing the texture. The `BlockoutBackdrop` group and terrain outlines are available for layout review.
 

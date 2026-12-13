@@ -49,6 +49,7 @@ const LOWER_BODY_BONES: Array[StringName] = [
 @export var model_scene: PackedScene = MODEL
 @export var viewport_size := Vector2i(1600, 1200)
 @export var display_scale := Vector2(0.25, 0.25)
+@export_range(0.0, 12.0, 0.5) var ground_contact_inset := 0.0
 @export var camera_size := 2.8
 @export var object_outline_width := 2.0
 @export var material_colored_outline := false
@@ -185,7 +186,12 @@ func _process(delta: float) -> void:
 		if wet != (_logical_animation == &"Water_Dash"):
 			play_gameplay_animation(&"Dash")
 	_display.flip_h = facing < 0
-	_display.offset = Vector2(0, -127.5 / display_scale.y) if _player.is_in_prototype_water() else _land_display_offset
+	var display_offset := _land_display_offset
+	if _player.is_in_prototype_water():
+		display_offset = Vector2(0, -127.5 / display_scale.y)
+	elif _player.is_on_floor():
+		display_offset.y += ground_contact_inset / display_scale.y
+	_display.offset = display_offset
 	_sync_special_medium()
 	if _air_slash_active and (not _player.is_attacking or not _player.current_attack_uses_air_double):
 		_air_slash_active = false

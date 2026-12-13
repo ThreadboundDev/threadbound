@@ -570,6 +570,7 @@ air_attack_playback_speed = 1.5
 [node name="Live3DVisual" parent="Player" index="0"]
 model_scene = ExtResource("4_doll")
 material_colored_outline = true
+ground_contact_inset = 4.0
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 position = Vector2(0, -151)

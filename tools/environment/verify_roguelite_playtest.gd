@@ -1460,8 +1460,10 @@ func verify_dash_weaves() -> void:
 		"The slower ground roll still covers a little over 300 pixels.")
 	check(is_zero_approx(base.z) and is_equal_approx(boosted.z, 0.10),
 		"Evasive Stitch adds a tenth of a second of invulnerability beyond normal roll phasing.")
+	await verify_ground_roll_input()
 	await verify_roll_contact()
 	await verify_breakthrough()
+	await verify_ground_actor_visuals()
 	room.spawns_paused = original_pause
 
 
@@ -1491,6 +1493,63 @@ func tap_test_roll() -> void:
 	await frames(2)
 	action(&"Dash", false)
 	await frames(1)
+
+
+func verify_ground_roll_input() -> void:
+	room.restart()
+	await move_to(Vector2(530, 730))
+	var initial_ap: int = player.get("current_action_points")
+	var chest: Node = player.get("current_chest")
+	action(&"Jump", true)
+	action(&"Dash", true)
+	await frames(3)
+	action(&"Jump", false)
+	action(&"Dash", false)
+	await frames(2)
+	check(not player.is_on_floor() and not player.call("is_dash_active")
+		and player.get("current_action_points") == initial_ap,
+		"Jump plus dash on takeoff jumps without starting or paying for a roll.")
+	await tap_test_roll()
+	check(not player.is_on_floor() and not player.call("is_dash_active")
+		and player.get("current_action_points") == initial_ap and is_zero_approx(chest.get_dash_cooldown_remaining()),
+		"A midair roll press leaves AP and cooldown untouched.")
+
+	room.restart()
+	await move_to(Vector2(2790, 1040))
+	initial_ap = player.get("current_action_points")
+	action(&"move_right", true)
+	await tap_test_roll()
+	action(&"move_right", false)
+	check(player.call("is_in_prototype_water") and player.call("is_dash_active")
+		and player.get("current_action_points") == initial_ap - 1, "Swimming still has its separate paid burst.")
+	room.restart()
+
+
+func verify_ground_actor_visuals() -> void:
+	room.restart()
+	await move_to(Vector2(530, 730))
+	var visual := player.get_node("Live3DVisual")
+	var display: Sprite2D = visual.get("_display")
+	var neutral_offset: Vector2 = visual.get("_land_display_offset")
+	check(player.is_on_floor() and is_equal_approx((display.offset.y - neutral_offset.y) * display.scale.y, 4.0),
+		"The grounded player model renders four world pixels into the terrain.")
+	action(&"Jump", true)
+	await frames(4)
+	action(&"Jump", false)
+	check(not player.is_on_floor() and display.offset.is_equal_approx(neutral_offset),
+		"The grounded visual inset clears on takeoff.")
+	var was_placed: bool = room.placed_enemies
+	room.placed_enemies = true
+	for role in room.ENEMY_SCENES.size():
+		var template := (room.ENEMY_SCENES[role] as PackedScene).instantiate()
+		var enemy: Node2D = room._spawn_enemy(role, Vector2(820 + role * 180, 780), roaming)
+		var inset := 0.0 if role == room.EnemyRole.THREADLING else 4.0
+		check(is_equal_approx(enemy.get_node("Visuals").position.y - template.get_node("Visuals").position.y, inset)
+			and enemy.get_node("Hurtbox/CollisionShape2D").position == template.get_node("Hurtbox/CollisionShape2D").position,
+			"Enemy %d has its expected visual inset while its hurtbox stays aligned to the original body." % role)
+		template.free()
+	room.placed_enemies = was_placed
+	room.restart()
 
 
 func verify_roll_contact() -> void:

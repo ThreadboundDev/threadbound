@@ -318,6 +318,12 @@ func get_roll_cooldown() -> float:
 	return BASE_ROLL_COOLDOWN - _weave_bonus(Weaves.QUICK_RESET)
 
 
+func can_start_dash() -> bool:
+	# Jump runs before dash input, while the body still has its last floor contact.
+	var leaving_floor := Input.is_action_just_pressed(&"Jump") and not is_zero_approx(velocity.y)
+	return (is_in_prototype_water() or (is_on_floor() and not leaving_floor)) and super.can_start_dash()
+
+
 func get_dash_duration(default_duration: float) -> float:
 	return GROUND_ROLL_DURATION if is_on_floor() and not is_in_prototype_water() else default_duration
 

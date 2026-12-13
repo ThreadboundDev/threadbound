@@ -16,6 +16,7 @@ const ENEMY_SCENES := [
 	preload("res://Src/Enemies/Tensioner/tensioner.tscn"),
 ]
 const ENEMY_BAR_HEIGHTS := [104.0, 172.0, 146.0, 210.0]
+const GROUND_ENEMY_VISUAL_INSET := 4.0
 const ENEMY_EXPERIENCE := [2, 3, 4, 5]
 const ENEMY_EXPERIENCE_INTERVAL := 600.0
 const ENEMY_EXPERIENCE_TIME_CAP := 3
@@ -346,6 +347,10 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	enemy.position = parent.to_local(position_in_level)
 	var size: float = 1.0 if placed_enemies else SIZE_VARIANTS[rng.randi_range(0, SIZE_VARIANTS.size() - 1)]
 	_configure_enemy_size(enemy, size)
+	if role != EnemyRole.THREADLING:
+		# Apply before _ready captures the visual rest point used by hurt recoil.
+		var visuals := enemy.get_node("Visuals") as Node2D
+		visuals.position.y += GROUND_ENEMY_VISUAL_INSET
 	if tier > 0:
 		var outline := ShaderMaterial.new()
 		outline.shader = OUTLINE_SHADER
