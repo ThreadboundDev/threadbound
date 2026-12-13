@@ -29,6 +29,10 @@ const CHARGED_THREAD := &"charged_thread"
 const WIDE_WEAVE := &"wide_weave"
 const OVERRUN := &"overrun"
 const CROSS_STITCH := &"cross_stitch"
+const STEADY_CURRENT := &"steady_current"
+const DEEP_RESERVE := &"deep_reserve"
+const EFFICIENT_STITCH := &"efficient_stitch"
+const OPEN_SPOOL := &"open_spool"
 const VITAL_THREAD := &"vital_thread"
 const REGROWTH := &"regrowth"
 const SECOND_BREATH := &"second_breath"
@@ -71,6 +75,8 @@ const CROSS_STITCH_MARK_DURATION := 5.0
 const CROSS_STITCH_HALF_WIDTH := 26.0
 const OVERRUN_DELAY := 0.15
 const CROSS_STITCH_DELAY := 0.30
+const OPEN_SPOOL_DURATION := 3.0
+const OPEN_SPOOL_COOLDOWN := 45.0
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -225,6 +231,22 @@ const WEAVES := {
 		"name": "Cross Stitch", "rarity": Rarity.LEGENDARY, "first": 0.60, "per_rank": 0.0, "max_rank": 1,
 		"effect": "of the next skill hit along the thread", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
 	},
+	STEADY_CURRENT: {
+		"name": "Steady Current", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
+		"effect": "AP recharge rate", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
+	DEEP_RESERVE: {
+		"name": "Deep Reserve", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
+		"effect": "maximum AP", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
+	EFFICIENT_STITCH: {
+		"name": "Efficient Stitch", "rarity": Rarity.EPIC, "first": 0.25, "per_rank": 0.25,
+		"effect": "AP refund per paid action", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
+	OPEN_SPOOL: {
+		"name": "Open Spool", "rarity": Rarity.LEGENDARY, "first": 3.0, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of free AP actions", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+	},
 }
 
 
@@ -236,6 +258,12 @@ static func bonus(id: StringName, rank: int) -> float:
 
 
 static func bonus_text(id: StringName, rank: int) -> String:
+	if id == DEEP_RESERVE:
+		return "+%d" % roundi(bonus(id, rank))
+	if id == EFFICIENT_STITCH:
+		return "%.2f" % bonus(id, rank)
+	if id == OPEN_SPOOL:
+		return "%ds" % int(OPEN_SPOOL_DURATION)
 	if id == SEVERING_EDGE:
 		return "+%.2f×" % bonus(id, rank)
 	if id in [PERFECT_SEVERANCE, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH]:
@@ -274,6 +302,12 @@ static func unraveling_radius(rank: int) -> float:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == DEEP_RESERVE:
+		return "New reserve points start charged and are spent first."
+	if id == EFFICIENT_STITCH:
+		return "Refunds up to the amount spent. Partial points carry over."
+	if id == OPEN_SPOOL:
+		return "Attempt a move you lack the AP for. %ds cooldown." % int(OPEN_SPOOL_COOLDOWN)
 	if id == WIDE_WEAVE:
 		return "Applies to enemies reached after the first target of a skill cast."
 	if id == OVERRUN:

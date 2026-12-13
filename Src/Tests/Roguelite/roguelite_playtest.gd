@@ -74,6 +74,7 @@ var elite_rng := RandomNumberGenerator.new()
 var weave_rng := RandomNumberGenerator.new()
 var _dev_weave_picker: Control
 var _dev_weave_buttons: Dictionary[StringName, Button] = {}
+var _ap_reserve_badge: Label
 
 
 func _ready() -> void:
@@ -81,6 +82,14 @@ func _ready() -> void:
 	roaming.child_entered_tree.connect(_on_run_actor_entered)
 	weave_offer.weave_selected.connect(_on_weave_selected)
 	_build_dev_weave_picker()
+	_ap_reserve_badge = Label.new()
+	_ap_reserve_badge.name = "APReserveBadge"
+	_ap_reserve_badge.position = Vector2(118.0, 268.0)
+	_ap_reserve_badge.add_theme_font_size_override("font_size", 17)
+	_ap_reserve_badge.add_theme_color_override("font_outline_color", Color("171323"))
+	_ap_reserve_badge.add_theme_constant_override("outline_size", 5)
+	_ap_reserve_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	combat_hud.get_node("HUDRoot").add_child(_ap_reserve_badge)
 	elite_rng.randomize()
 	weave_rng.randomize()
 	restart()
@@ -608,6 +617,9 @@ func _refresh_hud() -> void:
 
 
 func _refresh_weave_status() -> void:
+	var reserve := player.get_reserve_action_points()
+	_ap_reserve_badge.visible = reserve.y > 0
+	_ap_reserve_badge.text = "+%d/%d" % [reserve.x, reserve.y]
 	var required := experience_to_next_weave()
 	var progress := mini(run_experience, required)
 	var lines := PackedStringArray(["Y Weaves   •   Shift+Y Crit test   •   EXP %d/%d" % [progress, required]])
@@ -623,6 +635,8 @@ func _refresh_weave_status() -> void:
 	var followup: float = player.get_breakthrough_followup_time()
 	if followup > 0.0:
 		lines.append("Breakthrough ready   %.1fs" % followup)
+	if player.open_spool_left > 0.0:
+		lines.append("Open Spool   %.1fs" % player.open_spool_left)
 	if player.weave_empowerment_left > 0.0:
 		lines.append("Woven Momentum ready   %.1fs" % player.weave_empowerment_left)
 	weave_status.text = "\n".join(lines)

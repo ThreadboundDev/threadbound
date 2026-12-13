@@ -107,6 +107,15 @@ Breakthrough's free roll can start during the paid roll's remaining cooldown. It
 
 The neutral smash and forward Spinning Slash use these Weaves. Inventory shows the Charged Thread bonus in Skill Damage. The Overrun and Cross Stitch hits are secondary damage.
 
+#### AP
+
+| Weave | Rarity | Effect |
+| --- | --- | --- |
+| Steady Current | Common | +10% AP recharge rate per rank. |
+| Deep Reserve | Rare | +1 maximum AP per rank. Reserve AP starts charged, is spent first, and appears next to the AP pips. |
+| Efficient Stitch | Epic | Refunds 0.25 AP per rank on a paid action, up to the amount spent. Fractions carry forward. |
+| Open Spool | Legendary | The first action you cannot afford starts three seconds of free AP actions. A 45-second cooldown starts on activation. Rank I is the maximum. |
+
 #### Critical hits
 
 | Weave | Rarity | First rank | Additional ranks |

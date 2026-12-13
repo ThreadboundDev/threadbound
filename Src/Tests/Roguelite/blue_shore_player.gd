@@ -47,6 +47,10 @@ var _skill_first_target_id := 0
 var _last_overrun_cast := -1
 var _cross_stitch_left := 0.0
 var _cross_stitch_mark: Polygon2D
+var _base_ap_capacity := 6
+var _ap_refund_quarters := 0
+var open_spool_left := 0.0
+var _open_spool_cooldown := 0.0
 var _ground_swing_landed := false
 var _consecutive_combo_hits := 0
 # Start of clip segment, start of contact, end of contact, and end of segment.
@@ -57,6 +61,7 @@ var _attack_phase_scale := 1.0
 
 func _ready() -> void:
 	super._ready()
+	_base_ap_capacity = max_action_points
 	health_component.damaged.connect(_resolve_life_weaves_on_hit)
 	if live_3d_visual:
 		for strike in 3:
@@ -66,6 +71,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	open_spool_left = maxf(0.0, open_spool_left - delta)
+	_open_spool_cooldown = maxf(0.0, _open_spool_cooldown - delta)
 	weave_empowerment_left = maxf(0.0, weave_empowerment_left - delta)
 	weave_cooldown_left = maxf(0.0, weave_cooldown_left - delta)
 	gathering_tempo_left = maxf(0.0, gathering_tempo_left - delta)
@@ -106,11 +113,17 @@ func add_run_weave(id: StringName) -> void:
 		_set_run_max_health(roundi(_weave_base_health * (1.0 + _weave_bonus(id))))
 	elif id == Weaves.SPARE_STEP:
 		restore_air_jump()
+	elif id == Weaves.DEEP_RESERVE:
+		set_action_points(current_action_points + 1, max_action_points + 1)
 
 
 func reset_run_weaves() -> void:
 	_run_generation += 1
 	weave_ranks.clear()
+	set_action_points(mini(current_action_points, _base_ap_capacity), _base_ap_capacity)
+	_ap_refund_quarters = 0
+	open_spool_left = 0.0
+	_open_spool_cooldown = 0.0
 	air_jump_available = true
 	weave_empowerment_left = 0.0
 	weave_cooldown_left = 0.0
@@ -216,6 +229,38 @@ func get_ground_jump_grace_time() -> float:
 
 func get_air_jump_capacity() -> int:
 	return super.get_air_jump_capacity() + roundi(_weave_bonus(Weaves.SPARE_STEP))
+
+
+func get_action_point_capacity_limit() -> int:
+	return super.get_action_point_capacity_limit() + int(weave_ranks.get(Weaves.DEEP_RESERVE, 0))
+
+
+func get_reserve_action_points() -> Vector2i:
+	var reserve := Vector2i(0, max_action_points - _base_ap_capacity)
+	for index in range(_base_ap_capacity, _action_point_recharge_timers.size()):
+		if _action_point_recharge_timers[index] <= 0.0:
+			reserve.x += 1
+	return reserve
+
+
+func get_momentum_action_point_recharge_multiplier() -> float:
+	return super.get_momentum_action_point_recharge_multiplier() * (1.0 + _weave_bonus(Weaves.STEADY_CURRENT))
+
+
+func spend_action_points(amount: int) -> bool:
+	if amount <= 0 or open_spool_left > 0.0:
+		return true
+	if not super.spend_action_points(amount):
+		if not weave_ranks.has(Weaves.OPEN_SPOOL) or _open_spool_cooldown > 0.0:
+			return false
+		open_spool_left = Weaves.OPEN_SPOOL_DURATION
+		_open_spool_cooldown = Weaves.OPEN_SPOOL_COOLDOWN
+		return true
+	_ap_refund_quarters += mini(amount * 4, int(weave_ranks.get(Weaves.EFFICIENT_STITCH, 0)))
+	if _ap_refund_quarters >= 4:
+		restore_action_points(floori(float(_ap_refund_quarters) / 4.0))
+		_ap_refund_quarters %= 4
+	return true
 
 
 func get_roll_cooldown() -> float:

@@ -151,7 +151,7 @@ const ATTACK_PROFILE_AIR_SECOND := {
 
 @export_range(1, 6, 1) var max_action_points := 6:
 	set(value):
-		max_action_points = clampi(value, 1, 6)
+		max_action_points = clampi(value, 1, get_action_point_capacity_limit())
 		current_action_points = clampi(current_action_points, 0, max_action_points)
 		_sync_hud()
 		action_points_changed.emit(current_action_points, max_action_points)
@@ -3962,6 +3962,9 @@ func set_action_points(current: int, maximum: int = max_action_points) -> void:
 	max_action_points = maximum
 	current_action_points = current
 	_ensure_action_point_timers()
+
+func get_action_point_capacity_limit() -> int:
+	return 6
 
 func spend_action_points(amount: int) -> bool:
 	if amount <= 0:

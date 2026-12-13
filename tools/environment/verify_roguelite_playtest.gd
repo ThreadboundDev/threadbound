@@ -169,6 +169,7 @@ func verify() -> void:
 	await verify_jump_weaves()
 	await verify_dash_weaves()
 	await verify_skill_damage_weaves()
+	await verify_ap_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -1515,6 +1516,41 @@ func skill_test_hit(target: Node2D, amount: int) -> int:
 	var before: int = target_health.current_health
 	target_health.apply_damage(damage)
 	return before - target_health.current_health
+
+
+func verify_ap_weaves() -> void:
+	room.restart()
+	var base_recharge: float = player.call("get_momentum_action_point_recharge_multiplier")
+	player.call("add_run_weave", Weaves.STEADY_CURRENT)
+	player.call("add_run_weave", Weaves.DEEP_RESERVE)
+	player.call("add_run_weave", Weaves.DEEP_RESERVE)
+	check(is_equal_approx(float(player.call("get_momentum_action_point_recharge_multiplier")), base_recharge * 1.10)
+		and player.get("max_action_points") == 8 and player.get("current_action_points") == 8,
+		"Steady Current boosts recharge and two reserve ranks grant two charged points.")
+	player.call("spend_action_points", 1)
+	await frames(2)
+	check(player.call("get_reserve_action_points") == Vector2i(1, 2)
+		and room.get_node("HUD/CombatHUD/HUDRoot/APReserveBadge").text == "+1/2", "Reserve AP is spent first and displayed beside the pips.")
+	player.call("add_run_weave", Weaves.EFFICIENT_STITCH)
+	for _press in 4:
+		player.call("spend_action_points", 1)
+	check(player.get("current_action_points") == 4 and player.get("_ap_refund_quarters") == 0,
+		"Four rank I paid actions refund one full point.")
+	for _rank in 3:
+		player.call("add_run_weave", Weaves.EFFICIENT_STITCH)
+	player.call("spend_action_points", 1)
+	check(player.get("current_action_points") == 4, "Rank IV refunds a whole point on each paid action.")
+	room.restart()
+	player.call("spend_action_points", 6)
+	player.call("add_run_weave", Weaves.OPEN_SPOOL)
+	check(player.call("spend_action_points", 2) and player.get("current_action_points") == 0
+		and player.get("open_spool_left") == 3.0, "An unaffordable skill starts Open Spool and succeeds without consuming AP.")
+	check(player.call("spend_action_points", 1) and player.get("current_action_points") == 0, "Open Spool funds subsequent actions during its window.")
+	player.set("open_spool_left", 0.0)
+	check(not player.call("spend_action_points", 1), "Open Spool cannot activate while its cooldown is running.")
+	room.restart()
+	check(player.get("max_action_points") == 6 and player.get("current_action_points") == 6,
+		"Retry restores the original AP pool.")
 
 
 func seed_normal_hit() -> void:
