@@ -175,16 +175,16 @@ Build toward three four-card paths in the same family. **Build the meter** cover
 
 Bleed scales with the target's maximum HP, including the extra health from elite tiers. If Poison is added later, give it flat damage per tick so the two effects scale differently.
 
-For the first Bleed test, start at 1% of the target's maximum HP per stack over four seconds. Each stack starts with four ticks of 0.25% max HP, one second apart. Use independent stacks and a starting cap of five per target. Carry fractional damage forward between ticks on the same enemy so small ticks still add up on targets such as the 70 HP Threadling. Bleed ticks are secondary damage.
+For the first Bleed test, start at 1% of the target's maximum HP per stack over four seconds. Each stack starts with four ticks of 0.25% max HP, one second apart. Stacks expire independently and have no per-target cap. Carry fractional damage forward between ticks on the same enemy so small ticks still add up on targets such as the 70 HP Threadling. Bleed ticks are secondary damage.
 
 | Rarity | Weave | First-rank design |
 | --- | --- | --- |
-| Common | **Draw Blood** | Direct attacks apply one Bleed stack per swing per target. |
+| Common | **Draw Blood** | Each direct attack rolls once per swing per target for a 10% chance to apply one Bleed stack. Add 10 percentage points per rank through rank X (100%). |
 | Rare | **Lingering Cut** | Each stack gains one tick, adding one second to the base duration at the normal tick rate. |
-| Epic | **Open Wound** | At four or more active stacks, Bleed ticks twice as fast. Each stack keeps its remaining damage total. |
+| Epic | **Open Wound** | While a target has at least five active stacks, its Bleed ticks at 2× speed. Further stacks keep adding their own damage at that tick rate. Each stack keeps its remaining damage total. |
 | Legendary | **Blood Debt** | When the remaining Bleed is enough to kill its target, it resolves immediately on that target. Excess damage expires. |
 
-Once the player has a Bleed source, the other three enter their eligible rarity pools. These numbers are starting values for Blue Shore testing.
+Once the player has a Bleed source, the other three enter their eligible rarity pools. Attack speed earns more rolls by landing more swings, and Draw Blood ranks increase the odds per swing. At four landed swings per second against one target, ranks I, V, and X average 0.4, 2, and 4 applications per second. Start testing Open Wound at five stacks so its faster ticks reward investment in application rate. Review the threshold with fast and slow weapons.
 
 ### Earlier offensive concepts
 
