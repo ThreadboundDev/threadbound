@@ -85,6 +85,9 @@ var _pelvis_index := -1
 var _left_upper_arm_index := -1
 var _left_hand_index := -1
 var _shield_plant_thrust := -1.0
+var _right_upper_arm_index := -1
+var _right_hand_index := -1
+var _rising_slash_angle := NAN
 var _pelvis_rest_y := 0.0
 var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
@@ -211,6 +214,7 @@ func _process(delta: float) -> void:
 	_apply_idle_sword_clearance(delta)
 	_apply_run_sword_arm_motion()
 	_apply_shield_plant_thrust()
+	_apply_rising_slash_sword()
 	_seat_master_wrists()
 	if _skeleton and _pelvis_index >= 0:
 		var pelvis_displacement := (
@@ -589,6 +593,45 @@ func play_air_attack(playback_speed: float) -> float:
 	return get_action_duration(action) / maxf(playback_speed, 0.01)
 
 
+func play_rising_slash(duration: float) -> void:
+	_cancel_upper_body_overlay()
+	_logical_animation = &"Rising_Slash"
+	_idle_elapsed = 0.0
+	var rate := get_action_duration(&"air_attack_up") / maxf(duration * base_playback_speed, 0.01)
+	# Reuse the aerial weight shift and drive the sword arm through its own sweep.
+	_play_action(&"air_attack_up", &"", 0.0, true, rate, 0.02)
+
+
+func set_rising_slash_angle(angle: float) -> void:
+	_rising_slash_angle = angle
+
+
+func _apply_rising_slash_sword() -> void:
+	if is_nan(_rising_slash_angle) or _right_upper_arm_index < 0 or _right_hand_index < 0:
+		return
+	var camera_plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
+	var shoulder := _skeleton.get_bone_global_pose(_right_upper_arm_index)
+	var offset := _skeleton.get_bone_global_pose(_right_hand_index).origin - shoulder.origin
+	# Chamber with the hand by the knee, then let the wrist carry the blade
+	# farther overhead than the arm itself at the top of the sweep.
+	var hand_angle := clampf(_rising_slash_angle * 0.64 + 0.07, -1.0, 1.08)
+	var reach := camera_plane.x * cos(hand_angle) - camera_plane.y * sin(hand_angle)
+	var depth := camera_plane.z * offset.dot(camera_plane.z)
+	var hand_target := reach * (offset - depth).length() + depth
+	if offset.length_squared() < 0.001 or hand_target.length_squared() < 0.001:
+		return
+	shoulder.basis = Basis(Quaternion(offset.normalized(), hand_target.normalized())) * shoulder.basis
+	_skeleton.set_bone_global_pose_override(_right_upper_arm_index, shoulder, 1.0, true)
+	var blade := _get_blade_model_points()
+	if blade.size() != 2:
+		return
+	var hand := _skeleton.get_bone_global_pose(_right_hand_index)
+	var blade_axis := (_skeleton.global_basis.inverse() * (blade[1] - blade[0])).normalized()
+	var blade_target := camera_plane.x * cos(_rising_slash_angle) - camera_plane.y * sin(_rising_slash_angle)
+	hand.basis = Basis(Quaternion(blade_axis, blade_target.normalized())) * hand.basis
+	_skeleton.set_bone_global_pose_override(_right_hand_index, hand, 1.0, true)
+
+
 func _apply_water_attack_blend(delta: float) -> void:
 	var clip := _clips.get(&"water_attack_move", &"") as StringName
 	if clip == &"" or not _lower_sampler_player:
@@ -961,6 +1004,8 @@ func _build_viewport() -> void:
 		_pelvis_index = _skeleton.find_bone("pelvis")
 		_left_upper_arm_index = _skeleton.find_bone("upper_arm.L")
 		_left_hand_index = _skeleton.find_bone("hand.L")
+		_right_upper_arm_index = _skeleton.find_bone("upper_arm.R")
+		_right_hand_index = _skeleton.find_bone("hand.R")
 		if _pelvis_index >= 0:
 			_pelvis_rest_y = _skeleton.get_bone_global_rest(_pelvis_index).origin.y
 		# Heel and toe contact points are on the model's authored ground plane.

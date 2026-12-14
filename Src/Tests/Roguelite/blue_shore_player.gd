@@ -23,6 +23,12 @@ const SHIELD_PLANT_WINDOW := 2.0
 const SHIELD_PLANT_IMPACT := 0.14
 const SHIELD_PLANT_ARMOR_END := 0.19
 const SHIELD_PLANT_RELEASE_END := 0.40
+const RISING_SLASH_HEIGHT := 1.5
+const RISING_SLASH_CONTACT_START := 0.055
+const RISING_SLASH_CONTACT_END := 0.22
+const RISING_SLASH_DURATION := 0.36
+const RISING_SLASH_REACH := 135.0
+const RISING_SLASH_ARC := 70.0
 
 enum BreakthroughState { INACTIVE, PAID_ROLL, FOLLOWUP }
 enum ShieldPlantPhase { INACTIVE, BRACING, CHARGED, RELEASING }
@@ -80,6 +86,9 @@ var _shield_plant_facing := 1
 var _shield_plant_charge := 0
 var _shield_plant_capacity := 1
 var _shield_plant_glow: Line2D
+var _rising_slash_active := false
+var _rising_slash_used := false
+var _rising_slash_ascent := false
 var _skill_first_target_id := 0
 var _last_overrun_cast := -1
 var _cross_stitch_left := 0.0
@@ -150,6 +159,10 @@ func _physics_process(delta: float) -> void:
 			_needle_enemy_cooldowns[enemy_id] = remaining
 	var previous_position := global_position
 	super._physics_process(delta)
+	if is_on_floor() and velocity.y >= 0.0:
+		_rising_slash_used = false
+	if velocity.y >= 0.0 or is_in_prototype_water():
+		_rising_slash_ascent = false
 	if is_instance_valid(_shield_plant_glow) and live_3d_visual:
 		var hand := live_3d_visual.get_shield_plant_offset()
 		if hand.is_finite():
@@ -185,6 +198,9 @@ func add_run_weave(id: StringName) -> void:
 
 func reset_run_weaves() -> void:
 	_run_generation += 1
+	_clear_rising_slash()
+	_rising_slash_used = false
+	_rising_slash_ascent = false
 	_clear_shield_plant()
 	for blast in find_children("ShieldPlantBlast*", "Polygon2D", false, false):
 		blast.hide()
@@ -353,7 +369,7 @@ func get_roll_cooldown() -> float:
 func can_start_dash() -> bool:
 	# Jump runs before dash input, while the body still has its last floor contact.
 	var leaving_floor := Input.is_action_just_pressed(&"Jump") and not is_zero_approx(velocity.y)
-	return _shield_plant_phase == ShieldPlantPhase.INACTIVE \
+	return not _rising_slash_active and _shield_plant_phase == ShieldPlantPhase.INACTIVE \
 		and (is_in_prototype_water() or (is_on_floor() and not leaving_floor)) and super.can_start_dash()
 
 
@@ -586,7 +602,8 @@ func _resolve_life_weaves_on_hit(damage: DamageData) -> void:
 
 
 func get_momentum_move_speed_multiplier() -> float:
-	return super.get_momentum_move_speed_multiplier() * (1.0 + _move_speed_weave_bonus())
+	var steering := 0.46 if _rising_slash_active else 1.0
+	return super.get_momentum_move_speed_multiplier() * (1.0 + _move_speed_weave_bonus()) * steering
 
 
 func get_swim_cruise_speed() -> float:
@@ -678,11 +695,129 @@ func start_attack(is_special := false) -> void:
 		if can_start_attack(true) and spend_action_points(neutral_special_action_point_cost):
 			_begin_shield_plant()
 		return
+	if is_special and Input.is_action_pressed(&"move_up") and not is_in_prototype_water():
+		if not _rising_slash_used and can_start_attack() and spend_action_points(neutral_special_action_point_cost):
+			_begin_rising_slash()
+		return
 	var was_attacking := is_attacking
 	var sequence := _attack_sequence
 	super.start_attack(is_special)
 	if not was_attacking and is_attacking and sequence == _attack_sequence:
 		_attack_sequence += 1
+
+
+func _begin_rising_slash() -> void:
+	if current_gloves and current_gloves.has_method("cancel_for_committed_attack"):
+		current_gloves.call("cancel_for_committed_attack")
+	var base_jump_speed := prototype_swim_exit_jump_speed
+	if current_boots is BaseBoots:
+		base_jump_speed = current_boots.base_jump_force
+	velocity.y = -base_jump_speed * sqrt(RISING_SLASH_HEIGHT)
+	velocity.x *= 0.46
+	coyote_timer = 0.0
+	is_wall_clinging = false
+	wall_cling_timer = 0.0
+	landing_animation_timer = 0.0
+	_rising_slash_active = true
+	_rising_slash_used = true
+	_rising_slash_ascent = true
+	_attack_sequence += 1
+	is_attacking = true
+	current_attack_is_special = true
+	attack_timer = 0.0
+	attack_cooldown_timer = player_stats.attack_cooldown
+	attack_active_started = false
+	attack_active_finished = false
+	_stance_transition_anim = &""
+	current_body_anim = "Rising_Slash"
+	attack_collision_polygon.polygon = _build_attack_sector_polygon(RISING_SLASH_ARC, RISING_SLASH_REACH)
+	var strike := DamageData.new()
+	strike.amount = maxi(1, roundi(player_stats.attack_damage * player_stats.skill_damage_multiplier * get_momentum_attack_damage_multiplier()))
+	strike.knockback = Vector2(65.0 * last_direction, -185.0)
+	strike.hitstun = 0.15
+	strike.hit_pause = 0.022
+	strike.is_melee = true
+	strike.use_receiver_screen_shake_fallback = false
+	attack_hitbox.damage = strike
+	update_equipment_facing()
+	if live_3d_visual:
+		live_3d_visual.play_rising_slash(RISING_SLASH_DURATION)
+		live_3d_visual.set_rising_slash_angle(deg_to_rad(132.0))
+	elif player_animation.sprite_frames.has_animation(&"Air_Double_Attack"):
+		player_animation.play(&"Air_Double_Attack")
+	AudioManager.play_sfx(&"player_jump", -6.0, 0.05)
+
+
+func _update_rising_slash(delta: float) -> void:
+	attack_timer += delta
+	attack_cooldown_timer = maxf(0.0, attack_cooldown_timer - delta)
+	var progress := clampf(inverse_lerp(RISING_SLASH_CONTACT_START, RISING_SLASH_CONTACT_END, attack_timer), 0.0, 1.0)
+	var swing_angle := lerpf(43.0, -111.0, progress)
+	if attack_timer < RISING_SLASH_CONTACT_START:
+		swing_angle = lerpf(132.0, 43.0, attack_timer / RISING_SLASH_CONTACT_START)
+	elif attack_timer > RISING_SLASH_CONTACT_END:
+		var recovery := smoothstep(RISING_SLASH_CONTACT_END, RISING_SLASH_DURATION, attack_timer)
+		swing_angle = lerpf(-111.0, -75.0, recovery)
+	var radians := deg_to_rad(swing_angle)
+	if live_3d_visual:
+		live_3d_visual.set_rising_slash_angle(radians)
+	var direction := Vector2(cos(radians) * last_direction, sin(radians))
+	attack_hitbox.global_transform = Transform2D(direction.angle(), $CollisionShape2D.global_position + Vector2(14 * last_direction, -14))
+	if not attack_active_started and attack_timer >= RISING_SLASH_CONTACT_START:
+		attack_active_started = true
+		attack_hitbox.enable()
+		AudioManager.play_sfx(&"player_smash_swing", -6.0, 0.04)
+	if not attack_active_finished and attack_timer >= RISING_SLASH_CONTACT_END:
+		attack_active_finished = true
+		attack_hitbox.disable()
+	_retry_active_attack_overlaps()
+	if attack_timer >= RISING_SLASH_DURATION:
+		_finish_cancelled_attack()
+
+
+func _finish_cancelled_attack() -> void:
+	_clear_rising_slash()
+	super._finish_cancelled_attack()
+
+
+func _clear_rising_slash() -> void:
+	if not _rising_slash_active:
+		return
+	_rising_slash_active = false
+	if live_3d_visual:
+		live_3d_visual.set_rising_slash_angle(NAN)
+
+
+func _get_current_gravity() -> float:
+	if _rising_slash_ascent and velocity.y < 0.0 and not is_in_prototype_water():
+		return gravity
+	return super._get_current_gravity()
+
+
+func consume_air_jump() -> void:
+	_rising_slash_ascent = false
+	super.consume_air_jump()
+
+
+func handle_wall_cling(delta: float) -> void:
+	if not _rising_slash_ascent:
+		super.handle_wall_cling(delta)
+
+
+func _is_attack_movement_committed() -> bool:
+	return not _rising_slash_active and super._is_attack_movement_committed()
+
+
+func _can_process_jump_input(attack_requested_this_frame: bool) -> bool:
+	return not _rising_slash_active and super._can_process_jump_input(attack_requested_this_frame)
+
+
+func get_sword_sweep_state() -> Dictionary:
+	if not _rising_slash_active:
+		return super.get_sword_sweep_state()
+	var phase := inverse_lerp(RISING_SLASH_CONTACT_START, RISING_SLASH_CONTACT_END, attack_timer)
+	return {"phase": phase, "radius": RISING_SLASH_REACH, "arc": RISING_SLASH_ARC,
+		"pose": attack_hitbox.global_transform, "reverse": last_direction < 0, "style": 0}
 
 
 func _process_one_way_drop_input(delta: float) -> void:
@@ -770,12 +905,15 @@ func _set_shield_plant_pose(pose: StringName, releasing: bool) -> void:
 
 
 func update_animations(dir: float) -> void:
-	if _shield_plant_phase == ShieldPlantPhase.BRACING or _shield_plant_phase == ShieldPlantPhase.RELEASING:
+	if _rising_slash_active or _shield_plant_phase == ShieldPlantPhase.BRACING or _shield_plant_phase == ShieldPlantPhase.RELEASING:
 		return
 	super.update_animations(dir)
 
 
 func update_combat_timers(delta: float) -> void:
+	if _rising_slash_active:
+		_update_rising_slash(delta)
+		return
 	if _shield_plant_phase == ShieldPlantPhase.INACTIVE:
 		super.update_combat_timers(delta)
 		return
@@ -887,6 +1025,8 @@ func _on_damaged(damage: DamageData) -> void:
 	if not is_attacking or not current_attack_is_special or attack_active_finished \
 			or _skill_armor_spent_sequence == _attack_sequence or _last_incoming_hit_blocked \
 			or health_component.current_health <= 0:
+		_clear_rising_slash()
+		_rising_slash_ascent = false
 		if _shield_plant_phase in [ShieldPlantPhase.BRACING, ShieldPlantPhase.RELEASING]:
 			_clear_shield_plant()
 		super._on_damaged(damage)
@@ -900,6 +1040,8 @@ func _on_damaged(damage: DamageData) -> void:
 
 
 func _on_died(damage: DamageData) -> void:
+	_clear_rising_slash()
+	_rising_slash_ascent = false
 	_clear_shield_plant()
 	_clear_echo_strikes()
 	super._on_died(damage)
@@ -1456,7 +1598,11 @@ func _run_damage_multiplier(empowered: bool) -> float:
 
 
 func modify_outgoing_hit_damage(damage: DamageData, target_hurtbox: HurtboxComponent) -> DamageData:
-	var modified := super.modify_outgoing_hit_damage(damage, target_hurtbox)
+	var modified := damage
+	if _rising_slash_active and target_hurtbox:
+		modified.hit_position = _get_hurtbox_feedback_position(target_hurtbox)
+	else:
+		modified = super.modify_outgoing_hit_damage(damage, target_hurtbox)
 	if not target_hurtbox or not is_instance_valid(target_hurtbox.hurtbox_owner):
 		return modified
 	if target_hurtbox.hurtbox_owner.is_in_group("enemies"):

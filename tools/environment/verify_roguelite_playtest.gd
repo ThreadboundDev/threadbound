@@ -176,6 +176,7 @@ func verify() -> void:
 	await verify_dash_weaves()
 	await verify_skill_stagger_protection()
 	await verify_shield_plant()
+	await verify_rising_slash()
 	await verify_skill_damage_weaves()
 	await verify_ap_weaves()
 	await verify_resistance_foundation()
@@ -1803,6 +1804,106 @@ func skill_test_hit(target: Node2D, amount: int, feedback_point := Vector2.INF) 
 	var before: int = target_health.current_health
 	target_health.apply_damage(damage)
 	return before - target_health.current_health
+
+
+func verify_rising_slash() -> void:
+	var spawns_were_paused: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(720, 730))
+	var launch_height := player.global_position.y
+	var base_speed: float = player.get("current_boots").base_jump_force
+	var base_gravity: float = player.get("gravity")
+	var expected_height := 1.5 * base_speed * base_speed / (2.0 * base_gravity)
+	var ap: int = player.get("current_action_points")
+	var air_jumps: int = player.get("air_jumps_remaining")
+	player.set("last_direction", 1)
+	var flyer := make_rising_slash_target(player.global_position + Vector2(61, -220))
+	var behind := make_rising_slash_target(player.global_position + Vector2(-130, -138))
+	seed_normal_hit()
+	await press_rising_slash()
+	check(player.get("_rising_slash_active") and player.get("current_action_points") == ap - 2 and player.velocity.y < 0.0,
+		"Up + Special launches from the ground and spends two AP.")
+	check(player.get("air_jumps_remaining") == air_jumps, "Rising Slash preserves the ordinary air jump.")
+	var visual: Node = player.get("live_3d_visual")
+	await frames(1)
+	var low_blade: PackedVector2Array = visual.call("_get_blade_world_points")
+	await frames(9)
+	var high_blade: PackedVector2Array = visual.call("_get_blade_world_points")
+	check(low_blade.size() == 2 and high_blade.size() == 2 and low_blade[1].y > low_blade[0].y
+		and high_blade[1].y < high_blade[0].y, "The equipped sword sweeps from below its grip to above it.")
+	await capture("blue-shore-rising-slash")
+	var actual_height := await measure_rising_slash_apex(launch_height)
+	check(absf(actual_height - expected_height) < 0.05 * expected_height,
+		"Ground launch reaches 1.5 base jump heights (%.1f of %.1f px)." % [actual_height, expected_height])
+	var strike_damage: int = player.get("attack_hitbox").damage.amount
+	check(flyer.get_node("HealthComponent").current_health == 1000 - strike_damage and behind.get_node("HealthComponent").current_health == 1000,
+		"The sword hits the elevated target once and leaves the target behind it untouched.")
+	var ground_height := actual_height
+	var sequence: int = player.get("_attack_sequence")
+	ap = player.get("current_action_points")
+	await press_rising_slash()
+	check(player.get("_attack_sequence") == sequence and player.get("current_action_points") == ap,
+		"A ground-started Rising Slash spends the use for that same airtime.")
+	action(&"Jump", true)
+	await frames(3)
+	action(&"Jump", false)
+	check(player.get("air_jumps_remaining") == air_jumps - 1 and player.velocity.y < 0.0,
+		"The normal air jump remains usable after Rising Slash recovery.")
+	for _tick in 110:
+		if player.is_on_floor():
+			break
+		await frames(1)
+	check(player.is_on_floor() and not player.get("_rising_slash_used"), "Landing restores the special use.")
+	flyer.queue_free()
+	behind.queue_free()
+
+	room.restart()
+	await move_to(Vector2(720, 730))
+	player.global_position.y -= 125.0
+	player.reset_physics_interpolation()
+	player.velocity.y = 380.0
+	await frames(2)
+	launch_height = player.global_position.y
+	check(not player.is_on_floor() and player.velocity.y > 0.0, "The midair fixture starts on a real descent.")
+	await press_rising_slash()
+	check(player.get("_rising_slash_active") and player.velocity.y < -base_speed, "Midair Rising Slash replaces falling velocity with its upward takeoff.")
+	actual_height = await measure_rising_slash_apex(launch_height)
+	check(absf(actual_height - expected_height) < 0.07 * expected_height,
+		"The falling cast reaches the same height from its cast point (%.1f of %.1f px)." % [actual_height, expected_height])
+	print("RISING SLASH HEIGHT: %.1f ground, %.1f midair, %.1f target px" % [ground_height, actual_height, expected_height])
+	room.restart()
+	room.spawns_paused = spawns_were_paused
+
+
+func make_rising_slash_target(point: Vector2) -> Node2D:
+	var target := make_crit_target(point)
+	var hurtbox := target.get_node("Hurtbox") as Area2D
+	hurtbox.collision_layer = 2
+	var collision := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 23.0
+	collision.shape = circle
+	hurtbox.add_child(collision)
+	return target
+
+
+func press_rising_slash() -> void:
+	action(&"move_up", true)
+	action(&"SpecialAttack", true)
+	await frames(2)
+	action(&"SpecialAttack", false)
+	action(&"move_up", false)
+
+
+func measure_rising_slash_apex(start_y: float) -> float:
+	var apex := player.global_position.y
+	for _tick in 48:
+		if player.velocity.y >= 0.0:
+			break
+		await frames(1)
+		apex = minf(apex, player.global_position.y)
+	return start_y - apex
 
 
 func verify_shield_plant() -> void:
