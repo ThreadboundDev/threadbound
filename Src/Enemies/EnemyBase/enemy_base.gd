@@ -577,7 +577,8 @@ func _on_damaged(damage: DamageData) -> void:
 			* stats.incoming_knockback_multiplier
 		)
 
-	velocity = knockback
+	if not damage.suppress_knockback:
+		velocity = knockback
 	_play_hurt_visual_recoil(damage)
 	start_attack_cooldown(0.45)
 	_pending_hurt_duration = (

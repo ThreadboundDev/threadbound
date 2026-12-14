@@ -862,7 +862,8 @@ func _on_damaged(damage: DamageData) -> void:
 			sign(global_position.x - source_node.global_position.x) * stats.knockback_strength,
 			-70.0
 		) * stats.incoming_knockback_multiplier
-	velocity = knockback
+	if not damage.suppress_knockback:
+		velocity = knockback
 	start_attack_cooldown(0.45)
 	_pending_hurt_duration = stagger_duration
 	if state_machine.current_state_name != &"Dead":

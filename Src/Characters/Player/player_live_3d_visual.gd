@@ -84,6 +84,7 @@ var _skeleton: Skeleton3D
 var _pelvis_index := -1
 var _left_upper_arm_index := -1
 var _left_hand_index := -1
+var _shield_plant_thrust := -1.0
 var _pelvis_rest_y := 0.0
 var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
@@ -209,6 +210,7 @@ func _process(delta: float) -> void:
 	_apply_grapple_aim_override()
 	_apply_idle_sword_clearance(delta)
 	_apply_run_sword_arm_motion()
+	_apply_shield_plant_thrust()
 	_seat_master_wrists()
 	if _skeleton and _pelvis_index >= 0:
 		var pelvis_displacement := (
@@ -499,6 +501,43 @@ func play_block_impact(crouched: bool) -> void:
 	)
 
 
+func play_shield_plant_pose(releasing: bool) -> void:
+	_cancel_upper_body_overlay()
+	_logical_animation = &"Shield_Plant_Release" if releasing else &"Shield_Plant"
+	if releasing:
+		_play_action(&"crouch_block_idle_1", &"", 0.0, true, 1.0, 0.06)
+		set_shield_plant_thrust(0.0)
+	else:
+		var enter_speed := get_action_duration(&"crouch_block_1") / (0.12 * base_playback_speed)
+		_play_action(&"crouch_block_1", &"crouch_block_idle_1", 0.0, true, enter_speed, 0.04)
+		set_shield_plant_thrust(-1.0)
+
+
+func set_shield_plant_thrust(progress: float) -> void:
+	_shield_plant_thrust = progress
+
+
+func _apply_shield_plant_thrust() -> void:
+	if _shield_plant_thrust < 0.0 or _left_upper_arm_index < 0 or _left_hand_index < 0:
+		return
+	# Wind back, drive the shield through the impact beat, then return to guard.
+	# Camera right is the forward side of the rig before its 2D display is mirrored.
+	var phase := _shield_plant_thrust
+	var reach := -0.11 * sin(clampf(phase / 0.20, 0.0, 1.0) * PI * 0.5)
+	if phase > 0.20:
+		reach = lerpf(-0.11, 0.32, smoothstep(0.20, 0.35, phase))
+	if phase > 0.48:
+		reach = 0.32 * (1.0 - smoothstep(0.48, 1.0, phase))
+	var shoulder := _skeleton.get_bone_global_pose(_left_upper_arm_index)
+	var shoulder_to_hand := _skeleton.get_bone_global_pose(_left_hand_index).origin - shoulder.origin
+	var forward := (_skeleton.global_basis.inverse() * _camera.global_basis.x).normalized()
+	var target := shoulder_to_hand + forward * reach + Vector3.UP * maxf(reach, 0.0) * 0.24
+	if shoulder_to_hand.length_squared() > 0.001 and target.length_squared() > 0.001:
+		var rotation := Quaternion(shoulder_to_hand.normalized(), target.normalized())
+		shoulder.basis = Basis(rotation) * shoulder.basis
+		_skeleton.set_bone_global_pose_override(_left_upper_arm_index, shoulder, 1.0, true)
+
+
 func play_hurt(heavy: bool, crouched: bool) -> void:
 	_cancel_upper_body_overlay()
 	_logical_animation = &"Hurt"
@@ -620,7 +659,18 @@ func get_grapple_origin_player_offset() -> Vector2:
 		var equipment_origin := equipment_visuals.get_grapple_origin()
 		if equipment_origin.is_finite():
 			hand_world = equipment_origin
-	var viewport_point := _camera.unproject_position(hand_world)
+	return _project_attachment_to_player(hand_world)
+
+
+func get_shield_plant_offset() -> Vector2:
+	if not _skeleton or _left_hand_index < 0 or not _camera or not _display:
+		return Vector2.INF
+	var hand := _skeleton.get_bone_global_pose(_left_hand_index).origin
+	return _project_attachment_to_player(_skeleton.to_global(hand))
+
+
+func _project_attachment_to_player(world_point: Vector3) -> Vector2:
+	var viewport_point := _camera.unproject_position(world_point)
 	var sprite_point := (
 		viewport_point
 		- Vector2(_viewport.size) * 0.5

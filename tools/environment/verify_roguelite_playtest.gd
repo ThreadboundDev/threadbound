@@ -175,6 +175,7 @@ func verify() -> void:
 	await verify_jump_weaves()
 	await verify_dash_weaves()
 	await verify_skill_stagger_protection()
+	await verify_shield_plant()
 	await verify_skill_damage_weaves()
 	await verify_ap_weaves()
 	await verify_resistance_foundation()
@@ -1802,6 +1803,144 @@ func skill_test_hit(target: Node2D, amount: int, feedback_point := Vector2.INF) 
 	var before: int = target_health.current_health
 	target_health.apply_damage(damage)
 	return before - target_health.current_health
+
+
+func verify_shield_plant() -> void:
+	var spawns_were_paused: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var initial_ap: int = player.get("current_action_points")
+	await press_shield_plant()
+	check(player.get("_shield_plant_phase") == 1 and player.get("current_action_points") == initial_ap - 2,
+		"Down + Special enters Shield Plant and spends the base two AP.")
+	await frames(11)
+	await capture("blue-shore-shield-plant-brace")
+	await frames(122)
+	check(player.get("_shield_plant_phase") == 0 and not player.find_child("ShieldPlantBlast*", false, false),
+		"An empty shield expires quietly.")
+
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, player.global_position + Vector2(90, 0), roaming)
+	var boss: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, player.global_position + Vector2(158, 0), roaming)
+	boss.add_to_group(&"bosses")
+	for target in [enemy, boss]:
+		target.set_physics_process(false)
+		target.state_machine.set_physics_process(false)
+		target.health_component.configure(1000)
+		target.health_component.invincible_after_hit = 0.0
+	var hurtbox := player.get_node("Hurtbox") as Area2D
+	var starting_iframes: float = health.invincible_after_hit
+	health.invincible_after_hit = 0.0
+	var starting_hp: int = health.current_health
+	await press_shield_plant()
+	var cap: int = player.get("_shield_plant_capacity")
+	var hit := DamageData.new()
+	hit.amount = cap + 40
+	hit.is_melee = true
+	hit.hit_pause = 0.0
+	hit.source = enemy
+	hit.knockback = Vector2(-120.0, -40.0)
+	hurtbox.receive_hit(hit)
+	check(health.current_health == starting_hp and player.get("_shield_plant_charge") == cap
+		and player.get("_shield_plant_phase") == 3, "A large frontal hit is fully blocked and starts an immediate full release.")
+	hit.amount = 5
+	hurtbox.receive_hit(hit)
+	check(health.current_health < starting_hp and not player.get("is_hurt") and player.get("_shield_plant_phase") == 3,
+		"A hit during the retaliation costs HP while its one-hit armor preserves the blast.")
+	for _tick in 18:
+		if enemy.health_component.current_health < 1000:
+			break
+		await frames(1)
+	var full_blast := player.find_child("ShieldPlantBlast*", false, false) as Polygon2D
+	var full_reach := full_blast.polygon[2].x if full_blast else 0.0
+	check(full_blast != null and enemy.health_component.current_health == 1000 - cap and enemy.velocity.x > 0,
+		"The full blast deals capped damage and pushes a live Loomkin away.")
+	check(boss.health_component.current_health == 1000 - cap and boss.velocity.is_zero_approx(),
+		"Targets flagged as bosses take blast damage without moving.")
+	await capture("blue-shore-shield-plant-blast")
+	await frames(5)
+	hurtbox.receive_hit(hit)
+	check(player.get("is_hurt"), "Retaliation recovery is interruptible.")
+
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var distant: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, player.global_position + Vector2(282, 0), roaming)
+	distant.set_physics_process(false)
+	distant.state_machine.set_physics_process(false)
+	distant.health_component.configure(1000)
+	var close_target := make_crit_target(player.global_position + Vector2(80, -50))
+	var close_hurtbox := close_target.get_node("Hurtbox") as Area2D
+	close_hurtbox.collision_layer = 2
+	var close_shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 12.0
+	close_shape.shape = circle
+	close_hurtbox.add_child(close_shape)
+	hit.source = distant
+	starting_hp = health.current_health
+	await press_shield_plant()
+	hurtbox.receive_hit(hit)
+	check(health.current_health == starting_hp and player.get("_shield_plant_charge") > 0
+		and player.get("_shield_plant_phase") == 2 and not player.get("is_attacking"),
+		"A small hit is fully blocked and the player can move while the shield holds a partial charge.")
+	await frames(65)
+	check(not player.find_child("ShieldPlantBlast*", false, false), "A partial charge waits for the original timer.")
+	for _tick in 85:
+		if player.find_child("ShieldPlantBlast*", false, false):
+			break
+		await frames(1)
+	var partial_blast := player.find_child("ShieldPlantBlast*", false, false) as Polygon2D
+	check(partial_blast != null and partial_blast.polygon[2].x < full_reach
+		and distant.health_component.current_health == 1000 and close_hurtbox.health_component.current_health < 1000,
+		"The timed partial blast damages a close target and falls short of the distant target.")
+	close_target.queue_free()
+
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var rear := Node2D.new()
+	room.add_child(rear)
+	rear.global_position = player.global_position - Vector2(100, 0)
+	hit.source = rear
+	starting_hp = health.current_health
+	await press_shield_plant()
+	hurtbox.receive_hit(hit)
+	check(health.current_health < starting_hp and player.get("_shield_plant_charge") == 0,
+		"A rear hit bypasses Shield Plant.")
+
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var left_target: Node2D = room._spawn_enemy(room.EnemyRole.LOOMKIN, player.global_position - Vector2(100, 0), roaming)
+	left_target.set_physics_process(false)
+	left_target.state_machine.set_physics_process(false)
+	left_target.health_component.configure(1000)
+	rear.global_position = player.global_position + Vector2(100, 0)
+	starting_hp = health.current_health
+	await press_shield_plant(-1)
+	hit.amount = cap + 40
+	hit.is_melee = false
+	hit.knockback = Vector2(120.0, 0.0)
+	hurtbox.receive_hit(hit)
+	for _tick in 18:
+		if left_target.health_component.current_health < 1000:
+			break
+		await frames(1)
+	check(health.current_health == starting_hp and left_target.health_component.current_health == 1000 - cap
+		and left_target.velocity.x < 0.0, "A shot arriving from the left can charge a mirrored blast even if its shooter is on the right.")
+	rear.queue_free()
+	health.invincible_after_hit = starting_iframes
+	room.restart()
+	room.spawns_paused = spawns_were_paused
+
+
+func press_shield_plant(facing := 1) -> void:
+	player.set("last_direction", facing)
+	action(&"move_down", true)
+	action(&"SpecialAttack", true)
+	await frames(2)
+	action(&"SpecialAttack", false)
+	action(&"move_down", false)
 
 
 func verify_skill_stagger_protection() -> void:

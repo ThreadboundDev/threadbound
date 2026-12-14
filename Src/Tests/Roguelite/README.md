@@ -8,6 +8,7 @@ The upper-right spindle shows elapsed run time. The badge below advances through
 - **P** pauses or resumes spawning and its timer while play continues. The normal game pause also freezes spawning.
 - **T** advances the difficulty clock by **5 minutes**. New arrivals reflect the new difficulty so you can jump straight to later tiers.
 - **Y** opens a Weave offer on demand. Choose with **1–3** or move focus and confirm on a controller. Mouse clicks leave the offer open.
+- **Down + Special** (**S + Q** or **left stick down + Y** on an Xbox controller) uses Shield Plant on land for two AP. Face the incoming hit to catch it. The counter fires at full charge or after two seconds, grows with absorbed damage, and pushes regular enemies away.
 - **Shift+Y** offers Perfect Severance, Unraveling, and Keen Stitch for repeatable crit testing. Once a Weave reaches its rank limit, ordinary rolls fill the available slots.
 - Click **Dev Weaves** in the run HUD to add ranks from the full list without spending EXP. The list stays open for repeated picks and displays the current rank. **Resume run** closes it.
 - In **Dev Weaves**, **Start 50-minute test** starts a fresh run at 50:00 with 1× spawns and 62 ranks across Poison, Bleed, attack, crit, and defense. It starts at the landing with the EXP cost of a 62-pick run. **R** returns to a fresh run at 00:00.

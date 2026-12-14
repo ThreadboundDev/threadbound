@@ -19,8 +19,13 @@ const ROLL_EXIT_STEP := 12
 const ROLL_EXIT_RANGE := 180
 const MOMENTUM_LOSS_REFERENCE_DAMAGE := 25.0
 const MOMENTUM_LOSS_FRACTION_CAP := 0.60
+const SHIELD_PLANT_WINDOW := 2.0
+const SHIELD_PLANT_IMPACT := 0.14
+const SHIELD_PLANT_ARMOR_END := 0.19
+const SHIELD_PLANT_RELEASE_END := 0.40
 
 enum BreakthroughState { INACTIVE, PAID_ROLL, FOLLOWUP }
+enum ShieldPlantPhase { INACTIVE, BRACING, CHARGED, RELEASING }
 
 class BleedStack:
 	var next_tick: float
@@ -69,6 +74,12 @@ var _last_echo_attack := -1
 var _echo_clip_range := Vector2.ZERO
 var _skill_cast_sequence := -1
 var _skill_armor_spent_sequence := -1
+var _shield_plant_phase := ShieldPlantPhase.INACTIVE
+var _shield_plant_left := 0.0
+var _shield_plant_facing := 1
+var _shield_plant_charge := 0
+var _shield_plant_capacity := 1
+var _shield_plant_glow: Line2D
 var _skill_first_target_id := 0
 var _last_overrun_cast := -1
 var _cross_stitch_left := 0.0
@@ -139,6 +150,11 @@ func _physics_process(delta: float) -> void:
 			_needle_enemy_cooldowns[enemy_id] = remaining
 	var previous_position := global_position
 	super._physics_process(delta)
+	if is_instance_valid(_shield_plant_glow) and live_3d_visual:
+		var hand := live_3d_visual.get_shield_plant_offset()
+		if hand.is_finite():
+			_shield_plant_glow.position = hand + Vector2(3.0 * last_direction, 0.0)
+			_shield_plant_glow.scale.x = last_direction
 	if _roll_needs_overlap_check:
 		_update_roll_overlap()
 	_update_life_weaves(delta)
@@ -169,6 +185,10 @@ func add_run_weave(id: StringName) -> void:
 
 func reset_run_weaves() -> void:
 	_run_generation += 1
+	_clear_shield_plant()
+	for blast in find_children("ShieldPlantBlast*", "Polygon2D", false, false):
+		blast.hide()
+		blast.queue_free()
 	weave_ranks.clear()
 	_bleed_targets.clear()
 	_poison.clear()
@@ -333,7 +353,8 @@ func get_roll_cooldown() -> float:
 func can_start_dash() -> bool:
 	# Jump runs before dash input, while the body still has its last floor contact.
 	var leaving_floor := Input.is_action_just_pressed(&"Jump") and not is_zero_approx(velocity.y)
-	return (is_in_prototype_water() or (is_on_floor() and not leaving_floor)) and super.can_start_dash()
+	return _shield_plant_phase == ShieldPlantPhase.INACTIVE \
+		and (is_in_prototype_water() or (is_on_floor() and not leaving_floor)) and super.can_start_dash()
 
 
 func get_dash_duration(default_duration: float) -> float:
@@ -632,16 +653,14 @@ func modify_accepted_incoming_health_hit(damage: DamageData) -> DamageData:
 		var absorbed := damage.duplicate_for_hit(damage.source, damage.hit_position)
 		absorbed.amount = 0
 		return absorbed
-	if not weave_ranks.has(Weaves.IRON_WEAVE):
-		return damage
-	if _iron_weave_cooldown <= 0.0:
+	if weave_ranks.has(Weaves.IRON_WEAVE) and _iron_weave_cooldown <= 0.0:
 		_iron_weave_cooldown = Weaves.IRON_WEAVE_COOLDOWN
 		iron_brace_left = Weaves.IRON_WEAVE_DURATION
-	if iron_brace_left <= 0.0:
-		return damage
-	var braced := damage.duplicate_for_hit(damage.source, damage.hit_position)
-	braced.amount = maxi(1, roundi(damage.amount * (1.0 - get_effective_resistance_mitigation())))
-	return braced
+	if iron_brace_left > 0.0 and weave_ranks.has(Weaves.IRON_WEAVE):
+		var braced := damage.duplicate_for_hit(damage.source, damage.hit_position)
+		braced.amount = maxi(1, roundi(damage.amount * (1.0 - get_effective_resistance_mitigation())))
+		damage = braced
+	return _try_shield_plant_block(damage)
 
 
 func _guarded_step_bonus() -> int:
@@ -653,6 +672,12 @@ func _mending_heal_amount() -> int:
 
 
 func start_attack(is_special := false) -> void:
+	if _shield_plant_phase != ShieldPlantPhase.INACTIVE:
+		return
+	if is_special and Input.is_action_pressed(&"move_down") and not is_in_prototype_water():
+		if can_start_attack(true) and spend_action_points(neutral_special_action_point_cost):
+			_begin_shield_plant()
+		return
 	var was_attacking := is_attacking
 	var sequence := _attack_sequence
 	super.start_attack(is_special)
@@ -660,10 +685,210 @@ func start_attack(is_special := false) -> void:
 		_attack_sequence += 1
 
 
+func _process_one_way_drop_input(delta: float) -> void:
+	if Input.is_action_pressed(&"move_down") and Input.is_action_just_pressed(&"SpecialAttack") \
+			and not is_in_prototype_water():
+		_one_way_down_tap_timer = 0.0
+		return
+	super._process_one_way_drop_input(delta)
+
+
+func _begin_shield_plant() -> void:
+	if current_gloves and current_gloves.has_method("cancel_for_committed_attack"):
+		current_gloves.call("cancel_for_committed_attack")
+	_shield_plant_facing = last_direction
+	_shield_plant_left = SHIELD_PLANT_WINDOW
+	_shield_plant_capacity = maxi(1, roundi(player_stats.attack_damage * (1.0 + _weave_bonus(Weaves.REINFORCED_THREAD))))
+	_shield_plant_phase = ShieldPlantPhase.BRACING
+	attack_cooldown_timer = player_stats.attack_cooldown / maxf(0.1, get_momentum_attack_speed_multiplier())
+	_set_shield_plant_pose(&"Shield_Plant", false)
+	_shield_plant_glow = Line2D.new()
+	_shield_plant_glow.name = "ShieldPlantCharge"
+	_shield_plant_glow.z_index = 2
+	_shield_plant_glow.position = Vector2(30.0 * _shield_plant_facing, -46.0)
+	_shield_plant_glow.scale.x = _shield_plant_facing
+	_shield_plant_glow.points = PackedVector2Array([Vector2(0, -22), Vector2(12, -17), Vector2(17, -7), Vector2(17, 7), Vector2(12, 17), Vector2(0, 22)])
+	_shield_plant_glow.width = 3.0
+	_shield_plant_glow.antialiased = true
+	_shield_plant_glow.default_color = Color(1.0, 0.83, 0.46, 0.68)
+	add_child(_shield_plant_glow)
+
+
+func _try_shield_plant_block(damage: DamageData) -> DamageData:
+	if _shield_plant_phase != ShieldPlantPhase.BRACING or damage.amount <= 0 or damage.is_damage_over_time():
+		return damage
+	var from_x := damage.hit_position.x - global_position.x
+	if damage.is_melee and is_instance_valid(damage.source) and damage.source is Node2D:
+		from_x = damage.source.global_position.x - global_position.x
+	elif not damage.is_melee and absf(damage.knockback.x) > 1.0:
+		# Crossing projectiles use their travel direction, even after the shooter moves.
+		from_x = -damage.knockback.x
+	if from_x * _shield_plant_facing <= 0.0:
+		return damage
+	var blocked := damage.duplicate_for_hit(damage.source, damage.hit_position)
+	blocked.amount = 0
+	_shield_plant_charge = mini(damage.amount, _shield_plant_capacity)
+	if _shield_plant_charge == _shield_plant_capacity:
+		_release_shield_plant()
+	else:
+		_shield_plant_phase = ShieldPlantPhase.CHARGED
+		is_attacking = false
+		attack_active_finished = true
+		_shield_plant_glow.width = 4.0
+		_shield_plant_glow.default_color = Color("ffcf73")
+	AudioManager.play_sfx(&"player_smash_impact", -10.0, 0.05)
+	CombatFeedback.hit_pause(self, 0.025)
+	return blocked
+
+
+func _release_shield_plant() -> void:
+	_shield_plant_phase = ShieldPlantPhase.RELEASING
+	_attack_sequence += 1
+	if is_instance_valid(_shield_plant_glow):
+		_shield_plant_glow.width = 5.0
+		_shield_plant_glow.default_color = Color("ffe8b1")
+	_set_shield_plant_pose(&"Shield_Plant_Release", true)
+	AudioManager.play_sfx(&"player_smash_swing", -5.0, 0.04)
+
+
+func _set_shield_plant_pose(pose: StringName, releasing: bool) -> void:
+	last_direction = _shield_plant_facing
+	velocity.x = 0.0
+	is_attacking = true
+	current_attack_is_special = releasing
+	current_attack_is_spin = false
+	attack_timer = 0.0
+	attack_active_started = false
+	attack_active_finished = false
+	_stance_transition_anim = &""
+	if player_animation.sprite_frames.has_animation(&"Crouch_Block_Idle"):
+		player_animation.play(&"Crouch_Block_Idle")
+	current_body_anim = String(pose)
+	update_equipment_facing()
+	if live_3d_visual:
+		live_3d_visual.play_shield_plant_pose(releasing)
+
+
+func update_animations(dir: float) -> void:
+	if _shield_plant_phase == ShieldPlantPhase.BRACING or _shield_plant_phase == ShieldPlantPhase.RELEASING:
+		return
+	super.update_animations(dir)
+
+
+func update_combat_timers(delta: float) -> void:
+	if _shield_plant_phase == ShieldPlantPhase.INACTIVE:
+		super.update_combat_timers(delta)
+		return
+	if _shield_plant_phase == ShieldPlantPhase.CHARGED:
+		super.update_combat_timers(delta)
+	if _shield_plant_phase != ShieldPlantPhase.RELEASING:
+		_shield_plant_left -= delta
+		if _shield_plant_left <= 0.0:
+			if _shield_plant_charge > 0:
+				_release_shield_plant()
+			else:
+				_clear_shield_plant()
+		return
+	attack_timer += delta
+	if live_3d_visual:
+		live_3d_visual.set_shield_plant_thrust(attack_timer / SHIELD_PLANT_RELEASE_END)
+	if not attack_active_started and attack_timer >= SHIELD_PLANT_IMPACT:
+		attack_active_started = true
+		_emit_shield_plant_blast()
+	attack_active_finished = attack_timer >= SHIELD_PLANT_ARMOR_END
+	if attack_timer >= SHIELD_PLANT_RELEASE_END:
+		_clear_shield_plant()
+
+
+func _clear_shield_plant() -> void:
+	if _shield_plant_phase == ShieldPlantPhase.BRACING or _shield_plant_phase == ShieldPlantPhase.RELEASING:
+		is_attacking = false
+		current_attack_is_special = false
+	if is_instance_valid(_shield_plant_glow):
+		_shield_plant_glow.queue_free()
+	_shield_plant_glow = null
+	if live_3d_visual:
+		live_3d_visual.set_shield_plant_thrust(-1.0)
+	_shield_plant_phase = ShieldPlantPhase.INACTIVE
+	_shield_plant_charge = 0
+	_shield_plant_left = 0.0
+
+
+func _emit_shield_plant_blast() -> void:
+	var strength := float(_shield_plant_charge) / _shield_plant_capacity
+	var reach := lerpf(105.0, 225.0, strength)
+	var half_width := lerpf(40.0, 94.0, strength)
+	var origin := global_position + Vector2(20.0 * _shield_plant_facing, -50.0)
+	var points := PackedVector2Array([
+		Vector2(0.0, -26.0), Vector2(reach * 0.73, -half_width), Vector2(reach, -half_width * 0.58),
+		Vector2(reach, half_width * 0.58), Vector2(reach * 0.73, half_width), Vector2(0.0, 26.0),
+	])
+	var blast_transform := Transform2D(Vector2(_shield_plant_facing, 0.0), Vector2.DOWN, origin)
+	var shape := ConvexPolygonShape2D.new()
+	shape.points = points
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = blast_transform
+	query.collision_mask = attack_hitbox.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var struck := {}
+	for result in get_world_2d().direct_space_state.intersect_shape(query, 128):
+		var hurtbox := result.collider as HurtboxComponent
+		if not hurtbox or not is_instance_valid(hurtbox.hurtbox_owner):
+			continue
+		var enemy := hurtbox.hurtbox_owner
+		if not enemy.is_in_group(&"enemies") or struck.has(enemy):
+			continue
+		struck[enemy] = true
+		var damage := DamageData.new()
+		damage.source = self
+		damage.hit_position = _get_hurtbox_feedback_position(hurtbox)
+		damage.amount = _shield_plant_charge
+		damage.is_secondary = true
+		damage.hit_pause = 0.0
+		damage.use_receiver_screen_shake_fallback = false
+		damage.suppress_knockback = enemy is ProtoWeaver or enemy.is_in_group(&"bosses")
+		if not damage.suppress_knockback:
+			damage.knockback = Vector2(510.0 * _shield_plant_facing, -105.0)
+			damage.hitstun = 0.24
+		hurtbox.receive_hit(damage)
+	_show_shield_plant_blast(blast_transform, points)
+	AudioManager.play_sfx(&"player_smash_impact", -6.0, 0.08)
+	CombatFeedback.screen_shake(self, lerpf(1.0, 2.8, strength), 0.10)
+
+
+func _show_shield_plant_blast(pose: Transform2D, points: PackedVector2Array) -> void:
+	if is_instance_valid(_shield_plant_glow):
+		_shield_plant_glow.hide()
+	var blast := Polygon2D.new()
+	blast.name = "ShieldPlantBlast"
+	blast.top_level = true
+	blast.z_index = 3
+	blast.transform = pose
+	blast.polygon = points
+	blast.color = Color(1.0, 0.69, 0.29, 0.24)
+	add_child(blast, true)
+	blast.reset_physics_interpolation()
+	var wave := Line2D.new()
+	wave.points = points.slice(1, 5)
+	wave.width = 7.0
+	wave.antialiased = true
+	wave.default_color = Color("ffe6a6")
+	wave.scale.x = 0.18
+	blast.add_child(wave)
+	var fade := blast.create_tween().set_parallel(true)
+	fade.tween_property(wave, "scale:x", 1.0, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	fade.tween_property(blast, "modulate:a", 0.0, 0.28)
+	fade.chain().tween_callback(blast.queue_free)
+
+
 func _on_damaged(damage: DamageData) -> void:
 	if not is_attacking or not current_attack_is_special or attack_active_finished \
 			or _skill_armor_spent_sequence == _attack_sequence or _last_incoming_hit_blocked \
 			or health_component.current_health <= 0:
+		if _shield_plant_phase in [ShieldPlantPhase.BRACING, ShieldPlantPhase.RELEASING]:
+			_clear_shield_plant()
 		super._on_damaged(damage)
 		return
 	_skill_armor_spent_sequence = _attack_sequence
@@ -675,6 +900,7 @@ func _on_damaged(damage: DamageData) -> void:
 
 
 func _on_died(damage: DamageData) -> void:
+	_clear_shield_plant()
 	_clear_echo_strikes()
 	super._on_died(damage)
 
