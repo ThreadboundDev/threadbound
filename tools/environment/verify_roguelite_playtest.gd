@@ -160,6 +160,7 @@ func verify() -> void:
 	await verify_elite_scaling()
 	verify_experience_rewards()
 	await verify_weave_offers()
+	await verify_weave_card_layout()
 	await verify_run_inventory()
 	await verify_collapsible_weave_list()
 	await verify_crit_weaves()
@@ -435,6 +436,12 @@ func verify_weave_offers() -> void:
 	if offered.is_empty():
 		room.restart()
 		return
+	click_button(room.weave_offer.choices.get_child(0) as Button)
+	key(KEY_SPACE)
+	key(KEY_SPACE, false)
+	await frames(2)
+	check(paused and room.weave_offer.visible and player.get("weave_ranks").is_empty(),
+		"Attack clicks and the jump key leave all three Weaves open.")
 	key(KEY_1)
 	await frames(2)
 	var ranks: Dictionary = player.get("weave_ranks")
@@ -461,6 +468,10 @@ func verify_weave_offers() -> void:
 		"One defeat of each original enemy type earns a Weave offer with 10 EXP.")
 	var xp: Control = room.combat_hud.experience_arc
 	check(xp.visible and is_equal_approx(xp.get("progress"), 1.0), "The crescent fills during the earned Weave offer.")
+	click_button(room.weave_offer.choices.get_child(1) as Button)
+	await frames(2)
+	check(paused and room.weave_offer.visible and room.run_experience == 10 and room.earned_weaves == 0,
+		"A stray click on an earned card leaves the choice and EXP intact.")
 	key(KEY_2)
 	await frames(2)
 	check(room.run_experience == 2 and room.experience_to_next_weave() == 10 and is_equal_approx(xp.get("progress"), 0.2)
@@ -499,6 +510,41 @@ func verify_weave_offers() -> void:
 		room.earned_weaves == 0 and room.experience_to_next_weave() == 8,
 		"Retry clears ranks and EXP and restores the first 8 EXP cost.")
 	check(is_zero_approx(xp.get("progress")), "Retry resets EXP.")
+
+
+func verify_weave_card_layout() -> void:
+	var initial: Array[StringName] = [Weaves.DRAW_BLOOD, Weaves.VENOM_THREAD, Weaves.POTENT_STITCH]
+	room.weave_offer.present(initial, player.get("weave_ranks"))
+	await frames(3)
+	var cards: Array[Node] = room.weave_offer.choices.get_children()
+	check(cards[0].accessibility_name.contains("10% chance to apply Bleed") and not cards[0].accessibility_name.contains("max HP")
+		and cards[1].accessibility_name.contains("20% chance to apply Poison") and not cards[1].accessibility_name.contains("at base")
+		and cards[2].accessibility_name.contains("+1 Poison damage per stack per tick"),
+		"The offer gives concise application odds and names the status Potent Stitch boosts.")
+	await capture("blue-shore-status-weave-cards")
+	room.weave_offer.dismiss()
+
+	var all_ids: Array[StringName] = []
+	all_ids.assign(Weaves.WEAVES.keys())
+	var overflow: Array[StringName] = []
+	for start in range(0, all_ids.size(), 3):
+		var offer := all_ids.slice(start, start + 3)
+		for stacked in [false, true]:
+			var ranks: Dictionary[StringName, int] = {}
+			if stacked:
+				for id in offer:
+					var max_rank: int = Weaves.WEAVES[id].get("max_rank", 0)
+					ranks[id] = max_rank - 1 if max_rank > 0 else 99
+			room.weave_offer.present(offer, ranks)
+			await frames(3)
+			for index in offer.size():
+				var card := room.weave_offer.choices.get_child(index) as Button
+				var content := card.get_child(0).get_child(0) as VBoxContainer
+				var last := content.get_child(content.get_child_count() - 1) as Control
+				if last.get_global_rect().end.y > card.get_global_rect().end.y - 19.0:
+					overflow.append(offer[index])
+			room.weave_offer.dismiss()
+	check(overflow.is_empty(), "First picks and stacked Weave descriptions all fit their cards (%s)." % [overflow])
 
 
 func verify_run_inventory() -> void:
@@ -660,21 +706,7 @@ func pick_test_weave(id: StringName, capture_offer := false) -> void:
 		check(first_card.accessibility_name.contains("Rank 1 → 2") and first_card.accessibility_name.contains("+10% → +20%"),
 			"A repeat offer previews both the current and upgraded rank and health value.")
 		await capture("blue-roguelite-weave-offer")
-	if capture_offer and DisplayServer.get_name() != "headless":
-		var first_card := room.weave_offer.choices.get_child(0) as Button
-		var mouse := InputEventMouseButton.new()
-		mouse.button_index = MOUSE_BUTTON_LEFT
-		mouse.position = first_card.get_global_rect().get_center()
-		mouse.global_position = mouse.position
-		mouse.pressed = true
-		mouse.button_mask = MOUSE_BUTTON_MASK_LEFT
-		root.push_input(mouse, true)
-		mouse = mouse.duplicate()
-		mouse.pressed = false
-		mouse.button_mask = 0
-		root.push_input(mouse, true)
-	else:
-		key(KEY_1)
+	key(KEY_1)
 	await frames(2)
 
 
@@ -1539,8 +1571,8 @@ func verify_ground_actor_visuals() -> void:
 	var visual := player.get_node("Live3DVisual")
 	var display: Sprite2D = visual.get("_display")
 	var neutral_offset: Vector2 = visual.get("_land_display_offset")
-	check(player.is_on_floor() and is_equal_approx((display.offset.y - neutral_offset.y) * display.scale.y, 4.0),
-		"The grounded player model renders four world pixels into the terrain.")
+	check(player.is_on_floor() and is_equal_approx((display.offset.y - neutral_offset.y) * display.scale.y, 7.0),
+		"The grounded player model renders seven world pixels into the terrain.")
 	action(&"Jump", true)
 	await frames(4)
 	action(&"Jump", false)
@@ -1551,7 +1583,7 @@ func verify_ground_actor_visuals() -> void:
 	for role in room.ENEMY_SCENES.size():
 		var template := (room.ENEMY_SCENES[role] as PackedScene).instantiate()
 		var enemy: Node2D = room._spawn_enemy(role, Vector2(820 + role * 180, 780), roaming)
-		var inset := 0.0 if role == room.EnemyRole.THREADLING else 4.0
+		var inset := 0.0 if role == room.EnemyRole.THREADLING else 7.0
 		check(is_equal_approx(enemy.get_node("Visuals").position.y - template.get_node("Visuals").position.y, inset)
 			and enemy.get_node("Hurtbox/CollisionShape2D").position == template.get_node("Hurtbox/CollisionShape2D").position,
 			"Enemy %d has its expected visual inset while its hurtbox stays aligned to the original body." % role)
@@ -2551,24 +2583,45 @@ func spawn_test_elite(role: int, tier: int, point: Vector2) -> Node2D:
 
 
 func verify_threadling_range() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	room.spawns_paused = true
 	room.restart()
 	await move_to(Vector2(700, 730))
 	var stock_health: int = health.max_health
 	health.configure(10000)
-	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.THREADLING, player.global_position + Vector2(244, -16), roaming)
-	var beam_sprite := enemy.get_node("Visuals/Sprite2D") as Sprite2D
-	for _tick in range(120):
+	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.THREADLING, player.global_position + Vector2(405, -105), roaming)
+	var sprite := enemy.get_node("Visuals/Sprite2D") as Sprite2D
+	for _tick in range(48):
+		if enemy.get("_playing_attack"):
+			break
+		await physics_frame
+	var locked_position := enemy.global_position
+	var aim: Vector2 = enemy.get("_shot_direction")
+	check(enemy.get("_playing_attack") and sprite.region_enabled
+		and absf(locked_position.x - player.global_position.x) > 350.0 and aim.y > 0.0,
+		"The Threadling commits to a diagonal shot from beyond melee range.")
+	var projectile: Node2D
+	for _tick in 50:
+		projectile = roaming.find_child("ThreadlingBolt*", false, false) as Node2D
+		if projectile:
+			break
+		await physics_frame
+	check(is_instance_valid(projectile) and projectile.get("velocity").normalized().is_equal_approx(aim)
+		and enemy.global_position.is_equal_approx(locked_position) and not enemy.get_node("AttackHitbox").active,
+		"The flyer holds its windup position and launches a bolt along the locked aim.")
+	await capture("blue-roguelite-threadling-bolt")
+	await frames(20)
+	check(sprite.region_enabled and int(enemy.get("_current_frame")) >= 23,
+		"The firing animation plays through recovery with its baked beam cropped out.")
+	for _tick in 65:
 		if health.current_health < health.max_health:
 			break
 		await physics_frame
-	check(health.current_health < health.max_health and absf(enemy.global_position.x - player.global_position.x) > 190.0,
-		"The real Threadling AI lands its beam beyond the original 184 px reach.")
-	for _tick in range(15):
-		if beam_sprite.frame >= 17:
-			break
-		await process_frame
-	await capture("blue-roguelite-threadling-beam")
+	check(health.current_health < health.max_health and absf(enemy.global_position.x - player.global_position.x) > 350.0,
+		"The live projectile damages the player from across the landing.")
 	health.configure(stock_health)
+	room.restart()
+	room.spawns_paused = previous_spawn_pause
 
 
 func verify_enemy_spacing() -> void:
@@ -2641,8 +2694,8 @@ func verify_paint_and_lake() -> void:
 		"The chamber painting lines up with the 1:1 blockout canvas.")
 	var rear_grass := room.get_node("FoliageStamps/BackFoliage") as Node2D
 	var front_grass := room.get_node("FoliageStamps/FrontFoliage") as Node2D
-	check(rear_grass.z_index < painting.z_index and painting.z_index < player.z_index and player.z_index < front_grass.z_index,
-		"Rear grass can tuck behind terrain while foreground blades overlap the player.")
+	check(rear_grass.z_index < player.z_index and player.z_index < front_grass.z_index and front_grass.z_index < painting.z_index,
+		"Grass frames the player while painted terrain can occlude grass roots and feet.")
 	var front_mask := front_grass.material as ShaderMaterial
 	check(front_grass.get("terrain_ink") == painting and front_mask.get_shader_parameter(&"terrain_ink") == painting.texture,
 		"Foreground grass uses the painted terrain alpha to cover its roots.")
@@ -2668,6 +2721,10 @@ func verify_paint_and_lake() -> void:
 	var material := fill.material as ShaderMaterial
 	check(water.get("lake_presentation") and water.get("painted_surface") and water.has_node("LakeReflectionCapture") and
 		material.shader.resource_path.ends_with("polygon_lake.gdshader"), "The swimmable cistern uses the reflective Blue lake presentation.")
+	var immersion := water.get_node("WaterImmersionTint") as Node2D
+	var ripples := water.get_node("WaterMovementRipples") as Node2D
+	check(player.z_index < immersion.z_index and immersion.z_index < ripples.z_index and ripples.z_index < painting.z_index,
+		"The lake tints submerged actors while the terrain covers the water and ripples.")
 
 
 func key(code: Key, pressed := true, shift_pressed := false) -> void:

@@ -469,6 +469,7 @@ editor_description = "Select CollisionPolygon2D or use Room Greybox > Edit Water
 lake_presentation = true
 immersion_opacity = 0.18
 painted_surface = true
+painted_surface_z = 14
 surface_opacity = 0.58
 points = PackedVector2Array(-227, 875, 3890, 874, 6134, 856, 6164, 1961, 2200, 1961, -234, 1938)
 water_color = Color(0.15, 0.48, 0.64, 0.4)
@@ -493,6 +494,7 @@ polygon = PackedVector2Array(3690, 872, 4120, 872, 4120, 1350, 3690, 1350)
 editor_description = "Krita chamber terrain and brass decks fitted to the test's collision. The hidden deck nodes are the old wood art."
 
 [node name="ShorePainting" type="Sprite2D" parent="Paint" unique_id=1969390884]
+z_index = 16
 position = Vector2(-240, -330)
 texture = ExtResource("13_chamber")
 centered = false
@@ -1028,7 +1030,7 @@ stamp_size = Vector2(93, 51)
 flip_horizontal = true
 
 [node name="FrontFoliage" type="Node2D" parent="FoliageStamps" unique_id=1290618408 node_paths=PackedStringArray("terrain_ink")]
-z_index = 11
+z_index = 13
 script = ExtResource("17_foliage_ink")
 terrain_ink = NodePath("../../Paint/ShorePainting")
 
@@ -1690,7 +1692,7 @@ air_attack_playback_speed = 1.5
 [node name="Live3DVisual" parent="Player" index="0"]
 model_scene = ExtResource("4_doll")
 material_colored_outline = true
-ground_contact_inset = 4.0
+ground_contact_inset = 7.0
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
 position = Vector2(0, -151)

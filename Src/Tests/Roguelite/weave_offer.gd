@@ -4,6 +4,7 @@ signal weave_selected(id: StringName)
 
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
 const TITLE_FONT := preload("res://Assets/UI/Fonts/Almendra/Almendra-Regular.ttf")
+const CARD_SIZE := Vector2(340, 410)
 
 @onready var choices: HBoxContainer = $Center/Panel/Margin/Rows/Choices
 
@@ -39,7 +40,12 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _owns_pause or not event is InputEventKey or not event.pressed or event.echo:
+	if not _owns_pause:
+		return
+	if event is InputEventMouseButton or (event is InputEventKey and event.is_action(&"ui_accept")):
+		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var index: int = event.physical_keycode - KEY_1
 	if index >= 0 and index < offered.size():
@@ -59,8 +65,8 @@ func _add_card(id: StringName, index: int, current_rank: int) -> void:
 	var weave: Dictionary = Weaves.WEAVES[id]
 	var accent: Color = Weaves.RARITY_COLORS[weave.rarity]
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(340, 346)
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.custom_minimum_size = CARD_SIZE
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_theme_stylebox_override("normal", _card_style(Color("152638"), accent.darkened(0.48), 2))
 	button.add_theme_stylebox_override("hover", _card_style(Color("213950"), accent, 2))
 	button.add_theme_stylebox_override("pressed", _card_style(Color("293d52"), accent, 2))
@@ -100,10 +106,17 @@ func _add_card(id: StringName, index: int, current_rank: int) -> void:
 		value = "%s → %s" % [Weaves.bonus_text(id, current_rank), value]
 	var summary := "%s %s" % [value, weave.effect]
 	_add_label(rows, summary, 21, Color("ecf3fb"))
-	var activation := Weaves.activation_text(id, current_rank + 1)
+	var activation := Weaves.offer_detail_text(id, current_rank + 1)
 	if not activation.is_empty():
 		_add_label(rows, activation, 17, Color("b9cbd9"))
 	button.accessibility_name = "%s, %s, %s. %s %s" % [weave.name, Weaves.RARITY_NAMES[weave.rarity], rank_text, summary, activation]
+	margin.minimum_size_changed.connect(_fit_card_height.bind(button, margin), CONNECT_DEFERRED)
+	_fit_card_height.call_deferred(button, margin)
+
+
+func _fit_card_height(card: Button, margin: MarginContainer) -> void:
+	if is_instance_valid(card) and is_instance_valid(margin) and card.is_inside_tree():
+		card.custom_minimum_size.y = maxf(CARD_SIZE.y, margin.get_combined_minimum_size().y)
 
 
 func _add_label(parent: Control, value: String, font_size: int, color: Color) -> Label:

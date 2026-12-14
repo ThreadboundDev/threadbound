@@ -315,7 +315,7 @@ const WEAVES := {
 	},
 	DRAW_BLOOD: {
 		"name": "Draw Blood", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10, "max_rank": 10,
-		"effect": "chance to apply a Bleed stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "chance to apply Bleed", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
 	LINGERING_CUT: {
 		"name": "Lingering Cut", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
@@ -331,15 +331,15 @@ const WEAVES := {
 	},
 	VENOM_THREAD: {
 		"name": "Venom Thread", "rarity": Rarity.COMMON, "first": 0.20, "per_rank": 0.20, "max_rank": 5,
-		"effect": "chance to apply a Poison stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "chance to apply Poison", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
 	},
 	POTENT_STITCH: {
 		"name": "Potent Stitch", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
-		"effect": "damage per stack per tick", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "Poison damage per stack per tick", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
 	},
 	CREEPING_VENOM: {
 		"name": "Creeping Venom", "rarity": Rarity.EPIC, "first": 0.25, "per_rank": 0.05, "max_rank": 6,
-		"effect": "chance per tick to spread one stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "chance to spread a Poison stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
 	},
 	VIOLET_WAKE: {
 		"name": "Violet Wake", "rarity": Rarity.LEGENDARY, "first": VIOLET_WAKE_DAMAGE_FRACTION, "per_rank": 0.0, "max_rank": 1,
@@ -362,7 +362,7 @@ static func poison_tick_damage(ranks: Dictionary) -> int:
 static func bonus_text(id: StringName, rank: int) -> String:
 	if id in [LINGERING_CUT, POTENT_STITCH]:
 		return "+%d" % int(bonus(id, rank))
-	if id in [VENOM_THREAD, CREEPING_VENOM, VIOLET_WAKE]:
+	if id in [DRAW_BLOOD, VENOM_THREAD, CREEPING_VENOM, VIOLET_WAKE]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id == OPEN_WOUND:
 		return "+%d×" % int(bonus(id, rank))
@@ -421,6 +421,12 @@ static func unraveling_radius(rank: int) -> float:
 	return 192.0 + (rank - 1) * 32.0
 
 
+static func offer_detail_text(id: StringName, rank: int) -> String:
+	if id in [DRAW_BLOOD, VENOM_THREAD]:
+		return ""
+	return activation_text(id, rank)
+
+
 static func activation_text(id: StringName, rank: int) -> String:
 	if id == DRAW_BLOOD:
 		return "One roll per attack per target. Each stack deals 1% max HP (minimum 1 damage) over 4s at base."
@@ -433,13 +439,13 @@ static func activation_text(id: StringName, rank: int) -> String:
 	if id == VENOM_THREAD:
 		return "Direct hits can apply a stack. Each stack deals %d damage per second for %ds at base." % [POISON_BASE_TICK_DAMAGE, POISON_BASE_TICKS]
 	if id == POTENT_STITCH:
-		return "%d damage per stack per tick with this rank." % (POISON_BASE_TICK_DAMAGE + int(bonus(id, rank)))
+		return "%d total Poison damage per stack per tick." % (POISON_BASE_TICK_DAMAGE + int(bonus(id, rank)))
 	if id == CREEPING_VENOM:
-		return "Roll at most once per enemy per second. Prefers spreading the remaining ticks to an unpoisoned enemy."
+		return "Rolls on a tick, up to once per enemy per second. Favors unpoisoned targets."
 	if id == VIOLET_WAKE:
 		return "Poisoned enemies leave a cloud on death. It deals at least one pulse and can chain."
 	if id == SECOND_WIND:
-		return "After taking a hit in Flow, land an attack within %ds to regain lost Momentum on top of the attack's normal gain. %ds cooldown." % [int(SECOND_WIND_WINDOW), int(SECOND_WIND_COOLDOWN)]
+		return "After taking a hit in Flow, attack within %ds to recover Momentum plus the normal gain. %ds cooldown." % [int(SECOND_WIND_WINDOW), int(SECOND_WIND_COOLDOWN)]
 	if id == OVERFLOW:
 		return "Above 100 Momentum, Flow bonuses are %d%% stronger." % roundi(OVERFLOW_BONUS_STRENGTH * 100.0)
 	if id == STEADY_GUARD:

@@ -7,7 +7,7 @@ The upper-right spindle shows elapsed run time. The badge below advances through
 - **+ / −** adjust spawn speed from **0.5× to 3×** during an attempt. The HUD shows the current rate.
 - **P** pauses or resumes spawning and its timer while play continues. The normal game pause also freezes spawning.
 - **T** advances the difficulty clock by **5 minutes**. New arrivals reflect the new difficulty so you can jump straight to later tiers.
-- **Y** opens a Weave offer on demand. Choose with **1–3**, by clicking a card, or by moving focus and confirming.
+- **Y** opens a Weave offer on demand. Choose with **1–3** or move focus and confirm on a controller. Mouse clicks leave the offer open.
 - **Shift+Y** offers Perfect Severance, Unraveling, and Keen Stitch for repeatable crit testing. Once a Weave reaches its rank limit, ordinary rolls fill the available slots.
 - Click **Dev Weaves** in the run HUD to add ranks from the full list without spending EXP. The list stays open for repeated picks and displays the current rank. **Resume run** closes it.
 - Use **Show Weaves** to expand the owned ranks in the run HUD. It starts collapsed so the playtest panel stays compact during combat.
@@ -204,7 +204,7 @@ Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Batt
 
 | Enemy | Cue and attack |
 | --- | --- |
-| Threadling | A floating skirmisher with a longer eye beam that tapers at the tip. |
+| Threadling | A floating skirmisher that stops to aim, then fires an ivory eye bolt. It locks the shot during the windup, giving the player time to dodge. |
 | Loomkin | A grounded sword enemy with a readable windup and a short thrust. |
 | Snagback | A grounded charger that braces, commits to a straight sprint, and recoils into a vulnerable crouch when it hits a wall. |
 | Tensioner | A heavy roaming enemy that launches ivory missiles. |
@@ -221,7 +221,7 @@ Validation passed 20 focused Snagback checks and 159 accepted Blue Shore roster 
 
 ## Chamber Art and Foliage
 
-The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The grounded player and walking enemies render four world pixels lower so their feet sit into the terrain. The painted brass ledges are one-way platforms. `RogueliteTestParallax` contains the far cavern, middle pillars, and near ceiling at different scroll speeds.
+The scene has named collision shapes under `Geometry` and aligned art under `Paint`. The grounded player and walking enemies render seven world pixels lower. The paint covers their feet where they overlap the ledge and covers the cistern tint and ripples. The painted brass ledges are one-way platforms. `RogueliteTestParallax` contains the far cavern, middle pillars, and near ceiling at different scroll speeds.
 
 In the **Foliage Painter**, choose **Front of Player** for blades that overlap the character but clip against the painted shore, or **Behind Player** to tuck the whole layer behind the terrain. The brush preview uses the selected layer, so you can drag with the stamp roots tucked into the paint. **Send Selection to Layer** moves existing stamps at their current positions. Grass reacts to passing feet, rolls, landings, and nearby swings.
 

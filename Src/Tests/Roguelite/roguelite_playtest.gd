@@ -16,7 +16,7 @@ const ENEMY_SCENES := [
 	preload("res://Src/Enemies/Tensioner/tensioner.tscn"),
 ]
 const ENEMY_BAR_HEIGHTS := [104.0, 172.0, 146.0, 210.0]
-const GROUND_ENEMY_VISUAL_INSET := 4.0
+const GROUND_ENEMY_VISUAL_INSET := 7.0
 const ENEMY_EXPERIENCE := [2, 3, 4, 5]
 const ENEMY_EXPERIENCE_INTERVAL := 600.0
 const ENEMY_EXPERIENCE_TIME_CAP := 3
@@ -351,7 +351,9 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	enemy.position = parent.to_local(position_in_level)
 	var size: float = 1.0 if placed_enemies else SIZE_VARIANTS[rng.randi_range(0, SIZE_VARIANTS.size() - 1)]
 	_configure_enemy_size(enemy, size)
-	if role != EnemyRole.THREADLING:
+	if role == EnemyRole.THREADLING:
+		(enemy as Threadling).use_ranged_shot = true
+	else:
 		# Apply before _ready captures the visual rest point used by hurt recoil.
 		var visuals := enemy.get_node("Visuals") as Node2D
 		visuals.position.y += GROUND_ENEMY_VISUAL_INSET
@@ -366,7 +368,7 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	var time_bonus := mini(floori(elapsed / ENEMY_EXPERIENCE_INTERVAL), ENEMY_EXPERIENCE_TIME_CAP)
 	var experience_reward: int = ENEMY_EXPERIENCE[role] + tier + time_bonus
 	health.died.connect(_on_enemy_defeated.bind(enemy, experience_reward), CONNECT_ONE_SHOT)
-	if role == EnemyRole.TENSIONER:
+	if role == EnemyRole.TENSIONER or role == EnemyRole.THREADLING:
 		enemy.tree_exiting.connect(_release_missile_sources.bind(enemy, parent), CONNECT_ONE_SHOT)
 	parent.add_child(enemy)
 	if enemy.enemy_health_bar:
@@ -403,7 +405,7 @@ func _resize_enemy_shape(collider: CollisionShape2D, size: float) -> void:
 
 func _on_run_actor_entered(actor: Node) -> void:
 	if actor is ThreadMissile:
-		# Tensioner assigns the projectile's source after adding it to the tree.
+		# Enemy projectiles assign their source after entering the tree.
 		_scale_run_missile.call_deferred(actor)
 
 
@@ -414,7 +416,7 @@ func _scale_run_missile(missile: ThreadMissile) -> void:
 
 
 func _release_missile_sources(enemy: EnemyBase, parent: Node2D) -> void:
-	# The faster spawner can retire a Tensioner while its missiles are still airborne.
+	# The faster spawner can retire an enemy while its projectiles are still airborne.
 	for actor in parent.get_children():
 		if actor is ThreadMissile and actor.source == enemy:
 			actor.source = null

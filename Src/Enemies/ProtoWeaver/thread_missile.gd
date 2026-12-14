@@ -127,7 +127,7 @@ func _on_area_entered(area: Area2D) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if _is_impacting or not monitoring or body.is_in_group("player"):
 		return
-	if velocity.y < 0.0 or _lifetime < _planned_flight_time * world_collision_descent_ratio:
+	if arc_gravity > 0.0 and (velocity.y < 0.0 or _lifetime < _planned_flight_time * world_collision_descent_ratio):
 		return
 	_start_impact()
 
