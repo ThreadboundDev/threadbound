@@ -182,7 +182,10 @@ Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these
 
 Try a common **Long Edge** Weave at +8% weapon reach per rank, up to +40%. Scale the weapon hit shape and its visible trail together. For skills, try **Widened Stitch** at +8% skill radius per rank, up to +32%. Test the skill version first against a lifted Threadling and a pack on the next platform. Keep dash travel and following damage effects on their own tuning values.
 
-- **Up + Special · Rising Bash.** Spring upward behind the shield from the ground or in midair. The rising strike can catch flyers and lift light enemies, then lead into a normal air attack. Give it a little horizontal steering and one aerial use per airtime. Start by testing its height at about one normal jump.
+#### Up + Special · Rising Slash
+
+- Start with the sword low beside the front knee. Sweep it underhand up past the chest and overhead, with the player's takeoff tied to the start of the rising swing. The hit follows the blade's arc in front and overhead as the player rises. Keep a little horizontal steering so the move can catch a flyer and lead into a normal aerial attack.
+- Launch from the ground or in midair. Aim for an apex **1.5 times the unmodified ground jump height above the cast position**. Use the same takeoff speed in either case so starting during a jump or fall gives a predictable lift. A cast spends the special's one use until the next landing, including when the special itself starts the airtime. Regular air jumps remain available.
 
 #### Down + Special · Shield Plant
 
