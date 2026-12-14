@@ -368,6 +368,8 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	enemy.stats = stats
 	enemy.resets_at_save_points = false
 	enemy.z_index = 12
+	enemy.attack_sound_gain_db = -5.0
+	enemy.attack_sound_pitch_variation = 0.12
 	enemy.set_meta(&"roguelite_elite_tier", tier)
 	enemy.set_meta(&"roguelite_damage_multiplier", damage_multiplier)
 	enemy.position = parent.to_local(position_in_level)

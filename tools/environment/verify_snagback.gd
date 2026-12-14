@@ -28,10 +28,22 @@ func verify() -> void:
 	camera.zoom = Vector2(1.8, 1.8)
 	world.add_child(camera)
 	make_target()
+	target_body.position.x = -1000.0
 	var enemy: CharacterBody2D = spawn_enemy()
 	await frames(3)
 	check(enemy.health_component.max_health == 160, "Snagback has 160 base HP.")
-	check(enemy.sprite.hframes == 4 and enemy.sprite.vframes == 2, "All animations use eight-frame sheets.")
+	check(enemy.sprite.hframes == 4 and enemy.sprite.vframes == 4 and enemy.sprite.texture == enemy.charge_texture,
+		"Snagback starts on the approved sixteen-frame charge sheet.")
+	for _tick in range(48):
+		if enemy.sprite.frame > 0:
+			break
+		await frames(1)
+	check(enemy.sprite.frame > 0 and enemy.sprite.texture == enemy.charge_texture,
+		"Ordinary movement animates on the charge sheet.")
+	enemy.queue_free()
+	await frames(2)
+	target_body.position.x = 500.0
+	enemy = spawn_enemy()
 	await wait_for_phase(enemy, Phase.WINDUP)
 	var brace_x: float = enemy.position.x
 	check(not enemy.attack_hitbox.active, "The windup cannot deal charge damage.")
@@ -50,7 +62,8 @@ func verify() -> void:
 	await capture("snagback-charge")
 	await wait_for_phase(enemy, Phase.IMPACT)
 	check(enemy.position.x < 700 and not enemy.attack_hitbox.active, "A solid wall stops the charge and disables damage.")
-	check(enemy.sprite.texture == enemy.collision_texture, "The wall impact selects the collision sheet.")
+	check(enemy.sprite.texture == enemy.collision_texture and enemy.sprite.vframes == 2,
+		"The wall impact selects its separate collision sheet.")
 	check(not enemy._try_contact_hurtbox(target_hurtbox) and target_health.current_health == 970,
 		"Wall-stunned Snagback has harmless body contact.")
 	await frames(20)

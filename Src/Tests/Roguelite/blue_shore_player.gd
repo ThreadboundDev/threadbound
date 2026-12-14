@@ -66,6 +66,7 @@ var _follow_through_hits := 0
 var _last_follow_through_attack := -1
 var _last_echo_attack := -1
 var _skill_cast_sequence := -1
+var _skill_armor_spent_sequence := -1
 var _skill_first_target_id := 0
 var _last_overrun_cast := -1
 var _cross_stitch_left := 0.0
@@ -208,6 +209,7 @@ func reset_run_weaves() -> void:
 	_last_follow_through_attack = -1
 	_last_echo_attack = -1
 	_skill_cast_sequence = -1
+	_skill_armor_spent_sequence = -1
 	_skill_first_target_id = 0
 	_last_overrun_cast = -1
 	_clear_cross_stitch_mark()
@@ -655,6 +657,20 @@ func start_attack(is_special := false) -> void:
 		_attack_sequence += 1
 
 
+func _on_damaged(damage: DamageData) -> void:
+	if not is_attacking or not current_attack_is_special or attack_active_finished \
+			or _skill_armor_spent_sequence == _attack_sequence or _last_incoming_hit_blocked \
+			or health_component.current_health <= 0:
+		super._on_damaged(damage)
+		return
+	_skill_armor_spent_sequence = _attack_sequence
+	_lose_momentum_from_damage(damage)
+	AudioManager.play_sfx(&"player_damage")
+	if hit_flash:
+		hit_flash.flash(Color(1.0, 0.35, 0.35, 1.0), 0.08)
+	CombatFeedback.hit_pause(self, minf(damage.hit_pause, 0.035))
+
+
 func _begin_ground_combo_attack(family: StringName, visual_mode_override: StringName = &"") -> void:
 	_attack_sequence += 1
 	var previous_swing_landed := _ground_swing_landed
@@ -964,7 +980,8 @@ func _apply_skill_weave_damage(damage: DamageData, target_id: int) -> DamageData
 
 func _apply_skill_followups(hit: DamageData, receiver: Node, first_hit: bool) -> void:
 	if first_hit and weave_ranks.has(Weaves.CROSS_STITCH):
-		var point := hit.hit_position
+		var hurtbox := _get_living_skill_target(receiver)
+		var point := _get_hurtbox_feedback_position(hurtbox) if hurtbox else hit.hit_position
 		if is_instance_valid(_cross_stitch_mark):
 			var amount := roundi(hit.amount * _weave_bonus(Weaves.CROSS_STITCH))
 			_apply_cross_stitch(_cross_stitch_mark.global_position, point, amount, _run_generation)
@@ -1006,12 +1023,14 @@ func _apply_cross_stitch(from: Vector2, to: Vector2, amount: int, generation: in
 	line.top_level = true
 	line.z_as_relative = false
 	line.z_index = 25
-	line.points = PackedVector2Array([from, to])
+	line.position = from
+	line.points = PackedVector2Array([Vector2.ZERO, to - from])
 	line.width = 5.0
 	line.default_color = Color("fef1bb")
 	line.antialiased = true
 	add_child(line, true)
-	line.global_position = Vector2.ZERO
+	line.global_position = from
+	line.reset_physics_interpolation()
 	var fade := line.create_tween()
 	fade.tween_property(line, "modulate:a", 0.0, 0.42)
 	fade.tween_callback(line.queue_free)
@@ -1038,8 +1057,10 @@ func _place_cross_stitch_mark(point: Vector2) -> void:
 	_cross_stitch_mark.z_index = 25
 	_cross_stitch_mark.polygon = PackedVector2Array([Vector2(0, -10), Vector2(7, 0), Vector2(0, 10), Vector2(-7, 0)])
 	_cross_stitch_mark.color = Color("f4ce79")
+	_cross_stitch_mark.position = point
 	add_child(_cross_stitch_mark, true)
 	_cross_stitch_mark.global_position = point
+	_cross_stitch_mark.reset_physics_interpolation()
 
 
 func _clear_cross_stitch_mark() -> void:

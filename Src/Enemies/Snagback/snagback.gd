@@ -3,12 +3,16 @@ extends EnemyBase
 
 enum ChargePhase { NONE, WINDUP, CHARGE, IMPACT, RECOVERY }
 
+const CHARGE_FRAMES := 16
+const CHARGE_FPS := 32.0
+const CHARGE_GROUND_Y := 248.0
+
 @export var charge_speed := 480.0
 @export var charge_duration := 1.15
 @export var wall_stun_duration := 1.0
-@export var walk_texture: Texture2D
 @export var charge_texture: Texture2D
 @export var collision_texture: Texture2D
+@export var charge_frame_offsets := PackedVector2Array()
 
 @onready var sprite: Sprite2D = $Visuals/Sprite2D
 
@@ -23,13 +27,13 @@ var _wall_stun_left := 0.0
 func _ready() -> void:
 	super._ready()
 	add_to_group("snagbacks")
-	_play_animation(&"walk")
+	_play_animation(&"move")
 
 
 func _physics_process(delta: float) -> void:
 	_wall_stun_left = maxf(0.0, _wall_stun_left - delta)
 	if _wall_stun_left == 0.0 and charge_phase == ChargePhase.NONE and _animation == &"collision":
-		_play_animation(&"walk")
+		_play_animation(&"move")
 	super._physics_process(delta)
 
 
@@ -51,10 +55,13 @@ func reset_for_save_point() -> void:
 func _process(delta: float) -> void:
 	if is_dead:
 		return
-	_animation_time += delta
+	var playback := 1.0
+	if _animation == &"move":
+		playback = absf(velocity.x) / maxf(get_move_speed(), 1.0)
+	_animation_time += delta * playback
 	match _animation:
 		&"charge":
-			sprite.frame = int(_animation_time / 0.08) % 8
+			sprite.frame = int(_animation_time * CHARGE_FPS) % CHARGE_FRAMES
 		&"collision":
 			# The last crouch holds through the wall-stun window.
 			var boundaries := [0.10, 0.17, 0.26, 0.37, 0.48, 0.63, 0.81]
@@ -62,11 +69,13 @@ func _process(delta: float) -> void:
 			for boundary in boundaries:
 				if _animation_time >= boundary:
 					sprite.frame += 1
-		&"walk":
+		&"move":
 			if absf(velocity.x) > 5.0:
-				sprite.frame = int(_animation_time / 0.13) % 8
+				sprite.frame = int(_animation_time * CHARGE_FPS) % CHARGE_FRAMES
 			else:
 				sprite.frame = 0
+				_animation_time = 0.0
+	_apply_frame_offset()
 
 
 func begin_attack() -> void:
@@ -141,7 +150,7 @@ func end_attack() -> void:
 	set_horizontal_target_speed(0.0)
 	# Preserve incoming knockback when Hurt interrupts the attack.
 	if is_instance_valid(sprite) and not is_dead:
-		_play_animation(&"collision" if _wall_stun_left > 0.0 else &"walk")
+		_play_animation(&"collision" if _wall_stun_left > 0.0 else &"move")
 
 
 func _try_contact_hurtbox(area: Area2D) -> bool:
@@ -158,13 +167,19 @@ func _play_animation(animation: StringName) -> void:
 	_animation_time = 0.0
 	sprite.frame = 0
 	sprite.hframes = 4
-	sprite.vframes = 2
-	sprite.position.y = -66.0
-	match animation:
-		&"charge", &"brace":
-			sprite.texture = charge_texture
-		&"collision":
-			sprite.texture = collision_texture
-		_:
-			sprite.texture = walk_texture
-			sprite.position.y = -57.0
+	if animation == &"collision":
+		sprite.vframes = 2
+		sprite.texture = collision_texture
+		sprite.scale = Vector2(0.5, 0.5)
+		sprite.position.y = -66.0
+	else:
+		sprite.vframes = 4
+		sprite.texture = charge_texture
+		var cell_size := charge_texture.get_size() / Vector2(sprite.hframes, sprite.vframes)
+		sprite.scale = Vector2.ONE * (222.0 / cell_size.x)
+		sprite.position.y = -(CHARGE_GROUND_Y - cell_size.y * 0.5) * sprite.scale.y
+	_apply_frame_offset()
+
+
+func _apply_frame_offset() -> void:
+	sprite.offset = charge_frame_offsets[sprite.frame] if _animation != &"collision" and sprite.frame < charge_frame_offsets.size() else Vector2.ZERO

@@ -174,6 +174,7 @@ func verify() -> void:
 	await verify_life_weaves()
 	await verify_jump_weaves()
 	await verify_dash_weaves()
+	await verify_skill_stagger_protection()
 	await verify_skill_damage_weaves()
 	await verify_ap_weaves()
 	await verify_resistance_foundation()
@@ -300,6 +301,18 @@ func verify_enemy(role: int) -> void:
 	health.configure(10000)
 	var spawn_position := Vector2(550, 724 if role == room.EnemyRole.THREADLING else 790)
 	var enemy: CharacterBody2D = room._spawn_enemy(role, spawn_position, roaming)
+	if role == room.EnemyRole.LOOMKIN:
+		var audio := root.get_node("AudioManager")
+		var sound: Resource = audio.call("_get_sound", &"enemy_sword_attack")
+		var pitches := {}
+		var quieter := true
+		for _play in 8:
+			var voice: AudioStreamPlayer = enemy.call("play_attack_sound", &"enemy_sword_attack")
+			quieter = quieter and voice != null and is_equal_approx(voice.volume_db, float(sound.get("volume_db")) - 5.0)
+			if voice:
+				pitches[voice.pitch_scale] = true
+				voice.stop()
+		check(quieter and pitches.size() > 1, "Blue Shore attack playback is quieter and varies its pitch across strikes.")
 	var initial_health: int = health.current_health
 	await frames(240)
 	check(health.current_health < initial_health, "Enemy role %d can damage the player." % role)
@@ -1739,15 +1752,22 @@ func verify_skill_damage_weaves() -> void:
 	room.restart()
 	await move_to(Vector2(700, 730))
 	await pick_test_weave(Weaves.CROSS_STITCH)
+	first.global_position = Vector2(1000, 490)
+	second.global_position = Vector2(1150, 550)
+	third.global_position = Vector2(1300, 610)
 	for enemy in [first, second, third, outside]:
 		enemy.get_node("HealthComponent").configure(1000)
 	start_skill_test_cast()
-	skill_test_hit(first, 100)
+	skill_test_hit(first, 100, Vector2(first.global_position.x, 817.0))
 	skill_test_hit(second, 100)
 	var mark := player.get_node_or_null("CrossStitchMark") as Node2D
-	check(mark and mark.global_position == first.global_position, "Cross Stitch marks only the first hit of a cast.")
+	check(mark and mark.global_position == first.global_position, "Cross Stitch marks the first airborne target at its hurtbox height.")
 	start_skill_test_cast()
-	skill_test_hit(third, 100)
+	skill_test_hit(third, 100, Vector2(third.global_position.x, 800.0))
+	var thread := player.get_node_or_null("CrossStitchThread") as Line2D
+	check(thread and thread.to_global(thread.points[0]) == first.global_position
+		and thread.to_global(thread.points[1]) == third.global_position,
+		"The Cross Stitch thread connects both actual impact heights.")
 	await frames(21)
 	check(first.get_node("HealthComponent").current_health == 840 and second.get_node("HealthComponent").current_health == 840
 		and third.get_node("HealthComponent").current_health == 840 and outside.get_node("HealthComponent").current_health == 1000,
@@ -1766,17 +1786,47 @@ func start_skill_test_cast() -> void:
 	player.call("start_attack", true)
 
 
-func skill_test_hit(target: Node2D, amount: int) -> int:
+func skill_test_hit(target: Node2D, amount: int, feedback_point := Vector2.INF) -> int:
 	seed_normal_hit()
 	var damage := DamageData.new()
 	damage.source = player
 	damage.is_melee = true
 	damage.amount = amount
-	damage.hit_position = target.global_position
+	damage.hit_position = target.global_position if feedback_point == Vector2.INF else feedback_point
 	var target_health := target.get_node("HealthComponent")
 	var before: int = target_health.current_health
 	target_health.apply_damage(damage)
 	return before - target_health.current_health
+
+
+func verify_skill_stagger_protection() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	var damage := DamageData.new()
+	damage.amount = 12
+	damage.knockback = Vector2(-240.0, -60.0)
+	damage.hit_pause = 0.0
+	var start_hp: int = health.current_health
+	start_skill_test_cast()
+	var protected_position := player.velocity
+	health.apply_damage(damage)
+	check(health.current_health == start_hp - 12 and player.get("current_attack_is_special")
+		and not player.get("is_hurt") and player.velocity == protected_position,
+		"The first hit takes HP while leaving the committed skill and velocity intact.")
+	health.set("_invincible_timer", 0.0)
+	health.apply_damage(damage)
+	check(health.current_health == start_hp - 24 and not player.get("is_attacking") and player.get("is_hurt"),
+		"A second hit can interrupt the same skill after its stagger protection is spent.")
+	room.restart()
+	await move_to(Vector2(700, 730))
+	start_skill_test_cast()
+	player.set("attack_active_finished", true)
+	health.apply_damage(damage)
+	check(not player.get("is_attacking") and player.get("is_hurt"), "Skill recovery remains interruptible.")
+	room.restart()
+	room.spawns_paused = previous_spawn_pause
 
 
 func verify_ap_weaves() -> void:
@@ -2629,7 +2679,7 @@ func verify_threadling_range() -> void:
 		await physics_frame
 	var locked_position := enemy.global_position
 	var aim: Vector2 = enemy.get("_shot_direction")
-	check(enemy.get("_playing_attack") and sprite.region_enabled
+	check(enemy.get("_playing_attack") and sprite.frame <= 13
 		and absf(locked_position.x - player.global_position.x) > 350.0 and aim.y > 0.0,
 		"The Threadling commits to a diagonal shot from beyond melee range.")
 	var projectile: Node2D
@@ -2643,8 +2693,8 @@ func verify_threadling_range() -> void:
 		"The flyer holds its windup position and launches a bolt along the locked aim.")
 	await capture("blue-roguelite-threadling-bolt")
 	await frames(20)
-	check(sprite.region_enabled and int(enemy.get("_current_frame")) >= 23,
-		"The firing animation plays through recovery with its baked beam cropped out.")
+	check(int(enemy.get("_current_frame")) >= 23 and sprite.frame <= 13,
+		"The bolt recovery plays only clean poses from before the baked beam.")
 	for _tick in 65:
 		if health.current_health < health.max_health:
 			break

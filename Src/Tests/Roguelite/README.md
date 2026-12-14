@@ -105,6 +105,8 @@ Breakthrough's free roll can start during the paid roll's remaining cooldown. It
 
 #### Skill damage
 
+Neutral smash and Spinning Slash each have stagger protection for one nonfatal hit during windup or contact. The hit still costs HP and Momentum. Recovery can be interrupted. Cross Stitch anchors each mark to the first target's hurtbox, including targets above the ground.
+
 | Weave | Rarity | First rank | Additional ranks |
 | --- | --- | --- | --- |
 | Charged Thread | Common | +10% skill damage. | +10 percentage points per rank. |
@@ -209,6 +211,8 @@ Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Batt
 | Loomkin | A grounded sword enemy with a readable windup and a short thrust. |
 | Snagback | A grounded charger that braces, commits to a straight sprint, and recoils into a vulnerable crouch when it hits a wall. |
 | Tensioner | A heavy roaming enemy that launches ivory missiles. |
+
+Blue Shore attack sounds play 5 dB quieter with up to 12% pitch variation per attack. Snagback uses its sixteen-frame dash for movement and the committed charge. The Threadling telegraphs its bolt with a brief eye glow, then returns through its windup poses during recovery.
 
 ## Snagback review
 

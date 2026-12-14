@@ -178,6 +178,13 @@ The neutral smash and forward Spinning Slash are the first skills to use this pa
 
 Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Extra Wide Weave ranks add 10 percentage points of damage. Extra Overrun ranks raise its transfer cap by 10 percentage points through rank VI. Cross Stitch has one rank. Bleed belongs to the neutral Weave pool.
 
+### Reach and sword-and-board special proposals
+
+Try a common **Long Edge** Weave at +8% weapon reach per rank, up to +40%. Scale the weapon hit shape and its visible trail together. For skills, try **Widened Stitch** at +8% skill radius per rank, up to +32%. Test the skill version first against a lifted Threadling and a pack on the next platform. Keep dash travel and following damage effects on their own tuning values.
+
+- **Up + Special · Rising Bash.** Step into an upward shield strike that reaches flyers and lifts light enemies. Face the shield toward the threat during the windup, then keep enough air control to follow with a regular aerial hit. This gives sword-and-board a way to contest a hovering Threadling without chasing it along the floor.
+- **Down + Special · Shield Plant.** Brace and plant the shield for a short window. If an enemy hits the guard, release a low sword sweep that pushes the front rank back. If the window expires, release a smaller sweep. This gives the kit a deliberate answer to a crowd closing in and leaves a flank exposed to punish poor placement.
+
 ### Momentum / Flow tuning in Blue Shore
 
 Scale Momentum loss from hits while building the meter and during Flow. Let `M` be current Momentum, `P` be `min(M / 100, 1)`, and `D` be HP damage actually taken. Before Steadfast, the loss is `M × min(0.60, (0.15 + 0.35 × P) × D / 25)`. A 25-damage hit takes about 2 Momentum at 10, 6 at 25, 16 at 50, 31 at 75, and 50 at 100. Apply Steadfast after the per-hit cap. Normal Flow entry stays at 100 and passive drain still carries Flow down to zero.

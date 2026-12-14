@@ -42,7 +42,7 @@ func begin_attack() -> void:
 
 func activate_attack_hitbox() -> void:
 	super.activate_attack_hitbox()
-	AudioManager.play_sfx(&"enemy_sword_attack")
+	play_attack_sound(&"enemy_sword_attack")
 
 func end_attack() -> void:
 	super.end_attack()

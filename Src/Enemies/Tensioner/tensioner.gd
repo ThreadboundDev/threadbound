@@ -89,9 +89,9 @@ func activate_attack_hitbox() -> void:
 		thread_smash_screen_shake_duration
 	)
 	if AudioManager.has_sound(&"enemy_stomp_attack_heavy"):
-		AudioManager.play_sfx(&"enemy_stomp_attack_heavy")
+		play_attack_sound(&"enemy_stomp_attack_heavy")
 	else:
-		AudioManager.play_sfx(&"enemy_stomp_attack")
+		play_attack_sound(&"enemy_stomp_attack")
 	if ground_attack_telegraph:
 		ground_attack_telegraph.trigger_impact(
 			_get_smash_hitbox_width(),

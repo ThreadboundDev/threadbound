@@ -8,8 +8,7 @@ const SHOT_RANGE := 470.0
 const SHOT_SPEED := 540.0
 const SHOT_DAMAGE := 18
 const EYE_IN_ATTACK_CELL := Vector2(218.0, -43.0)
-# Keep the body and eye flash, cropping out the baked horizontal beam and spill from adjacent cells.
-const RANGED_ATTACK_CROP := Rect2(300.0, 315.0, 660.0, 675.0)
+const LAST_CLEAN_CHARGE_POSE := 13
 
 @export var use_ranged_shot := false
 @export var hover_offset := -36.0
@@ -48,7 +47,6 @@ var _animation_timer := 0.0
 var _current_frame := 0
 var _playing_attack := false
 var _base_sprite_scale := Vector2.ONE
-var _base_sprite_offset := Vector2.ZERO
 var _base_cell_size := Vector2.ONE
 var _shot_direction := Vector2.RIGHT
 var _tether_anchor: Node2D = null
@@ -69,7 +67,6 @@ func _ready() -> void:
 		visuals.get_node("Body").visible = false
 	if sprite:
 		_base_sprite_scale = sprite.scale
-		_base_sprite_offset = sprite.offset
 		if idle_texture:
 			_base_cell_size = _get_sheet_cell_size(idle_texture, idle_columns, idle_rows)
 		_play_idle_animation()
@@ -82,10 +79,14 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if use_ranged_shot:
-		if _playing_attack and _current_frame < BEAM_FIRST_CUT_FRAME:
-			var eye := _eye_world_position()
-			var alpha := 0.22 + 0.50 * _current_frame / BEAM_FIRST_CUT_FRAME
-			draw_line(to_local(eye), to_local(eye + _shot_direction * 48.0), Color(1.0, 0.88, 0.68, alpha), 2.0, true)
+		if _playing_attack and _current_frame < BEAM_FIRST_CUT_FRAME + 5:
+			var eye := to_local(_eye_world_position())
+			var charge := float(_current_frame) / BEAM_FIRST_CUT_FRAME
+			var brightness := clampf((charge - 0.35) * 1.2, 0.0, 0.85)
+			if charge >= 1.0:
+				brightness = 0.85 * (1.0 - float(_current_frame - BEAM_FIRST_CUT_FRAME) / 5.0)
+			draw_circle(eye, 9.0, Color(1.0, 0.79, 0.50, brightness * 0.46), true, -1.0, true)
+			draw_arc(eye, 11.5, 0.0, TAU, 20, Color(1.0, 0.93, 0.70, brightness), 1.6, true)
 		return
 	if not _playing_attack or _current_frame < BEAM_FIRST_CUT_FRAME or _current_frame > BEAM_RELEASE_FRAME:
 		return
@@ -179,7 +180,7 @@ func activate_attack_hitbox() -> void:
 		_fire_shot()
 	else:
 		super.activate_attack_hitbox()
-	AudioManager.play_sfx(&"enemy_laser_attack")
+	play_attack_sound(&"enemy_laser_attack")
 
 func end_attack() -> void:
 	super.end_attack()
@@ -315,12 +316,6 @@ func _play_attack_animation() -> void:
 	_animation_timer = 0.0
 	_current_frame = 0
 	_configure_sprite_sheet(attack_texture, attack_columns, attack_rows)
-	if use_ranged_shot:
-		sprite.hframes = 1
-		sprite.vframes = 1
-		sprite.region_enabled = true
-		sprite.region_filter_clip_enabled = true
-		_set_ranged_attack_region(0)
 	queue_redraw()
 
 func _configure_sprite_sheet(texture: Texture2D, columns: int, rows: int) -> void:
@@ -328,8 +323,6 @@ func _configure_sprite_sheet(texture: Texture2D, columns: int, rows: int) -> voi
 		return
 
 	sprite.texture = texture
-	sprite.region_enabled = false
-	sprite.offset = _base_sprite_offset
 	sprite.hframes = max(1, columns)
 	sprite.vframes = max(1, rows)
 	sprite.frame = 0
@@ -354,13 +347,6 @@ func _get_scale_for_sheet(texture: Texture2D, columns: int, rows: int) -> Vector
 		_base_sprite_scale.y * (_base_cell_size.y / cell_size.y)
 	)
 
-func _set_ranged_attack_region(frame: int) -> void:
-	var cell := _get_sheet_cell_size(attack_texture, attack_columns, attack_rows)
-	@warning_ignore("integer_division")
-	var origin := Vector2(frame % attack_columns, frame / attack_columns) * cell
-	sprite.region_rect = Rect2(origin + RANGED_ATTACK_CROP.position, RANGED_ATTACK_CROP.size)
-	sprite.offset = _base_sprite_offset + RANGED_ATTACK_CROP.get_center() - cell * 0.5
-
 func _update_sprite_animation(delta: float) -> void:
 	if not sprite:
 		return
@@ -383,7 +369,8 @@ func _update_sprite_animation(delta: float) -> void:
 
 	if previous_frame != _current_frame:
 		if use_ranged_shot and _playing_attack:
-			_set_ranged_attack_region(_current_frame)
+			var recovery := clampf(inverse_lerp(BEAM_FIRST_CUT_FRAME, attack_frame_count - 1, _current_frame), 0.0, 1.0)
+			sprite.frame = mini(_current_frame, roundi(lerpf(LAST_CLEAN_CHARGE_POSE, 0.0, recovery)))
 		else:
 			sprite.frame = _current_frame
 		if _playing_attack:
