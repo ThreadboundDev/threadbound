@@ -161,11 +161,11 @@ All four appear in **Dev Weaves**. For a quick test, stack Draw Blood to ×10 an
 | Venom Thread | Common | Direct weapon and skill hits have a 20% chance to apply a stack. Each stack does 1 damage per second for 4 seconds. | +20 percentage points per rank through rank V (100%). |
 | Potent Stitch | Rare | +1 damage per stack per tick. | +1 damage per rank. |
 | Creeping Venom | Epic | A Poison tick has a 25% chance to copy one stack to an enemy within 180 px, favoring the nearest unpoisoned target. Rolls at most once per poisoned enemy per second. | +5 percentage points per rank through rank VI (50%). |
-| Violet Wake | Legendary | A Poison kill transfers the victim's remaining ticks into a cloud with a 144 px radius. Each enemy inside receives half the scheduled damage. A kill on the final tick leaves one half-strength pulse. | One rank. |
+| Violet Wake | Legendary | A poisoned enemy's death transfers its remaining ticks into a cloud with a 144 px radius, including when a weapon, skill, or Bleed lands the killing blow. Each enemy inside receives half the scheduled damage. A kill on the final Poison tick leaves one half-strength pulse. | One rank. |
 
 Poison stacks expire individually and have no stack cap. A stack copied by Creeping Venom keeps its remaining tick schedule and can spread again. A cloud can start another wake when it kills an enemy that still has Poison stacks. Violet damage numbers show Poison ticks and cloud damage. Inventory shows application chance, damage per stack per tick, and spread chance. Normal offers add the three follow-ups after Venom Thread is owned.
 
-To see the chain reaction, open **Dev Weaves**, take Venom Thread ×5 and all three follow-ups, then land hits across a pack and let Poison finish a low-health enemy near the others.
+To see the chain reaction, open **Dev Weaves**, take Venom Thread ×5 and all three follow-ups, then kill a poisoned enemy in a pack. A killing blow that applies Poison can also start a wake.
 
 ### Playtest rules
 

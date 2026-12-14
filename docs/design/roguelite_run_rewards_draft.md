@@ -190,7 +190,7 @@ Bleed uses smaller rose-red numbers with the existing dark outline. Poison uses 
 
 ### Neutral Poison Weaves
 
-Poison stacks from direct hits, and each stack carries its own four-tick schedule. Venom Thread increases the chance to apply it, and Potent Stitch increases flat tick damage. Creeping Venom copies an existing stack's remaining ticks to a nearby enemy. Violet Wake turns the victim's remaining ticks into half-strength area damage. A poisoned enemy killed by a wake can create another wake using its own remaining stacks. See the [Blue Shore catalog](../../Src/Tests/Roguelite/README.md#poison) for current tuning.
+Poison stacks from direct hits, and each stack carries its own four-tick schedule. Venom Thread increases the chance to apply it, and Potent Stitch increases flat tick damage. Creeping Venom copies an existing stack's remaining ticks to a nearby enemy. Violet Wake turns a dying poisoned enemy's remaining ticks into half-strength area damage. It triggers on any killing blow, including Blood Debt, and can chain through other poisoned enemies. See the [Blue Shore catalog](../../Src/Tests/Roguelite/README.md#poison) for current tuning.
 
 For a future Prismatic, consider changing what sets the strength of a dose. Scaling a stack with the hit that applied it could make a heavy-hitting Poison build possible without making attack damage the default Poison stat.
 

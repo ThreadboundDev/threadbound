@@ -2019,21 +2019,21 @@ func verify_poison_weaves() -> void:
 	target_health.apply_damage(secondary)
 	check(poison.get("_targets").is_empty(), "Secondary damage cannot seed Poison.")
 	skill_test_hit(target, 60)
-	poison.advance(0.5, 1, 0.0, false)
+	poison.advance(0.5, 0.0)
 	skill_test_hit(target, 1)
 	var before_ticks: int = target_health.current_health
-	poison.advance(0.49, 1, 0.0, false)
+	poison.advance(0.49, 0.0)
 	check(target_health.current_health == before_ticks, "Each Poison stack waits one second for its first tick.")
 	target_health.set("_invincible_timer", 5.0)
 	for _rank in 25:
 		player.call("add_run_weave", Weaves.KEEN_STITCH)
-	poison.advance(0.01, 1, 0.0, false)
+	poison.advance(0.01, 0.0)
 	check(target_health.current_health == before_ticks - 1 and is_equal_approx(target_health.get("_invincible_timer"), 5.0),
 		"Poison's first stack deals flat damage through hit invulnerability and leaves its timer intact.")
 	check_latest_damage_number("1", Color("ce9dff"), "Poison damage numbers are violet, even at guaranteed crit chance.")
-	poison.advance(3.0, 1, 0.0, false)
+	poison.advance(3.0, 0.0)
 	check(target_health.current_health == before_ticks - 7, "The first stack expires while the second still has one tick left.")
-	poison.advance(0.5, 1, 0.0, false)
+	poison.advance(0.5, 0.0)
 	check(target_health.current_health == before_ticks - 8 and poison.get("_targets").is_empty(),
 		"Each stack deals four flat ticks regardless of the hit that applied it.")
 	target.queue_free()
@@ -2047,17 +2047,17 @@ func verify_poison_weaves() -> void:
 	var spread_far := make_crit_target(Vector2(1990, 690))
 	spread_origin.get_node("HealthComponent").invincible_after_hit = 0.0
 	skill_test_hit(spread_origin, 1)
-	poison.advance(0.4, 1, 1.0, false)
+	poison.advance(0.4, 1.0)
 	skill_test_hit(spread_origin, 1)
-	poison.advance(0.6, 1, 1.0, false)
+	poison.advance(0.6, 1.0)
 	var targets: Dictionary = poison.get("_targets")
 	var inherited = targets.get(spread_neighbor.get_instance_id())
 	check(inherited != null and inherited.stacks.size() == 1 and inherited.stacks[0].ticks_left == 4
 		and is_equal_approx(inherited.stacks[0].next_tick, 1.4),
 		"Creeping Venom copies the longest remaining stack with its next pulse and expiry intact.")
-	poison.advance(0.4, 1, 1.0, false)
+	poison.advance(0.4, 1.0)
 	check(inherited != null and inherited.stacks.size() == 1, "Staggered stacks on one enemy share the spread roll interval.")
-	poison.advance(0.6, 1, 1.0, false)
+	poison.advance(0.6, 1.0)
 	check(targets.has(spread_chain.get_instance_id()) and not targets.has(spread_far.get_instance_id()),
 		"A copied stack can spread again within range.")
 	for fixture in [spread_origin, spread_neighbor, spread_chain, spread_far]:
@@ -2078,10 +2078,10 @@ func verify_poison_weaves() -> void:
 	var outside_health := outside_first_cloud.get_node("HealthComponent")
 	enemy.health_component.current_health = 2
 	skill_test_hit(enemy, 1)
-	poison.advance(0.2, 2, 0.0, true)
+	poison.advance(0.2, 0.0)
 	neighbor_health.current_health = 4
 	skill_test_hit(neighbor, 1)
-	poison.advance(0.8, 2, 0.0, true)
+	poison.advance(0.8, 0.0)
 	var clouds: Array = poison.get("_clouds")
 	check(enemy.health_component.is_dead and room.defeated_count == 1 and room.run_experience == 2,
 		"A lethal Poison tick earns normal Threadling kill credit and EXP.")
@@ -2089,10 +2089,10 @@ func verify_poison_weaves() -> void:
 		and clouds[0].visual.global_position.is_equal_approx(center),
 		"Violet Wake is centered on the kill and preserves the three remaining ticks.")
 	await capture("blue-shore-violet-wake")
-	poison.advance(1.0, 2, 0.0, true)
+	poison.advance(1.0, 0.0)
 	check(neighbor_health.is_dead and clouds.size() == 2 and inside_health.current_health == 999 and outside_health.current_health == 1000,
 		"The wake pulses at half strength within its area and creates a new wake from a poisoned victim.")
-	poison.advance(0.2, 2, 0.0, true)
+	poison.advance(0.2, 0.0)
 	check(outside_health.current_health == 999, "A chained wake reaches outside the first cloud's radius.")
 	room.restart()
 	check(targets.is_empty() and clouds.is_empty() and player.find_children("VioletWake*", "Sprite2D", false, false).all(
@@ -2110,9 +2110,9 @@ func verify_poison_weaves() -> void:
 	neighbor_health = neighbor.get_node("HealthComponent")
 	neighbor_health.current_health = 1
 	skill_test_hit(target, 1)
-	poison.advance(4.0, 1, 0.0, true)
+	poison.advance(4.0, 0.0)
 	check(clouds.size() == 1 and clouds[0].stacks[0].ticks_left == 1, "Poison's final tick still leaves one Violet Wake pulse.")
-	poison.advance(1.0, 1, 0.0, true)
+	poison.advance(1.0, 0.0)
 	check(neighbor_health.is_dead and clouds.is_empty(), "The final half pulse deals 1 damage and an unpoisoned victim creates no wake.")
 	for fixture in [target, neighbor]:
 		fixture.queue_free()
@@ -2133,9 +2133,34 @@ func verify_poison_weaves() -> void:
 	paused = false
 	await frames(68)
 	check(target_health.current_health == before_ticks - 3, "The live player applies stacked Potent Stitch damage on the Poison timer.")
-	hit(target.get_node("Hurtbox"), 2000, player)
+	hit(target.get_node("Hurtbox"), 2000, null)
 	await frames(3)
-	check(target_health.is_dead and clouds.is_empty(), "A direct kill on a poisoned enemy leaves no Violet Wake.")
+	check(target_health.is_dead and clouds.size() == 1 and clouds[0].stacks[0].ticks_left == 3,
+		"A direct kill from another source transfers the three ticks remaining on the poisoned enemy.")
+	var fresh := make_crit_target(Vector2(1300, 690))
+	var fresh_health: Node = fresh.get_node("HealthComponent")
+	fresh_health.current_health = 1
+	skill_test_hit(fresh, 1)
+	check(fresh_health.is_dead and clouds.size() == 2 and clouds[1].stacks[0].ticks_left == 4,
+		"A killing hit that applies Poison carries all four ticks into Violet Wake.")
+	for _rank in 10:
+		player.call("add_run_weave", Weaves.DRAW_BLOOD)
+	player.call("add_run_weave", Weaves.BLOOD_DEBT)
+	var execute := make_crit_target(Vector2(1500, 690))
+	var execute_health: Node = execute.get_node("HealthComponent")
+	execute_health.configure(400)
+	execute_health.current_health = 6
+	skill_test_hit(execute, 2)
+	player.call("_update_bleed", 0.0)
+	check(execute_health.is_dead and clouds.size() == 3 and clouds[2].stacks[0].ticks_left == 4,
+		"Blood Debt executes the poisoned target and Violet Wake carries all its remaining ticks.")
+	var expired := make_crit_target(Vector2(1800, 690))
+	skill_test_hit(expired, 1)
+	poison.advance(4.0, 0.0)
+	hit(expired.get_node("Hurtbox"), 2000, null)
+	check(clouds.is_empty(), "An enemy with expired Poison still dies without leaving a wake.")
+	for fixture in [fresh, execute, expired]:
+		fixture.queue_free()
 	target.queue_free()
 	room.restart()
 	room.spawns_paused = previous_spawn_pause

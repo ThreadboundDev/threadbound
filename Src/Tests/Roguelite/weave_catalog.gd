@@ -437,7 +437,7 @@ static func activation_text(id: StringName, rank: int) -> String:
 	if id == CREEPING_VENOM:
 		return "Roll at most once per enemy per second. Prefers spreading the remaining ticks to an unpoisoned enemy."
 	if id == VIOLET_WAKE:
-		return "Poison kills leave a cloud. It deals at least one pulse and can chain through poisoned enemies."
+		return "Poisoned enemies leave a cloud on death. It deals at least one pulse and can chain."
 	if id == SECOND_WIND:
 		return "After taking a hit in Flow, land an attack within %ds to regain lost Momentum on top of the attack's normal gain. %ds cooldown." % [int(SECOND_WIND_WINDOW), int(SECOND_WIND_COOLDOWN)]
 	if id == OVERFLOW:

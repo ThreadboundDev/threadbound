@@ -89,7 +89,7 @@ var _attack_pose_bounds := Vector4.ZERO
 var _attack_pose_rate := 0.0
 var _attack_phase_scale := 1.0
 @onready var _roll_hurt_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
-@onready var _poison := RunPoison.new(self)
+@onready var _poison := RunPoison.new(self, weave_ranks)
 
 
 func _ready() -> void:
@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		_poison.clear()
 	elif weave_ranks.has(Weaves.VENOM_THREAD):
-		_poison.advance(delta, Weaves.poison_tick_damage(weave_ranks), _weave_bonus(Weaves.CREEPING_VENOM), weave_ranks.has(Weaves.VIOLET_WAKE))
+		_poison.advance(delta, _weave_bonus(Weaves.CREEPING_VENOM))
 	if not is_dead and (weave_ranks.has(Weaves.SLIPSTREAM) or weave_ranks.has(Weaves.THREAD_THE_NEEDLE)):
 		_update_move_speed_weaves(previous_position, delta)
 

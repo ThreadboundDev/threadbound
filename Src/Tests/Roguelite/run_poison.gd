@@ -28,14 +28,16 @@ class Cloud:
 
 var rng := RandomNumberGenerator.new()
 var _source: Node2D
+var _ranks: Dictionary
 var _time := 0.0
 var _targets: Dictionary[int, PoisonedEnemy] = {}
 var _clouds: Array[Cloud] = []
 var _cloud_texture: GradientTexture2D
 
 
-func _init(source: Node2D) -> void:
+func _init(source: Node2D, ranks: Dictionary) -> void:
 	_source = source
+	_ranks = ranks
 
 
 func try_apply(hurtbox: HurtboxComponent, chance: float) -> void:
@@ -48,13 +50,15 @@ func clear() -> void:
 		cloud.visual.hide()
 		cloud.visual.queue_free()
 	_clouds.clear()
-	_targets.clear()
+	for id: int in _targets.keys():
+		_remove_target(id)
 	_time = 0.0
 
 
-func advance(delta: float, damage_per_tick: int, spread_chance: float, violet_wake: bool) -> void:
+func advance(delta: float, spread_chance: float) -> void:
 	if _targets.is_empty() and _clouds.is_empty():
 		return
+	var damage_per_tick := Weaves.poison_tick_damage(_ranks)
 	var end_time := _time + delta
 	var next_tick := _next_tick_time()
 	while next_tick <= end_time + TICK_EPSILON:
@@ -64,15 +68,15 @@ func advance(delta: float, damage_per_tick: int, spread_chance: float, violet_wa
 			var due := _consume_due_ticks(target.stacks)
 			if due == 0:
 				continue
-			_deal_damage(target.hurtbox, due * damage_per_tick, damage_per_tick, violet_wake)
+			_deal_damage(target.hurtbox, due * damage_per_tick)
 			if not target.stacks.is_empty() and spread_chance > 0.0 and target.next_spread_roll <= _time + TICK_EPSILON:
 				target.next_spread_roll = _time + TICK_INTERVAL
 				if rng.randf() < spread_chance:
 					_spread_stack(target)
-			if target.stacks.is_empty():
-				_targets.erase(id)
+			if target.stacks.is_empty() and _targets.has(id):
+				_remove_target(id)
 		for cloud in _clouds.duplicate():
-			_pulse_cloud(cloud, damage_per_tick, violet_wake)
+			_pulse_cloud(cloud)
 		next_tick = _next_tick_time()
 	_time = maxf(_time, end_time)
 	for cloud in _clouds:
@@ -86,7 +90,25 @@ func _add_stack(hurtbox: HurtboxComponent, stack: Stack) -> void:
 		var target := PoisonedEnemy.new()
 		target.hurtbox = hurtbox
 		_targets[id] = target
+		hurtbox.health_component.died.connect(_on_poisoned_enemy_died.bind(id), CONNECT_ONE_SHOT)
 	_targets[id].stacks.append(stack)
+
+
+func _remove_target(id: int) -> void:
+	var target := _targets[id]
+	if is_instance_valid(target.hurtbox) and is_instance_valid(target.hurtbox.health_component):
+		var died := target.hurtbox.health_component.died
+		var callback := _on_poisoned_enemy_died.bind(id)
+		if died.is_connected(callback):
+			died.disconnect(callback)
+	_targets.erase(id)
+
+
+func _on_poisoned_enemy_died(_hit: DamageData, id: int) -> void:
+	var target := _targets[id]
+	_targets.erase(id)
+	if _ranks.has(Weaves.VIOLET_WAKE):
+		_spawn_cloud(target.hurtbox.global_position, target.stacks, Weaves.poison_tick_damage(_ranks))
 
 
 func _next_tick_time() -> float:
@@ -94,7 +116,7 @@ func _next_tick_time() -> float:
 	for id: int in _targets.keys():
 		var target := _targets[id]
 		if not _is_alive(target.hurtbox):
-			_targets.erase(id)
+			_remove_target(id)
 			continue
 		for dose in target.stacks:
 			next_tick = minf(next_tick, dose.next_tick)
@@ -150,7 +172,7 @@ func _spread_stack(target: PoisonedEnemy) -> void:
 		_add_stack(nearest, Stack.new(dose.next_tick, dose.ticks_left))
 
 
-func _pulse_cloud(cloud: Cloud, damage_per_tick: int, violet_wake: bool) -> void:
+func _pulse_cloud(cloud: Cloud) -> void:
 	var ticks := _consume_due_ticks(cloud.stacks)
 	if ticks == 0:
 		return
@@ -165,7 +187,7 @@ func _pulse_cloud(cloud: Cloud, damage_per_tick: int, violet_wake: bool) -> void
 		var damage := ceili(scheduled_damage - TICK_EPSILON)
 		cloud.carry[id] = scheduled_damage - damage
 		if damage > 0:
-			_deal_damage(hurtbox, damage, damage_per_tick, violet_wake)
+			_deal_damage(hurtbox, damage)
 	if cloud.stacks.is_empty():
 		cloud.visual.queue_free()
 		_clouds.erase(cloud)
@@ -177,9 +199,7 @@ func _is_alive(hurtbox: HurtboxComponent) -> bool:
 		and not hurtbox.health_component.is_dead
 
 
-func _deal_damage(hurtbox: HurtboxComponent, amount: int, damage_per_tick: int, violet_wake: bool) -> void:
-	var health := hurtbox.health_component
-	var id := health.get_parent().get_instance_id()
+func _deal_damage(hurtbox: HurtboxComponent, amount: int) -> void:
 	var hit := DamageData.new()
 	hit.source = _source
 	hit.amount = amount
@@ -188,12 +208,7 @@ func _deal_damage(hurtbox: HurtboxComponent, amount: int, damage_per_tick: int, 
 	hit.use_receiver_screen_shake_fallback = false
 	hit.is_secondary = true
 	hit.is_poison = true
-	health.apply_damage(hit)
-	if health.is_dead and _targets.has(id):
-		var target: PoisonedEnemy = _targets[id]
-		_targets.erase(id)
-		if violet_wake:
-			_spawn_cloud(hit.hit_position, target.stacks, damage_per_tick)
+	hurtbox.health_component.apply_damage(hit)
 
 
 func _spawn_cloud(center: Vector2, remaining: Array[Stack], damage_per_tick: int) -> void:
