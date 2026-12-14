@@ -183,7 +183,13 @@ Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these
 Try a common **Long Edge** Weave at +8% weapon reach per rank, up to +40%. Scale the weapon hit shape and its visible trail together. For skills, try **Widened Stitch** at +8% skill radius per rank, up to +32%. Test the skill version first against a lifted Threadling and a pack on the next platform. Keep dash travel and following damage effects on their own tuning values.
 
 - **Up + Special · Rising Bash.** Spring upward behind the shield from the ground or in midair. The rising strike can catch flyers and lift light enemies, then lead into a normal air attack. Give it a little horizontal steering and one aerial use per airtime. Start by testing its height at about one normal jump.
-- **Down + Special · Shield Plant.** Plant the shield facing forward and absorb hits for a short window, then release the stored damage as a forward blast from the shield. Start with a 0.35-second brace and storage capped at twice base attack damage. The blast deals damage equal to the amount stored. Empty guards fizzle, attacks from behind connect, and damage above the storage cap gets through.
+
+#### Down + Special · Shield Plant
+
+- Start with a **2-second timer and one frontal hit per cast**. Plant the shield in the cast direction. Only a hit that would deal HP damage can spend the guard. Hits from behind and any hits after the guard is spent deal damage normally.
+- Store up to **100% of base attack damage** from that hit, including permanent or run-wide base attack bonuses such as Reinforced Thread. Base the stored amount on the HP damage the shield actually prevents after other mitigation. For example, with 25 base attack damage, a 40-damage hit stores 25 and deals 15 to the player.
+- Once the guard is spent, let the player move again while the shield holds the charge. At the end of the original timer, automatically release a short blast facing the cast direction. It deals the stored damage without crit or skill-damage multipliers. A shield that absorbed nothing ends quietly.
+- Start at the short end of the proposed 2–4 second range to keep the counter responsive. If small hits spend the guard too easily in testing, try **two hits sharing the same storage cap** before increasing the cap.
 
 ### Momentum / Flow tuning in Blue Shore
 
