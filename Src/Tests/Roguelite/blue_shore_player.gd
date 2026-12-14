@@ -11,6 +11,7 @@ const FALLBACK_ATTACK_SPEED_CAP := 1.5
 const MIN_ATTACK_HIT_TIME := 0.05
 const MIN_FINISHER_QUEUE_TIME := 0.17
 const ATTACK_SOURCE_FPS := 30.0
+const GROUND_COMBO_FINISHER_DAMAGE := 30.0
 const BASE_ROLL_COOLDOWN := 1.0
 const GROUND_ROLL_DURATION := 0.46
 const GROUND_ROLL_SPEED := 690.0
@@ -65,6 +66,7 @@ var _last_mending_attack := -1
 var _follow_through_hits := 0
 var _last_follow_through_attack := -1
 var _last_echo_attack := -1
+var _echo_clip_range := Vector2.ZERO
 var _skill_cast_sequence := -1
 var _skill_armor_spent_sequence := -1
 var _skill_first_target_id := 0
@@ -208,6 +210,7 @@ func reset_run_weaves() -> void:
 	_follow_through_hits = 0
 	_last_follow_through_attack = -1
 	_last_echo_attack = -1
+	_clear_echo_strikes()
 	_skill_cast_sequence = -1
 	_skill_armor_spent_sequence = -1
 	_skill_first_target_id = 0
@@ -671,12 +674,30 @@ func _on_damaged(damage: DamageData) -> void:
 	CombatFeedback.hit_pause(self, minf(damage.hit_pause, 0.035))
 
 
+func _on_died(damage: DamageData) -> void:
+	_clear_echo_strikes()
+	super._on_died(damage)
+
+
+func _get_current_attack_profile() -> Dictionary:
+	var profile := super._get_current_attack_profile()
+	if not current_attack_uses_ground_combo:
+		return profile
+	profile = profile.duplicate()
+	profile[&"damage"] = GROUND_COMBO_FINISHER_DAMAGE if ground_combo_step == 2 else ATTACK_PROFILE_BASE_DAMAGE
+	return profile
+
+
 func _begin_ground_combo_attack(family: StringName, visual_mode_override: StringName = &"") -> void:
 	_attack_sequence += 1
 	var previous_swing_landed := _ground_swing_landed
 	_ground_swing_landed = false
 	_attack_pose_rate = 0.0
 	super._begin_ground_combo_attack(family, visual_mode_override)
+	if live_3d_visual:
+		var clip_start := live_3d_visual.get_current_action_position()
+		var clip_length := live_3d_visual.get_ground_combo_segment_duration(ground_combo_step, current_attack_started_crouched)
+		_echo_clip_range = Vector2(clip_start, clip_start + clip_length)
 	if ground_combo_step == 0 or current_attack_started_crouched:
 		_consecutive_combo_hits = 0
 	elif previous_swing_landed and _consecutive_combo_hits == ground_combo_step - 1:
@@ -699,6 +720,9 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	_attack_sequence += 1
 	_attack_pose_rate = 0.0
 	super._begin_air_double_attack(direction, water_step)
+	if live_3d_visual:
+		var clip_start := live_3d_visual.get_current_action_position()
+		_echo_clip_range = Vector2(clip_start, clip_start + live_3d_visual.get_current_action_remaining_duration())
 	if not live_3d_visual or not weave_ranks.has(Weaves.SWIFT_FORM) or air_attack_duration <= 0.0:
 		return
 	var source_length := live_3d_visual.get_current_action_remaining_duration()
@@ -1122,6 +1146,13 @@ func _queue_echo_strike() -> void:
 	var points := attack_collision_polygon.polygon
 	var base_damage := attack_hitbox.damage.amount * (1.0 + _weave_bonus(Weaves.REINFORCED_THREAD))
 	var amount := roundi(base_damage * _weave_bonus(Weaves.ECHO_STRIKE))
+	if live_3d_visual and (current_attack_uses_ground_combo or current_attack_uses_air_double):
+		var contact := clampf(live_3d_visual.get_current_action_position(), _echo_clip_range.x, _echo_clip_range.y)
+		var poses := Vector3(_echo_clip_range.x, contact, _echo_clip_range.y)
+		var duration := ground_combo_attack_duration if current_attack_uses_ground_combo else air_attack_duration
+		var windup := clampf(attack_timer, 0.05, Weaves.ECHO_STRIKE_DELAY)
+		var recovery := clampf(duration - attack_timer, 0.08, 0.28)
+		live_3d_visual.replay_attack_as_echo(poses, windup, recovery, Weaves.ECHO_STRIKE_DELAY)
 	var generation := _run_generation
 	await get_tree().create_timer(Weaves.ECHO_STRIKE_DELAY, false, true).timeout
 	if generation == _run_generation and not is_dead:
@@ -1129,7 +1160,6 @@ func _queue_echo_strike() -> void:
 
 
 func _apply_echo_strike(pose: Transform2D, points: PackedVector2Array, amount: int) -> void:
-	_show_echo_strike(pose, points)
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.transform = pose
 	query.collision_mask = attack_hitbox.collision_mask
@@ -1157,31 +1187,10 @@ func _apply_echo_strike(pose: Transform2D, points: PackedVector2Array, amount: i
 			hurtbox.receive_hit(echo)
 
 
-func _show_echo_strike(pose: Transform2D, points: PackedVector2Array) -> void:
-	var echo := Polygon2D.new()
-	echo.name = "EchoStrikeSweep"
-	echo.top_level = true
-	echo.z_as_relative = false
-	echo.z_index = 25
-	echo.polygon = points
-	echo.color = Color(1.0, 0.82, 0.45, 0.20)
-	var unlit := CanvasItemMaterial.new()
-	unlit.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	echo.material = unlit
-	add_child(echo, true)
-	echo.global_transform = pose
-	var edge := Line2D.new()
-	var is_sector := not points.is_empty() and points[0].is_zero_approx()
-	edge.points = points.slice(1) if is_sector else points
-	edge.closed = not is_sector
-	edge.width = 3.0
-	edge.default_color = Color("ffe2a0")
-	edge.antialiased = true
-	edge.use_parent_material = true
-	echo.add_child(edge)
-	var fade := echo.create_tween()
-	fade.tween_property(echo, "modulate:a", 0.0, 0.24)
-	fade.tween_callback(echo.queue_free)
+func _clear_echo_strikes() -> void:
+	for echo in find_children("EchoStrikeReplay*", "Sprite2D", false, false):
+		echo.hide()
+		echo.queue_free()
 
 
 func _roll_crit_effect(chance: float) -> bool:

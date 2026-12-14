@@ -54,7 +54,7 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 | Reinforced Thread | Common | +5% base attack damage. | +5 percentage points per rank. |
 | Follow Through | Rare | +40% base attack damage on every third landed attack. A swing counts once, even if it hits several enemies. | +20 percentage points per rank. |
 | First and Final Cut | Epic | +35% base attack damage if the enemy has at least 80% HP or at most 20% HP before the hit. | +10 percentage points per rank. |
-| Echo Strike | Legendary | A landed weapon swing repeats in place after 0.25 seconds for 40% of the swing's base attack damage, including Reinforced Thread and before conditional bonuses and crits. Echo damage is secondary. | Rank I is the maximum. |
+| Echo Strike | Legendary | A half-opacity copy of the equipped character replays a landed swing in place. Its hit lands 0.25 seconds later for 40% of the swing's base attack damage, including Reinforced Thread and before conditional bonuses and crits. Echo damage is secondary. | Rank I is the maximum. |
 | Weightless Edge | Rare | +15% attack damage while airborne. | +10 percentage points per rank. |
 | Woven Momentum | Epic | A grapple, dash, or pogo primes your next landed enemy hit for +60% damage. The window lasts 4 seconds and the cooldown lasts 3 seconds after that hit. | +30 percentage points per rank. |
 

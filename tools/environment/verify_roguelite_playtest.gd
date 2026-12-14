@@ -1110,6 +1110,7 @@ func verify_stacked_combo() -> void:
 	check(snapshot.attack_speed_capped and is_equal_approx(snapshot.attack_speed, player.call("_attack_speed_cap")),
 		"Extreme Quick Stitch stacks report the same cap used by attack playback.")
 	var active_strikes := {}
+	var strike_damage := {}
 	var started := false
 	var ticks_in_strike := 0
 	var last_strike := -1
@@ -1127,9 +1128,13 @@ func verify_stacked_combo() -> void:
 		ticks_in_strike += 1
 		if int(player.get("ground_combo_active_strike")) >= 0:
 			active_strikes[strike] = true
+			strike_damage[strike] = player.get("attack_hitbox").damage.amount
 		if strike < 2 and ticks_in_strike == 10:
 			player.call("start_attack")
 	check(active_strikes.has_all([0, 1, 2]), "Two follow-up presses at high stack counts reach all three live hit windows.")
+	check(strike_damage.get(0, 0) == strike_damage.get(1, -1)
+		and int(strike_damage.get(2, 0)) > int(strike_damage.get(0, 0)),
+		"The first two ground swings deal equal damage and the third swing hits hardest.")
 	room.restart()
 
 
@@ -2390,6 +2395,13 @@ func verify_echo_strike() -> void:
 	check(enemy_health.current_health == 1000 - expected_swing and other_health.current_health == 1000 - expected_swing,
 		"The original swing lands on both targets with the full-health bonus.")
 	var echo_point := enemy.global_position
+	var echo := player.find_child("EchoStrikeReplay*", false, false) as Sprite2D
+	check(echo != null and echo.texture is ViewportTexture and is_equal_approx(echo.modulate.a, 0.5),
+		"Echo Strike uses a half-opacity replay of the equipped model.")
+	var echo_origin := echo.global_position if echo else Vector2.ZERO
+	var echo_rig := echo.find_children("*", "AnimationPlayer", true, false) if echo else []
+	var replay := echo_rig[0] as AnimationPlayer if not echo_rig.is_empty() else null
+	var first_pose := replay.current_animation_position if replay else -1.0
 	player.global_position -= Vector2(380, 0)
 	await frames(5)
 	other.global_position = Vector2(1900, 700)
@@ -2401,7 +2413,13 @@ func verify_echo_strike() -> void:
 		and other_health.current_health == 1000 - expected_swing
 		and newcomer_health.current_health == 1000 - expected_echo,
 		"One echo repeats the original area for 40% of reinforced base damage and hits the enemies there at that moment.")
-	check(player.find_child("EchoStrikeSweep*", false, false) != null, "Echo Strike draws a visible sweep over the original hit area.")
+	check(is_instance_valid(echo) and echo.visible and echo.global_position.is_equal_approx(echo_origin)
+		and replay and replay.current_animation_position > first_pose,
+		"The replay animates in place where the original swing landed after the player moves away.")
+	if DisplayServer.get_name() != "headless" and is_instance_valid(echo):
+		await RenderingServer.frame_post_draw
+		var image := echo.texture.get_image()
+		check(image != null and image.get_used_rect().has_area(), "The replay renders the equipped character.")
 	await capture("blue-roguelite-echo-strike")
 	for target in [enemy, other, newcomer]:
 		target.queue_free()

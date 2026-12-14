@@ -678,6 +678,47 @@ func sample_attack_pose(position_seconds: float) -> void:
 	_animation_player.seek(position_seconds, true)
 
 
+func replay_attack_as_echo(poses: Vector3, windup: float, recovery: float, hit_delay: float) -> void:
+	if not is_instance_valid(_display) or not _animation_player or _animation_player.current_animation == &"":
+		return
+
+	# Use the equipped model and rig in an isolated viewport. Only the replay
+	# pose is animated, so movement and equipment on the live player stay independent.
+	var animation_path := _viewport.get_path_to(_animation_player)
+	var viewport := _viewport.duplicate(0) as SubViewport
+	var replay := viewport.get_node(animation_path) as AnimationPlayer
+	viewport.size = _viewport.size / 2
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	replay.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+
+	var echo := Sprite2D.new()
+	echo.name = "EchoStrikeReplay"
+	echo.top_level = true
+	echo.z_as_relative = false
+	echo.z_index = _player.z_index - 1
+	echo.transform = _display.global_transform.scaled_local(Vector2(2.0, 2.0))
+	echo.offset = _display.offset * 0.5
+	echo.flip_h = _display.flip_h
+	echo.texture_filter = _display.texture_filter
+	echo.modulate = Color(0.90, 0.94, 1.0, 0.5)
+	echo.hide()
+	echo.add_child(viewport)
+	_player.add_child(echo, true)
+	echo.reset_physics_interpolation()
+	echo.texture = viewport.get_texture()
+	replay.play(_animation_player.current_animation, 0.0)
+	replay.seek(poses.x, true)
+
+	var playback := echo.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	playback.tween_interval(hit_delay - windup)
+	playback.tween_callback(echo.show)
+	playback.tween_method(func(time: float) -> void: replay.seek(time, true), poses.x, poses.y, windup)
+	playback.tween_method(func(time: float) -> void: replay.seek(time, true), poses.y, poses.z, recovery)
+	playback.tween_property(echo, "modulate:a", 0.0, 0.09)
+	playback.tween_callback(echo.queue_free)
+
+
 func get_current_action_frame_30fps() -> int:
 	return floori(get_current_action_position() * 30.0)
 

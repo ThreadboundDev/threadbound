@@ -201,8 +201,8 @@ func _verify_flow_state_vfx() -> void:
 			"Flow silhouette shell uses the distance-field energy shader."
 		)
 	_expect(
-		bool(flow_vfx.get("use_multimesh_soul_trail")),
-		"Flow State uses pose-matched body afterimages by default."
+		not bool(flow_vfx.get("use_multimesh_soul_trail")),
+		"Flow State leaves the body afterimages off by default."
 	)
 	_expect(
 		flow_vfx.get_node_or_null("AuraBack/ConceptAura") == null,
