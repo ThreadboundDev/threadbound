@@ -178,9 +178,18 @@ The neutral smash and forward Spinning Slash are the first skills to use this pa
 
 Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these effects. Extra Wide Weave ranks add 10 percentage points of damage. Extra Overrun ranks raise its transfer cap by 10 percentage points through rank VI. Cross Stitch has one rank. Bleed belongs to the neutral Weave pool.
 
-### Reach and sword-and-board special proposals
+### Base attack reach
 
-Try a common **Long Edge** Weave at +8% weapon reach per rank, up to +40%. Scale the weapon hit shape and its visible trail together. For skills, try **Widened Stitch** at +8% skill radius per rank, up to +32%. Test the skill version first against a lifted Threadling and a pack on the next platform. Keep dash travel and following damage effects on their own tuning values.
+| Rarity | Weave | Reach per rank | Max rank |
+| --- | --- | --- | --- |
+| Common | **Long Edge** | +8% on all base swings | V |
+| Rare | **Far Cut** | +12% on grounded base swings | III |
+| Epic | **Skyreach** | +20% on aerial base swings | II |
+| Legendary | **Horizon Edge** | +30% on all base swings | I |
+
+The basic melee hit shape and sword trail grow together. Apply the additive reach bonuses at the beginning of each swing and cap the total at +50%. The inventory reports effective reach. Basic swim attacks take the all-swing bonuses. For a future skill-range test, try **Widened Stitch** at +8% skill radius per rank, up to +32%.
+
+### Sword-and-board special proposals
 
 #### Up + Special · Rising Slash
 

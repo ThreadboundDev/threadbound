@@ -60,6 +60,17 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 | Weightless Edge | Rare | +15% attack damage while airborne. | +10 percentage points per rank. |
 | Woven Momentum | Epic | A grapple, dash, or pogo primes your next landed enemy hit for +60% damage. The window lasts 4 seconds and the cooldown lasts 3 seconds after that hit. | +30 percentage points per rank. |
 
+#### Base attack reach
+
+Reach Weaves extend the hit shape and the visible sword trail together. Inventory shows the effective multiplier and lists ground and air values when either has a situational bonus. Combined reach bonuses cap at +50% per swing.
+
+| Weave | Rarity | Reach per rank | Max rank |
+| --- | --- | --- | --- |
+| Long Edge | Common | +8% on all base swings | V |
+| Far Cut | Rare | +12% on grounded base swings | III |
+| Skyreach | Epic | +20% on aerial base swings | II |
+| Horizon Edge | Legendary | +30% on all base swings | I |
+
 #### Attack speed
 
 | Weave | Rarity | First rank | Additional ranks |

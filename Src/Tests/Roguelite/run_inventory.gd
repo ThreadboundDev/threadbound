@@ -87,6 +87,10 @@ func _show_stats(stats: Dictionary) -> void:
 	_add_stat_row("Crit chance", _percent(stats.crit_chance), crit_bonus)
 	_add_stat_row("Crit damage", "%.2f×" % stats.crit_damage, _bonus_suffix(Weaves.SEVERING_EDGE, ranks))
 	_add_stat_row("Skill damage", _percent(stats.skill_damage), _bonus_suffix(Weaves.CHARGED_THREAD, ranks))
+	var reach := _percent(stats.base_attack_reach)
+	if stats.ground_attack_reach > stats.base_attack_reach or stats.air_attack_reach > stats.base_attack_reach:
+		reach = "%s ground  ·  %s air" % [_percent(stats.ground_attack_reach), _percent(stats.air_attack_reach)]
+	_add_stat_row("Base attack reach", reach)
 	if ranks.has(Weaves.VENOM_THREAD):
 		_add_stat_row("Poison chance", Weaves.bonus_text(Weaves.VENOM_THREAD, ranks[Weaves.VENOM_THREAD]))
 		_add_stat_row("Poison damage", "%d per stack per tick" % Weaves.poison_tick_damage(ranks))

@@ -168,6 +168,7 @@ func verify() -> void:
 	await verify_advanced_crit_weaves()
 	await verify_health_resistance_weaves()
 	await verify_base_attack_weaves()
+	await verify_attack_reach_weaves()
 	await verify_stacked_combo()
 	await verify_attack_speed_weaves()
 	await verify_move_speed_weaves()
@@ -637,6 +638,8 @@ func verify_run_inventory() -> void:
 		and read_stat_row(page.get_node("%StatRows"), "Swim speed") == "%d px/s" % roundi(movement.swim_speed),
 		"The stat sheet shows both Weave-adjusted movement speeds.")
 	var stat_rows := page.get_node("%StatRows")
+	check(read_stat_row(stat_rows, "Base attack reach") == "150% ground  ·  150% air",
+		"Inventory reports the effective grounded and aerial reach at the shared cap.")
 	check(read_stat_row(stat_rows, "Regrowth") == "1.5% max HP/s" and read_stat_row(stat_rows, "Second Breath") == "Ready"
 		and read_stat_row(stat_rows, "The Last Thread") == "Ready", "Inventory shows the stacked Regrowth rate and both emergency Weaves.")
 	check(read_stat_row(stat_rows, "Poison chance") == "40%" and read_stat_row(stat_rows, "Poison damage") == "3 per stack per tick"
@@ -1101,6 +1104,75 @@ func click_button(button: Button) -> void:
 	release.pressed = false
 	release.button_mask = 0
 	root.push_input(release, true)
+
+
+func verify_attack_reach_weaves() -> void:
+	var previous_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	await move_to(Vector2(700, 730))
+	player.set("last_direction", 1)
+	var base_radius: float = player.get("ground_combo_forward_hitbox_radius")
+	var target := make_weapon_target(player.global_position + Vector2(base_radius * 1.22, 0.0))
+	var target_health: Node = target.get_node("HealthComponent")
+	var hitbox: Area2D = player.get("attack_hitbox")
+	var polygon: CollisionPolygon2D = player.get("attack_collision_polygon")
+	player.call("_begin_ground_combo_attack", &"forward", &"stationary")
+	var base_damage: int = hitbox.damage.amount
+	await frames(32)
+	check(target_health.current_health == 1000, "A baseline swing misses the target just past its reach.")
+	player.call("_finish_cancelled_attack")
+	await frames(2)
+	await pick_test_weave(Weaves.LONG_EDGE)
+	await pick_test_weave(Weaves.LONG_EDGE)
+	await pick_test_weave(Weaves.FAR_CUT)
+	await pick_test_weave(Weaves.SKYREACH)
+	var stats: Dictionary = player.call("get_run_inventory_snapshot")
+	check(is_equal_approx(stats.base_attack_reach, 1.16) and is_equal_approx(stats.ground_attack_reach, 1.28)
+		and is_equal_approx(stats.air_attack_reach, 1.36), "Long Edge stacks and situational reach is reported in the stat sheet.")
+	seed_normal_hit()
+	player.call("_begin_ground_combo_attack", &"forward", &"stationary")
+	check(is_equal_approx(polygon.polygon[1].length(), base_radius * 1.28), "Grounded reach increases the actual melee hit shape.")
+	var sweep: Dictionary = player.call("get_sword_sweep_state")
+	check(is_equal_approx(sweep.added_reach, base_radius * 0.28) and is_equal_approx(sweep.radius, base_radius * 1.28),
+		"The grounded swing sends the added reach in world pixels to the VFX.")
+	var visual: Node = player.get("live_3d_visual")
+	var blade: PackedVector2Array = visual.call("_get_blade_world_points")
+	var extended: PackedVector2Array = visual.call("_get_blade_world_points", sweep.added_reach)
+	check(blade.size() == 2 and extended.size() == 2 and blade[0] == extended[0]
+		and is_equal_approx(extended[0].distance_to(extended[1]), blade[0].distance_to(blade[1]) + base_radius * 0.28),
+		"The visible trail adds the full reach increase from the same hilt.")
+	for _tick in 30:
+		if target_health.current_health < 1000:
+			break
+		await frames(1)
+	check(target_health.current_health == 1000 - base_damage, "The extended standard swing hits for its original damage.")
+	await frames(3)
+	await capture("blue-shore-base-attack-reach")
+	target.queue_free()
+	player.call("_finish_cancelled_attack")
+	await frames(3)
+	player.global_position.y -= 130.0
+	player.reset_physics_interpolation()
+	await frames(2)
+	player.call("_begin_air_double_attack", Vector2.RIGHT)
+	var air_radius: float = player.get("air_attack_hitbox_radius")
+	sweep = player.call("get_sword_sweep_state")
+	check(is_equal_approx(polygon.polygon[1].length(), air_radius * 1.36) and is_equal_approx(sweep.added_reach, air_radius * 0.36),
+		"Skyreach extends the aerial hit shape and VFX by the same distance.")
+	player.call("_finish_cancelled_attack")
+	await frames(3)
+	await pick_test_weave(Weaves.HORIZON_EDGE)
+	stats = player.call("get_run_inventory_snapshot")
+	check(is_equal_approx(stats.base_attack_reach, 1.46) and is_equal_approx(stats.ground_attack_reach, 1.50)
+		and is_equal_approx(stats.air_attack_reach, 1.50), "Horizon Edge reaches both contexts and stacks stop at the shared cap.")
+	player.set("attack_cooldown_timer", 0.0)
+	await press_rising_slash()
+	sweep = player.call("get_sword_sweep_state")
+	check(player.get("_rising_slash_active") and not sweep.has("added_reach") and is_equal_approx(sweep.radius, 135.0),
+		"The base reach batch leaves Rising Slash on its own range.")
+	room.restart()
+	room.spawns_paused = previous_pause
 
 
 func verify_stacked_combo() -> void:
@@ -1818,8 +1890,8 @@ func verify_rising_slash() -> void:
 	var ap: int = player.get("current_action_points")
 	var air_jumps: int = player.get("air_jumps_remaining")
 	player.set("last_direction", 1)
-	var flyer := make_rising_slash_target(player.global_position + Vector2(61, -220))
-	var behind := make_rising_slash_target(player.global_position + Vector2(-130, -138))
+	var flyer := make_weapon_target(player.global_position + Vector2(61, -220))
+	var behind := make_weapon_target(player.global_position + Vector2(-130, -138))
 	seed_normal_hit()
 	await press_rising_slash()
 	check(player.get("_rising_slash_active") and player.get("current_action_points") == ap - 2 and player.velocity.y < 0.0,
@@ -1876,7 +1948,7 @@ func verify_rising_slash() -> void:
 	room.spawns_paused = spawns_were_paused
 
 
-func make_rising_slash_target(point: Vector2) -> Node2D:
+func make_weapon_target(point: Vector2) -> Node2D:
 	var target := make_crit_target(point)
 	var hurtbox := target.get_node("Hurtbox") as Area2D
 	hurtbox.collision_layer = 2

@@ -89,6 +89,7 @@ var _shield_plant_glow: Line2D
 var _rising_slash_active := false
 var _rising_slash_used := false
 var _rising_slash_ascent := false
+var _base_swing_reach := 1.0
 var _skill_first_target_id := 0
 var _last_overrun_cast := -1
 var _cross_stitch_left := 0.0
@@ -277,6 +278,9 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"current_health": health_component.current_health,
 		"max_health": health_component.max_health,
 		"base_attack_damage": base_attack_damage,
+		"base_attack_reach": _base_attack_reach_multiplier(),
+		"ground_attack_reach": _base_attack_reach_multiplier(Weaves.FAR_CUT),
+		"air_attack_reach": _base_attack_reach_multiplier(Weaves.SKYREACH),
 		"attack_speed": get_momentum_attack_speed_multiplier(),
 		"attack_speed_bonus": _attack_speed_weave_bonus(),
 		"attack_speed_capped": _uncapped_attack_speed() > _attack_speed_cap(),
@@ -814,7 +818,11 @@ func _can_process_jump_input(attack_requested_this_frame: bool) -> bool:
 
 func get_sword_sweep_state() -> Dictionary:
 	if not _rising_slash_active:
-		return super.get_sword_sweep_state()
+		var sweep := super.get_sword_sweep_state()
+		if not sweep.is_empty() and not current_attack_is_special:
+			sweep["added_reach"] = sweep.radius * (_base_swing_reach - 1.0)
+			sweep.radius *= _base_swing_reach
+		return sweep
 	var phase := inverse_lerp(RISING_SLASH_CONTACT_START, RISING_SLASH_CONTACT_END, attack_timer)
 	return {"phase": phase, "radius": RISING_SLASH_REACH, "arc": RISING_SLASH_ARC,
 		"pose": attack_hitbox.global_transform, "reverse": last_direction < 0, "style": 0}
@@ -1062,6 +1070,7 @@ func _begin_ground_combo_attack(family: StringName, visual_mode_override: String
 	_ground_swing_landed = false
 	_attack_pose_rate = 0.0
 	super._begin_ground_combo_attack(family, visual_mode_override)
+	_apply_base_swing_reach(Weaves.FAR_CUT)
 	if live_3d_visual:
 		var clip_start := live_3d_visual.get_current_action_position()
 		var clip_length := live_3d_visual.get_ground_combo_segment_duration(ground_combo_step, current_attack_started_crouched)
@@ -1088,6 +1097,7 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	_attack_sequence += 1
 	_attack_pose_rate = 0.0
 	super._begin_air_double_attack(direction, water_step)
+	_apply_base_swing_reach(&"" if is_in_prototype_water() else Weaves.SKYREACH)
 	if live_3d_visual:
 		var clip_start := live_3d_visual.get_current_action_position()
 		_echo_clip_range = Vector2(clip_start, clip_start + live_3d_visual.get_current_action_remaining_duration())
@@ -1097,6 +1107,21 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	air_attack_duration = _set_attack_phases(
 		[_get_air_attack_active_frames()], source_length, source_length / air_attack_duration, 0.0, air_attack_duration
 	)
+
+
+func _base_attack_reach_multiplier(situational_weave: StringName = &"") -> float:
+	var bonus := _weave_bonus(Weaves.LONG_EDGE) + _weave_bonus(Weaves.HORIZON_EDGE)
+	if situational_weave != &"":
+		bonus += _weave_bonus(situational_weave)
+	return 1.0 + minf(bonus, Weaves.ATTACK_REACH_BONUS_CAP)
+
+
+func _apply_base_swing_reach(situational_weave: StringName) -> void:
+	# Snapshot the range for the whole swing, including its trail and any Echo Strike.
+	_base_swing_reach = _base_attack_reach_multiplier(situational_weave)
+	if _base_swing_reach > 1.0:
+		var stretch := Transform2D.IDENTITY.scaled(Vector2.ONE * _base_swing_reach)
+		attack_collision_polygon.polygon = stretch * attack_collision_polygon.polygon
 
 
 func _set_attack_phases(

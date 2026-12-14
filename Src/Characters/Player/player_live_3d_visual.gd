@@ -1303,7 +1303,8 @@ func _on_sword_contact(hurtbox: HurtboxComponent, _damage: DamageData) -> void:
 		return
 	# Hit confirmation comes from the existing hitbox. Place the burst on the
 	# target's nearest collision bounds, rather than on a staged swing frame.
-	var blade := _get_blade_world_points()
+	var added_reach: float = _player.get_sword_sweep_state().get("added_reach", 0.0)
+	var blade := _get_blade_world_points(added_reach)
 	var point := hurtbox.global_position
 	if blade.size() == 2:
 		for shape: CollisionShape2D in hurtbox.find_children("*","CollisionShape2D",true,false):
@@ -1325,7 +1326,8 @@ func _update_sword_smears(delta: float) -> void:
 		_thread_sweep.clear_trail()
 	_sweep_phase = phase
 	_sweep_facing = facing
-	_thread_sweep.advance(delta,filled and phase >= 0.0 and phase <= 1.0,_get_blade_world_points(),int(data.get("style",0)),phase)
+	var blade := _get_blade_world_points(float(data.get("added_reach", 0.0)))
+	_thread_sweep.advance(delta,filled and phase >= 0.0 and phase <= 1.0,blade,int(data.get("style",0)),phase)
 	if not sword_smear_enabled or data.is_empty():
 		_sword_sweep.clear()
 		return
@@ -1340,7 +1342,7 @@ func _update_sword_smears(delta: float) -> void:
 		sweep_radius *= spin_vfx_scale
 	_sword_sweep.set_sweep(data.phase, sweep_radius, data.arc,
 		sweep_pose, channels, data.reverse,
-		_get_blade_world_points(), data.style)
+		blade, data.style)
 	if filled:
 		_sword_sweep.hide()
 	if data.style == 2 and _player.is_on_floor():
@@ -1349,7 +1351,7 @@ func _update_sword_smears(delta: float) -> void:
 		_sword_sweep.align_ground(feet.y)
 
 
-func _get_blade_world_points() -> PackedVector2Array:
+func _get_blade_world_points(added_reach := 0.0) -> PackedVector2Array:
 	if not _sword_mesh or not _skeleton:
 		return PackedVector2Array()
 	var points := PackedVector2Array()
@@ -1358,6 +1360,8 @@ func _get_blade_world_points() -> PackedVector2Array:
 		if _display.flip_h:
 			pixel.x = -pixel.x
 		points.append(_display.to_global(pixel))
+	if points.size() == 2 and added_reach > 0.0:
+		points[1] += points[0].direction_to(points[1]) * added_reach
 	return points
 
 
