@@ -186,10 +186,10 @@ Try a common **Long Edge** Weave at +8% weapon reach per rank, up to +40%. Scale
 
 #### Down + Special · Shield Plant
 
-- Start with a **2-second timer and one frontal hit per cast**. Plant the shield in the cast direction. Only a hit that would deal HP damage can spend the guard. Hits from behind and any hits after the guard is spent deal damage normally.
-- Store up to **100% of base attack damage** from that hit, including permanent or run-wide base attack bonuses such as Reinforced Thread. Base the stored amount on the HP damage the shield actually prevents after other mitigation. For example, with 25 base attack damage, a 40-damage hit stores 25 and deals 15 to the player.
-- Once the guard is spent, let the player move again while the shield holds the charge. At the end of the original timer, automatically release a short blast facing the cast direction. It deals the stored damage without crit or skill-damage multipliers. A shield that absorbed nothing ends quietly.
-- Start at the short end of the proposed 2–4 second range to keep the counter responsive. If small hits spend the guard too easily in testing, try **two hits sharing the same storage cap** before increasing the cap.
+- Start with a **2-second timer and one full frontal block per cast**. Plant the shield in the cast direction. The first frontal hit that would deal HP damage is fully blocked. Hits from behind and subsequent hits deal damage normally.
+- Charge the shield by the HP damage it prevented after other mitigation. The blast caps at **100% of base attack damage**, including base attack bonuses such as Reinforced Thread. With 25 base attack damage, blocking a 40-damage hit prevents all 40 and charges a 25-damage blast.
+- Automatically start the forward blast as soon as the charge is full or the original timer expires, whichever happens first. A smaller hit leaves a partial charge and lets the player move again while the timer runs. A shield that absorbed nothing ends quietly. The blast deals the stored charge without crit or skill-damage multipliers.
+- During the blast windup and release, give the player the existing special armor for one hit. It prevents stagger and knockback so the counter can come out under pressure. The hit still costs HP, and recovery is vulnerable.
 
 ### Momentum / Flow tuning in Blue Shore
 
