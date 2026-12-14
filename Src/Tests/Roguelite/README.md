@@ -196,6 +196,8 @@ Outline tiers are green, blue, yellow, and red. Each spawn rolls from the highes
 
 Green caps at 60%, blue at 45%, yellow at 30%, and red at 20%. Those are conditional roll chances. Once all tiers are at their caps, the mix still includes all four colors and about 12% unoutlined enemies. The clock keeps raising HP and damage for every enemy, and an outline adds a tier bonus to those stats. Enemies keep the tier they rolled when they spawned.
 
+The clock adds 3.5% of base enemy HP per minute through 20:00, then 5% per minute for each minute after 20:00. Elite tiers multiply that total. At 50:00, a normal Tensioner has 640 HP and a red Tensioner has 1,331 HP. [Blue Shore EXP pacing model](../../../docs/design/roguelite_run_rewards_draft.md#blue-shore-pacing-baseline)
+
 Bamboo Battle 1 plays across the shore. The soundtrack crossfades to Bamboo Battle 2 at the dock and returns to the first track when you restart.
 
 **Options → Gameplay → Enemy HP Bars** offers **Off**, **On Hit**, and **Always**. The default briefly shows a bar above an enemy after damaging it. The player's red health bar holds the first 100 HP. Extra health appears in colored layers in the same frame, and damage drains the upper layers before reaching the red bar.

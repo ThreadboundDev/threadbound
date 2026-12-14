@@ -47,6 +47,30 @@ Start with a one-time EXP award for a mid-run boss or an authored area objective
 
 Use *Vampire Survivors* as a reference for when to offer the choice, *Risk of Rain* for how repeated pickups compound, and *Gunfire Reborn* for upgrades that develop a particular attack and for rewarding a completed encounter. [Vampire Survivors level-ups](https://apps.apple.com/ba/ipad/story/id1743442113) · [Risk of Rain 2 item stacking](https://riskofrain2.wiki.gg/wiki/Item_Stacking) · [Gunfire Reborn Ascensions](https://gunfirereborn.fandom.com/wiki/Ascensions)
 
+### Blue Shore pacing baseline
+
+Model the 1× director as continuous arrivals at `60 / (1.4 + 38 / (minutes + 10))` per minute. Weight the four enemy roles 6:3:2:1 and apply the actual top-down elite rolls. Each kill earns its role's base EXP, its tier, and one extra EXP per ten spawn minutes up to +3. Convert 35%, 55%, or 75% of the scheduled arrivals into credited kills to bracket different kill speeds, missed spawns, and enemies left behind. The model excludes boss rewards, debug picks, and time spent with the pressure clock paused. The actual cap and available spawn lanes can reduce arrivals.
+
+The cost of pick `n` is `8 + 2 × (n − 1)`, so `n` picks require `n × (n + 7)` total EXP. The steady case uses 55% kill conversion. Its EXP/min is the rate at that point in the run, including any clock bonus just unlocked at the breakpoint.
+
+| Minute | Steady EXP/min | Steady cumulative EXP | Earned picks at 35% | Earned picks at 55% | Earned picks at 75% |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 | 28 | 111 | 5 | 7 | 9 |
+| 10 | 50 | 282 | 10 | 13 | 16 |
+| 20 | 85 | 908 | 20 | 26 | 31 |
+| 30 | 113 | 1,832 | 30 | 39 | 46 |
+| 40 | 123 | 3,013 | 40 | 51 | 60 |
+| 50 | 131 | 4,282 | 48 | 62 | 72 |
+| 60 | 137 | 5,618 | 56 | 71 | 84 |
+
+Treat roughly one earned pick per late-run minute as the initial steady target. At 50 minutes the model expects 29.5 arrivals per minute, 16.2 credited kills, and 8.0 EXP per credited kill. After pick 62, the next pick costs 132 EXP. Track credited kills and picks at each breakpoint in ordinary play to calibrate the 55% assumption.
+
+In 400 seeded runs for each of two pick priorities using the real offer pool, the 62-pick attack draft had a median of 9 Reinforced Thread ranks (+45% base attack damage) and a 90th percentile of 12 (+60%). The poison-focused draft had a median of Venom Thread V and Potent Stitch II. Its median Violet Wake rank was zero. A focused build should be strong by minute 50 even when its Legendary has yet to appear.
+
+For the first HP pass, add another 1.5 percentage points of base HP per minute after 20:00 to the existing clock growth. At minute 50 this raises clock HP from 2.75× to 3.20× before the elite multiplier. A red Tensioner goes from 1,144 to 1,331 HP. Use the modeled 48-, 62-, and 72-pick builds to check how often normal mobs fall to an opener or short sequence and how long red heavies keep pressure on the player. Revisit base attack scaling after comparing those builds on the same clock and route.
+
+In a controlled 50-minute comparison with a representative 62-pick attack draft, the unoutlined Threadling went from a median of 4 landed reference strikes to 5. The red Tensioner went from 22 to 25. The check uses 25-damage weapon hits and applies the run's direct-hit and crit effects. Skills, damage-over-time ticks, and time spent chasing a target belong in the live pacing test. The automated 62-pick playtest hit a retry with each HP curve. Measure the 55% kill conversion with human play before raising HP again.
+
 ## Optional Area Events
 
 Make the way to the boss legible early and keep it open. Each optional event should have a visible reward and a readable commitment. With the pressure clock active, a player who is close to a Weave might take a short detour for EXP. A player who's already strong enough for the boss can head there while the fight is still manageable. Completing the event pays once per area per run.

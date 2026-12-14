@@ -2460,6 +2460,17 @@ func verify_elite_scaling() -> void:
 	var stock: Resource = load("res://Src/Enemies/Loomkin/loomkin_stats.tres")
 	var original_health: int = stock.get("max_health")
 	var original_damage: int = stock.get("attack_damage")
+	room.pressure_time = 1200.0
+	var at_twenty := spawn_test_elite(role, 0, Vector2(930, 815))
+	check(at_twenty.stats.max_health == 204, "The extra HP ramp leaves Loomkin HP unchanged through 20 minutes.")
+	room._retire_actor(at_twenty)
+	room.pressure_time = 3000.0
+	var at_fifty := spawn_test_elite(room.EnemyRole.TENSIONER, 4, Vector2(1150, 802))
+	var base_tensioner: Resource = load("res://Src/Enemies/Tensioner/tensioner_stats.tres")
+	check(at_fifty.health_component.max_health == 1331
+		and at_fifty.stats.attack_damage == roundi(float(base_tensioner.get("attack_damage")) * 2.2 * 1.68),
+		"A red Tensioner spawns with 1,331 HP and its original damage scaling at 50 minutes.")
+	room._retire_actor(at_fifty)
 	room.pressure_time = 1800.0
 	var normal: Node2D = spawn_test_elite(role, 0, Vector2(930, 815))
 	check(normal.get_node("Visuals/Sprite2D").material == null and normal.stats.max_health > original_health and
