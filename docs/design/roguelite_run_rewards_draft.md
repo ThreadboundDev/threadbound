@@ -173,7 +173,7 @@ Build toward three four-card paths in the same family. **Build the meter** cover
 
 ### Neutral Bleed Weaves
 
-Bleed scales with the target's maximum HP, including the extra health from elite tiers. If Poison is added later, give it flat damage per tick so the two effects scale differently.
+Bleed scales with the target's maximum HP, including the extra health from elite tiers. Poison deals flat damage per tick based on its own Weave ranks.
 
 Each Bleed stack deals 1% of the target's maximum HP over four seconds at base, with a minimum of 1 damage. It starts with four ticks spaced one second apart. Each tick is worth 0.25% max HP with a 0.25 HP minimum. Stacks expire independently and have no per-target cap. Carry fractional damage forward between ticks on the same enemy. Bleed ticks are secondary damage and cannot crit, trigger crit effects, or apply Bleed.
 
@@ -186,7 +186,13 @@ Each Bleed stack deals 1% of the target's maximum HP over four seconds at base, 
 
 Once the player has a Bleed source, the other three enter their eligible rarity pools. Attack speed earns more rolls by landing more swings, and Draw Blood ranks increase the odds per swing. At four landed swings per second against one target, ranks I, V, and X average 0.4, 2, and 4 applications per second. Faster ticks also finish stacks sooner, so maintaining a higher Open Wound tier takes a higher application rate.
 
-For the damage-number playtest, use rose-red for Bleed and reserve violet for future Poison. Bleed uses smaller numbers with the existing dark outline. Normal hits stay white, crits gold, and overcrits orange.
+Bleed uses smaller rose-red numbers with the existing dark outline. Poison uses violet. Normal hits stay white, crits gold, and overcrits orange.
+
+### Neutral Poison Weaves
+
+Poison stacks from direct hits, and each stack carries its own four-tick schedule. Venom Thread increases the chance to apply it, and Potent Stitch increases flat tick damage. Creeping Venom copies an existing stack's remaining ticks to a nearby enemy. Violet Wake turns the victim's remaining ticks into half-strength area damage. A poisoned enemy killed by a wake can create another wake using its own remaining stacks. See the [Blue Shore catalog](../../Src/Tests/Roguelite/README.md#poison) for current tuning.
+
+For a future Prismatic, consider changing what sets the strength of a dose. Scaling a stack with the hit that applied it could make a heavy-hitting Poison build possible without making attack damage the default Poison stat.
 
 ### Earlier offensive concepts
 

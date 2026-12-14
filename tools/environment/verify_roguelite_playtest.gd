@@ -177,6 +177,7 @@ func verify() -> void:
 	await verify_resistance_foundation()
 	await verify_flow_weaves()
 	await verify_bleed_weaves()
+	await verify_poison_weaves()
 	await verify_weave_combat()
 	await verify_combat_hud()
 	check(FileAccess.get_sha256(SAVE) == save_hash, "The trial leaves the story save intact.")
@@ -406,12 +407,17 @@ func verify_weave_offers() -> void:
 		var offer := Weaves.roll_offer(fixture_rng)
 		for id in offer:
 			seen[id] = true
-	check(seen.size() == Weaves.WEAVES.size() - Weaves.BLEED_FOLLOWUPS.size()
-		and seen.has(Weaves.DRAW_BLOOD) and not seen.has(Weaves.BLOOD_DEBT),
-		"The starting offer pool can roll Draw Blood and withholds its dependent Weaves.")
+	check(seen.size() == Weaves.WEAVES.size() - Weaves.BLEED_FOLLOWUPS.size() - Weaves.POISON_FOLLOWUPS.size()
+		and seen.has_all([Weaves.DRAW_BLOOD, Weaves.VENOM_THREAD]) and not seen.has(Weaves.BLOOD_DEBT) and not seen.has(Weaves.VIOLET_WAKE),
+		"The starting offer pool can roll both status sources and withholds their dependent Weaves.")
+	var bleed_offer := Weaves.roll_offer(fixture_rng, {Weaves.DRAW_BLOOD: 1}, [Weaves.BLOOD_DEBT, Weaves.VIOLET_WAKE])
+	var poison_offer := Weaves.roll_offer(fixture_rng, {Weaves.VENOM_THREAD: 1}, [Weaves.BLOOD_DEBT, Weaves.VIOLET_WAKE])
+	check(Weaves.BLOOD_DEBT in bleed_offer and Weaves.VIOLET_WAKE not in bleed_offer
+		and Weaves.VIOLET_WAKE in poison_offer and Weaves.BLOOD_DEBT not in poison_offer,
+		"Each follow-up path opens only when its own status source is owned.")
 	seen.clear()
 	for _roll in 1200:
-		var offer := Weaves.roll_offer(fixture_rng, {Weaves.DRAW_BLOOD: 1})
+		var offer := Weaves.roll_offer(fixture_rng, {Weaves.DRAW_BLOOD: 1, Weaves.VENOM_THREAD: 1})
 		unique_offers = unique_offers and offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2]
 		for id in offer:
 			seen[id] = true
@@ -540,6 +546,8 @@ func verify_run_inventory() -> void:
 	var stat_rows := page.get_node("%StatRows")
 	check(read_stat_row(stat_rows, "Regrowth") == "1.5% max HP/s" and read_stat_row(stat_rows, "Second Breath") == "Ready"
 		and read_stat_row(stat_rows, "The Last Thread") == "Ready", "Inventory shows the stacked Regrowth rate and both emergency Weaves.")
+	check(read_stat_row(stat_rows, "Poison chance") == "40%" and read_stat_row(stat_rows, "Poison damage") == "3 per stack per tick"
+		and read_stat_row(stat_rows, "Poison spread chance") == "30%", "Inventory shows the stacked Poison chance, damage, and spread chance.")
 	var chance_row := page.get_node("%StatRows").get_child(6)
 	var crit_damage_row := page.get_node("%StatRows").get_child(8)
 	check(chance_row.get_child(1).text == "40%" and chance_row.get_child(2).text == "+35%"
@@ -1968,6 +1976,168 @@ func verify_bleed_weaves() -> void:
 	neighbor.queue_free()
 	room.restart()
 	check(player.get("_bleed_targets").is_empty(), "Restart clears pending Bleed and fractional damage.")
+	room.spawns_paused = previous_spawn_pause
+
+
+func verify_poison_weaves() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	room.restart()
+	var opener := room.get_node("HUD/RunPanel/Margin/Rows/DevWeavesButton") as Button
+	var picker := room.get_node("HUD/DevWeaves") as Control
+	click_button(opener)
+	await frames(2)
+	var ranks: Dictionary = player.get("weave_ranks")
+	for id in [Weaves.VIOLET_WAKE, Weaves.CREEPING_VENOM, Weaves.POTENT_STITCH, Weaves.VENOM_THREAD]:
+		var choice := picker.find_child(String(id), true, false) as Button
+		var scroll := choice.get_parent().get_parent() as ScrollContainer
+		scroll.ensure_control_visible(choice)
+		await frames(2)
+		click_button(choice)
+		click_button(choice)
+		var expected_rank := 1 if id == Weaves.VIOLET_WAKE else 2
+		check(ranks.get(id) == expected_rank and choice.text.contains("×%d" % expected_rank),
+			"Dev Weaves applies and displays %s at its expected rank." % Weaves.WEAVES[id].name)
+	click_button(picker.find_child("ResumeButton", true, false) as Button)
+	check(Weaves.poison_tick_damage(ranks) == 3 and is_equal_approx(Weaves.bonus(Weaves.VENOM_THREAD, ranks[Weaves.VENOM_THREAD]), 0.4),
+		"Venom Thread and Potent Stitch stack their chance and flat damage independently.")
+	room.restart()
+	for _rank in 8:
+		player.call("add_run_weave", Weaves.VENOM_THREAD)
+		player.call("add_run_weave", Weaves.CREEPING_VENOM)
+	check(ranks[Weaves.VENOM_THREAD] == 5 and is_equal_approx(Weaves.bonus(Weaves.VENOM_THREAD, 5), 1.0)
+		and ranks[Weaves.CREEPING_VENOM] == 6 and is_equal_approx(Weaves.bonus(Weaves.CREEPING_VENOM, 6), 0.5),
+		"Poison application caps at 100% and its independent spread caps at 50%.")
+	var poison = player.get("_poison")
+	var target := make_crit_target(Vector2(960, 690))
+	var target_health := target.get_node("HealthComponent")
+	target_health.invincible_after_hit = 0.0
+	var secondary := DamageData.new()
+	secondary.source = player
+	secondary.amount = 10
+	secondary.is_secondary = true
+	target_health.apply_damage(secondary)
+	check(poison.get("_targets").is_empty(), "Secondary damage cannot seed Poison.")
+	skill_test_hit(target, 60)
+	poison.advance(0.5, 1, 0.0, false)
+	skill_test_hit(target, 1)
+	var before_ticks: int = target_health.current_health
+	poison.advance(0.49, 1, 0.0, false)
+	check(target_health.current_health == before_ticks, "Each Poison stack waits one second for its first tick.")
+	target_health.set("_invincible_timer", 5.0)
+	for _rank in 25:
+		player.call("add_run_weave", Weaves.KEEN_STITCH)
+	poison.advance(0.01, 1, 0.0, false)
+	check(target_health.current_health == before_ticks - 1 and is_equal_approx(target_health.get("_invincible_timer"), 5.0),
+		"Poison's first stack deals flat damage through hit invulnerability and leaves its timer intact.")
+	check_latest_damage_number("1", Color("ce9dff"), "Poison damage numbers are violet, even at guaranteed crit chance.")
+	poison.advance(3.0, 1, 0.0, false)
+	check(target_health.current_health == before_ticks - 7, "The first stack expires while the second still has one tick left.")
+	poison.advance(0.5, 1, 0.0, false)
+	check(target_health.current_health == before_ticks - 8 and poison.get("_targets").is_empty(),
+		"Each stack deals four flat ticks regardless of the hit that applied it.")
+	target.queue_free()
+	room.restart()
+
+	for _rank in 5:
+		player.call("add_run_weave", Weaves.VENOM_THREAD)
+	var spread_origin := make_crit_target(Vector2(1500, 690))
+	var spread_neighbor := make_crit_target(Vector2(1650, 690))
+	var spread_chain := make_crit_target(Vector2(1790, 690))
+	var spread_far := make_crit_target(Vector2(1990, 690))
+	spread_origin.get_node("HealthComponent").invincible_after_hit = 0.0
+	skill_test_hit(spread_origin, 1)
+	poison.advance(0.4, 1, 1.0, false)
+	skill_test_hit(spread_origin, 1)
+	poison.advance(0.6, 1, 1.0, false)
+	var targets: Dictionary = poison.get("_targets")
+	var inherited = targets.get(spread_neighbor.get_instance_id())
+	check(inherited != null and inherited.stacks.size() == 1 and inherited.stacks[0].ticks_left == 4
+		and is_equal_approx(inherited.stacks[0].next_tick, 1.4),
+		"Creeping Venom copies the longest remaining stack with its next pulse and expiry intact.")
+	poison.advance(0.4, 1, 1.0, false)
+	check(inherited != null and inherited.stacks.size() == 1, "Staggered stacks on one enemy share the spread roll interval.")
+	poison.advance(0.6, 1, 1.0, false)
+	check(targets.has(spread_chain.get_instance_id()) and not targets.has(spread_far.get_instance_id()),
+		"A copied stack can spread again within range.")
+	for fixture in [spread_origin, spread_neighbor, spread_chain, spread_far]:
+		fixture.queue_free()
+	room.restart()
+
+	for _rank in 5:
+		player.call("add_run_weave", Weaves.VENOM_THREAD)
+	player.call("add_run_weave", Weaves.POTENT_STITCH)
+	player.call("add_run_weave", Weaves.VIOLET_WAKE)
+	var enemy: Node2D = room._spawn_enemy(room.EnemyRole.THREADLING, Vector2(985, 690), roaming)
+	var center: Vector2 = enemy.get_node("Hurtbox").global_position
+	var neighbor := make_crit_target(center + Vector2(90, 0))
+	var other_in_cloud := make_crit_target(center + Vector2(-70, 0))
+	var outside_first_cloud := make_crit_target(center + Vector2(210, 0))
+	var neighbor_health := neighbor.get_node("HealthComponent")
+	var inside_health := other_in_cloud.get_node("HealthComponent")
+	var outside_health := outside_first_cloud.get_node("HealthComponent")
+	enemy.health_component.current_health = 2
+	skill_test_hit(enemy, 1)
+	poison.advance(0.2, 2, 0.0, true)
+	neighbor_health.current_health = 4
+	skill_test_hit(neighbor, 1)
+	poison.advance(0.8, 2, 0.0, true)
+	var clouds: Array = poison.get("_clouds")
+	check(enemy.health_component.is_dead and room.defeated_count == 1 and room.run_experience == 2,
+		"A lethal Poison tick earns normal Threadling kill credit and EXP.")
+	check(clouds.size() == 1 and clouds[0].stacks[0].ticks_left == 3 and clouds[0].visual.is_visible_in_tree()
+		and clouds[0].visual.global_position.is_equal_approx(center),
+		"Violet Wake is centered on the kill and preserves the three remaining ticks.")
+	await capture("blue-shore-violet-wake")
+	poison.advance(1.0, 2, 0.0, true)
+	check(neighbor_health.is_dead and clouds.size() == 2 and inside_health.current_health == 999 and outside_health.current_health == 1000,
+		"The wake pulses at half strength within its area and creates a new wake from a poisoned victim.")
+	poison.advance(0.2, 2, 0.0, true)
+	check(outside_health.current_health == 999, "A chained wake reaches outside the first cloud's radius.")
+	room.restart()
+	check(targets.is_empty() and clouds.is_empty() and player.find_children("VioletWake*", "Sprite2D", false, false).all(
+		func(visual: Sprite2D) -> bool: return not visual.visible), "Retry clears pending Poison and miasma immediately.")
+	for fixture in [neighbor, other_in_cloud, outside_first_cloud]:
+		fixture.queue_free()
+
+	for _rank in 5:
+		player.call("add_run_weave", Weaves.VENOM_THREAD)
+	player.call("add_run_weave", Weaves.VIOLET_WAKE)
+	target = make_crit_target(Vector2(1020, 690))
+	target_health = target.get_node("HealthComponent")
+	target_health.current_health = 5
+	neighbor = make_crit_target(Vector2(1080, 690))
+	neighbor_health = neighbor.get_node("HealthComponent")
+	neighbor_health.current_health = 1
+	skill_test_hit(target, 1)
+	poison.advance(4.0, 1, 0.0, true)
+	check(clouds.size() == 1 and clouds[0].stacks[0].ticks_left == 1, "Poison's final tick still leaves one Violet Wake pulse.")
+	poison.advance(1.0, 1, 0.0, true)
+	check(neighbor_health.is_dead and clouds.is_empty(), "The final half pulse deals 1 damage and an unpoisoned victim creates no wake.")
+	for fixture in [target, neighbor]:
+		fixture.queue_free()
+	room.restart()
+
+	for _rank in 5:
+		player.call("add_run_weave", Weaves.VENOM_THREAD)
+	for _rank in 2:
+		player.call("add_run_weave", Weaves.POTENT_STITCH)
+	player.call("add_run_weave", Weaves.VIOLET_WAKE)
+	target = make_crit_target(Vector2(960, 690))
+	target_health = target.get_node("HealthComponent")
+	skill_test_hit(target, 1)
+	before_ticks = target_health.current_health
+	paused = true
+	await frames(70)
+	check(target_health.current_health == before_ticks, "Pausing the run freezes pending Poison ticks.")
+	paused = false
+	await frames(68)
+	check(target_health.current_health == before_ticks - 3, "The live player applies stacked Potent Stitch damage on the Poison timer.")
+	hit(target.get_node("Hurtbox"), 2000, player)
+	await frames(3)
+	check(target_health.is_dead and clouds.is_empty(), "A direct kill on a poisoned enemy leaves no Violet Wake.")
+	target.queue_free()
+	room.restart()
 	room.spawns_paused = previous_spawn_pause
 
 

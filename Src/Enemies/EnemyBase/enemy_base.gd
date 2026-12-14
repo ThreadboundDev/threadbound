@@ -539,7 +539,7 @@ func modify_incoming_health_damage(damage: DamageData) -> DamageData:
 	return modified
 
 func _on_damaged(damage: DamageData) -> void:
-	if damage.is_bleed:
+	if damage.is_damage_over_time():
 		return
 	AudioManager.play_sfx(&"enemy_hit")
 

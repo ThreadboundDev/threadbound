@@ -1,6 +1,7 @@
 extends "res://Src/Characters/Player/player.gd"
 
 const Weaves := preload("res://Src/Tests/Roguelite/weave_catalog.gd")
+const RunPoison := preload("res://Src/Tests/Roguelite/run_poison.gd")
 const RUN_INVENTORY := preload("res://Src/Tests/Roguelite/run_inventory.tscn")
 const EMPOWERED_HIT := &"blue_shore_woven_momentum"
 const BASE_CRIT_CHANCE := 0.05
@@ -88,6 +89,7 @@ var _attack_pose_bounds := Vector4.ZERO
 var _attack_pose_rate := 0.0
 var _attack_phase_scale := 1.0
 @onready var _roll_hurt_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
+@onready var _poison := RunPoison.new(self)
 
 
 func _ready() -> void:
@@ -139,6 +141,10 @@ func _physics_process(delta: float) -> void:
 	_update_life_weaves(delta)
 	if not _bleed_targets.is_empty():
 		_update_bleed(delta)
+	if is_dead:
+		_poison.clear()
+	elif weave_ranks.has(Weaves.VENOM_THREAD):
+		_poison.advance(delta, Weaves.poison_tick_damage(weave_ranks), _weave_bonus(Weaves.CREEPING_VENOM), weave_ranks.has(Weaves.VIOLET_WAKE))
 	if not is_dead and (weave_ranks.has(Weaves.SLIPSTREAM) or weave_ranks.has(Weaves.THREAD_THE_NEEDLE)):
 		_update_move_speed_weaves(previous_position, delta)
 
@@ -162,6 +168,7 @@ func reset_run_weaves() -> void:
 	_run_generation += 1
 	weave_ranks.clear()
 	_bleed_targets.clear()
+	_poison.clear()
 	set_action_points(mini(current_action_points, _base_ap_capacity), _base_ap_capacity)
 	_ap_refund_quarters = 0
 	open_spool_left = 0.0
@@ -820,6 +827,8 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 		_apply_skill_followups(hit, receiver, first_skill_hit)
 	if weave_ranks.has(Weaves.DRAW_BLOOD):
 		_record_bleed_attack(receiver)
+	if weave_ranks.has(Weaves.VENOM_THREAD) and not is_dead:
+		_poison.try_apply(_get_living_skill_target(receiver), _weave_bonus(Weaves.VENOM_THREAD))
 	return hit
 
 

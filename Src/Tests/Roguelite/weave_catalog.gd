@@ -42,6 +42,11 @@ const LINGERING_CUT := &"lingering_cut"
 const OPEN_WOUND := &"open_wound"
 const BLOOD_DEBT := &"blood_debt"
 const BLEED_FOLLOWUPS: Array[StringName] = [LINGERING_CUT, OPEN_WOUND, BLOOD_DEBT]
+const VENOM_THREAD := &"venom_thread"
+const POTENT_STITCH := &"potent_stitch"
+const CREEPING_VENOM := &"creeping_venom"
+const VIOLET_WAKE := &"violet_wake"
+const POISON_FOLLOWUPS: Array[StringName] = [POTENT_STITCH, CREEPING_VENOM, VIOLET_WAKE]
 const VITAL_THREAD := &"vital_thread"
 const REGROWTH := &"regrowth"
 const SECOND_BREATH := &"second_breath"
@@ -101,6 +106,11 @@ const BLEED_BASE_TICKS := 4
 # Each tick deals 1 / 400 of max HP, with a quarter-HP floor.
 const BLEED_DAMAGE_UNITS_PER_HP := 400
 const OPEN_WOUND_STACKS_PER_TIER := 5
+const POISON_BASE_TICKS := 4
+const POISON_BASE_TICK_DAMAGE := 1
+const CREEPING_VENOM_RADIUS := 180.0
+const VIOLET_WAKE_RADIUS := 144.0
+const VIOLET_WAKE_DAMAGE_FRACTION := 0.50
 
 const WEAVES := {
 	REINFORCED_THREAD: {
@@ -319,6 +329,22 @@ const WEAVES := {
 		"name": "Blood Debt", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
 		"effect": "when remaining Bleed damage is lethal", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
+	VENOM_THREAD: {
+		"name": "Venom Thread", "rarity": Rarity.COMMON, "first": 0.20, "per_rank": 0.20, "max_rank": 5,
+		"effect": "chance to apply a Poison stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
+	POTENT_STITCH: {
+		"name": "Potent Stitch", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
+		"effect": "damage per stack per tick", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
+	CREEPING_VENOM: {
+		"name": "Creeping Venom", "rarity": Rarity.EPIC, "first": 0.25, "per_rank": 0.05, "max_rank": 6,
+		"effect": "chance per tick to spread one stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
+	VIOLET_WAKE: {
+		"name": "Violet Wake", "rarity": Rarity.LEGENDARY, "first": VIOLET_WAKE_DAMAGE_FRACTION, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of remaining Poison damage in an area", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+	},
 }
 
 
@@ -329,9 +355,15 @@ static func bonus(id: StringName, rank: int) -> float:
 	return weave.first + (rank - 1) * weave.per_rank
 
 
+static func poison_tick_damage(ranks: Dictionary) -> int:
+	return POISON_BASE_TICK_DAMAGE + int(bonus(POTENT_STITCH, ranks.get(POTENT_STITCH, 0)))
+
+
 static func bonus_text(id: StringName, rank: int) -> String:
-	if id == LINGERING_CUT:
+	if id in [LINGERING_CUT, POTENT_STITCH]:
 		return "+%d" % int(bonus(id, rank))
+	if id in [VENOM_THREAD, CREEPING_VENOM, VIOLET_WAKE]:
+		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id == OPEN_WOUND:
 		return "+%d×" % int(bonus(id, rank))
 	if id == BLOOD_DEBT:
@@ -398,6 +430,14 @@ static func activation_text(id: StringName, rank: int) -> String:
 		return "More active stacks speed up every tick. Each stack keeps its total damage."
 	if id == BLOOD_DEBT:
 		return "The target dies immediately when its pending Bleed can finish it."
+	if id == VENOM_THREAD:
+		return "Direct hits can apply a stack. Each stack deals %d damage per second for %ds at base." % [POISON_BASE_TICK_DAMAGE, POISON_BASE_TICKS]
+	if id == POTENT_STITCH:
+		return "%d damage per stack per tick with this rank." % (POISON_BASE_TICK_DAMAGE + int(bonus(id, rank)))
+	if id == CREEPING_VENOM:
+		return "Roll at most once per enemy per second. Prefers spreading the remaining ticks to an unpoisoned enemy."
+	if id == VIOLET_WAKE:
+		return "Poison kills leave a cloud. It deals at least one pulse and can chain through poisoned enemies."
 	if id == SECOND_WIND:
 		return "After taking a hit in Flow, land an attack within %ds to regain lost Momentum on top of the attack's normal gain. %ds cooldown." % [int(SECOND_WIND_WINDOW), int(SECOND_WIND_COOLDOWN)]
 	if id == OVERFLOW:
@@ -496,17 +536,22 @@ static func can_rank_up(id: StringName, current_rank: int) -> bool:
 
 static func roll_offer(rng: RandomNumberGenerator, ranks: Dictionary = {}, preferred: Array[StringName] = []) -> Array[StringName]:
 	var offer: Array[StringName] = []
-	var has_bleed := int(ranks.get(DRAW_BLOOD, 0)) > 0
+	var eligible: Array[StringName] = []
+	for id: StringName in WEAVES:
+		if (id in BLEED_FOLLOWUPS and ranks.get(DRAW_BLOOD, 0) < 1) or (id in POISON_FOLLOWUPS and ranks.get(VENOM_THREAD, 0) < 1):
+			continue
+		if can_rank_up(id, ranks.get(id, 0)):
+			eligible.append(id)
 	for id in preferred:
-		if can_rank_up(id, ranks.get(id, 0)) and id not in offer and (has_bleed or id not in BLEED_FOLLOWUPS):
+		if id in eligible and id not in offer:
 			offer.append(id)
 	for _slot in range(offer.size(), 3):
 		for tier in range(Rarity.LEGENDARY, Rarity.COMMON - 1, -1):
 			if tier != Rarity.COMMON and rng.randf() >= RARITY_ODDS[tier]:
 				continue
 			var candidates: Array[StringName] = []
-			for id: StringName in WEAVES:
-				if WEAVES[id].rarity == tier and id not in offer and can_rank_up(id, ranks.get(id, 0)) and (has_bleed or id not in BLEED_FOLLOWUPS):
+			for id in eligible:
+				if WEAVES[id].rarity == tier and id not in offer:
 					candidates.append(id)
 			if not candidates.is_empty():
 				offer.append(candidates[rng.randi_range(0, candidates.size() - 1)])

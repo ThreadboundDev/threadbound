@@ -87,6 +87,11 @@ func _show_stats(stats: Dictionary) -> void:
 	_add_stat_row("Crit chance", _percent(stats.crit_chance), crit_bonus)
 	_add_stat_row("Crit damage", "%.2f×" % stats.crit_damage, _bonus_suffix(Weaves.SEVERING_EDGE, ranks))
 	_add_stat_row("Skill damage", _percent(stats.skill_damage), _bonus_suffix(Weaves.CHARGED_THREAD, ranks))
+	if ranks.has(Weaves.VENOM_THREAD):
+		_add_stat_row("Poison chance", Weaves.bonus_text(Weaves.VENOM_THREAD, ranks[Weaves.VENOM_THREAD]))
+		_add_stat_row("Poison damage", "%d per stack per tick" % Weaves.poison_tick_damage(ranks))
+	if ranks.has(Weaves.CREEPING_VENOM):
+		_add_stat_row("Poison spread chance", Weaves.bonus_text(Weaves.CREEPING_VENOM, ranks[Weaves.CREEPING_VENOM]))
 	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)], _bonus_suffix(Weaves.TIGHT_WEAVE, ranks))
 	if ranks.has(Weaves.GUARDED_STEP):
 		var guard_status := "Ready on dash"
