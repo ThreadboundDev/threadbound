@@ -39,6 +39,28 @@ const SPAWN_CLEARANCE := 230.0
 const DESPAWN_DISTANCE := 1820.0
 const FALL_Y := 1620.0
 const SPAWN_SPEEDS := [0.5, 1.0, 1.5, 2.0, 3.0]
+const LATE_TEST_TIME := 50.0 * 60.0
+const LATE_TEST_BUILD := {
+	Weaves.VENOM_THREAD: 5,
+	Weaves.POTENT_STITCH: 4,
+	Weaves.CREEPING_VENOM: 3,
+	Weaves.VIOLET_WAKE: 1,
+	Weaves.DRAW_BLOOD: 5,
+	Weaves.LINGERING_CUT: 3,
+	Weaves.OPEN_WOUND: 2,
+	Weaves.BLOOD_DEBT: 1,
+	Weaves.REINFORCED_THREAD: 8,
+	Weaves.QUICK_STITCH: 6,
+	Weaves.KEEN_STITCH: 5,
+	Weaves.SEVERING_EDGE: 2,
+	Weaves.PERFECT_SEVERANCE: 1,
+	Weaves.VITAL_THREAD: 6,
+	Weaves.TIGHT_WEAVE: 5,
+	Weaves.REGROWTH: 2,
+	Weaves.STAYING_POWER: 1,
+	Weaves.DEEP_RESERVE: 1,
+	Weaves.STEADY_GUARD: 1,
+}
 
 enum Stage { ENTRY, SHORE, DOCK }
 
@@ -506,6 +528,14 @@ func _build_dev_weave_picker() -> void:
 	instruction.text = "Select a Weave to add one rank."
 	instruction.add_theme_font_size_override("font_size", 20)
 	rows.add_child(instruction)
+	var late_test := Button.new()
+	late_test.name = "StartLateRunTest"
+	late_test.text = "Start 50-minute test"
+	late_test.tooltip_text = "Starts a fresh run at 50:00 with a 62-rank build and 1× spawns."
+	late_test.custom_minimum_size.y = 42.0
+	late_test.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	late_test.pressed.connect(_start_late_run_test)
+	rows.add_child(late_test)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -565,6 +595,20 @@ func _close_dev_weaves() -> void:
 func _add_dev_weave(id: StringName) -> void:
 	player.add_run_weave(id)
 	_update_dev_weave_button(id)
+	_refresh_hud()
+	_refresh_experience()
+
+
+func _start_late_run_test() -> void:
+	placed_enemies = false
+	spawns_paused = false
+	spawn_speed_index = SPAWN_SPEEDS.find(1.0)
+	restart()
+	pressure_time = LATE_TEST_TIME
+	for id: StringName in LATE_TEST_BUILD:
+		for _rank in LATE_TEST_BUILD[id]:
+			player.add_run_weave(id)
+		earned_weaves += player.weave_ranks.get(id, 0)
 	_refresh_hud()
 	_refresh_experience()
 

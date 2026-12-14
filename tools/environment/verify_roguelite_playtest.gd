@@ -161,6 +161,7 @@ func verify() -> void:
 	verify_experience_rewards()
 	await verify_weave_offers()
 	await verify_weave_card_layout()
+	await verify_late_run_dev_preset()
 	await verify_run_inventory()
 	await verify_collapsible_weave_list()
 	await verify_crit_weaves()
@@ -545,6 +546,37 @@ func verify_weave_card_layout() -> void:
 					overflow.append(offer[index])
 			room.weave_offer.dismiss()
 	check(overflow.is_empty(), "First picks and stacked Weave descriptions all fit their cards (%s)." % [overflow])
+
+
+func verify_late_run_dev_preset() -> void:
+	var previous_spawn_pause: bool = room.spawns_paused
+	var previous_speed: int = room.spawn_speed_index
+	room.restart()
+	room.placed_enemies = true
+	room.spawn_speed_index = 4
+	player.call("add_run_weave", Weaves.OPEN_SKY)
+	var opener := room.get_node("HUD/RunPanel/Margin/Rows/DevWeavesButton") as Button
+	click_button(opener)
+	await frames(2)
+	var preset := room.get_node("HUD/DevWeaves").find_child("StartLateRunTest", true, false) as Button
+	click_button(preset)
+	await frames(2)
+	var ranks: Dictionary = player.get("weave_ranks")
+	check(not paused and not room.placed_enemies and not room.spawns_paused
+		and room.SPAWN_SPEEDS[room.spawn_speed_index] == 1.0 and room.spindle_timer.clock.text == "50:00",
+		"The Dev Weaves button starts a fresh 50-minute run at the normal spawn speed.")
+	check(ranks.get(Weaves.VIOLET_WAKE) == 1 and ranks.get(Weaves.DRAW_BLOOD) == 5 and ranks.get(Weaves.TIGHT_WEAVE) == 5
+		and not ranks.has(Weaves.OPEN_SKY) and room.earned_weaves == 62 and room.experience_to_next_weave() == 132,
+		"The preset replaces the current build with 62 ranks and the matching EXP cost.")
+	await frames(55)
+	check(room.total_spawned > 0 and room.live_cap() == 14, "The live spawner runs at late-game pressure after applying the preset.")
+	key(KEY_R)
+	await frames(3)
+	key(KEY_R, false)
+	check(ranks.is_empty() and room.spindle_timer.clock.text == "00:00" and room.experience_to_next_weave() == 8,
+		"Retry clears the preset and restores the normal opening EXP cost.")
+	room.spawns_paused = previous_spawn_pause
+	room.spawn_speed_index = previous_speed
 
 
 func verify_run_inventory() -> void:

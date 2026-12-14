@@ -10,6 +10,7 @@ The upper-right spindle shows elapsed run time. The badge below advances through
 - **Y** opens a Weave offer on demand. Choose with **1–3** or move focus and confirm on a controller. Mouse clicks leave the offer open.
 - **Shift+Y** offers Perfect Severance, Unraveling, and Keen Stitch for repeatable crit testing. Once a Weave reaches its rank limit, ordinary rolls fill the available slots.
 - Click **Dev Weaves** in the run HUD to add ranks from the full list without spending EXP. The list stays open for repeated picks and displays the current rank. **Resume run** closes it.
+- In **Dev Weaves**, **Start 50-minute test** starts a fresh run at 50:00 with 1× spawns and 62 ranks across Poison, Bleed, attack, crit, and defense. It starts at the landing with the EXP cost of a 62-pick run. **R** returns to a fresh run at 00:00.
 - Use **Show Weaves** to expand the owned ranks in the run HUD. It starts collapsed so the playtest panel stays compact during combat.
 - **I** or **D-pad Up** opens Inventory. Hover or focus an equipped item or Weave to inspect it. Increase a Weave's rank and reopen the menu to see the new total and stack count.
 - **R** restarts the attempt at the selected speed. **B** switches between escalating spawns and the placed-enemy comparison.
