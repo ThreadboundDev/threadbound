@@ -1,5 +1,11 @@
 # Demo 2.0 painting kit
 
+Open [Chamber Painting Template](Chamber%20Painting%20Template.kra) to paint the latest full Chamber layout, including the floating Follower room. Paint on **Base Textures**, **Texture Overlays**, and **Ceiling Textures**. The **Outline** layer holds the composite of the layout and registration marks. Hide it to inspect the painted layers by themselves. The original blockout retains the individual guides.
+
+Use the **Chamber Painting - Red**, **Blue**, **Yellow**, or **Neutral** tags in Brush Presets. Each contains two texture brushes and three brass-baked platforms. Use all four tags in the boss room. Foliage goes in Godot. Paint the fixed stone silhouettes first so the brass can be fitted to the completed edges.
+
+## Earlier section workbooks
+
 Use the [Chamber Layout Blockout](Chamber%20Layout%20Blockout.kra) as the full-map outline for the next paint pass. The [overview image](Chamber%20Layout%20Blockout.jpg) shows the floating Follower room on the enlarged central island, new approach and recovery ledges, the rounded terrain, and the closed east merchant annex.
 
 The blockout uses the original 18,688 × 11,008 canvas with a world origin of (−9,984, −5,632). The island floor stays level at the old block's elevation. The room shell, island, ledges, Follower and Wayfarer's Loom placements, and rounded terrain are separate paint layers. Use **Terrain paint**, **Foreground paint**, and **Background and parallax paint** for new work. The First Loom Shrine remains marked as a background landmark. The new shapes are an art blockout for a later collision and camera pass in Godot.
