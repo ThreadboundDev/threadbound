@@ -62,14 +62,14 @@ Each category names the main effect. Triggers such as dashing, landing a crit, a
 
 #### Base attack reach
 
-Reach Weaves extend the hit shape and the visible sword trail together. Inventory shows the effective multiplier and lists ground and air values when either has a situational bonus. Combined reach bonuses cap at +50% per swing.
+Long Edge extends the hit shape and sword trail together. The outer 20% of the swing and the last 20% of Blade Wave's range count as tips. Inventory shows reach, the current tip bonus, and the Drawn Edge chain.
 
-| Weave | Rarity | Reach per rank | Max rank |
+| Weave | Rarity | Effect | Max rank |
 | --- | --- | --- | --- |
 | Long Edge | Common | +8% on all base swings | V |
-| Far Cut | Rare | +12% on grounded base swings | III |
-| Skyreach | Epic | +20% on aerial base swings | II |
-| Horizon Edge | Legendary | +30% on all base swings | I |
+| Tipper | Rare | +20% tip damage at rank I, then +10 percentage points per rank | IV |
+| Drawn Edge | Epic | +8 percentage points of tip damage per consecutive tipped swing, up to three stacks. The bonus starts on the next swing. A swing without a tip resets the chain. | I |
+| Blade Wave | Legendary | The third ground swing fires a short wave for 40% of the finisher's base damage. It hits the first enemy the blade missed and can tip or crit. Blade and wave tips count as one swing. | I |
 
 #### Attack speed
 

@@ -180,14 +180,14 @@ Damage from Overrun and Cross Stitch is secondary. Direct skill hits start these
 
 ### Base attack reach
 
-| Rarity | Weave | Reach per rank | Max rank |
+| Rarity | Weave | Effect | Max rank |
 | --- | --- | --- | --- |
 | Common | **Long Edge** | +8% on all base swings | V |
-| Rare | **Far Cut** | +12% on grounded base swings | III |
-| Epic | **Skyreach** | +20% on aerial base swings | II |
-| Legendary | **Horizon Edge** | +30% on all base swings | I |
+| Rare | **Tipper** | +20% tip damage at rank I, then +10 percentage points per rank | IV |
+| Epic | **Drawn Edge** | +8 percentage points of tip damage per consecutive tipped swing, up to three stacks. The bonus starts on the next swing. | I |
+| Legendary | **Blade Wave** | The third ground swing sends a short wave for 40% of its base damage. Its far end can tip and the wave can crit. | I |
 
-The basic melee hit shape and sword trail grow together. Apply the additive reach bonuses at the beginning of each swing and cap the total at +50%. The inventory reports effective reach. Basic swim attacks take the all-swing bonuses. For a future skill-range test, try **Widened Stitch** at +8% skill radius per rank, up to +32%.
+Long Edge extends the melee shape and trail together. Tipper applies to the outer 20% of the swing or the last 20% of Blade Wave's range. A base swing advances Drawn Edge once when any tip connects and resets it when the swing finishes without a tip. Blade Wave stops at the first eligible enemy and skips targets the same swing already hit. Its tips qualify for Tipper and Drawn Edge. For a future skill-range test, try **Widened Stitch** at +8% skill radius per rank, up to +32%.
 
 ### Sword-and-board special proposals
 

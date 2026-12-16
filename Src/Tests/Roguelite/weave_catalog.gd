@@ -10,9 +10,9 @@ const FOLLOW_THROUGH := &"follow_through"
 const FIRST_AND_FINAL_CUT := &"first_and_final_cut"
 const ECHO_STRIKE := &"echo_strike"
 const LONG_EDGE := &"long_edge"
-const FAR_CUT := &"far_cut"
-const SKYREACH := &"skyreach"
-const HORIZON_EDGE := &"horizon_edge"
+const TIPPER := &"tipper"
+const DRAWN_EDGE := &"drawn_edge"
+const BLADE_WAVE := &"blade_wave"
 const QUICK_STITCH := &"quick_stitch"
 const SWIFT_FORM := &"swift_form"
 const ACCELERANDO := &"accelerando"
@@ -82,7 +82,8 @@ const FOLLOW_THROUGH_ATTACKS := 3
 const FIRST_CUT_HEALTH := 0.8
 const FINAL_CUT_HEALTH := 0.2
 const ECHO_STRIKE_DELAY := 0.25
-const ATTACK_REACH_BONUS_CAP := 0.50
+const TIP_START := 0.80
+const DRAWN_EDGE_MAX_STACKS := 3
 const BOB_AND_WEAVE_DURATION := 2.0
 const SLIPSTREAM_WARMUP := 1.5
 const SLIPSTREAM_STOP_GRACE := 0.5
@@ -138,17 +139,17 @@ const WEAVES := {
 		"name": "Long Edge", "rarity": Rarity.COMMON, "first": 0.08, "per_rank": 0.08, "max_rank": 5,
 		"effect": "base attack reach", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
-	FAR_CUT: {
-		"name": "Far Cut", "rarity": Rarity.RARE, "first": 0.12, "per_rank": 0.12, "max_rank": 3,
-		"effect": "grounded base attack reach", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	TIPPER: {
+		"name": "Tipper", "rarity": Rarity.RARE, "first": 0.20, "per_rank": 0.10, "max_rank": 4,
+		"effect": "damage on tip hits", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
-	SKYREACH: {
-		"name": "Skyreach", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.20, "max_rank": 2,
-		"effect": "aerial base attack reach", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	DRAWN_EDGE: {
+		"name": "Drawn Edge", "rarity": Rarity.EPIC, "first": 0.08, "per_rank": 0.0, "max_rank": 1,
+		"effect": "tip damage per consecutive tipped swing", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
-	HORIZON_EDGE: {
-		"name": "Horizon Edge", "rarity": Rarity.LEGENDARY, "first": 0.30, "per_rank": 0.0, "max_rank": 1,
-		"effect": "base attack reach", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+	BLADE_WAVE: {
+		"name": "Blade Wave", "rarity": Rarity.LEGENDARY, "first": 0.40, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of finisher damage as a blade wave", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
 	},
 	QUICK_STITCH: {
 		"name": "Quick Stitch", "rarity": Rarity.COMMON, "first": 0.08, "per_rank": 0.08,
@@ -407,7 +408,7 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "%ds" % int(OPEN_SPOOL_DURATION)
 	if id == SEVERING_EDGE:
 		return "+%.2f×" % bonus(id, rank)
-	if id in [CERTAIN_CUT, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH]:
+	if id in [CERTAIN_CUT, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH, BLADE_WAVE]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id in [TIGHT_WEAVE, GUARDED_STEP, SPARE_STEP, OPEN_SKY, BREAKTHROUGH]:
 		return "+%d" % roundi(bonus(id, rank))
@@ -531,8 +532,12 @@ static func activation_text(id: StringName, rank: int) -> String:
 		]
 	if id == ECHO_STRIKE:
 		return "A landed weapon swing strikes again in place after %.2fs." % ECHO_STRIKE_DELAY
-	if id in [LONG_EDGE, FAR_CUT, SKYREACH, HORIZON_EDGE]:
-		return "Combined reach bonuses cap at +%d%% per swing." % roundi(ATTACK_REACH_BONUS_CAP * 100.0)
+	if id == TIPPER:
+		return "The outer 20% of a swing or Blade Wave counts as a tip."
+	if id == DRAWN_EDGE:
+		return "Up to 3 stacks. A swing without a tip hit resets the chain."
+	if id == BLADE_WAVE:
+		return "The third ground swing sends a wave. Its far end can tip and crit."
 	if id == WOVEN_MOMENTUM:
 		return "After a grapple, dash, or pogo. %ss window, %ss cooldown." % [
 			str(EMPOWERMENT_DURATION).trim_suffix(".0"), str(EMPOWERMENT_COOLDOWN).trim_suffix(".0"),

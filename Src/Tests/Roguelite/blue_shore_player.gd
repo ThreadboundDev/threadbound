@@ -90,6 +90,11 @@ var _rising_slash_active := false
 var _rising_slash_used := false
 var _rising_slash_ascent := false
 var _base_swing_reach := 1.0
+var _tip_swing_open := false
+var _tip_swing_landed := false
+var _tip_chain := 0
+var _blade_wave_armed := false
+var _blade_wave_targets: Dictionary[int, bool] = {}
 var _skill_first_target_id := 0
 var _last_overrun_cast := -1
 var _cross_stitch_left := 0.0
@@ -199,6 +204,10 @@ func add_run_weave(id: StringName) -> void:
 
 func reset_run_weaves() -> void:
 	_run_generation += 1
+	_tip_swing_open = false
+	_tip_chain = 0
+	_blade_wave_armed = false
+	_blade_wave_targets.clear()
 	_clear_rising_slash()
 	_rising_slash_used = false
 	_rising_slash_ascent = false
@@ -279,8 +288,8 @@ func get_run_inventory_snapshot() -> Dictionary:
 		"max_health": health_component.max_health,
 		"base_attack_damage": base_attack_damage,
 		"base_attack_reach": _base_attack_reach_multiplier(),
-		"ground_attack_reach": _base_attack_reach_multiplier(Weaves.FAR_CUT),
-		"air_attack_reach": _base_attack_reach_multiplier(Weaves.SKYREACH),
+		"tip_damage_bonus": _tip_damage_bonus(),
+		"tip_chain": _tip_chain,
 		"attack_speed": get_momentum_attack_speed_multiplier(),
 		"attack_speed_bonus": _attack_speed_weave_bonus(),
 		"attack_speed_capped": _uncapped_attack_speed() > _attack_speed_cap(),
@@ -780,6 +789,7 @@ func _update_rising_slash(delta: float) -> void:
 
 
 func _finish_cancelled_attack() -> void:
+	_finish_tip_swing()
 	_clear_rising_slash()
 	super._finish_cancelled_attack()
 
@@ -1033,6 +1043,7 @@ func _on_damaged(damage: DamageData) -> void:
 	if not is_attacking or not current_attack_is_special or attack_active_finished \
 			or _skill_armor_spent_sequence == _attack_sequence or _last_incoming_hit_blocked \
 			or health_component.current_health <= 0:
+		_finish_tip_swing()
 		_clear_rising_slash()
 		_rising_slash_ascent = false
 		if _shield_plant_phase in [ShieldPlantPhase.BRACING, ShieldPlantPhase.RELEASING]:
@@ -1048,6 +1059,7 @@ func _on_damaged(damage: DamageData) -> void:
 
 
 func _on_died(damage: DamageData) -> void:
+	_finish_tip_swing()
 	_clear_rising_slash()
 	_rising_slash_ascent = false
 	_clear_shield_plant()
@@ -1065,12 +1077,13 @@ func _get_current_attack_profile() -> Dictionary:
 
 
 func _begin_ground_combo_attack(family: StringName, visual_mode_override: StringName = &"") -> void:
+	_begin_tip_swing()
 	_attack_sequence += 1
 	var previous_swing_landed := _ground_swing_landed
 	_ground_swing_landed = false
 	_attack_pose_rate = 0.0
 	super._begin_ground_combo_attack(family, visual_mode_override)
-	_apply_base_swing_reach(Weaves.FAR_CUT)
+	_apply_base_swing_reach()
 	if live_3d_visual:
 		var clip_start := live_3d_visual.get_current_action_position()
 		var clip_length := live_3d_visual.get_ground_combo_segment_duration(ground_combo_step, current_attack_started_crouched)
@@ -1094,10 +1107,11 @@ func _begin_ground_combo_attack(family: StringName, visual_mode_override: String
 
 
 func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
+	_begin_tip_swing()
 	_attack_sequence += 1
 	_attack_pose_rate = 0.0
 	super._begin_air_double_attack(direction, water_step)
-	_apply_base_swing_reach(&"" if is_in_prototype_water() else Weaves.SKYREACH)
+	_apply_base_swing_reach()
 	if live_3d_visual:
 		var clip_start := live_3d_visual.get_current_action_position()
 		_echo_clip_range = Vector2(clip_start, clip_start + live_3d_visual.get_current_action_remaining_duration())
@@ -1109,16 +1123,13 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	)
 
 
-func _base_attack_reach_multiplier(situational_weave: StringName = &"") -> float:
-	var bonus := _weave_bonus(Weaves.LONG_EDGE) + _weave_bonus(Weaves.HORIZON_EDGE)
-	if situational_weave != &"":
-		bonus += _weave_bonus(situational_weave)
-	return 1.0 + minf(bonus, Weaves.ATTACK_REACH_BONUS_CAP)
+func _base_attack_reach_multiplier() -> float:
+	return 1.0 + _weave_bonus(Weaves.LONG_EDGE)
 
 
-func _apply_base_swing_reach(situational_weave: StringName) -> void:
+func _apply_base_swing_reach() -> void:
 	# Snapshot the range for the whole swing, including its trail and any Echo Strike.
-	_base_swing_reach = _base_attack_reach_multiplier(situational_weave)
+	_base_swing_reach = _base_attack_reach_multiplier()
 	if _base_swing_reach > 1.0:
 		var stretch := Transform2D.IDENTITY.scaled(Vector2.ONE * _base_swing_reach)
 		attack_collision_polygon.polygon = stretch * attack_collision_polygon.polygon
@@ -1177,11 +1188,129 @@ func _update_ground_combo_attack() -> void:
 		_begin_ground_combo_attack(family, mode)
 		return
 	super._update_ground_combo_attack()
+	if current_attack_uses_ground_combo and ground_combo_step == 2 and weave_ranks.has(Weaves.BLADE_WAVE):
+		if _blade_wave_armed and not attack_hitbox.active:
+			_release_blade_wave()
+			_finish_tip_swing()
+		elif attack_hitbox.active:
+			_blade_wave_armed = true
+
+
+func _finish_ground_combo_attack() -> void:
+	_release_blade_wave()
+	_finish_tip_swing()
+	super._finish_ground_combo_attack()
 
 
 func _update_air_double_attack() -> void:
 	_sample_attack_phases()
 	super._update_air_double_attack()
+
+
+func _finish_air_double_attack() -> void:
+	_finish_tip_swing()
+	super._finish_air_double_attack()
+
+
+func _begin_tip_swing() -> void:
+	_finish_tip_swing()
+	_tip_swing_open = weave_ranks.has(Weaves.TIPPER) or weave_ranks.has(Weaves.DRAWN_EDGE) or weave_ranks.has(Weaves.BLADE_WAVE)
+	_tip_swing_landed = false
+
+
+func _finish_tip_swing() -> void:
+	if not _tip_swing_open:
+		return
+	_tip_swing_open = false
+	if weave_ranks.has(Weaves.DRAWN_EDGE) and _tip_swing_landed:
+		_tip_chain = mini(_tip_chain + 1, Weaves.DRAWN_EDGE_MAX_STACKS)
+	else:
+		_tip_chain = 0
+	_blade_wave_armed = false
+	_blade_wave_targets.clear()
+
+
+func _tip_damage_bonus() -> float:
+	return _weave_bonus(Weaves.TIPPER) + _tip_chain * _weave_bonus(Weaves.DRAWN_EDGE)
+
+
+func _apply_tip_damage(damage: DamageData) -> DamageData:
+	var tipped := damage.duplicate_for_hit(damage.source, damage.hit_position)
+	tipped.amount = roundi(damage.amount * (1.0 + _tip_damage_bonus()))
+	return tipped
+
+
+func _release_blade_wave() -> void:
+	if not _blade_wave_armed:
+		return
+	_blade_wave_armed = false
+	var facing := Vector2(float(last_direction), 0.0)
+	var origin := global_position + facing * ground_combo_forward_hitbox_radius * _base_swing_reach + Vector2(0, -45)
+	const WAVE_TRAVEL := 185.0
+	var ray := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -45), origin + facing * WAVE_TRAVEL, collision_mask, [get_rid()])
+	var wall := get_world_2d().direct_space_state.intersect_ray(ray)
+	var travel := WAVE_TRAVEL
+	if not wall.is_empty():
+		travel = clampf((Vector2(wall.position) - origin).dot(facing), 0.0, travel)
+	if travel <= 1.0:
+		return
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(travel, 82.0)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = Transform2D(0.0, origin + facing * travel * 0.5)
+	query.collision_mask = attack_hitbox.collision_mask
+	query.collide_with_bodies = false
+	query.collide_with_areas = true
+	var targets: Array[Dictionary] = []
+	for result in get_world_2d().direct_space_state.intersect_shape(query, 64):
+		var hurtbox := result.collider as HurtboxComponent
+		if not hurtbox or not is_instance_valid(hurtbox.hurtbox_owner):
+			continue
+		var owner := hurtbox.hurtbox_owner
+		if not owner.is_in_group(&"enemies") or _blade_wave_targets.has(owner.get_instance_id()):
+			continue
+		var point := _get_hurtbox_feedback_position(hurtbox)
+		targets.append({"hurtbox": hurtbox, "point": point, "distance": clampf((point - origin).dot(facing), 0.0, travel)})
+	targets.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.distance < b.distance)
+	for target in targets:
+		var hit := DamageData.new()
+		hit.source = self
+		hit.hit_position = target.point
+		hit.amount = maxi(1, roundi(attack_hitbox.damage.amount * (1.0 + _weave_bonus(Weaves.REINFORCED_THREAD)) * _weave_bonus(Weaves.BLADE_WAVE)))
+		hit.is_secondary = true
+		hit.hit_pause = 0.0
+		hit.use_receiver_screen_shake_fallback = false
+		var tip: bool = target.distance >= WAVE_TRAVEL * Weaves.TIP_START
+		if tip:
+			hit = _apply_tip_damage(hit)
+		if _roll_crit_effect(minf(1.0, _crit_chance())):
+			hit.is_critical = true
+			hit.amount = roundi(hit.amount * _crit_damage_multiplier())
+		if target.hurtbox.receive_hit(hit):
+			_tip_swing_landed = _tip_swing_landed or tip
+			travel = target.distance
+			break
+	_show_blade_wave(origin, facing * travel)
+
+
+func _show_blade_wave(origin: Vector2, travel: Vector2) -> void:
+	var wave := Line2D.new()
+	wave.name = "BladeWave"
+	wave.top_level = true
+	wave.z_index = 25
+	wave.position = origin
+	wave.width = 5.0
+	wave.default_color = Color("ffe5ae")
+	wave.antialiased = true
+	var facing := float(last_direction)
+	wave.points = PackedVector2Array([Vector2(-12 * facing, -35), Vector2(6 * facing, -20), Vector2(13 * facing, 0), Vector2(6 * facing, 20), Vector2(-12 * facing, 35)])
+	add_child(wave, true)
+	wave.reset_physics_interpolation()
+	var flight := wave.create_tween().set_parallel(true)
+	flight.tween_property(wave, "global_position", origin + travel, 0.12)
+	flight.tween_property(wave, "modulate:a", 0.0, 0.18)
+	flight.chain().tween_callback(wave.queue_free)
 
 
 func _record_mending_attack(damage: DamageData) -> void:
@@ -1255,6 +1384,12 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 		if current_attack_uses_ground_combo and attack_hitbox.active:
 			_ground_swing_landed = true
 		hit = _apply_base_attack_weaves(damage, receiver)
+		if _tip_swing_open and damage.is_melee and attack_hitbox.active and not _resolving_grapple_hit:
+			_blade_wave_targets[receiver.get_instance_id()] = true
+			var outer_reach := attack_collision_polygon.polygon[1].length()
+			if attack_hitbox.global_position.distance_to(hit.hit_position) >= outer_reach * Weaves.TIP_START:
+				_tip_swing_landed = true
+				hit = _apply_tip_damage(hit)
 	hit = _apply_crit_weaves(hit, receiver)
 	if skill_hit:
 		_apply_skill_followups(hit, receiver, first_skill_hit)

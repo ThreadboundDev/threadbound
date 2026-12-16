@@ -169,6 +169,7 @@ func verify() -> void:
 	await verify_health_resistance_weaves()
 	await verify_base_attack_weaves()
 	await verify_attack_reach_weaves()
+	await verify_tipper_and_blade_wave()
 	await verify_stacked_combo()
 	await verify_attack_speed_weaves()
 	await verify_move_speed_weaves()
@@ -638,8 +639,8 @@ func verify_run_inventory() -> void:
 		and read_stat_row(page.get_node("%StatRows"), "Swim speed") == "%d px/s" % roundi(movement.swim_speed),
 		"The stat sheet shows both Weave-adjusted movement speeds.")
 	var stat_rows := page.get_node("%StatRows")
-	check(read_stat_row(stat_rows, "Base attack reach") == "150% ground  ·  150% air",
-		"Inventory reports the effective grounded and aerial reach at the shared cap.")
+	check(read_stat_row(stat_rows, "Base attack reach") == "116%",
+		"Inventory reports the stacked Long Edge reach.")
 	check(read_stat_row(stat_rows, "Regrowth") == "1.5% max HP/s" and read_stat_row(stat_rows, "Second Breath") == "Ready"
 		and read_stat_row(stat_rows, "The Last Thread") == "Ready", "Inventory shows the stacked Regrowth rate and both emergency Weaves.")
 	check(read_stat_row(stat_rows, "Poison chance") == "40%" and read_stat_row(stat_rows, "Poison damage") == "3 per stack per tick"
@@ -1113,7 +1114,7 @@ func verify_attack_reach_weaves() -> void:
 	await move_to(Vector2(700, 730))
 	player.set("last_direction", 1)
 	var base_radius: float = player.get("ground_combo_forward_hitbox_radius")
-	var target := make_weapon_target(player.global_position + Vector2(base_radius * 1.22, 0.0))
+	var target := make_weapon_target(player.global_position + Vector2(base_radius * 1.13, 0.0), 5.0)
 	var target_health: Node = target.get_node("HealthComponent")
 	var hitbox: Area2D = player.get("attack_hitbox")
 	var polygon: CollisionPolygon2D = player.get("attack_collision_polygon")
@@ -1125,22 +1126,21 @@ func verify_attack_reach_weaves() -> void:
 	await frames(2)
 	await pick_test_weave(Weaves.LONG_EDGE)
 	await pick_test_weave(Weaves.LONG_EDGE)
-	await pick_test_weave(Weaves.FAR_CUT)
-	await pick_test_weave(Weaves.SKYREACH)
+
+
 	var stats: Dictionary = player.call("get_run_inventory_snapshot")
-	check(is_equal_approx(stats.base_attack_reach, 1.16) and is_equal_approx(stats.ground_attack_reach, 1.28)
-		and is_equal_approx(stats.air_attack_reach, 1.36), "Long Edge stacks and situational reach is reported in the stat sheet.")
+	check(is_equal_approx(stats.base_attack_reach, 1.16), "Long Edge stacks and its reach is reported in the stat sheet.")
 	seed_normal_hit()
 	player.call("_begin_ground_combo_attack", &"forward", &"stationary")
-	check(is_equal_approx(polygon.polygon[1].length(), base_radius * 1.28), "Grounded reach increases the actual melee hit shape.")
+	check(is_equal_approx(polygon.polygon[1].length(), base_radius * 1.16), "Grounded reach increases the actual melee hit shape.")
 	var sweep: Dictionary = player.call("get_sword_sweep_state")
-	check(is_equal_approx(sweep.added_reach, base_radius * 0.28) and is_equal_approx(sweep.radius, base_radius * 1.28),
+	check(is_equal_approx(sweep.added_reach, base_radius * 0.16) and is_equal_approx(sweep.radius, base_radius * 1.16),
 		"The grounded swing sends the added reach in world pixels to the VFX.")
 	var visual: Node = player.get("live_3d_visual")
 	var blade: PackedVector2Array = visual.call("_get_blade_world_points")
 	var extended: PackedVector2Array = visual.call("_get_blade_world_points", sweep.added_reach)
 	check(blade.size() == 2 and extended.size() == 2 and blade[0] == extended[0]
-		and is_equal_approx(extended[0].distance_to(extended[1]), blade[0].distance_to(blade[1]) + base_radius * 0.28),
+		and is_equal_approx(extended[0].distance_to(extended[1]), blade[0].distance_to(blade[1]) + base_radius * 0.16),
 		"The visible trail adds the full reach increase from the same hilt.")
 	for _tick in 30:
 		if target_health.current_health < 1000:
@@ -1158,19 +1158,86 @@ func verify_attack_reach_weaves() -> void:
 	player.call("_begin_air_double_attack", Vector2.RIGHT)
 	var air_radius: float = player.get("air_attack_hitbox_radius")
 	sweep = player.call("get_sword_sweep_state")
-	check(is_equal_approx(polygon.polygon[1].length(), air_radius * 1.36) and is_equal_approx(sweep.added_reach, air_radius * 0.36),
-		"Skyreach extends the aerial hit shape and VFX by the same distance.")
+	check(is_equal_approx(polygon.polygon[1].length(), air_radius * 1.16) and is_equal_approx(sweep.added_reach, air_radius * 0.16),
+		"Long Edge extends the aerial hit shape and VFX by the same distance.")
 	player.call("_finish_cancelled_attack")
 	await frames(3)
-	await pick_test_weave(Weaves.HORIZON_EDGE)
-	stats = player.call("get_run_inventory_snapshot")
-	check(is_equal_approx(stats.base_attack_reach, 1.46) and is_equal_approx(stats.ground_attack_reach, 1.50)
-		and is_equal_approx(stats.air_attack_reach, 1.50), "Horizon Edge reaches both contexts and stacks stop at the shared cap.")
+
 	player.set("attack_cooldown_timer", 0.0)
 	await press_rising_slash()
 	sweep = player.call("get_sword_sweep_state")
 	check(player.get("_rising_slash_active") and not sweep.has("added_reach") and is_equal_approx(sweep.radius, 135.0),
 		"The base reach batch leaves Rising Slash on its own range.")
+	room.restart()
+	room.spawns_paused = previous_pause
+
+
+func verify_tipper_and_blade_wave() -> void:
+	room.restart()
+	var previous_pause: bool = room.spawns_paused
+	room.spawns_paused = true
+	await move_to(Vector2(700, 730))
+	player.set("last_direction", 1)
+	player.call("add_run_weave", Weaves.TIPPER)
+	player.call("add_run_weave", Weaves.DRAWN_EDGE)
+	player.call("add_run_weave", Weaves.BLADE_WAVE)
+	var reach: float = player.get("ground_combo_forward_hitbox_radius")
+	var tip := make_weapon_target(player.global_position + Vector2(reach * 0.92, 0), 5.0)
+	var tip_health: Node = tip.get_node("HealthComponent")
+	var hitbox: Area2D = player.get("attack_hitbox")
+	for swing in 4:
+		seed_normal_hit()
+		tip_health.configure(1000)
+		player.call("_begin_ground_combo_attack", &"forward", &"stationary")
+		var damage: int = roundi(hitbox.damage.amount * (1.20 + mini(swing, 3) * 0.08))
+		await frames(32)
+		check(tip_health.current_health == 1000 - damage and player.get("_tip_chain") == mini(swing + 1, 3),
+			"Tipped swing %d uses the previous stack count and adds one stack, capped at three." % (swing + 1))
+	tip.global_position.x = player.global_position.x + 30.0
+	tip_health.configure(1000)
+	seed_normal_hit()
+	player.call("_begin_ground_combo_attack", &"forward", &"stationary")
+	await frames(32)
+	check(tip_health.current_health == 975 and player.get("_tip_chain") == 0, "A close hit deals base damage and breaks the chain.")
+	tip.queue_free()
+	await frames(2)
+
+	var body := make_weapon_target(player.global_position + Vector2(reach - 12.0, -35.0), 24.0)
+	var wave_tip := make_weapon_target(player.global_position + Vector2(reach + 170.0, -45.0), 6.0)
+	var beyond := make_weapon_target(player.global_position + Vector2(reach + 181.0, -45.0), 6.0)
+	# Enter the real third attack from a valid combo state.
+	player.set("ground_combo_family", &"forward")
+	player.set("ground_combo_step", 1)
+	player.set("ground_combo_reset_timer", 1.0)
+	seed_normal_hit()
+	player.call("_begin_ground_combo_attack", &"forward", &"stationary")
+	for _tick in 32:
+		if hitbox.active:
+			break
+		await frames(1)
+	seed_normal_hit()
+	await frames(25)
+	check(body.get_node("HealthComponent").current_health == 964, "The finisher damages the blade target exactly once.")
+	check(wave_tip.get_node("HealthComponent").current_health == 986 and beyond.get_node("HealthComponent").current_health == 1000,
+		"The wave skips the blade target and deals Tipper damage to the first fresh enemy at its far end.")
+	check(player.get("_tip_chain") == 1, "The blade and wave together build one Drawn Edge stack.")
+	for target in [body, wave_tip, beyond]:
+		target.queue_free()
+	await frames(2)
+	var wave_only := make_weapon_target(player.global_position + Vector2(reach + 170.0, -45.0), 6.0)
+	player.set("ground_combo_family", &"forward")
+	player.set("ground_combo_step", 1)
+	player.set("ground_combo_reset_timer", 1.0)
+	seed_normal_hit()
+	player.call("_begin_ground_combo_attack", &"forward", &"stationary")
+	await frames(34)
+	check(wave_only.get_node("HealthComponent").current_health == 985 and player.get("_tip_chain") == 2,
+		"A wave-only tip uses the existing bonus and builds the chain despite the blade missing.")
+	wave_only.queue_free()
+	await frames(2)
+	player.call("_begin_ground_combo_attack", &"forward", &"stationary")
+	await frames(32)
+	check(player.get("_tip_chain") == 0, "A swing that misses breaks the chain.")
 	room.restart()
 	room.spawns_paused = previous_pause
 
@@ -1948,13 +2015,13 @@ func verify_rising_slash() -> void:
 	room.spawns_paused = spawns_were_paused
 
 
-func make_weapon_target(point: Vector2) -> Node2D:
+func make_weapon_target(point: Vector2, radius := 23.0) -> Node2D:
 	var target := make_crit_target(point)
 	var hurtbox := target.get_node("Hurtbox") as Area2D
 	hurtbox.collision_layer = 2
 	var collision := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 23.0
+	circle.radius = radius
 	collision.shape = circle
 	hurtbox.add_child(collision)
 	return target
