@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/Environment/World/wayfarers_loom_workshop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/WayfarersLoom/interior.png" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/WayfarersLoom/facade.png" id="3"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_inside"]
+size = Vector2(1570, 260)
+
+[node name="WayfarersLoomWorkshop" type="Area2D"]
+editor_description = "Align the scene origin with the island's walkable floor. Use the island's collision for both entrances."
+collision_layer = 0
+collision_mask = 1
+monitorable = false
+script = ExtResource("1")
+
+[node name="Interior" type="Sprite2D" parent="."]
+z_index = 5
+position = Vector2(-1065.9, -661.3)
+scale = Vector2(1.7, 1.7)
+texture = ExtResource("2")
+centered = false
+
+[node name="Facade" type="Sprite2D" parent="."]
+z_index = 11
+position = Vector2(-584.8, -375.7)
+scale = Vector2(1.7, 1.7)
+texture = ExtResource("3")
+centered = false
+region_enabled = true
+region_rect = Rect2(283, 168, 693, 222)
+region_filter_clip_enabled = true
+
+[node name="RevealBounds" type="CollisionShape2D" parent="."]
+position = Vector2(0, -131)
+shape = SubResource("RectangleShape2D_inside")
