@@ -1,5 +1,134 @@
 # Threadbound current TODO list
 
+## December 16 game-state review
+
+**Current focus.** Complete the active combat pass, then integrate one playable
+Demo 2.0 run through the core Chamber, all three wings and boss room. The future
+wing-to-biome roadmap remains the agreed direction. The release checklist below
+still applies. Prioritize R2-01 and R2-02 before expanding the upgrade catalog.
+
+This review uses the recent roguelite and art chats, source files, commit history,
+export receipts and existing test logs. Recorded test results below were checked
+against those logs. A new full gameplay session was not performed for this review.
+
+### Where the game stands
+
+| Area | Current evidence | Next action |
+| --- | --- | --- |
+| Roguelite combat and builds | `threadbound/feature-roguelite` at `6f105820` in `LocalOnly/Crit` has 62 catalog entries. Poison joins Bleed, crit, health, Resistance, attack-speed, traversal, AP and other choices. Shield Plant and Rising Slash are implemented. The spindle timer, run inventory and escalating encounters remain available. The remote matches this commit. | Judge a small set of contrasting builds in real play, then carry the accepted systems into the full demo. |
+| Current combat work | The requested Long Edge / Tipper / Drawn Edge / Blade Wave redesign is present in uncommitted source and verifier changes. Its chat has implementation progress but no completed verification handoff. | Finish the focused checks, review wave-tip chain behavior and shared finisher hit credit, and checkpoint the coherent pass. |
+| Verification | Rising Slash recorded 502 checks with zero failures. The later reach rerun recorded 512 checks with one failure involving a missed opener, Accelerando and Unbroken Chain. The same timing assertion also failed in a separate earlier-build baseline. Shutdown resource diagnostics persist. | Investigate the timing failure and distinguish game behavior from fixture assumptions before reporting a green candidate. |
+| Playable export | A 1,519,707,482-byte Windows Blue Shore ZIP exists under `LocalOnly/BlueShoreBrotherPlaytest-2026-12-14`. Its base receipt is `5939f3c2`, and its reported smoke check covered Rising Slash, Shield Plant and the late-run preset. | Use it for that test revision. Cut the public Demo 2.0 candidate after the full run integration and verification. |
+| Level and art | The art checkout is `3d6c2924`. The five full-scale painting workbooks, 50 presets, regional foliage, brass ledges and registration guides are delivered. The combined Blue Shore prototype has Chamber parallax, grass, water and air pockets. | Review painted sections, assemble the full level and fit collision, door joins and encounters to the selected layout. |
+| Full demo | The title still targets the inherited Demo 2.0 Chamber. The current roguelite test has an entry/shore/dock progression, while the release target is the complete three-wing run and boss. | Scope the integration, including wing progression, pressure, rewards and normal entry from the title. |
+| Run lifecycle | Temporary Weaves and EXP reset in the test. The broader boss reward and future loadout rules remain in the draft. The earlier bare-player preview is delivered. | Set first-run gear acquisition, death/retry, success, Continue, retained unlocks and boss payoff for this demo. |
+| Public positioning | The main README still introduces Threadbound as a 2D action metroidvania. GitHub, Discord and itch.io messaging remains an open release task. | Complete R2-08 against the actual shipped feature set before announcing the roguelite demo. |
+
+The attack-reach redesign is active in the roguelite checkout. The main art
+checkout still has earlier gameplay, so the correct prototype entry is
+`LocalOnly/Crit/project.godot` and its
+`Src/Tests/Roguelite/blue_roguelite_playtest.tscn`.
+
+### Next three checkpoints
+
+1. **Finish and playtest the current combat pass.** Resolve the timing check,
+   review Long Edge/Tipper/Drawn Edge/Blade Wave, and compare a direct-damage,
+   status-effect and traversal-focused build with normal timing. Record what
+   feels good, what is unclear and the first reproducible blocker.
+2. **Agree the complete demo loop and integration scope.** Keep the confirmed
+   Chamber/three-wing/boss structure. Specify progression through the wings,
+   the pressure clock in puzzle and safe spaces, starting gear, run rewards,
+   boss completion, defeat and Continue. List the affected files for approval.
+3. **Build one complete end-to-end demo candidate.** Use the accepted combat
+   and current player in the full route. Integrate EXP/Weaves/timer/inventory,
+   wing completion, boss and restart, then fit the painted sections and polish
+   the camera, lighting, audio and VFX in that connected candidate.
+
+Git review found 435 changed/untracked paths in the main art checkout and 257
+in the roguelite checkout, with no staged paths at the time of inspection.
+Those totals include art, imports and historical cleanup alongside current
+source edits. Review them by task and save editor files before the next checkpoint.
+The documentation review does not accept or checkpoint those pending changes.
+
+## Demo 2.0 roguelite release checklist — December 13
+
+**Confirmed direction.** One run uses the core Chamber, all three wings and
+a boss room. Rework that authored level around the roguelite systems. Red
+emphasizes combat, Blue traversal and Yellow puzzles, with coherent materials
+and distinct regional cues. The longer roadmap still connects each wing to its
+biome. This is the current release checklist, superseding earlier launch lists.
+
+### Work already available
+
+Reviewed the recent **Define Threadbound Roguelite Vision** and **Art and level
+design** chats, the archived demo feedback and menu discussions, the timer
+concept chat, current source and recorded verification.
+
+| Available | Remaining work for Demo 2.0 |
+| --- | --- |
+| Wooden doll, fitted gear, Blossom title, inventory and menu work. | Accept the appearance, opening and complete input flow in the integrated demo. |
+| The roguelite checkout at `LocalOnly/Crit`, `809687d6`, has 54 Weaves, EXP offers, ranks, critical/overcritical hits, Bleed, run inventory, spindle timer, escalating encounters and retries. Ground-only roll and contact fixes are implemented. The combined art/gameplay log records 428 checks with zero failures. | Integrate the current gameplay with the full Chamber and verify its run and save behavior. Human pacing and build balance remain open. |
+| Chamber parallax, brass ledges, grass depth/bending, reflective water and editable air pockets are in the combined roguelite test. | Fit them to the rebuilt full-demo routes and measure visibility and performance. |
+| The [painting kit](../ArtSource/Deliveries/Demo20PaintingKit/README.md), `3d6c2924`, supplies five full-scale workbooks and 50 presets for Hub, Red, Blue, Yellow and Boss. | Paint and assemble the actual sections, fit brass, and align collision and doorway joins. |
+
+The main art checkout still has the older five-Weave gameplay. Use the
+combined roguelite guide in `LocalOnly/Crit/Src/Tests/Roguelite/README.md`
+when checking current run features. The original demo's three-wing progression
+and the new run systems need a deliberate integration pass.
+
+### Checklist
+
+- [ ] **R2-01 — Bring the latest work into one demo candidate.** Record the
+  accepted gameplay and art revisions and their dependencies. Scope the
+  integration from the current roguelite checkout and painting kit into the
+  full Demo 2.0 entry path. Verify title, player, catalog, timer and run inventory
+  together so the candidate opens the intended version.
+- [ ] **R2-02 — Define the complete run and opening.** Map core Chamber,
+  three wings, their rewards and boss access. Set run length and what counts
+  as success. Decide first-journey starter pickups versus later starting
+  loadouts, death/retry, Continue and what persists. The earlier bare-player
+  preview is delivered; acquiring starter gear during play remains a decision.
+- [ ] **R2-03 — Rework and paint the five level sections.** Start with the
+  Neutral Hub and registered door joins, then complete Red, Blue, Yellow and
+  Boss workbooks. Give combat room to breathe, traversal recoverable misses,
+  and puzzles readable clues. Fit collision, brass and water to the approved
+  layout. Keep each wing's future biome connection legible.
+- [ ] **R2-04 — Carry run progression through the wings.** Integrate EXP,
+  earned offers, Weave ranks and encounter pressure across the complete run.
+  Curate eligible release offers from the existing catalog and test contrasting
+  builds. Decide how puzzle time, safe rooms, menus and boss entry affect
+  pressure. Compare optional reward detours with a direct route.
+- [ ] **R2-05 — Finish the boss, ending and next attempt.** Select the demo
+  encounter and its reward, then implement the agreed victory/defeat return.
+  Confirm temporary effects reset and intended unlocks persist. Review whether
+  the draft Absorb/Spare reward belongs in this demo.
+- [ ] **R2-06 — Polish feel, presentation and menus.** Review attack response,
+  roll/contact, enemy tells, ground and hand contact, camera, lighting, Flow
+  VFX and sound in the rebuilt rooms. Verify tutorial, Pause, Options, inventory,
+  controller focus, tooltips and run summaries against the new loop. Reproduce
+  outstanding demo-feedback issues on this candidate.
+- [ ] **R2-07 — Playtest and verify the release build.** Complete winning and
+  losing runs, different wing orders allowed by the layout, several builds,
+  repeated retries, saving/loading and long-session performance. Check keyboard,
+  controller and the exported Windows executable from the main menu. Record
+  known issues and Chase's acceptance of the exact candidate.
+- [ ] **R2-08 — Square away public descriptions before the announcement.**
+  Agree one concise description presenting Threadbound as a roguelite action
+  game with platforming and traversal. Review GitHub README/About/topics and
+  release notes, Discord overview/pins/current-build links, and itch.io
+  description/tags/screenshots/controls. Explain the pivot and the status of
+  the older public demo. Align the promised features and version across
+  platforms with the shipped build.
+- [ ] **R2-09 — Publish Demo 2.0 and collect feedback.** Keep a rollback copy,
+  upload the accepted build after release approval, verify its public download,
+  then post the update with current gameplay footage and a feedback link.
+  Compare first-week feedback and download activity and prioritize fixes.
+
+For each completed item, record its commit, exercised build, validation and
+acceptance. The next task is R2-01. The [run reward draft](design/roguelite_run_rewards_draft.md)
+supplies design options for the decisions above. Gameplay, equipment, lore,
+scene and asset changes receive the file-specific approval required by AGENTS.md.
+
 ## December 11 Snagback integration
 
 **Charge polish implemented, hands-on review pending.** Snagback remains between Loomkin and Tensioner with 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The initial integration is checkpointed in `3286d659`.
