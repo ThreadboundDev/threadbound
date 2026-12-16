@@ -1,6 +1,10 @@
 # Demo 2.0 painting kit
 
-Paint the five sections separately and use the [Chamber painting map](Chamber%20Painting%20Map.jpg) to see how they fit. Each file is at full game scale. Matching door crosses sit at the same world positions in both neighboring files. Start with the Neutral Hub and establish the floor and ceiling at each entrance. Continue those shapes in the wing files. The Hub owns the door frames and the immediate thresholds. Leave some paint overlap around each doorway for fitting the join.
+Use the [Chamber Layout Blockout](Chamber%20Layout%20Blockout.kra) as the full-map outline for the next paint pass. The [overview image](Chamber%20Layout%20Blockout.jpg) shows the floating Follower room on the enlarged central island, new approach and recovery ledges, the rounded terrain, and the closed east merchant annex.
+
+The blockout uses the original 18,688 × 11,008 canvas with a world origin of (−9,984, −5,632). The island floor stays level at the old block's elevation. The room shell, island, ledges, Follower and Wayfarer's Loom placements, and rounded terrain are separate paint layers. Use **Terrain paint**, **Foreground paint**, and **Background and parallax paint** for new work. The First Loom Shrine remains marked as a background landmark. The new shapes are an art blockout for a later collision and camera pass in Godot.
+
+Paint the five sections separately using the registered room boundaries below. The [section bounds map](Chamber%20Painting%20Map.jpg) shows how their canvases fit. Each file is at full game scale. Matching door crosses sit at the same world positions in both neighboring files. Start with the Neutral Hub and establish the floor and ceiling at each entrance. Continue those shapes in the wing files. The Hub owns the door frames and the immediate thresholds. Leave some paint overlap around each doorway for fitting the join.
 
 | Workbook | Size in pixels | Top-left in Godot world coordinates |
 | --- | ---: | ---: |
@@ -10,7 +14,7 @@ Paint the five sections separately and use the [Chamber painting map](Chamber%20
 | [Neutral Hub](Neutral%20Hub.kra) | 6,400 × 9,984 | (−2,944, −5,120) |
 | [Boss Wing](Boss%20Wing.kra) | 7,040 × 4,544 | (1,408, 320) |
 
-Use **Gameplay Guide — 1:1** for the floor, walls, and floating-platform locations. **Door Registration and Scale** has the shared door crosses, a 126 px player-height ruler, and a 256 px tile ruler. The [section registration file](Section%20Registration.json) records how to place each uncropped workbook in the 18,688 × 11,008 master. The [original full-chamber draw-over](../Demo20ChamberDrawOver/Chamber_Draw_Over.kra) is also available for overview work. These guides use the saved Demo 2.0 layout.
+Use **Door Registration and Scale** for the shared door crosses, the 126 px player-height ruler, and the 256 px tile ruler. The [section registration file](Section%20Registration.json) records the offsets for cropping the revised outline into each workbook. The workbooks' existing **Gameplay Guide — 1:1** layers trace the saved Godot layout. Hide them in areas where you are painting over the revised outline.
 
 ## Start painting
 
