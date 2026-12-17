@@ -6,6 +6,8 @@ Use the **Chamber Painting - Red**, **Blue**, **Yellow**, or **Neutral** tags in
 
 Use **Demo Neutral - Gray Bedrock** for the hub. Built-in ImageGen created the swatch from a prompt for continuous matte gray rock, shallow chips, and evenly distributed hairline fractures. The brush uses a broad edge fade and close spacing for overlapping strokes. **Gray Bedrock Recess** is a darker version of the same swatch. [See the overlapping stamp test](Neutral%20Bedrock%20Stamp%20Test.jpg).
 
+Use **Chamber Painting - Brass Dividers** to cover a straight join between stone palettes. The horizontal and vertical presets come in 384, 704, and 1,024 px lengths. Stamp on a layer above the terrain and center the rail over the join. [Preview the dividers](Brass%20Dividers%20Preview.jpg).
+
 ## Earlier section workbooks
 
 Use the [Chamber Layout Blockout](Chamber%20Layout%20Blockout.kra) as the full-map outline for the next paint pass. The [overview image](Chamber%20Layout%20Blockout.jpg) shows the floating Follower room on the enlarged central island, new approach and recovery ledges, the rounded terrain, and the closed east merchant annex.
