@@ -4,7 +4,7 @@ Open [Chamber Painting Template](Chamber%20Painting%20Template.kra) to paint the
 
 Use the **Chamber Painting - Red**, **Blue**, **Yellow**, or **Neutral** tags in Brush Presets. Each contains two texture brushes and three brass-baked platforms. Use all four tags in the boss room. Foliage goes in Godot. Paint the fixed stone silhouettes first so the brass can be fitted to the completed edges.
 
-Use **Demo Neutral - Tricolor Stone** for the hub. The swatch combines fractured oxblood ironstone, sweeping indigo slate, and curved honey limestone in one face. Built-in ImageGen created the swatch from a prompt for interlocking groups of large facets, restrained color, and thin directional striations. **Tricolor Recess** is a darker version of the same swatch. [See the tricolor swatches](Neutral%20Tricolor%20Preview.jpg).
+Use **Demo Neutral - Gray Bedrock** for the hub. Built-in ImageGen created the swatch from a prompt for continuous matte gray rock, shallow chips, and evenly distributed hairline fractures. The brush uses a broad edge fade and close spacing for overlapping strokes. **Gray Bedrock Recess** is a darker version of the same swatch. [See the overlapping stamp test](Neutral%20Bedrock%20Stamp%20Test.jpg).
 
 ## Earlier section workbooks
 
