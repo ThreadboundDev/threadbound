@@ -1,5 +1,7 @@
 # Wayfarer's Loom workshop
 
+Finish the Chamber terrain first. Use the finished terrain to fit the floating island platform and check both approaches in Godot. Build out and place the workshop once the platform is ready. The workshop scene is a standalone art and reveal reference during the terrain pass.
+
 The workshop uses charcoal-gray stone, restrained brass, and small Red, Blue, and Yellow accents in the woven banners and thread stock. The stone contour was designed to sit beside the Chamber's 10 px ink outlines.
 
 Instance [WayfarersLoomWorkshop](../../../Src/Environment/World/wayfarers_loom_workshop.tscn) on the floating Follower island. Place the origin at the center of the walkable floor. The two doors share a sill, and the scene uses the host island's floor collision. Its entry area fades the front wall when the player enters and restores it on exit. The roof and archways stay in place.

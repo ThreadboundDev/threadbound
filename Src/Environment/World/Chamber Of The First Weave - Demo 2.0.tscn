@@ -2,7 +2,6 @@
 
 [ext_resource type="PackedScene" path="res://Src/Environment/World/Chamber Of The First Weave.tscn" id="1_chamber"]
 [ext_resource type="PackedScene" path="res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb" id="2_doll"]
-[ext_resource type="PackedScene" path="res://Src/Environment/World/wayfarers_loom_workshop.tscn" id="3_workshop"]
 
 [node name="COTFW - Demo Level" instance=ExtResource("1_chamber")]
 
@@ -11,9 +10,5 @@ model_scene = ExtResource("2_doll")
 object_outline_width = 0.0
 character_light_scale = 1.0
 receive_level_lighting = false
-
-[node name="WayfarersLoomWorkshop" parent="." instance=ExtResource("3_workshop")]
-position = Vector2(0, 2872.89)
-scale = Vector2(0.68, 0.68)
 
 [editable path="Player"]
