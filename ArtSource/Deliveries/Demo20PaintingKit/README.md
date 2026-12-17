@@ -4,6 +4,8 @@ Open [Chamber Painting Template](Chamber%20Painting%20Template.kra) to paint the
 
 Use the **Chamber Painting - Red**, **Blue**, **Yellow**, or **Neutral** tags in Brush Presets. Each contains two texture brushes and three brass-baked platforms. Use all four tags in the boss room. Foliage goes in Godot. Paint the fixed stone silhouettes first so the brass can be fitted to the completed edges.
 
+Use **Demo Neutral - Gray Ashlar** for the hub's main texture. **Gray Ashlar Recess** is its darker companion. Built-in ImageGen created the new swatch from a prompt for rough-cut gray masonry with staggered joints, broad matte faces, and chipped corners. [See the masonry swatches](Neutral%20Masonry%20Preview.jpg).
+
 ## Earlier section workbooks
 
 Use the [Chamber Layout Blockout](Chamber%20Layout%20Blockout.kra) as the full-map outline for the next paint pass. The [overview image](Chamber%20Layout%20Blockout.jpg) shows the floating Follower room on the enlarged central island, new approach and recovery ledges, the rounded terrain, and the closed east merchant annex.
