@@ -4,7 +4,7 @@ Open [Chamber Painting Template](Chamber%20Painting%20Template.kra) to paint the
 
 Use the **Chamber Painting - Red**, **Blue**, **Yellow**, or **Neutral** tags in Brush Presets. Each contains two texture brushes and three brass-baked platforms. Use all four tags in the boss room. Foliage goes in Godot. Paint the fixed stone silhouettes first so the brass can be fitted to the completed edges.
 
-Use **Demo Neutral - Gray Ashlar** for the hub's main texture. **Gray Ashlar Recess** is its darker companion. Built-in ImageGen created the new swatch from a prompt for rough-cut gray masonry with staggered joints, broad matte faces, and chipped corners. [See the masonry swatches](Neutral%20Masonry%20Preview.jpg).
+Use **Demo Neutral - Tricolor Stone** for the hub. The swatch combines fractured oxblood ironstone, sweeping indigo slate, and curved honey limestone in one face. Built-in ImageGen created the swatch from a prompt for interlocking groups of large facets, restrained color, and thin directional striations. **Tricolor Recess** is a darker version of the same swatch. [See the tricolor swatches](Neutral%20Tricolor%20Preview.jpg).
 
 ## Earlier section workbooks
 
