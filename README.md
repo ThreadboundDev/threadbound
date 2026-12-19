@@ -110,7 +110,8 @@ Useful habits:
 
 ## Tech
 
-- Engine: Godot 4.7.1 Mono
+- Engine: [Godot 4.8 stable .NET](https://godotengine.org/download/archive/4.8-stable/)
+- Development setup: .NET 10 SDK and matching Godot 4.8 .NET export templates
 - Primary language: GDScript
 - Repository owner: ThreadboundDev
 
