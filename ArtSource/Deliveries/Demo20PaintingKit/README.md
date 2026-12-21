@@ -8,6 +8,12 @@ Use **Demo Neutral - Gray Bedrock** for the hub. Built-in ImageGen created the s
 
 Use **Chamber Painting - Brass Dividers** to cover a straight join between stone palettes. The horizontal and vertical presets come in 384, 704, and 1,024 px lengths. Stamp on a layer above the terrain and center the rail over the join. [Preview the dividers](Brass%20Dividers%20Preview.jpg).
 
+## Blue Wing metal test
+
+[Warm Brass Overlay](Blue%20Wing%20-%20Warm%20Brass%20Overlay.png) fits 13 fixed walking surfaces in the finished Blue Wing, including the small steps and landings. Both PNGs use the full 18,688 × 11,008 Chamber canvas and register at canvas position (0, 0). The floating platform stamps already carry their own brass.
+
+For the December 19 master with the draft coping visible, place [Draft Brass Cleanup](Blue%20Wing%20-%20Draft%20Brass%20Cleanup.png) directly above the existing coping layer, then place the Warm Brass Overlay above it. If the Blue Wing draft coping has already been hidden or removed, use the Warm Brass Overlay by itself. The cleanup contains only the occupied pixels of the seven earlier Blue Wing rails, restored from the matching bare terrain.
+
 ## Earlier section workbooks
 
 Use the [Chamber Layout Blockout](Chamber%20Layout%20Blockout.kra) as the full-map outline for the next paint pass. The [overview image](Chamber%20Layout%20Blockout.jpg) shows the floating Follower room on the enlarged central island, new approach and recovery ledges, the rounded terrain, and the closed east merchant annex.
