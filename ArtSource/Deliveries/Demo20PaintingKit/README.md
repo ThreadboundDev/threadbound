@@ -10,6 +10,10 @@ Use **Demo Neutral - Gray Bedrock** for the hub. Built-in ImageGen created the s
 
 Use **Chamber Painting - Brass Dividers** to cover a straight join between stone palettes. The horizontal and vertical presets come in 384, 704, and 1,024 px lengths. Stamp on a layer above the terrain and center the rail over the join. [Preview the dividers](Brass%20Dividers%20Preview.jpg).
 
+## Full Chamber brass overlay
+
+[Chamber - Full Brass Overlay](Chamber%20-%20Full%20Brass%20Overlay.png) is a transparent 18,688 × 11,008 PNG fitted to the Outline layer of the December 21 Chamber painting. Place it at canvas position (0, 0), above the terrain textures and below the floating-platform layers. It follows the perimeter, room outlines, and six area dividers. The brighter top caps mark walkable faces, and twelve riveted T-joints connect the dividers to the surrounding trim. Use this PNG as the full Chamber’s metal layer.
+
 ## Blue Wing metal test
 
 [Warm Brass Overlay](Blue%20Wing%20-%20Warm%20Brass%20Overlay.png) fits 13 fixed walking surfaces in the finished Blue Wing, including the small steps and landings. Both PNGs use the full 18,688 × 11,008 Chamber canvas and register at canvas position (0, 0). The floating platform stamps already carry their own brass.
