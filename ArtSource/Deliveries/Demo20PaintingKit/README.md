@@ -14,6 +14,8 @@ Use **Chamber Painting - Brass Dividers** to cover a straight join between stone
 
 [Chamber - Full Brass Overlay](Chamber%20-%20Full%20Brass%20Overlay.png) is a transparent 18,688 × 11,008 PNG fitted to the Outline layer of the December 21 Chamber painting. Place it at canvas position (0, 0), above the terrain textures and below the floating-platform layers. It follows the perimeter, room outlines, and six area dividers. The brighter top caps mark walkable faces, and twelve riveted T-joints connect the dividers to the surrounding trim. Use this PNG as the full Chamber’s metal layer.
 
+[Chamber - Dark Core Overlay](Chamber%20-%20Dark%20Core%20Overlay.png) is a second full-canvas PNG at (0, 0). Place it above the brass and below the floating-platform layers. Charcoal fills the deeper stone with a soft edge, leaving about one player height of texture near the room outline. The core crosses the area dividers so their long metal runs recede into the dark terrain.
+
 ## Blue Wing metal test
 
 [Warm Brass Overlay](Blue%20Wing%20-%20Warm%20Brass%20Overlay.png) fits 13 fixed walking surfaces in the finished Blue Wing, including the small steps and landings. Both PNGs use the full 18,688 × 11,008 Chamber canvas and register at canvas position (0, 0). The floating platform stamps already carry their own brass.
