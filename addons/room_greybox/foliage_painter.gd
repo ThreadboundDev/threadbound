@@ -11,7 +11,12 @@ const CATALOG := [
 	["Broadleaf Accent", "fan_tuft.png", Vector2(104, 42)],
 ]
 const GRASS_BRUSH_COUNT := 3
-const GRASS_PALETTES := [Color("73a858"), Color("9b8584")]
+const GRASS_PALETTES := [
+	["Blue Grass", Color("73a858")],
+	["Red Ash Grass", Color("9b8584")],
+	["Yellow Plum Grass", Color("80647d")],
+	["Hub Sage Grass", Color("75836f")],
+]
 const DEFAULT_HELP := "Click or drag to stamp. [ / ] resize, Q / E rotate, F flips. Right-click erases."
 
 var _plugin: EditorPlugin
@@ -57,8 +62,8 @@ func _ready() -> void:
 	_paint = _toggle(choices, "Paint", false)
 	_paint.toggled.connect(_paint_toggled)
 	var grass_palette := OptionButton.new()
-	grass_palette.add_item("Blue Grass")
-	grass_palette.add_item("Red Ash Grass")
+	for palette in GRASS_PALETTES:
+		grass_palette.add_item(palette[0])
 	grass_palette.tooltip_text = "Set the starting tint for the grass brushes."
 	grass_palette.item_selected.connect(_pick_grass_palette)
 	choices.add_child(grass_palette)
@@ -93,7 +98,7 @@ func _ready() -> void:
 	color_label.text = "Tint"
 	color_settings.add_child(color_label)
 	_color = ColorPickerButton.new()
-	_color.color = GRASS_PALETTES[0]
+	_color.color = GRASS_PALETTES[0][1]
 	_color.edit_alpha = false
 	_color.custom_minimum_size.x = 54
 	_color.tooltip_text = "Pick a tint or use the eyedropper in the color popup to sample from the screen."
@@ -274,7 +279,7 @@ func _refresh_overlay(_value: Variant = null) -> void:
 
 
 func _pick_grass_palette(index: int) -> void:
-	_color.color = GRASS_PALETTES[index]
+	_color.color = GRASS_PALETTES[index][1]
 	_refresh_overlay()
 
 
