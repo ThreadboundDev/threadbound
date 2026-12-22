@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/Environment/World/wayfarers_loom_workshop.gd" id="1_reveal"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/WayfarersLoom/island_interior.png" id="2_inside"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/WayfarersLoom/island_facade.png" id="3_front"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_reveal"]
+size = Vector2(1110, 371)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sill"]
+size = Vector2(2150, 24)
+
+[node name="WayfarersLoomIsland" type="Area2D"]
+editor_description = "Place the origin at the center of the walkable floor. The island has a one-way sill and an entry from either end."
+collision_layer = 0
+collision_mask = 1
+monitorable = false
+script = ExtResource("1_reveal")
+
+[node name="Interior" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(-1117.62, -700.56)
+scale = Vector2(1.26, 1.26)
+centered = false
+texture = ExtResource("2_inside")
+
+[node name="Facade" type="Sprite2D" parent="."]
+z_index = 4
+position = Vector2(-1117.62, -700.56)
+scale = Vector2(1.26, 1.26)
+centered = false
+texture = ExtResource("3_front")
+
+[node name="RevealBounds" type="CollisionShape2D" parent="."]
+position = Vector2(0, -184.5)
+shape = SubResource("RectangleShape2D_reveal")
+
+[node name="Sill" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Floor" type="CollisionShape2D" parent="Sill"]
+position = Vector2(0, 12)
+shape = SubResource("RectangleShape2D_sill")
+one_way_collision = true
+one_way_collision_margin = 12.0
+
+[node name="FollowerPosition" type="Marker2D" parent="."]
+position = Vector2(470, 0)

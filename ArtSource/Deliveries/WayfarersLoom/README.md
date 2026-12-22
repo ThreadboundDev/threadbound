@@ -1,5 +1,15 @@
 # Wayfarer's Loom workshop
 
+## Floating island room
+
+The finished room uses a charcoal slate roof, worked brass, and an island base cut in the same red, indigo, and ochre facets as the tricolor platforms. The interior has the handloom, a workbench, and a tricolor button panel. The exterior has amber windows and a spindle medallion. [See both views](Loom%20Island%20Preview.jpg).
+
+The [interior and island](../../../Assets/chamber_of_first_weave/WayfarersLoom/island_interior.png), [front wall](../../../Assets/chamber_of_first_weave/WayfarersLoom/island_facade.png), and [assembled exterior](Loom%20Island%20Exterior.png) share a 1,774 × 887 transparent canvas. In Krita, stack the front wall over the interior with both layers at the same position. The walkable sill is at image y = 556. Built-in ImageGen rendered the cutaway from the drawn room, tricolor platform stamps, and earlier workshop, then rendered the exterior wall as a matching slate-and-brass insert.
+
+Instance [WayfarersLoomIsland](../../../Src/Environment/World/wayfarers_loom_island.tscn) at the center of the floating island's walkable surface, approximately (0, 2880) in Chamber world coordinates or (9984, 8512) on the master canvas. The prefab supplies its own one-way sill. Either end arch leads to the same entry area, which crossfades the wall over 0.22 seconds and restores it on exit. `FollowerPosition` marks a spot by the loom console for the existing Follower scene.
+
+## Earlier reveal reference
+
 Finish the Chamber terrain first. Use the finished terrain to fit the floating island platform and check both approaches in Godot. Build out and place the workshop once the platform is ready. The workshop scene is a standalone art and reveal reference during the terrain pass.
 
 The workshop uses charcoal-gray stone, restrained brass, and small Red, Blue, and Yellow accents in the woven banners and thread stock. The stone contour was designed to sit beside the Chamber's 10 px ink outlines.
