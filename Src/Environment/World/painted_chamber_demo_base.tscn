@@ -254,6 +254,9 @@ tile_set = ExtResource("5_cpn10")
 
 [node name="PaintedChamberLayout" parent="WorldArt" instance=ExtResource("painted_layout")]
 
+[node name="CavernBackdrop" parent="WorldArt/PaintedChamberLayout" index="0"]
+visible = false
+
 [node name="Architecture" type="Node" parent="WorldArt" unique_id=690809739]
 script = ExtResource("org_architecture")
 
@@ -576,7 +579,7 @@ position = Vector2(-2816, -768)
 script = ExtResource("org_section")
 
 [node name="BlossomOfEryndor3" parent="WorldArt/Rooms/RedWing/SavePoints" unique_id=323926507 instance=ExtResource("25_blossom")]
-position = Vector2(-4500, -464)
+position = Vector2(-4820, -458)
 
 [node name="BlueWing" type="Node" parent="WorldArt/Rooms" unique_id=1351661789]
 script = ExtResource("org_room")
@@ -936,3 +939,5 @@ limit_bottom = 5376
 position_smoothing_enabled = true
 position_smoothing_speed = 10.0
 script = ExtResource("room_camera_controller")
+
+[editable path="WorldArt/PaintedChamberLayout"]
