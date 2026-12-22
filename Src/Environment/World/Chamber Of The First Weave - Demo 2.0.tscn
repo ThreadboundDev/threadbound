@@ -1,6 +1,6 @@
 [gd_scene format=4]
 
-[ext_resource type="PackedScene" path="res://Src/Environment/World/Chamber Of The First Weave.tscn" id="1_chamber"]
+[ext_resource type="PackedScene" path="res://Src/Environment/World/painted_chamber_demo_base.tscn" id="1_chamber"]
 [ext_resource type="PackedScene" path="res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb" id="2_doll"]
 
 [node name="COTFW - Demo Level" instance=ExtResource("1_chamber")]

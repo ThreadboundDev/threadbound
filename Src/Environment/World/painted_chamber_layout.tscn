@@ -1,0 +1,1170 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Src/Environment/World/wayfarers_loom_island.tscn" id="2_loom"]
+[ext_resource type="Script" path="res://Src/Environment/BlueBiome/ArtPlaceables/Foliage/foliage_stamp_2d.gd" id="4_plant"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/CaveMouthFoliage/fine_strands.png" id="5_fine"]
+[ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/CaveMouthFoliage/soft_strands.png" id="6_soft"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_00.png" id="tile0"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_01.png" id="tile1"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_02.png" id="tile2"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_03.png" id="tile3"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_04.png" id="tile4"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_05.png" id="tile5"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_06.png" id="tile6"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_07.png" id="tile7"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_08.png" id="tile8"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_00_09.png" id="tile9"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_00.png" id="tile10"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_01.png" id="tile11"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_02.png" id="tile12"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_03.png" id="tile13"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_04.png" id="tile14"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_05.png" id="tile15"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_06.png" id="tile16"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_07.png" id="tile17"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_08.png" id="tile18"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_01_09.png" id="tile19"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_00.png" id="tile20"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_01.png" id="tile21"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_02.png" id="tile22"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_03.png" id="tile23"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_04.png" id="tile24"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_05.png" id="tile25"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_06.png" id="tile26"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_07.png" id="tile27"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_08.png" id="tile28"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_02_09.png" id="tile29"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_00.png" id="tile30"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_01.png" id="tile31"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_02.png" id="tile32"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_03.png" id="tile33"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_04.png" id="tile34"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_05.png" id="tile35"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_06.png" id="tile36"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_07.png" id="tile37"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_08.png" id="tile38"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_03_09.png" id="tile39"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_00.png" id="tile40"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_01.png" id="tile41"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_02.png" id="tile42"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_03.png" id="tile43"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_04.png" id="tile44"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_05.png" id="tile45"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_06.png" id="tile46"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_07.png" id="tile47"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_08.png" id="tile48"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_04_09.png" id="tile49"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_00.png" id="tile50"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_01.png" id="tile51"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_02.png" id="tile52"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_03.png" id="tile53"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_04.png" id="tile54"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_05.png" id="tile55"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_06.png" id="tile56"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_07.png" id="tile57"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_08.png" id="tile58"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/chamber_05_09.png" id="tile59"]
+
+[sub_resource type="Gradient" id="Gradient_cavern"]
+colors = PackedColorArray(0.12, 0.16, 0.2, 1, 0.065, 0.076, 0.103, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture_cavern"]
+gradient = SubResource("Gradient_cavern")
+width = 16
+height = 16
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0.1, 1)
+
+[node name="PaintedChamberLayout" type="Node2D"]
+
+[node name="CavernBackdrop" type="Sprite2D" parent="."]
+z_index = -30
+position = Vector2(-11984, -7632)
+scale = Vector2(1425, 940)
+texture = SubResource("GradientTexture_cavern")
+centered = false
+
+[node name="PaintedTerrain" type="Node2D" parent="."]
+z_index = -4
+
+[node name="chamber_00_00" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-9714, -4994)
+scale = Vector2(2, 2)
+texture = ExtResource("tile0")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 889, 705)
+
+[node name="chamber_00_01" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-7936, -4988)
+scale = Vector2(2, 2)
+texture = ExtResource("tile1")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 697)
+
+[node name="chamber_00_02" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-5888, -4994)
+scale = Vector2(2, 2)
+texture = ExtResource("tile2")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 705)
+
+[node name="chamber_00_03" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-3840, -5618)
+scale = Vector2(2, 2)
+texture = ExtResource("tile3")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1017)
+
+[node name="chamber_00_04" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-1792, -5630)
+scale = Vector2(2, 2)
+texture = ExtResource("tile4")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1023)
+
+[node name="chamber_00_05" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(256, -5632)
+scale = Vector2(2, 2)
+texture = ExtResource("tile5")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_00_06" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(2304, -5534)
+scale = Vector2(2, 2)
+texture = ExtResource("tile6")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 975)
+
+[node name="chamber_00_07" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(4352, -5250)
+scale = Vector2(2, 2)
+texture = ExtResource("tile7")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 833)
+
+[node name="chamber_00_08" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(6400, -5122)
+scale = Vector2(2, 2)
+texture = ExtResource("tile8")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 769)
+
+[node name="chamber_00_09" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(8448, -4566)
+scale = Vector2(2, 2)
+texture = ExtResource("tile9")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 83, 491)
+
+[node name="chamber_01_00" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-9742, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile10")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 903, 1024)
+
+[node name="chamber_01_01" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-7936, -3276)
+scale = Vector2(2, 2)
+texture = ExtResource("tile11")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 866)
+
+[node name="chamber_01_02" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-5888, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile12")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 989)
+
+[node name="chamber_01_03" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-3840, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile13")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_01_04" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-1792, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile14")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_01_05" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(256, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile15")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_01_06" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(2304, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile16")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_01_07" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(4352, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile17")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 977)
+
+[node name="chamber_01_08" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(6400, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile18")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_01_09" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(8448, -3584)
+scale = Vector2(2, 2)
+texture = ExtResource("tile19")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 100, 1024)
+
+[node name="chamber_02_00" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-9750, -1536)
+scale = Vector2(2, 2)
+texture = ExtResource("tile20")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 907, 1024)
+
+[node name="chamber_02_01" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-7936, -1480)
+scale = Vector2(2, 2)
+texture = ExtResource("tile21")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 996)
+
+[node name="chamber_02_02" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-5888, -1498)
+scale = Vector2(2, 2)
+texture = ExtResource("tile22")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1005)
+
+[node name="chamber_02_03" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-3840, -1536)
+scale = Vector2(2, 2)
+texture = ExtResource("tile23")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_02_04" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-1792, -1536)
+scale = Vector2(2, 2)
+texture = ExtResource("tile24")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 871)
+
+[node name="chamber_02_05" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(256, -1536)
+scale = Vector2(2, 2)
+texture = ExtResource("tile25")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_02_06" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(2304, -1536)
+scale = Vector2(2, 2)
+texture = ExtResource("tile26")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_02_07" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(4352, -1512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile27")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1012)
+
+[node name="chamber_02_08" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(6400, -1536)
+scale = Vector2(2, 2)
+texture = ExtResource("tile28")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_02_09" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(8448, -1536)
+scale = Vector2(2, 2)
+texture = ExtResource("tile29")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 100, 1024)
+
+[node name="chamber_03_00" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-9786, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile30")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 925, 1024)
+
+[node name="chamber_03_01" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-7936, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile31")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_03_02" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-5888, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile32")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_03_03" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-3840, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile33")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_03_04" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-1792, 562)
+scale = Vector2(2, 2)
+texture = ExtResource("tile34")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 887)
+
+[node name="chamber_03_05" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(256, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile35")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_03_06" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(2304, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile36")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_03_07" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(4352, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile37")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 948)
+
+[node name="chamber_03_08" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(6400, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile38")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_03_09" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(8448, 512)
+scale = Vector2(2, 2)
+texture = ExtResource("tile39")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 120, 1024)
+
+[node name="chamber_04_00" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-9730, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile40")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 897, 1024)
+
+[node name="chamber_04_01" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-7936, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile41")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_04_02" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-5888, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile42")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_04_03" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-3840, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile43")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_04_04" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-1792, 2576)
+scale = Vector2(2, 2)
+texture = ExtResource("tile44")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1016)
+
+[node name="chamber_04_05" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(256, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile45")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_04_06" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(2304, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile46")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_04_07" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(4352, 2616)
+scale = Vector2(2, 2)
+texture = ExtResource("tile47")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 996)
+
+[node name="chamber_04_08" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(6400, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile48")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 1024)
+
+[node name="chamber_04_09" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(8448, 2560)
+scale = Vector2(2, 2)
+texture = ExtResource("tile49")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 90, 1024)
+
+[node name="chamber_05_00" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-9674, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile50")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 869, 290)
+
+[node name="chamber_05_01" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-7936, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile51")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 316)
+
+[node name="chamber_05_02" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-5888, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile52")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 318)
+
+[node name="chamber_05_03" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-3840, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile53")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 326)
+
+[node name="chamber_05_04" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(-1792, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile54")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 338)
+
+[node name="chamber_05_05" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(256, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile55")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 346)
+
+[node name="chamber_05_06" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(2304, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile56")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 341)
+
+[node name="chamber_05_07" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(4352, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile57")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 332)
+
+[node name="chamber_05_08" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(6400, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile58")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 1024, 382)
+
+[node name="chamber_05_09" type="Sprite2D" parent="PaintedTerrain"]
+position = Vector2(8448, 4608)
+scale = Vector2(2, 2)
+texture = ExtResource("tile59")
+centered = false
+region_enabled = true
+region_rect = Rect2(2, 2, 68, 241)
+
+[node name="TerrainCollision" type="StaticBody2D" parent="."]
+position = Vector2(-9984, -5632)
+
+[node name="PlatformCollision" type="StaticBody2D" parent="."]
+position = Vector2(-9984, -5632)
+
+[node name="RoomContour1" type="CollisionPolygon2D" parent="TerrainCollision"]
+build_mode = 1
+polygon = PackedVector2Array(1534, 1682, 1526, 1746, 1474, 1850, 1490, 1914, 1482, 1998, 1522, 2074, 1534, 2194, 1506, 2222, 1490, 2286, 1490, 2402, 1462, 2494, 1458, 2566, 1478, 2646, 1466, 2754, 1530, 2862, 1522, 2942, 1554, 3002, 1554, 3026, 1530, 3046, 1514, 3102, 1514, 3170, 1542, 3254, 1514, 3294, 1502, 3342, 1510, 3414, 1482, 3458, 1494, 3610, 1470, 3718, 1466, 3826, 1438, 3862, 1418, 4074, 1422, 4134, 1498, 4230, 1474, 4258, 1462, 4310, 1462, 4370, 1486, 4426, 1498, 4534, 1474, 4582, 1474, 4702, 1422, 4806, 1442, 4858, 1482, 4906, 1918, 4906, 1958, 5018, 1958, 5130, 1998, 5178, 5362, 5174, 5362, 5138, 5414, 5074, 5494, 4902, 6002, 4898, 6042, 5022, 6082, 5070, 6062, 5158, 6078, 5182, 6258, 5170, 7806, 5174, 7842, 5234, 7838, 5330, 7882, 5386, 7894, 5514, 7926, 5562, 7934, 5598, 7926, 5662, 7882, 5754, 7882, 5954, 7854, 6178, 7862, 6510, 7846, 6558, 7822, 6582, 7798, 6582, 7762, 6546, 7746, 6546, 7702, 6606, 7002, 6602, 6990, 6594, 6982, 6506, 6934, 6402, 6878, 6358, 6786, 6330, 6710, 6326, 6554, 6370, 6470, 6358, 6394, 6398, 6230, 6382, 6146, 6390, 6118, 6422, 6074, 6614, 6090, 6894, 6054, 6938, 6054, 6982, 6086, 7086, 6062, 7122, 6078, 7298, 6058, 7326, 5814, 7446, 5730, 7546, 5614, 7606, 5366, 7638, 5142, 7622, 4926, 7634, 4694, 7626, 4454, 7634, 4298, 7658, 4282, 7678, 4274, 7730, 4274, 7950, 4306, 8034, 4222, 8130, 4206, 8210, 4226, 8282, 4494, 8282, 4510, 8298, 4510, 8342, 4526, 8378, 4510, 8486, 4526, 8550, 4490, 8622, 4418, 8670, 4362, 8674, 4234, 8626, 4154, 8566, 4078, 8638, 4038, 8658, 3810, 8702, 3710, 8694, 3658, 8650, 3626, 8582, 3574, 8510, 3598, 8482, 3606, 8446, 3574, 8406, 3570, 8358, 3594, 8326, 4010, 8334, 4018, 8166, 3982, 8042, 3986, 7850, 3946, 7830, 3898, 7826, 3802, 7846, 3634, 7902, 3214, 7898, 3150, 7874, 2858, 7878, 2790, 7926, 2734, 7934, 2626, 7890, 2506, 7870, 2406, 7878, 2374, 7918, 2354, 7922, 2282, 7886, 2194, 7866, 2146, 7882, 2026, 7890, 1894, 7934, 1862, 8002, 1886, 8134, 1870, 8174, 1822, 8230, 1838, 8354, 1746, 8442, 1686, 8534, 1690, 8626, 1662, 8726, 1670, 8854, 1650, 8898, 1646, 8946, 1650, 9018, 1674, 9034, 1934, 9046, 1942, 9110, 1962, 9130, 1926, 9218, 1950, 9270, 1982, 9258, 2322, 9258, 2338, 9230, 2382, 9014, 2370, 8906, 2378, 8770, 2398, 8754, 2434, 8766, 2718, 8766, 2734, 8782, 2734, 8810, 2710, 8890, 2742, 9078, 2726, 9238, 2762, 9270, 3206, 9274, 3238, 9350, 3226, 9590, 3194, 9682, 3210, 9786, 3242, 9802, 3450, 9806, 3486, 9874, 3494, 9926, 3534, 9962, 3554, 10002, 3598, 10030, 6606, 10034, 6630, 10010, 6682, 9990, 6730, 9910, 6746, 9854, 6782, 9806, 6994, 9798, 7010, 9598, 6994, 9418, 6994, 9034, 6958, 8930, 6890, 8866, 6866, 8802, 6786, 8746, 6754, 8670, 6758, 8646, 6974, 8646, 6990, 8574, 6962, 8462, 6970, 8338, 6930, 8194, 6894, 8154, 6726, 8162, 6498, 8130, 6398, 8094, 6362, 8050, 6286, 7998, 6274, 7946, 6234, 7886, 6238, 7774, 6306, 7742, 6894, 7730, 6914, 7698, 6926, 7634, 6946, 7618, 6978, 7546, 6998, 7222, 7974, 7218, 8062, 7242, 8090, 7262, 8110, 7310, 8114, 7378, 8090, 7514, 8102, 7574, 8094, 7602, 7990, 7718, 7898, 7794, 7882, 7850, 7874, 7982, 7886, 8050, 7910, 8098, 7914, 8198, 7862, 8298, 7862, 8546, 7806, 8694, 7806, 8790, 7854, 9082, 7818, 9314, 7838, 9414, 7830, 9602, 7846, 9738, 7866, 9774, 8318, 9778, 8338, 9802, 8338, 9870, 8358, 9942, 8406, 10018, 8446, 10042, 11534, 10026, 11606, 9910, 11658, 9794, 12906, 9794, 12930, 9818, 12930, 9874, 12942, 9894, 13006, 9946, 13038, 10006, 13066, 10030, 17154, 10038, 17198, 9978, 17210, 9946, 17202, 9902, 17238, 9826, 17498, 9822, 17502, 9766, 17474, 9666, 17486, 9522, 17430, 9330, 17438, 9226, 17486, 9098, 17482, 9014, 17446, 8882, 17482, 8706, 17482, 8602, 17422, 8466, 17434, 8378, 17462, 8318, 17450, 8258, 17466, 8230, 17466, 8198, 17442, 8162, 17462, 8106, 17446, 8050, 17390, 7962, 17330, 7910, 17278, 7890, 17214, 7898, 17102, 7958, 17062, 7946, 16994, 7898, 16966, 7894, 16782, 7994, 16742, 7990, 16690, 7906, 16422, 7866, 16382, 7870, 16310, 7930, 16218, 7918, 16158, 7894, 16118, 7902, 16074, 7934, 15994, 7918, 15898, 8006, 15870, 7982, 15838, 7910, 15782, 8026, 15718, 7902, 15670, 7838, 15474, 7882, 15338, 7938, 15218, 7902, 15022, 7942, 14926, 7942, 14646, 7910, 14538, 7926, 14482, 7918, 14402, 7886, 14214, 7994, 14098, 8010, 14078, 8006, 14018, 7950, 13970, 7934, 13814, 7918, 13758, 7942, 13658, 7942, 13610, 7922, 13514, 7974, 13410, 7950, 13374, 7954, 13314, 7978, 13290, 8006, 13242, 8110, 13226, 8318, 13210, 8350, 13214, 8454, 13194, 8486, 13194, 8582, 13166, 8646, 12182, 8650, 12122, 8558, 12098, 8478, 12082, 8302, 12106, 8126, 12110, 7958, 12078, 7782, 12106, 7726, 12110, 7654, 12086, 7522, 12038, 7386, 12094, 7298, 12098, 7166, 12118, 7078, 12174, 6982, 12246, 6934, 12270, 6890, 12278, 6762, 12234, 6678, 12258, 6630, 12258, 6498, 12302, 6366, 12306, 6254, 12270, 6070, 12154, 5834, 12050, 5766, 12018, 5734, 11970, 5650, 11890, 5654, 11786, 5598, 11698, 5614, 11650, 5570, 11606, 5450, 11598, 5198, 11602, 4998, 11638, 4946, 11726, 4918, 12710, 4914, 12734, 4946, 12722, 5006, 12726, 5078, 12770, 5102, 12794, 5154, 12822, 5166, 13794, 5170, 13862, 5082, 13886, 5022, 13874, 4870, 13882, 4718, 13910, 4618, 13914, 4510, 13938, 4470, 13946, 4426, 13958, 4414, 14250, 4418, 14274, 4466, 14274, 4570, 14322, 4658, 14334, 4710, 14326, 4774, 14282, 4822, 14258, 4878, 14242, 5114, 14266, 5282, 14254, 5426, 14282, 5598, 14298, 5630, 14366, 5678, 15338, 5686, 15410, 5590, 15422, 5538, 15410, 5194, 15430, 5030, 15402, 4874, 15370, 4830, 15298, 4798, 15190, 4810, 15126, 4838, 15082, 4830, 15058, 4846, 15014, 4846, 15002, 4834, 14990, 4790, 14942, 4718, 14958, 4490, 14978, 4410, 15362, 4406, 15390, 4346, 15426, 4306, 15426, 4238, 15446, 4174, 15474, 4142, 16262, 4146, 16294, 4174, 16298, 4222, 16338, 4322, 16354, 4426, 16342, 4486, 16318, 4506, 16270, 4486, 16234, 4538, 16182, 4526, 16150, 4550, 16114, 4550, 16082, 4578, 16026, 4554, 15974, 4562, 15950, 4542, 15922, 4550, 15906, 4538, 15858, 4562, 15838, 4618, 15794, 4658, 15802, 4710, 15790, 4774, 15806, 4798, 15814, 4866, 15842, 4902, 16234, 4906, 16266, 4966, 16266, 5018, 16294, 5058, 16282, 5114, 16290, 5158, 16498, 5162, 16554, 5246, 16546, 5290, 16566, 5310, 16554, 5354, 16654, 5422, 17438, 5422, 17454, 5326, 17482, 5294, 17498, 5246, 17494, 5202, 17458, 5134, 17466, 5046, 17382, 5002, 17358, 4970, 17318, 4982, 17290, 4938, 17286, 4874, 17302, 4858, 17454, 4854, 17474, 4798, 17462, 4666, 17478, 4390, 17458, 4342, 17454, 4282, 17486, 4230, 17482, 4190, 17466, 4150, 17442, 4130, 17354, 4130, 17322, 4106, 17242, 4114, 17198, 4086, 17134, 4098, 17090, 4058, 17046, 4050, 17022, 4030, 16970, 3950, 16950, 3874, 16934, 3730, 16946, 3686, 16938, 3494, 16926, 3438, 16882, 3370, 16862, 3354, 16802, 3370, 16762, 3338, 16670, 3354, 16626, 3346, 16542, 3386, 16490, 3366, 16430, 3414, 16374, 3390, 16310, 3394, 16262, 3418, 16234, 3406, 16166, 3470, 16114, 3462, 15986, 3518, 15854, 3538, 15754, 3530, 15698, 3502, 15662, 3462, 15654, 3370, 15638, 3350, 15506, 3274, 15406, 3198, 15390, 3142, 15418, 3038, 15414, 2870, 15386, 2830, 15330, 2794, 15150, 2758, 15038, 2774, 15002, 2758, 14970, 2762, 14938, 2722, 14930, 2590, 14958, 2534, 14958, 2482, 14986, 2362, 15626, 2346, 15682, 2186, 15686, 1958, 15670, 1770, 15686, 1570, 15626, 1506, 15558, 1478, 15506, 1474, 15318, 1502, 15054, 1486, 14934, 1510, 14826, 1470, 14750, 1470, 14710, 1442, 14698, 1402, 14606, 1246, 14530, 1242, 14434, 1214, 14370, 1230, 14274, 1214, 14234, 1234, 14134, 1230, 14066, 1250, 14054, 1270, 14050, 1342, 14018, 1366, 13982, 1458, 13958, 1478, 13766, 1474, 13654, 1502, 13578, 1502, 13534, 1482, 13350, 1498, 13226, 1474, 13166, 1498, 13066, 1498, 13022, 1554, 12974, 1746, 12978, 1922, 13018, 2038, 12990, 2114, 13002, 2302, 13050, 2346, 13462, 2354, 13474, 2366, 13490, 2458, 13510, 2490, 13506, 2514, 13542, 2618, 13526, 2678, 13482, 2730, 13442, 2734, 13370, 2770, 13282, 2754, 13050, 2778, 12978, 2818, 12970, 2866, 12946, 2898, 12962, 2990, 12934, 3154, 12894, 3246, 12882, 3314, 13046, 3314, 13058, 3366, 13034, 3402, 13034, 3478, 13002, 3474, 12986, 3498, 12978, 3630, 12946, 3674, 12946, 3882, 12958, 3958, 12902, 4034, 12850, 4074, 12790, 4094, 12758, 4126, 12722, 4222, 12718, 4286, 11978, 4298, 11918, 4274, 11850, 4198, 11830, 4106, 11798, 4090, 11774, 4046, 11686, 4030, 11606, 3974, 11602, 3934, 11578, 3890, 11590, 3598, 11606, 3558, 11590, 3442, 11594, 3342, 11578, 3318, 11522, 3294, 11482, 3254, 11394, 3234, 11366, 3214, 11350, 3146, 11350, 3070, 11310, 2926, 11254, 2866, 11226, 2802, 11110, 2722, 11082, 2686, 11086, 2670, 11034, 2642, 10966, 2570, 10930, 2566, 10854, 2586, 10802, 2546, 10742, 2542, 10638, 2578, 10582, 2542, 10474, 2550, 10362, 2454, 10310, 2358, 10310, 2134, 10322, 2106, 10770, 2094, 10806, 1990, 10802, 1778, 10818, 1642, 10778, 1446, 10786, 1246, 10818, 1162, 10830, 926, 10826, 822, 10806, 774, 10726, 730, 10598, 710, 10418, 726, 10182, 706, 10006, 742, 9822, 706, 9502, 710, 9370, 694, 9290, 702, 9174, 826, 9142, 886, 9122, 982, 9122, 1046, 9158, 1198, 9166, 1310, 9142, 1522, 9178, 1646, 9194, 1794, 9178, 2030, 9198, 2062, 9238, 2086, 9598, 2090, 9662, 2238, 9646, 2394, 9626, 2458, 9586, 2494, 9478, 2518, 9314, 2506, 8822, 2510, 8822, 2554, 8750, 2590, 8734, 2626, 8738, 2666, 8722, 2730, 8642, 2858, 8634, 2998, 8590, 3194, 8494, 3286, 8470, 3334, 8462, 3426, 8394, 3694, 8382, 4154, 8370, 4218, 8338, 4274, 8306, 4298, 8214, 4310, 7734, 4318, 7642, 4390, 7550, 4542, 7438, 4578, 7266, 4590, 7018, 4558, 6974, 4510, 6974, 4350, 6950, 4238, 6950, 4178, 7014, 3942, 7086, 3890, 7678, 3886, 7734, 3758, 7754, 3650, 7734, 3414, 7762, 3326, 7762, 3262, 7734, 3158, 7742, 3102, 7730, 3082, 7634, 3038, 7586, 3002, 7598, 2950, 7530, 2850, 7470, 2718, 7486, 2614, 7526, 2554, 7494, 2514, 7494, 2466, 7530, 2346, 7582, 2314, 7742, 2294, 7738, 2206, 7690, 2022, 7634, 2002, 7574, 1950, 7466, 1914, 7438, 1878, 7422, 1802, 7398, 1782, 7338, 1758, 7238, 1746, 7054, 1766, 6946, 1802, 6826, 1774, 6758, 1798, 6662, 1802, 6574, 1754, 6462, 1742, 6394, 1750, 6334, 1798, 6246, 1774, 6170, 1786, 6126, 1758, 5994, 1830, 5906, 1778, 5674, 1814, 5622, 1846, 5498, 1774, 5466, 1798, 5446, 1834, 5426, 1834, 5278, 1742, 5162, 1730, 5130, 1782, 5062, 1830, 5026, 1890, 4962, 1882, 4938, 1938, 4914, 2058, 4862, 2074, 4842, 2242, 4810, 2266, 4802, 2294, 4814, 2366, 4798, 2430, 4798, 2566, 4826, 2678, 4826, 2766, 4810, 2846, 5010, 2850, 5038, 2902, 5030, 2966, 5050, 2994, 5042, 3054, 5054, 3078, 5086, 3086, 5134, 3122, 6798, 3122, 6806, 3186, 6854, 3274, 6826, 3334, 6826, 3398, 6842, 3446, 6766, 3530, 6694, 3514, 6630, 3538, 6574, 3534, 6514, 3506, 6442, 3442, 6390, 3494, 6246, 3538, 6206, 3538, 6130, 3514, 6066, 3538, 5986, 3542, 5906, 3490, 5858, 3510, 5698, 3510, 5674, 3518, 5646, 3558, 5538, 3566, 5474, 3546, 5418, 3474, 5334, 3486, 5210, 3574, 5166, 3570, 5114, 3530, 5066, 3530, 4902, 3570, 4850, 3594, 4810, 3590, 4774, 3566, 4626, 3602, 4590, 3598, 4550, 3574, 4406, 3586, 4326, 3542, 4158, 3574, 4038, 3550, 3862, 3606, 3790, 3570, 3698, 3598, 3622, 3554, 3558, 3582, 3486, 3646, 3458, 3654, 3422, 3634, 3370, 3578, 3278, 3574, 3226, 3610, 3162, 3614, 3042, 3526, 2966, 3558, 2866, 3562, 2778, 3602, 2714, 3598, 2654, 3578, 2402, 3590, 2342, 3518, 2322, 3438, 2326, 3402, 2354, 3350, 2350, 3298, 2386, 3246, 2386, 3178, 2414, 3142, 2470, 3118, 4106, 3118, 4122, 3078, 4158, 3038, 4198, 2930, 4254, 2930, 4322, 2838, 4374, 2838, 4398, 2818, 4446, 2610, 4418, 2458, 4422, 2378, 4402, 2322, 4414, 2254, 4394, 2234, 4402, 2206, 4374, 2150, 4374, 2126, 4390, 2106, 4374, 2090, 4394, 2018, 4406, 1838, 4386, 1802, 4394, 1702, 4386, 1678, 4362, 1662, 4362, 1618, 4402, 1486, 4390, 1418, 4250, 1402, 4190, 1354, 4026, 1382, 3902, 1290, 3766, 1250, 3714, 1266, 3630, 1346, 3498, 1262, 3382, 1286, 3230, 1270, 2990, 1382, 2954, 1386, 2882, 1330, 2778, 1342, 2722, 1294, 2670, 1350, 2610, 1342, 2538, 1298, 2434, 1346, 2398, 1254, 2326, 1246, 2214, 1278, 2134, 1270, 2078, 1326, 2050, 1322, 2010, 1342, 1910, 1350, 1854, 1326, 1758, 1426, 1734, 1410, 1658, 1494, 1614, 1610, 1582, 1622, 1566, 1662)
+
+[node name="RoomContour2" type="CollisionPolygon2D" parent="TerrainCollision"]
+build_mode = 1
+polygon = PackedVector2Array(3902, 5886, 3866, 5862, 3750, 5830, 3562, 5834, 3434, 5858, 3186, 5842, 3074, 5874, 2834, 5870, 2794, 5898, 2690, 5882, 2562, 5894, 2502, 5858, 2414, 5886, 2374, 5874, 2214, 5886, 2082, 5838, 2018, 5862, 1930, 5862, 1814, 5842, 1770, 5866, 1734, 5922, 1734, 6162, 1750, 6354, 1726, 6614, 1722, 6970, 1746, 7122, 1746, 7250, 1722, 7458, 2078, 7470, 2098, 7378, 2122, 7334, 2102, 7002, 2474, 6994, 2494, 7206, 2486, 7382, 2514, 7466, 3118, 7474, 3142, 7326, 3142, 7238, 3162, 7202, 3158, 6986, 3490, 6978, 3510, 7010, 3510, 7218, 3522, 7234, 3506, 7342, 3514, 7402, 3546, 7466, 3902, 7474, 3906, 7254, 3882, 6926, 3894, 6874, 3886, 6738, 3926, 6402, 3910, 6294, 3910, 6158, 3930, 5998, 3926, 5942)
+
+[node name="RoomContour3" type="CollisionPolygon2D" parent="TerrainCollision"]
+build_mode = 1
+polygon = PackedVector2Array(4346, 6134, 4290, 6226, 4302, 6358, 4286, 6390, 4286, 6574, 4298, 6650, 4422, 6650, 4426, 6690, 4410, 6730, 4342, 6774, 4322, 6814, 4322, 6866, 4302, 6934, 4302, 7106, 4326, 7198, 5390, 7202, 5426, 7098, 5430, 7026, 5402, 6978, 5330, 6938, 5330, 6922, 5302, 6902, 5286, 6862, 5298, 6842, 5426, 6842, 5410, 6806, 5410, 6710, 5426, 6582, 5442, 6554, 5430, 6490, 5442, 6414, 5426, 6370, 5422, 6278, 5390, 6242, 5386, 6218, 5334, 6194, 5294, 6150, 5222, 6126, 5126, 6134, 5086, 6118, 5062, 6146, 5022, 6154, 4994, 6134, 4922, 6138, 4870, 6110, 4854, 6122, 4722, 6110, 4710, 6142, 4666, 6174, 4590, 6142, 4542, 6166, 4502, 6134, 4438, 6154)
+
+[node name="Ledge01" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(9636, 1088, 10392, 1088, 10392, 1104, 9636, 1104)
+
+[node name="Ledge02" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(9404, 1596, 9652, 1596, 9652, 1612, 9404, 1612)
+
+[node name="Ledge03" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10156, 1596, 10592, 1596, 10592, 1612, 10156, 1612)
+
+[node name="Ledge04" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13268, 1728, 13512, 1728, 13512, 1744, 13268, 1744)
+
+[node name="Ledge05" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(15024, 1780, 15272, 1780, 15272, 1796, 15024, 1796)
+
+[node name="Ledge06" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(1856, 1848, 3488, 1848, 3488, 1864, 1856, 1864)
+
+[node name="Ledge07" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(6424, 2100, 7184, 2100, 7184, 2116, 6424, 2116)
+
+[node name="Ledge08" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13628, 2104, 14824, 2104, 14824, 2120, 13628, 2120)
+
+[node name="Ledge09" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(2648, 2364, 3416, 2364, 3416, 2380, 2648, 2380)
+
+[node name="Ledge10" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(5732, 2360, 6280, 2360, 6280, 2376, 5732, 2376)
+
+[node name="Ledge11" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(5180, 2612, 5572, 2612, 5572, 2628, 5180, 2628)
+
+[node name="Ledge12" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(6956, 2908, 7348, 2908, 7348, 2924, 6956, 2924)
+
+[node name="Ledge13" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13276, 2952, 13524, 2952, 13524, 2968, 13276, 2968)
+
+[node name="Ledge14" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(1596, 2976, 1984, 2976, 1984, 2992, 1596, 2992)
+
+[node name="Ledge15" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(14820, 3032, 15068, 3032, 15068, 3048, 14820, 3048)
+
+[node name="Ledge16" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(9308, 3380, 10772, 3380, 10772, 3396, 9308, 3396)
+
+[node name="Ledge17" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13832, 3380, 14588, 3380, 14588, 3396, 13832, 3396)
+
+[node name="Ledge18" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(1928, 3540, 2320, 3540, 2320, 3556, 1928, 3556)
+
+[node name="Ledge19" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13356, 3640, 13796, 3640, 13796, 3656, 13356, 3656)
+
+[node name="Ledge20" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8652, 3872, 8952, 3872, 8952, 3888, 8652, 3888)
+
+[node name="Ledge21" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10884, 3884, 11184, 3884, 11184, 3900, 10884, 3900)
+
+[node name="Ledge22" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(6212, 3892, 6604, 3892, 6604, 3908, 6212, 3908)
+
+[node name="Ledge23" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(2652, 3900, 4272, 3900, 4272, 3916, 2652, 3916)
+
+[node name="Ledge24" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4700, 3904, 5248, 3904, 5248, 3920, 4700, 3920)
+
+[node name="Ledge25" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(14620, 3904, 15060, 3904, 15060, 3920, 14620, 3920)
+
+[node name="Ledge26" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(16540, 4112, 16788, 4112, 16788, 4128, 16540, 4128)
+
+[node name="Ledge27" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(5432, 4140, 5824, 4140, 5824, 4156, 5432, 4156)
+
+[node name="Ledge28" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(1856, 4156, 2404, 4156, 2404, 4172, 1856, 4172)
+
+[node name="Ledge29" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13080, 4156, 13520, 4156, 13520, 4172, 13080, 4172)
+
+[node name="Ledge30" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(3908, 4412, 4296, 4412, 4296, 4428, 3908, 4428)
+
+[node name="Ledge31" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8768, 4412, 11128, 4412, 11128, 4428, 8768, 4428)
+
+[node name="Ledge32" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(6004, 4416, 6552, 4416, 6552, 4432, 6004, 4432)
+
+[node name="Ledge33" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(14488, 4512, 14736, 4512, 14736, 4528, 14488, 4528)
+
+[node name="Ledge34" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(2360, 4664, 2752, 4664, 2752, 4680, 2360, 4680)
+
+[node name="Ledge35" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4464, 4668, 5016, 4668, 5016, 4684, 4464, 4684)
+
+[node name="Ledge36" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(16664, 4660, 17104, 4660, 17104, 4676, 16664, 4676)
+
+[node name="Ledge37" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8484, 4920, 8924, 4920, 8924, 4936, 8484, 4936)
+
+[node name="Ledge38" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(9372, 5000, 9668, 5000, 9668, 5016, 9372, 5016)
+
+[node name="Ledge39" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10048, 5172, 11224, 5172, 11224, 5188, 10048, 5188)
+
+[node name="Ledge40" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(14644, 5176, 15080, 5176, 15080, 5192, 14644, 5192)
+
+[node name="Ledge41" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8520, 5688, 9648, 5688, 9648, 5704, 8520, 5704)
+
+[node name="Ledge42" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10636, 5688, 11396, 5688, 11396, 5704, 10636, 5704)
+
+[node name="Ledge43" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(9280, 6200, 10756, 6200, 10756, 6216, 9280, 6216)
+
+[node name="Ledge44" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10812, 6364, 11108, 6364, 11108, 6380, 10812, 6380)
+
+[node name="Ledge45" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(2076, 6456, 3676, 6456, 3676, 6472, 2076, 6472)
+
+[node name="Ledge46" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4668, 6460, 5056, 6460, 5056, 6476, 4668, 6476)
+
+[node name="Ledge47" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(11240, 6456, 11764, 6456, 11764, 6472, 11240, 6472)
+
+[node name="Ledge48" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8760, 6488, 9060, 6488, 9060, 6504, 8760, 6504)
+
+[node name="Ledge49" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(6256, 6708, 6808, 6708, 6808, 6724, 6256, 6724)
+
+[node name="Ledge50" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(7976, 6708, 8504, 6708, 8504, 6724, 7976, 6724)
+
+[node name="Ledge51" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(11724, 6896, 12024, 6896, 12024, 6912, 11724, 6912)
+
+[node name="Ledge52" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8488, 7220, 9248, 7220, 9248, 7236, 8488, 7236)
+
+[node name="Ledge53" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10752, 7224, 11508, 7224, 11508, 7240, 10752, 7240)
+
+[node name="Ledge54" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8160, 7564, 8616, 7564, 8616, 7580, 8160, 7580)
+
+[node name="Ledge55" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8568, 7868, 8864, 7868, 8864, 7884, 8568, 7884)
+
+[node name="Ledge56" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4896, 8000, 5336, 8000, 5336, 8016, 4896, 8016)
+
+[node name="Ledge57" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(11264, 7996, 11792, 7996, 11792, 8012, 11264, 8012)
+
+[node name="Ledge58" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(7996, 8216, 8292, 8216, 8292, 8232, 7996, 8232)
+
+[node name="Ledge59" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(2284, 8248, 3044, 8248, 3044, 8264, 2284, 8264)
+
+[node name="Ledge60" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(14420, 8252, 15024, 8252, 15024, 8268, 14420, 8268)
+
+[node name="Ledge61" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(16456, 8248, 17056, 8248, 17056, 8264, 16456, 8264)
+
+[node name="Ledge62" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(5948, 8504, 6336, 8504, 6336, 8520, 5948, 8520)
+
+[node name="Ledge63" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4872, 8500, 5632, 8500, 5632, 8516, 4872, 8516)
+
+[node name="Ledge64" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(15816, 8508, 16212, 8508, 16212, 8524, 15816, 8524)
+
+[node name="Ledge65" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8216, 8508, 8676, 8508, 8676, 8524, 8216, 8524)
+
+[node name="Ledge66" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(11284, 8504, 11812, 8504, 11812, 8520, 11284, 8520)
+
+[node name="Ledge67" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13624, 8756, 14532, 8756, 14532, 8772, 13624, 8772)
+
+[node name="Ledge68" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(3640, 9016, 4028, 9016, 4028, 9032, 3640, 9032)
+
+[node name="Ledge69" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4672, 9016, 5060, 9016, 5060, 9032, 4672, 9032)
+
+[node name="Ledge70" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8192, 9016, 8948, 9016, 8948, 9032, 8192, 9032)
+
+[node name="Ledge71" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10984, 9016, 11744, 9016, 11744, 9032, 10984, 9032)
+
+[node name="Ledge72" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(15928, 9020, 16836, 9020, 16836, 9036, 15928, 9036)
+
+[node name="Ledge73" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(15304, 9064, 15704, 9064, 15704, 9080, 15304, 9080)
+
+[node name="Ledge74" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(9256, 9224, 10728, 9224, 10728, 9240, 9256, 9240)
+
+[node name="Ledge75" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(14680, 9260, 15080, 9260, 15080, 9276, 14680, 9276)
+
+[node name="Ledge76" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13316, 9272, 13712, 9272, 13712, 9288, 13316, 9288)
+
+[node name="Ledge77" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(5748, 9276, 6300, 9276, 6300, 9292, 5748, 9292)
+
+[node name="Ledge78" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(10884, 9368, 11180, 9368, 11180, 9384, 10884, 9384)
+
+[node name="Ledge79" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(8756, 9416, 9052, 9416, 9052, 9432, 8756, 9432)
+
+[node name="Ledge80" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(4420, 9528, 4808, 9528, 4808, 9544, 4420, 9544)
+
+[node name="Ledge81" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(13796, 9528, 14596, 9528, 14596, 9544, 13796, 9544)
+
+[node name="Ledge82" type="CollisionPolygon2D" parent="PlatformCollision"]
+one_way_collision = true
+one_way_collision_margin = 12.0
+polygon = PackedVector2Array(16428, 9528, 17120, 9528, 17120, 9544, 16428, 9544)
+
+[node name="WayfarersLoomIsland" parent="." instance=ExtResource("2_loom")]
+position = Vector2(0, 2880)
+
+[node name="FoliageStamps" type="Node2D" parent="."]
+editor_description = "Use the Foliage Painter dock to add editable, bending grass in each wing."
+
+[node name="BackFoliage" type="Node2D" parent="FoliageStamps"]
+z_index = -5
+
+[node name="FrontFoliage" type="Node2D" parent="FoliageStamps"]
+z_index = 2
+
+[node name="HubGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(-1632, 2882)
+scale = Vector2(0.76, 0.76)
+modulate = Color(0.4588, 0.5137, 0.4353, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="HubGrass2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage"]
+position = Vector2(-1502, 2882)
+scale = Vector2(0.64, 0.64)
+modulate = Color(0.4588, 0.5137, 0.4353, 1)
+texture = ExtResource("6_soft")
+script = ExtResource("4_plant")
+stamp_size = Vector2(138, 62)
+flip_horizontal = false
+
+[node name="HubGrass3" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(-1441, 2882)
+scale = Vector2(0.88, 0.88)
+modulate = Color(0.4588, 0.5137, 0.4353, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="RedGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(-6023, -1214)
+scale = Vector2(0.76, 0.76)
+modulate = Color(0.6078, 0.5216, 0.5176, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="RedGrass2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage"]
+position = Vector2(-5820, -1214)
+scale = Vector2(0.64, 0.64)
+modulate = Color(0.6078, 0.5216, 0.5176, 1)
+texture = ExtResource("6_soft")
+script = ExtResource("4_plant")
+stamp_size = Vector2(138, 62)
+flip_horizontal = false
+
+[node name="RedGrass3" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(-5746, -1214)
+scale = Vector2(0.88, 0.88)
+modulate = Color(0.6078, 0.5216, 0.5176, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="BlueGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(4695, -1722)
+scale = Vector2(0.76, 0.76)
+modulate = Color(0.4510, 0.6588, 0.3451, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="BlueGrass2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage"]
+position = Vector2(4931, -1722)
+scale = Vector2(0.64, 0.64)
+modulate = Color(0.4510, 0.6588, 0.3451, 1)
+texture = ExtResource("6_soft")
+script = ExtResource("4_plant")
+stamp_size = Vector2(138, 62)
+flip_horizontal = false
+
+[node name="BlueGrass3" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(5003, -1722)
+scale = Vector2(0.88, 0.88)
+modulate = Color(0.4510, 0.6588, 0.3451, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="YellowGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(-5257, 834)
+scale = Vector2(0.76, 0.76)
+modulate = Color(0.5020, 0.3922, 0.4902, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="YellowGrass2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage"]
+position = Vector2(-5084, 834)
+scale = Vector2(0.64, 0.64)
+modulate = Color(0.5020, 0.3922, 0.4902, 1)
+texture = ExtResource("6_soft")
+script = ExtResource("4_plant")
+stamp_size = Vector2(138, 62)
+flip_horizontal = false
+
+[node name="YellowGrass3" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(-5010, 834)
+scale = Vector2(0.88, 0.88)
+modulate = Color(0.5020, 0.3922, 0.4902, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="BossRedGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(4751, 3634)
+scale = Vector2(0.76, 0.76)
+modulate = Color(0.6078, 0.5216, 0.5176, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="BossRedGrass2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage"]
+position = Vector2(5019, 3634)
+scale = Vector2(0.64, 0.64)
+modulate = Color(0.6078, 0.5216, 0.5176, 1)
+texture = ExtResource("6_soft")
+script = ExtResource("4_plant")
+stamp_size = Vector2(138, 62)
+flip_horizontal = false
+
+[node name="BossBlueGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(3954, 3902)
+scale = Vector2(0.76, 0.76)
+modulate = Color(0.4510, 0.6588, 0.3451, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="BossBlueGrass2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage"]
+position = Vector2(4475, 3902)
+scale = Vector2(0.64, 0.64)
+modulate = Color(0.4510, 0.6588, 0.3451, 1)
+texture = ExtResource("6_soft")
+script = ExtResource("4_plant")
+stamp_size = Vector2(138, 62)
+flip_horizontal = false
+
+[node name="BossYellowGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
+position = Vector2(6564, 3902)
+scale = Vector2(0.76, 0.76)
+modulate = Color(0.5020, 0.3922, 0.4902, 1)
+texture = ExtResource("5_fine")
+script = ExtResource("4_plant")
+stamp_size = Vector2(93, 51)
+flip_horizontal = true
+
+[node name="BossYellowGrass2" type="MeshInstance2D" parent="FoliageStamps/FrontFoliage"]
+position = Vector2(6949, 3902)
+scale = Vector2(0.64, 0.64)
+modulate = Color(0.5020, 0.3922, 0.4902, 1)
+texture = ExtResource("6_soft")
+script = ExtResource("4_plant")
+stamp_size = Vector2(138, 62)
+flip_horizontal = false
