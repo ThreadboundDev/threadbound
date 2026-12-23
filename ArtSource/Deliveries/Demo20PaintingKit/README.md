@@ -10,6 +10,12 @@ Use **Demo Neutral - Gray Bedrock** for the hub. Built-in ImageGen created the s
 
 Use **Chamber Painting - Brass Dividers** to cover a straight join between stone palettes. The horizontal and vertical presets come in 384, 704, and 1,024 px lengths. Stamp on a layer above the terrain and center the rail over the join. [Preview the dividers](Brass%20Dividers%20Preview.jpg).
 
+## Gate walls
+
+Paint each entrance as part of the Chamber wall, with an opening fitted to the closed door. Continue the hub and wing textures through their respective sides of the wall. Keep the line art available for the metal pass. Paint the left wall on the back layer and the right wall on the front layer so the player can pass between them.
+
+The door reference workbook uses Krita's Reference Images tool for the four closed door poses, registered to their live Godot position and scale. Select the pin tool to move or resize a door. The references stay out of the PNG export. The opening animation runs in Godot.
+
 ## Full Chamber brass overlay
 
 [Chamber - Full Brass Overlay](Chamber%20-%20Full%20Brass%20Overlay.png) is a transparent 18,688 × 11,008 PNG fitted to the Outline layer of the December 21 Chamber painting. Place it at canvas position (0, 0), above the terrain textures and below the floating-platform layers. It follows the perimeter, room outlines, and six area dividers. The brighter top caps mark walkable faces, and twelve riveted T-joints connect the dividers to the surrounding trim. Use this PNG as the full Chamber’s metal layer.
