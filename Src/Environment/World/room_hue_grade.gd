@@ -6,6 +6,7 @@ const TRANSITION_SETTLE_EPSILON := 0.001
 @export var player_path: NodePath = ^"../../Player"
 @export var grade_rect_path: NodePath = ^"RoomHueRect"
 @export var ambient_modulate_path: NodePath = ^"../CaveAmbient"
+@export var grade_enabled := true
 @export var fade_speed := 2.8
 @export var max_strength := 0.12
 @export var neutral_color := Color(1.0, 1.0, 1.0, 1.0)
@@ -75,6 +76,10 @@ var _boss_intro_blend := 0.0
 var _boss_intro_tween: Tween
 
 func _ready() -> void:
+	if not grade_enabled:
+		hide()
+		set_process(false)
+		return
 	if not Engine.is_editor_hint():
 		# Thread lights and other fixtures are built in sibling _ready calls.
 		_enable_character_lighting.call_deferred()
@@ -219,6 +224,8 @@ func _target_grass_strengths_for_position(
 	return Vector4.ZERO
 
 func start_boss_intro_grade(duration: float = 1.2) -> void:
+	if not grade_enabled:
+		return
 	if _boss_intro_blend >= 1.0:
 		return
 	if _boss_intro_tween and _boss_intro_tween.is_valid():

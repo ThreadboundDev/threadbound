@@ -35,10 +35,22 @@ func clamp_camera_center(
 	var boundary := get_global_boundary()
 	if boundary.size() < 3:
 		return desired_center
+	var half_view := viewport_half_size + Vector2.ONE * edge_padding
+	if (
+		boundary.size() == 4
+		and is_equal_approx(boundary[0].y, boundary[1].y)
+		and is_equal_approx(boundary[1].x, boundary[2].x)
+		and is_equal_approx(boundary[2].y, boundary[3].y)
+		and is_equal_approx(boundary[3].x, boundary[0].x)
+	):
+		var bounds := Rect2(boundary[0], boundary[2] - boundary[0]).abs()
+		# Center an axis that is too small to enclose the viewport.
+		var inset := half_view.min(bounds.size * 0.5)
+		return desired_center.clamp(bounds.position + inset, bounds.end - inset)
 	return _clamp_to_inset_convex_polygon(
 		desired_center,
 		boundary,
-		viewport_half_size + Vector2.ONE * edge_padding
+		half_view
 	)
 
 

@@ -112,9 +112,10 @@ script = ExtResource("painted_demo")
 script = ExtResource("org_lighting")
 
 [node name="CaveAmbient" type="CanvasModulate" parent="Atmosphere" unique_id=1502695573]
-color = Color(0.48, 0.46, 0.41, 1)
+color = Color(1, 1, 1, 1)
 
 [node name="CaveOpeningLight" type="PointLight2D" parent="Atmosphere" unique_id=1294032634]
+enabled = false
 position = Vector2(0, -2917)
 scale = Vector2(1, 1.1421875)
 color = Color(1, 0.83, 0.52, 1)
@@ -127,6 +128,7 @@ texture = ExtResource("16_cave_light")
 texture_scale = 12.5
 
 [node name="CaveOpeningSoftFill" type="PointLight2D" parent="Atmosphere" unique_id=2067136995]
+enabled = false
 position = Vector2(0, -2600)
 scale = Vector2(1, 2)
 color = Color(0.64, 0.73, 0.9, 1)
@@ -137,6 +139,7 @@ texture = ExtResource("16_cave_light")
 texture_scale = 8.6
 
 [node name="SunShafts" type="Node2D" parent="Atmosphere" unique_id=2034703095]
+visible = false
 z_index = -55
 
 [node name="CenterShaft" type="Polygon2D" parent="Atmosphere/SunShafts" unique_id=2024653915]
@@ -155,6 +158,7 @@ color = Color(0.86, 0.9, 1, 0.065)
 polygon = PackedVector2Array(30, -3781, 472, -3777, 2261, 6091, 1151, 6071)
 
 [node name="AtmosphereGrade" type="CanvasLayer" parent="Atmosphere" unique_id=68169695]
+visible = false
 layer = 30
 
 [node name="ScreenTint" type="ColorRect" parent="Atmosphere/AtmosphereGrade" unique_id=1174423360]
@@ -167,8 +171,10 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="RoomHueGrade" type="CanvasLayer" parent="Atmosphere" unique_id=1501899434]
+visible = false
 layer = 31
 script = ExtResource("20_room_hue_script")
+grade_enabled = false
 top_left_room = Rect2(-9500, -4500, 8056, 4747)
 top_right_room = Rect2(1964, -4500, 6236, 4777)
 bottom_left_room = Rect2(-9500, -106, 7140, 5006)
@@ -574,6 +580,7 @@ script = ExtResource("org_door")
 
 [node name="RedWingDoor" parent="WorldArt/Rooms/RedWing/Doors" unique_id=1666223729 instance=ExtResource("21_red_door")]
 position = Vector2(-2816, -768)
+opened_low_z_index = -5
 
 [node name="SavePoints" type="Node" parent="WorldArt/Rooms/RedWing" unique_id=2016906978]
 script = ExtResource("org_section")
@@ -631,6 +638,7 @@ position = Vector2(5120, -520)
 script = ExtResource("org_door")
 
 [node name="BlueWingDoor" parent="WorldArt/Rooms/BlueWing/Doors" unique_id=1591533616 instance=ExtResource("22_blue_door")]
+opened_low_z_index = -5
 position = Vector2(2432, -1024)
 
 [node name="SavePoints" type="Node" parent="WorldArt/Rooms/BlueWing" unique_id=1834942107]
@@ -750,6 +758,7 @@ scale = Vector2(0.73021585, 0.71512604)
 script = ExtResource("org_door")
 
 [node name="YellowWingDoor" parent="WorldArt/Rooms/YellowWing/Doors" unique_id=1241953404 instance=ExtResource("23_yellow_door")]
+opened_low_z_index = -5
 position = Vector2(-2687, 1245)
 
 [node name="SavePoints" type="Node" parent="WorldArt/Rooms/YellowWing" unique_id=62635153]
@@ -854,6 +863,7 @@ essence_echo_damage = 30
 script = ExtResource("org_door")
 
 [node name="TriThreadDoor" parent="WorldArt/Rooms/BossArena/Doors" unique_id=1847726991 instance=ExtResource("24_boss_door")]
+opened_low_z_index = -5
 position = Vector2(2431.9998, 3565.9995)
 scale = Vector2(1.675, 1.675)
 prompt_read_text = "Up - Read"
@@ -883,6 +893,7 @@ script = ExtResource("org_section")
 position = Vector2(1440, 4370)
 
 [node name="BossRoomGlow" type="PointLight2D" parent="WorldArt/Rooms/BossArena" unique_id=155016364]
+enabled = false
 position = Vector2(5290, 3550)
 scale = Vector2(1.15, 0.82)
 color = Color(0.72, 0.9, 0.94, 1)

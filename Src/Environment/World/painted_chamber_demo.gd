@@ -17,6 +17,7 @@ const OUTSIDE_GRACE := 0.15
 
 @onready var player: CharacterBody2D = $Player
 @onready var main_route: CollisionPolygon2D = $WorldArt/PaintedChamberLayout/TerrainCollision/RoomContour1
+@onready var terrain: Node2D = $WorldArt/PaintedChamberLayout/PaintedTerrain
 
 var _last_safe_position: Vector2
 var _outside_time := 0.0
@@ -27,7 +28,14 @@ func _ready() -> void:
 	if DemoProgress.has_checkpoint() and DemoProgress.get_checkpoint_scene_path() == scene_file_path:
 		_last_safe_position = _checkpoint_arrival(0)
 	$WorldArt/PaintedChamberLayout/FoliageStamps/FrontFoliage.z_index = player.z_index + 1
+	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/InteriorFloorLip.z_index = player.z_index + 1
 	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/Facade.z_index = player.z_index + 2
+	# The terrain covers the roots of the Blossoms where the art overlaps.
+	for path in SAVE_POINT_PATHS:
+		var blossom := get_node(path)
+		(blossom.get_node("SavePointSprite") as CanvasItem).z_index = terrain.z_index - 1
+		(blossom.get_node("MeditationLight") as Light2D).enabled = false
+	$WorldArt/Rooms/BossArena/Doors/DemoEndingExit/Glow.enabled = false
 	_restore_checkpoint_on_painted_route.call_deferred()
 
 
