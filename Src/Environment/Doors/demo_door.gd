@@ -34,6 +34,7 @@ const MESSAGE_BOX_SCENE := preload("res://Src/UI/demo_message_box.tscn")
 @export var closed_animation := &"closed"
 @export var opening_animation := &"open"
 @export_group("Opened Split Layers")
+@export var show_opened_leaves := true
 @export var opened_low_texture: Texture2D
 @export var opened_high_texture: Texture2D
 @export var opened_low_z_index := 2
@@ -343,12 +344,12 @@ func _opened_split_sprite_has_texture(sprite: Sprite2D) -> bool:
 	return sprite != null and sprite.texture != null
 
 func _show_opened_split_layers() -> void:
-	if not _has_opened_split_layers():
+	if show_opened_leaves and not _has_opened_split_layers():
 		return
 
 	if door_sprite:
 		door_sprite.visible = false
-	_set_opened_split_visible(true)
+	_set_opened_split_visible(show_opened_leaves)
 	_apply_depth_to_bodies_inside_doorway()
 
 func _set_opened_split_visible(is_visible: bool) -> void:

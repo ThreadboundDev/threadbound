@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/blue_ledge_08.png" id="blue_ledge_08"]
+[ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/blue_ledge_17.png" id="blue_ledge_17"]
+
 [ext_resource type="PackedScene" path="res://Src/Environment/World/wayfarers_loom_island.tscn" id="2_loom"]
 [ext_resource type="Script" path="res://Src/Environment/BlueBiome/ArtPlaceables/Foliage/foliage_stamp_2d.gd" id="4_plant"]
 [ext_resource type="Texture2D" path="res://Assets/BlueBiome/Art/CaveMouthFoliage/fine_strands.png" id="5_fine"]
@@ -569,6 +572,20 @@ region_rect = Rect2(2, 2, 68, 241)
 
 [node name="TerrainCollision" type="StaticBody2D" parent="."]
 position = Vector2(-9984, -5632)
+
+[node name="BlueUpperLongLedge" type="Sprite2D" parent="."]
+z_index = -4
+position = Vector2(3638, -3536)
+scale = Vector2(2, 2)
+texture = ExtResource("blue_ledge_08")
+centered = false
+
+[node name="BlueMiddleLongLedge" type="Sprite2D" parent="."]
+z_index = -4
+position = Vector2(3840, -2260)
+scale = Vector2(2, 2)
+texture = ExtResource("blue_ledge_17")
+centered = false
 
 [node name="PlatformCollision" type="StaticBody2D" parent="."]
 position = Vector2(-9984, -5632)
