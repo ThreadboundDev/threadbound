@@ -1,5 +1,15 @@
 # Threadbound current TODO list
 
+## December 24 Demo 2.0 direction
+
+Use Demo 2.0 as the baseline for future work. Carry shared gameplay rules into
+the Chamber and all wings. Blue Shore remains a place to test those rules.
+
+**Player armor.** Resistance uses the shared PlayerStats formula
+`A / (A + 100)`. Existing base upgrade values through 99 are preserved.
+Each later base upgrade adds one point. Run bonuses keep their own values.
+Review high stacks with Iron Weave in play, especially against small hits.
+
 ## December 11 Snagback integration
 
 **Implemented, hands-on review pending.** Snagback joins the current Blue Shore roster between Loomkin and Tensioner. Initial tuning is 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The spawn bag is 6 Threadlings, 3 Loomkin, 2 Snagbacks and 1 Tensioner. Its elite midpoint interval is six minutes.

@@ -999,7 +999,7 @@ func verify_health_resistance_weaves() -> void:
 	incoming.amount = 100
 	var base_hit: DamageData = player.call("modify_incoming_health_damage", incoming)
 	check(base_hit.amount == roundi(100.0 * (1.0 - float(player.call("get_effective_resistance_mitigation"))))
-		and base_hit.amount < incoming.amount, "Incoming damage uses the same Resistance mitigation as the stat sheet.")
+		and base_hit.amount == 83, "Incoming damage uses the same Resistance mitigation as the stat sheet.")
 	action(&"Dash", true)
 	await frames(3)
 	action(&"Dash", false)
@@ -1007,7 +1007,7 @@ func verify_health_resistance_weaves() -> void:
 	check(guarded.resistance == 50 and guarded.guarded_step_bonus == 30 and guarded.guarded_step_left > 2.8,
 		"A real dash applies Guarded Step II for +30 Resistance for 3 seconds.")
 	var guarded_hit: DamageData = player.call("modify_incoming_health_damage", incoming)
-	check(guarded_hit.amount < base_hit.amount, "Guarded Step improves mitigation while active.")
+	check(guarded_hit.amount == 67 and is_equal_approx(guarded.mitigation, 1.0 / 3.0), "Guarded Step improves mitigation while active.")
 	var roll: Node = player.get("current_chest")
 	await frames(ceili(roll.get_dash_cooldown_remaining() * Engine.physics_ticks_per_second) + 1)
 	var previous_time: float = player.get("guarded_step_left")
@@ -1036,7 +1036,7 @@ func verify_health_resistance_weaves() -> void:
 	check(player.call("get_effective_resistance") == 20, "Guarded Step expires back to Tight Weave's permanent run bonus.")
 	for _rank in 10:
 		player.call("add_run_weave", Weaves.TIGHT_WEAVE)
-	check(player.call("get_effective_resistance") == 120 and is_equal_approx(player.call("get_effective_resistance_mitigation"), 0.70 * 120.0 / 219.0),
+	check(player.call("get_effective_resistance") == 120 and is_equal_approx(player.call("get_effective_resistance_mitigation"), 120.0 / 220.0),
 		"Large stacks keep adding Resistance with the revised diminishing-returns curve.")
 	await verify_mending_attacks()
 	room.spawns_paused = previous_spawn_pause
@@ -2256,11 +2256,11 @@ func verify_resistance_foundation() -> void:
 	for _rank in 10:
 		player.call("add_run_weave", Weaves.TIGHT_WEAVE)
 	var mitigation: float = player.call("get_effective_resistance_mitigation")
-	check(player.call("get_effective_resistance") == 100 and absf(mitigation - 0.35) < 0.005,
-		"Resistance can pass 99 points and still reduces damage with diminishing returns.")
+	check(player.call("get_effective_resistance") == 100 and is_equal_approx(mitigation, 0.5),
+		"100 Resistance halves incoming damage.")
 	player.call("add_run_weave", Weaves.IRON_WEAVE)
 	health.configure(1000)
-	check(hit(hurtbox, 100, attacker) and health.current_health == 958,
+	check(hit(hurtbox, 100, attacker) and health.current_health == 975,
 		"Iron Weave applies Resistance twice to the triggering hit.")
 	player.call("add_run_weave", Weaves.STEADY_GUARD)
 	player.call("add_run_weave", Weaves.STAYING_POWER)
@@ -2269,7 +2269,7 @@ func verify_resistance_foundation() -> void:
 		and is_zero_approx(float(player.get("_staying_power_left"))), "Steady Guard absorbs the whole hit and starts recharge without taking health damage.")
 	check(not hit(hurtbox, 100, attacker) and health.current_health == 1000, "The absorbed impact preserves ordinary hit immunity.")
 	health.configure(1000)
-	check(hit(hurtbox, 100, attacker) and health.current_health == 958 and player.call("get_effective_resistance") == 125,
+	check(hit(hurtbox, 100, attacker) and health.current_health == 975 and player.call("get_effective_resistance") == 125,
 		"The next accepted hit still uses Brace and activates Staying Power for later hits.")
 	health.configure(original_cap)
 	attacker.queue_free()

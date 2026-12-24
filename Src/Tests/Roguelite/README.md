@@ -191,7 +191,7 @@ Blue Shore starts at 5% crit chance and 1.50× crit damage. Normal damage number
 
 Unraveling adds the original target's burst damage to the crit number. Nearby enemies hit by the burst show white numbers. Those burst hits cannot trigger crit effects.
 
-Inventory shows effective Resistance and damage reduction, Guarded Step's remaining buff time, and Mending Stitch's heal and hit count or cooldown. Blue Shore Resistance has no points cap. Passive damage reduction reaches 35% at 99 Resistance and approaches 70% with diminishing returns. A swing that hits several enemies adds one Mending Stitch count. Unraveling damage adds none.
+Inventory shows effective Resistance and damage reduction, Guarded Step's remaining buff time, and Mending Stitch's heal and hit count or cooldown. Blue Shore adds run bonuses to the shared Demo 2.0 Resistance stat. At 100 Resistance a 100-damage hit deals 50, or 25 while Iron Weave applies Resistance twice. A swing that hits several enemies adds one Mending Stitch count. Unraveling damage adds none.
 
 Inventory shows Regrowth's healing rate and time until it starts, plus readiness or cooldown for Second Breath and The Last Thread. Regrowth accumulates fractional healing until it can restore whole HP. The Last Thread protects against fatal enemy hits. Falls and scripted resets follow the usual retry path.
 

@@ -672,11 +672,6 @@ func get_effective_resistance() -> int:
 	return maxi(0, super.get_effective_resistance() + roundi(_weave_bonus(Weaves.TIGHT_WEAVE) + staying) + _guarded_step_bonus())
 
 
-func get_effective_resistance_mitigation() -> float:
-	var resistance := float(get_effective_resistance())
-	return 0.70 * resistance / (resistance + 99.0)
-
-
 func modify_accepted_incoming_health_hit(damage: DamageData) -> DamageData:
 	if steady_guard_left <= 0.0 and weave_ranks.has(Weaves.STEADY_GUARD):
 		steady_guard_left = _weave_bonus(Weaves.STEADY_GUARD)

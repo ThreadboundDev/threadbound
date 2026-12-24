@@ -309,6 +309,16 @@ func _verify_player_resistance_metadata() -> void:
 		return
 
 	var test_stats := (player.get("player_stats") as PlayerStats).duplicate(true) as PlayerStats
+	for points in [-1, 0, 50, 100, 200, 500]:
+		test_stats.resistance = points
+		var damage_fraction := 1.0 - test_stats.get_resistance_mitigation()
+		_expect(is_equal_approx(1.0 / damage_fraction, 1.0 + maxi(0, points) / 100.0),
+			"Effective health scales linearly at %d Resistance." % points)
+	var upgrades := PlayerStats.new()
+	upgrades.apply_stat_upgrade(&"resistance", 28)
+	_expect(upgrades.resistance == 99, "Existing Resistance upgrades still reach 99 at rank 28.")
+	upgrades.apply_stat_upgrade(&"resistance")
+	_expect(upgrades.resistance == 100, "Resistance upgrades continue past the old ceiling.")
 	test_stats.resistance = 50
 	player.set("player_stats", test_stats)
 	var source := Node2D.new()
@@ -318,7 +328,7 @@ func _verify_player_resistance_metadata() -> void:
 	incoming.hit_position = Vector2(18.0, -32.0)
 	var modified := player.call("modify_incoming_health_damage", incoming) as DamageData
 	_expect(
-		modified != null and modified.amount < incoming.amount,
+		modified != null and modified.amount == 13,
 		"Player resistance mitigates incoming damage."
 	)
 	_expect(

@@ -126,7 +126,7 @@ Severing Edge moves into the Rare Crit slot. Gathering Tempo, Guarded Step, Mend
 - **Attack Speed** keeps the animation pose and combat phase together. Quick Stitch and Accelerando combine before the cap. Swift Form cuts windup and recovery. In Blue Shore, a full ground swing retains at least 250 ms and a retimed hit window retains at least 50 ms. Unbroken Chain can release a finisher from recovery after contact ends and at least 170 ms have elapsed for the next input.
 - **Move Speed** scales ordinary running, horizontal air movement, and swimming. Active Move Speed bonuses add together. Bob and Weave and Slipstream each gain 5 percentage points per extra rank. Thread the Needle has one rank. Jump and Dash have their own drafts. Grapple augments are deferred to the equipment-specific pass.
 - **Life** changes health capacity, recovery, and rescue from fatal enemy damage. Regrowth gains 0.5 percentage points of max HP healed per second per extra rank. Second Breath gains 5 percentage points of max HP healed per rank, up to 30% at rank III. The Last Thread has one rank. The two emergency cooldowns start when their effects trigger.
-- **Resistance** has no points cap. Its passive reduction is `0.70 × Resistance / (Resistance + 99)`. Staying Power adds 10 more Resistance per rank. Iron Weave has one rank.
+- **Resistance** has no points cap. Demo 2.0 uses `Resistance / (Resistance + 100)` for passive damage reduction. Add base and active run bonuses before calculating reduction. For ordinary hits, each 10 Resistance adds 10% of max HP to effective health before rounding and the one-damage minimum. Staying Power adds 10 more Resistance per rank. Iron Weave has one rank.
 
 ### Jump Weaves draft
 
@@ -303,14 +303,14 @@ Use Gunfire Reborn's Golden Goblets as a reference for choosing and ranking up a
 | --- | --- | --- |
 | 1. Universal choices | Blue Shore offers Reinforced Thread, Quick Stitch, Vital Thread, Weightless Edge, and Woven Momentum. The first earned reward costs 8 EXP and each earned pick adds 2 EXP to the next cost. Enemy EXP depends on type, outline, and spawn time. **Y** opens an on-demand roll. [Blue Shore controls](../../Src/Tests/Roguelite/README.md#weaves) | Three usable choices, one selection, correct next-rank values, accurate health and attack timing, and a fresh pool on retry. Play the same loadout with a tempo pick and a traversal pick to compare decisions in combat. |
 | 2. Critical hits and tempo | Add Keen Stitch and Severing Edge, then Gathering Tempo and Perfect Severance. Give Unraveling a forced offer for its first test before turning on the ordinary Legendary roll. | Critical chance caps correctly, repeated critical hits refresh tempo, and the blast applies once to eligible targets. Confirm that critical and attack-speed builds each have useful choices. |
-| 3. Health and Resistance | Connect the armor proposals to a chosen Resistance rule. Add sustain first, then protections with new combat rules such as Unbroken Weave and The Last Thread. | Health, mitigation, healing, and fatal-hit prevention are legible during a run. Compare how an HP build and a Resistance build survive the same enemy wave. |
+| 3. Health and Resistance | Use the shared Demo 2.0 Resistance rule for armor bonuses. Add sustain first, then protections with new combat rules such as Unbroken Weave and The Last Thread. | Health, mitigation, healing, and fatal-hit prevention are legible during a run. Compare how an HP build and a Resistance build survive the same enemy wave. |
 | 4. Utility and equipment | Test jump or grapple tuning after the base route is stable. Then try one item-specific Weave on one item, such as Blue Gloves. | The route works with the base kit. The item-specific Weave follows the exact equipped item and resumes its rank when re-equipped. |
 
 ### Rules to test in Blue Shore
 
 - Store each Weave's rank and tuned values independently so effects can scale in multiple ways. Remove maxed Weaves from offers. Cap probabilities at 100%. Add bonuses to the same stat before applying them. Temporary bonuses refresh by default.
 - Count successful attack instances for every-N effects so a single swing into a crowd counts once. Secondary damage such as an Unraveling blast is ineligible to trigger more effects by default. Keep attack animation and hit timing synchronized as speed changes. Preserve current health percentage when maximum health increases.
-- The armor values above come from the proposal. The player already has Resistance with its own mitigation curve. Decide how these Weaves use it before testing a new armor formula. Critical hits, barriers, and fatal-hit prevention also need explicit combat rules before they enter the test.
+- The armor values above come from the proposal. Treat each point of armor as one point of Resistance. Critical hits, barriers, and fatal-hit prevention also need explicit combat rules before they enter the test.
 - Keep level growth, stack limits, and effect values provisional until we see what the first set does to a run.
 
 ## Replays and Open Decisions
