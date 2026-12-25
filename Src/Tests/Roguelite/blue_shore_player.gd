@@ -96,6 +96,16 @@ var _tip_chain := 0
 var _blade_wave_armed := false
 var _blade_wave_targets: Dictionary[int, bool] = {}
 var _skill_first_target_id := 0
+var _set_stitch_ready := false
+var _set_stitch_attack := -1
+var _follow_the_thread_ready := false
+var _follow_the_thread_bonus := 0.0
+var _running_stitch_step := -1
+var _running_stitch_left := 0.0
+var _running_stitch_cast := false
+var _backstitch_target: HurtboxComponent
+var _backstitch_damage := 0
+var _backstitch_mark: Line2D
 var _last_overrun_cast := -1
 var _cross_stitch_left := 0.0
 var _cross_stitch_mark: Polygon2D
@@ -165,6 +175,8 @@ func _physics_process(delta: float) -> void:
 			_needle_enemy_cooldowns[enemy_id] = remaining
 	var previous_position := global_position
 	super._physics_process(delta)
+	_update_running_stitch(delta)
+	_update_backstitch_mark()
 	if is_on_floor() and velocity.y >= 0.0:
 		_rising_slash_used = false
 	if velocity.y >= 0.0 or is_in_prototype_water():
@@ -262,6 +274,7 @@ func reset_run_weaves() -> void:
 	_skill_first_target_id = 0
 	_last_overrun_cast = -1
 	_clear_cross_stitch_mark()
+	_reset_skill_combo_weaves()
 	_ground_swing_landed = false
 	_consecutive_combo_hits = 0
 	_attack_pose_rate = 0.0
@@ -710,11 +723,15 @@ func start_attack(is_special := false) -> void:
 	var was_attacking := is_attacking
 	var sequence := _attack_sequence
 	super.start_attack(is_special)
-	if not was_attacking and is_attacking and sequence == _attack_sequence:
-		_attack_sequence += 1
+	if not was_attacking and is_attacking:
+		if sequence == _attack_sequence:
+			_attack_sequence += 1
+		if is_special:
+			_begin_skill_combo_weave_cast()
 
 
 func _begin_rising_slash() -> void:
+	_begin_skill_combo_weave_cast()
 	if current_gloves and current_gloves.has_method("cancel_for_committed_attack"):
 		current_gloves.call("cancel_for_committed_attack")
 	var base_jump_speed := prototype_swim_exit_jump_speed
@@ -842,6 +859,7 @@ func _process_one_way_drop_input(delta: float) -> void:
 
 
 func _begin_shield_plant() -> void:
+	_begin_skill_combo_weave_cast()
 	if current_gloves and current_gloves.has_method("cancel_for_committed_attack"):
 		current_gloves.call("cancel_for_committed_attack")
 	_shield_plant_facing = last_direction
@@ -997,6 +1015,7 @@ func _emit_shield_plant_blast() -> void:
 		damage.hit_position = _get_hurtbox_feedback_position(hurtbox)
 		damage.amount = _shield_plant_charge
 		damage.is_secondary = true
+		damage.set_meta(&"shield_plant_skill", true)
 		damage.hit_pause = 0.0
 		damage.use_receiver_screen_shake_fallback = false
 		damage.suppress_knockback = enemy is ProtoWeaver or enemy.is_in_group(&"bosses")
@@ -1044,6 +1063,8 @@ func _on_damaged(damage: DamageData) -> void:
 		if _shield_plant_phase in [ShieldPlantPhase.BRACING, ShieldPlantPhase.RELEASING]:
 			_clear_shield_plant()
 		super._on_damaged(damage)
+		if is_hurt:
+			_clear_running_stitch()
 		return
 	_skill_armor_spent_sequence = _attack_sequence
 	_lose_momentum_from_damage(damage)
@@ -1059,6 +1080,7 @@ func _on_died(damage: DamageData) -> void:
 	_rising_slash_ascent = false
 	_clear_shield_plant()
 	_clear_echo_strikes()
+	_reset_skill_combo_weaves()
 	super._on_died(damage)
 
 
@@ -1072,6 +1094,11 @@ func _get_current_attack_profile() -> Dictionary:
 
 
 func _begin_ground_combo_attack(family: StringName, visual_mode_override: StringName = &"") -> void:
+	if _running_stitch_cast and _running_stitch_step >= 0:
+		ground_combo_step = _running_stitch_step
+		ground_combo_family = family
+		ground_combo_reset_timer = ground_combo_reset_window
+	_clear_running_stitch()
 	_begin_tip_swing()
 	_attack_sequence += 1
 	var previous_swing_landed := _ground_swing_landed
@@ -1192,9 +1219,52 @@ func _update_ground_combo_attack() -> void:
 
 
 func _finish_ground_combo_attack() -> void:
+	var step := ground_combo_step
+	var can_save := weave_ranks.has(Weaves.RUNNING_STITCH) and step in [0, 1] \
+		and _ground_swing_landed and not current_attack_started_crouched
 	_release_blade_wave()
 	_finish_tip_swing()
 	super._finish_ground_combo_attack()
+	if can_save and not is_attacking:
+		_running_stitch_step = step
+		_running_stitch_left = maxf(0.0, attack_cooldown_timer) + ground_combo_reset_window
+		_running_stitch_cast = false
+
+
+func _begin_skill_combo_weave_cast() -> void:
+	_follow_the_thread_bonus = _weave_bonus(Weaves.FOLLOW_THE_THREAD) if _follow_the_thread_ready else 0.0
+	_follow_the_thread_ready = false
+	if _running_stitch_cast:
+		_clear_running_stitch()
+	elif _running_stitch_step >= 0:
+		_running_stitch_cast = true
+		_running_stitch_left = Weaves.RUNNING_STITCH_WINDOW
+
+
+func _update_running_stitch(delta: float) -> void:
+	if _running_stitch_step < 0:
+		return
+	if _running_stitch_cast and ((is_attacking and current_attack_is_special)
+			or _shield_plant_phase != ShieldPlantPhase.INACTIVE):
+		return
+	_running_stitch_left -= delta
+	if _running_stitch_left <= 0.0:
+		_clear_running_stitch()
+
+
+func _clear_running_stitch() -> void:
+	_running_stitch_step = -1
+	_running_stitch_left = 0.0
+	_running_stitch_cast = false
+
+
+func _reset_skill_combo_weaves() -> void:
+	_set_stitch_ready = false
+	_set_stitch_attack = -1
+	_follow_the_thread_ready = false
+	_follow_the_thread_bonus = 0.0
+	_clear_running_stitch()
+	_clear_backstitch_mark()
 
 
 func _update_air_double_attack() -> void:
@@ -1363,19 +1433,21 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 	if weave_ranks.has(Weaves.OPEN_SKY) and not is_dead and not is_on_floor() and not is_in_prototype_water():
 		restore_air_jump()
 	if damage.is_secondary:
+		if damage.has_meta(&"shield_plant_skill"):
+			return _apply_shield_combo_weave_hit(damage, receiver)
 		return damage
 	if weave_ranks.has(Weaves.BOB_AND_WEAVE):
 		_bob_and_weave_left = Weaves.BOB_AND_WEAVE_DURATION
 	_record_mending_attack(damage)
 	var hit := damage
 	var skill_hit := is_attacking and current_attack_is_special and damage.is_melee
-	var first_skill_hit := skill_hit and _skill_cast_sequence != _attack_sequence
+	var first_skill_hit := skill_hit and _register_skill_first_hit(receiver)
 	if skill_hit:
-		if first_skill_hit:
-			_skill_cast_sequence = _attack_sequence
-			_skill_first_target_id = receiver.get_instance_id()
 		hit = _apply_skill_weave_damage(damage, receiver.get_instance_id())
-	if is_attacking and not current_attack_is_special and (damage.is_melee or _resolving_grapple_hit):
+	var base_hit := is_attacking and not current_attack_is_special and (damage.is_melee or _resolving_grapple_hit)
+	var finisher_hit := base_hit and current_attack_uses_ground_combo and ground_combo_step == 2 \
+		and not current_attack_started_crouched and attack_hitbox.active and damage.is_melee
+	if base_hit:
 		if current_attack_uses_ground_combo and attack_hitbox.active:
 			_ground_swing_landed = true
 		hit = _apply_base_attack_weaves(damage, receiver)
@@ -1386,8 +1458,13 @@ func modify_accepted_health_hit(damage: DamageData, receiver: Node) -> DamageDat
 				_tip_swing_landed = true
 				hit = _apply_tip_damage(hit)
 	hit = _apply_crit_weaves(hit, receiver)
+	if first_skill_hit:
+		_mark_backstitch_target(receiver, hit.amount)
 	if skill_hit:
 		_apply_skill_followups(hit, receiver, first_skill_hit)
+	if finisher_hit:
+		_follow_the_thread_ready = weave_ranks.has(Weaves.FOLLOW_THE_THREAD)
+		hit = _consume_backstitch(hit, receiver)
 	if weave_ranks.has(Weaves.DRAW_BLOOD):
 		_record_bleed_attack(receiver)
 	if weave_ranks.has(Weaves.VENOM_THREAD) and not is_dead:
@@ -1514,8 +1591,91 @@ func _apply_crit_weaves(hit: DamageData, receiver: Node) -> DamageData:
 	return critical
 
 
+func _register_skill_first_hit(receiver: Node) -> bool:
+	if _skill_cast_sequence == _attack_sequence:
+		return false
+	_skill_cast_sequence = _attack_sequence
+	_skill_first_target_id = receiver.get_instance_id()
+	_set_stitch_ready = weave_ranks.has(Weaves.SET_STITCH)
+	return true
+
+
+func _apply_shield_combo_weave_hit(damage: DamageData, receiver: Node) -> DamageData:
+	if _follow_the_thread_bonus <= 0.0 and not weave_ranks.has(Weaves.SET_STITCH) and not weave_ranks.has(Weaves.BACKSTITCH):
+		return damage
+	var first_hit := _register_skill_first_hit(receiver)
+	if _follow_the_thread_bonus > 0.0:
+		damage.amount = roundi(damage.amount * (1.0 + _follow_the_thread_bonus))
+	if first_hit:
+		_mark_backstitch_target(receiver, damage.amount)
+	return damage
+
+
+func _mark_backstitch_target(receiver: Node, damage_amount: int) -> void:
+	if not weave_ranks.has(Weaves.BACKSTITCH):
+		return
+	_clear_backstitch_mark()
+	var target := _get_living_skill_target(receiver)
+	if not target or target.health_component.current_health <= damage_amount:
+		return
+	_backstitch_target = target
+	_backstitch_damage = maxi(1, roundi(damage_amount * _weave_bonus(Weaves.BACKSTITCH)))
+	_backstitch_mark = Line2D.new()
+	_backstitch_mark.name = &"BackstitchMark"
+	_backstitch_mark.top_level = true
+	_backstitch_mark.z_index = 25
+	_backstitch_mark.width = 2.5
+	_backstitch_mark.antialiased = true
+	_backstitch_mark.default_color = Color("ffcf73")
+	_backstitch_mark.points = PackedVector2Array([
+		Vector2(-9, 0), Vector2(0, -9), Vector2(9, 0), Vector2(0, 9),
+		Vector2(-9, 0), Vector2(9, 0)
+	])
+	add_child(_backstitch_mark, true)
+	_update_backstitch_mark()
+	_backstitch_mark.reset_physics_interpolation()
+
+
+func _update_backstitch_mark() -> void:
+	if not is_instance_valid(_backstitch_mark):
+		return
+	if not is_instance_valid(_backstitch_target) or _backstitch_target.health_component.is_dead:
+		_clear_backstitch_mark()
+		return
+	_backstitch_mark.global_position = _get_hurtbox_feedback_position(_backstitch_target) + Vector2(0, -34)
+
+
+func _clear_backstitch_mark() -> void:
+	if is_instance_valid(_backstitch_mark):
+		_backstitch_mark.hide()
+		_backstitch_mark.queue_free()
+	_backstitch_mark = null
+	_backstitch_target = null
+	_backstitch_damage = 0
+
+
+func _consume_backstitch(hit: DamageData, receiver: Node) -> DamageData:
+	if not is_instance_valid(_backstitch_target) or _backstitch_target.hurtbox_owner != receiver:
+		return hit
+	# Resolve the burst with the finisher so enemy hit immunity cannot swallow it.
+	var burst := hit.duplicate_for_hit(hit.source, hit.hit_position)
+	burst.is_critical = hit.is_critical
+	burst.is_perfect_critical = hit.is_perfect_critical
+	burst.amount += _backstitch_damage
+	var sparks := _backstitch_mark
+	_backstitch_mark = null
+	_clear_backstitch_mark()
+	if is_instance_valid(sparks):
+		sparks.global_position = hit.hit_position
+		var tween := sparks.create_tween().set_parallel(true)
+		tween.tween_property(sparks, "scale", Vector2.ONE * 2.4, 0.19)
+		tween.tween_property(sparks, "modulate:a", 0.0, 0.19)
+		tween.chain().tween_callback(sparks.queue_free)
+	return burst
+
+
 func _apply_skill_weave_damage(damage: DamageData, target_id: int) -> DamageData:
-	var bonus := _weave_bonus(Weaves.CHARGED_THREAD)
+	var bonus := _weave_bonus(Weaves.CHARGED_THREAD) + _follow_the_thread_bonus
 	if target_id != _skill_first_target_id:
 		bonus += _weave_bonus(Weaves.WIDE_WEAVE)
 	if is_zero_approx(bonus):
@@ -1637,6 +1797,11 @@ func _damage_skill_followup(hurtbox: HurtboxComponent, amount: int) -> void:
 
 func _apply_base_attack_weaves(damage: DamageData, receiver: Node) -> DamageData:
 	var bonus := _follow_through_bonus()
+	if _set_stitch_ready and _set_stitch_attack != _attack_sequence:
+		_set_stitch_ready = false
+		_set_stitch_attack = _attack_sequence
+	if _set_stitch_attack == _attack_sequence:
+		bonus += _weave_bonus(Weaves.SET_STITCH)
 	if weave_ranks.has(Weaves.FIRST_AND_FINAL_CUT):
 		var enemy_health := receiver.get_node_or_null("HealthComponent") as HealthComponent
 		if enemy_health:

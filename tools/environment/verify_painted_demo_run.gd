@@ -165,8 +165,139 @@ func _verify() -> void:
 	_check(current_scene.scene_file_path == DEMO, "Retry reloads the painted scene.")
 	_check(retry.player.weave_ranks.is_empty() and retry.run_experience == 0 and retry.pressure_time == 0.0,
 		"Retry clears temporary Weave ranks, EXP and time.")
+	_verify_skill_combo_weaves(retry)
 	print("PAINTED DEMO RUN: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _verify_skill_combo_weaves(run: Node) -> void:
+	var player = run.get("player")
+	var ids: Array[StringName] = [Weaves.SET_STITCH, Weaves.FOLLOW_THE_THREAD, Weaves.RUNNING_STITCH, Weaves.BACKSTITCH]
+	var picker: Dictionary = run.get("_dev_weave_buttons")
+	for id in ids:
+		(picker[id] as Button).pressed.emit()
+	_check(player.weave_ranks.size() == 4, "All four skill and base attack Weaves can be picked in Dev Weaves.")
+
+	var first := _skill_combo_target()
+	var second := _skill_combo_target()
+	player._begin_rising_slash()
+	var initial_skill := _apply_combo_test_hit(player, first)
+	var second_skill := _apply_combo_test_hit(player, second)
+	_check(initial_skill == 100 and second_skill == 100 and is_instance_valid(player._backstitch_target)
+		and player._backstitch_target.hurtbox_owner == first.get_parent(),
+		"Backstitch marks only the first enemy of the paid skill.")
+	player._finish_cancelled_attack()
+
+	player._begin_ground_combo_attack(&"forward")
+	player.attack_hitbox.active = true
+	var first_base := _apply_combo_test_hit(player, first)
+	var second_base := _apply_combo_test_hit(player, second)
+	_check(first_base == 110 and second_base == 110, "Set Stitch adds 10% to each enemy hit by the next base swing.")
+	player.start_attack()
+	player._finish_ground_combo_attack()
+
+	player.attack_hitbox.active = true
+	var next_swing := _apply_combo_test_hit(player, first)
+	_check(player.ground_combo_step == 1 and next_swing == 100, "Set Stitch expires after one swing and the normal combo continues.")
+	player._finish_ground_combo_attack()
+	_check(player._running_stitch_step == 1, "Running Stitch saves the second landed ground swing.")
+
+	player._begin_rising_slash()
+	player._update_running_stitch(0.75)
+	_check(is_equal_approx(player._running_stitch_left, 1.0), "Running Stitch's window waits during the skill animation.")
+	var marked_skill := _apply_combo_test_hit(player, first)
+	player._finish_cancelled_attack()
+	player._update_running_stitch(0.60)
+	player._begin_ground_combo_attack(&"forward")
+	_check(player.ground_combo_step == 2, "A skill between swings preserves the third strike for Running Stitch.")
+	player.attack_hitbox.active = true
+	var unmarked_finisher := _apply_combo_test_hit(player, second)
+	var marked_finisher := _apply_combo_test_hit(player, first)
+	var repeated_finisher := _apply_combo_test_hit(player, first)
+	_check(unmarked_finisher == 110 and marked_finisher == 110 + roundi(marked_skill * 0.5) and repeated_finisher == 110,
+		"Backstitch pays out 50% once on the marked enemy and ignores other targets.")
+	player._finish_ground_combo_attack()
+
+	player._begin_rising_slash()
+	var boosted_skill := _apply_combo_test_hit(player, first)
+	var boosted_second_target := _apply_combo_test_hit(player, second)
+	_check(boosted_skill == 120 and boosted_second_target == 120, "A landed finisher buffs the whole next skill by 20%.")
+	player._finish_cancelled_attack()
+	player._begin_rising_slash()
+	var later_skill := _apply_combo_test_hit(player, first)
+	_check(later_skill == 100, "Follow the Thread is consumed by one paid skill.")
+	player._finish_cancelled_attack()
+
+	player._begin_shield_plant()
+	player._release_shield_plant()
+	var shield_damage := _apply_combo_test_hit(player, second, true)
+	_check(shield_damage == 100 and player._set_stitch_ready and is_instance_valid(player._backstitch_target)
+		and player._backstitch_target.hurtbox_owner == second.get_parent(),
+		"Shield Plant retaliation also primes Set Stitch and marks its first enemy.")
+	player._clear_shield_plant()
+
+	player._begin_ground_combo_attack(&"forward")
+	player.attack_hitbox.active = true
+	_apply_combo_test_hit(player, first)
+	player._finish_ground_combo_attack()
+	player._begin_rising_slash()
+	player._finish_cancelled_attack()
+	player._begin_rising_slash()
+	_check(player._running_stitch_step < 0, "A second skill clears the saved Running Stitch combo.")
+	player._finish_cancelled_attack()
+
+	player._begin_ground_combo_attack(&"forward")
+	player.attack_hitbox.active = true
+	_apply_combo_test_hit(player, first)
+	player._finish_ground_combo_attack()
+	player._begin_rising_slash()
+	player._finish_cancelled_attack()
+	player._update_running_stitch(1.01)
+	_check(player._running_stitch_step < 0, "Running Stitch expires one second after the skill.")
+	player.reset_run_weaves()
+	_check(player._backstitch_target == null and not player._set_stitch_ready and player._running_stitch_step < 0,
+		"Resetting a run clears the paired Weave effects.")
+	first.get_parent().queue_free()
+	second.get_parent().queue_free()
+
+
+func _skill_combo_target() -> Node:
+	var target := Node2D.new()
+	target.position = Vector2(1024, -8000)
+	target.add_to_group(&"enemies")
+	var health: Node = load("res://Src/Components/health_component.gd").new()
+	health.name = &"HealthComponent"
+	health.max_health = 20000
+	health.invincible_after_hit = 0.0
+	target.add_child(health)
+	var hurtbox: Node = load("res://Src/Components/hurtbox_component.gd").new()
+	hurtbox.name = &"Hurtbox"
+	hurtbox.hurtbox_owner_path = ^".."
+	hurtbox.health_component_path = ^"../HealthComponent"
+	target.add_child(hurtbox)
+	current_scene.add_child(target)
+	return health
+
+
+func _apply_combo_test_hit(player: Node, target: Node, shield_plant := false) -> int:
+	var rng: RandomNumberGenerator = player.get("_crit_rng")
+	# Keep the damage comparisons independent of the player's normal crit roll.
+	rng.seed = 592
+	var non_crit_state := rng.state
+	while rng.randf() < 0.05:
+		non_crit_state = rng.state
+	rng.state = non_crit_state
+	var hit := DamageData.new()
+	hit.source = player
+	hit.amount = 100
+	hit.is_melee = not shield_plant
+	if shield_plant:
+		hit.is_secondary = true
+		hit.set_meta(&"shield_plant_skill", true)
+	hit.hit_position = (target.get_parent() as Node2D).global_position
+	var before: int = target.current_health
+	target.apply_damage(hit)
+	return before - target.current_health
 
 
 func _verify_catalog_icons(dev_buttons: Dictionary) -> void:
@@ -195,7 +326,7 @@ func _verify_catalog_icons(dev_buttons: Dictionary) -> void:
 
 
 func _verify_loom_cards(offer: Control, ranks: Dictionary[StringName, int]) -> void:
-	var examples: Array[StringName] = [Weaves.LONG_EDGE, Weaves.TIPPER, Weaves.DRAWN_EDGE, Weaves.BLADE_WAVE]
+	var examples: Array[StringName] = [Weaves.SET_STITCH, Weaves.FOLLOW_THE_THREAD, Weaves.RUNNING_STITCH, Weaves.BACKSTITCH]
 	offer.call("present", examples, ranks)
 	await process_frame
 	await process_frame
@@ -229,7 +360,7 @@ func _verify_loom_cards(offer: Control, ranks: Dictionary[StringName, int]) -> v
 	_check(shares_art and row.get_child_count() == 4, "All rarity cards reuse one Loom Frame texture.")
 	_check(rarity_colors.size() == 4 and glow_steps_up, "Each rarity has its own glow color and strength.")
 	_check(copy_fits, "The sample effects and longer details fit inside the stitched border.")
-	_check(icons.size() == 4, "The reach Weaves use four distinct icons on the shared card.")
+	_check(icons.size() == 4, "The skill combo Weaves use four distinct icons on the shared card.")
 
 	var card := row.get_child(1) as Button
 	var face := card.get_node("CardFace") as Control

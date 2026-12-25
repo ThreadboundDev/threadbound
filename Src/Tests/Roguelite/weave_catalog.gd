@@ -118,7 +118,33 @@ const CREEPING_VENOM_RADIUS := 180.0
 const VIOLET_WAKE_RADIUS := 144.0
 const VIOLET_WAKE_DAMAGE_FRACTION := 0.50
 
+const SET_STITCH := &"set_stitch"
+const FOLLOW_THE_THREAD := &"follow_the_thread"
+const RUNNING_STITCH := &"running_stitch"
+const BACKSTITCH := &"backstitch"
+const RUNNING_STITCH_WINDOW := 1.0
+
 const WEAVES := {
+	SET_STITCH: {
+		"name": "Set Stitch", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
+		"effect": "damage on your next base attack after a skill hit",
+		"icon": preload("res://Assets/UI/WeaveMenu/Icons/set_stitch.tres"),
+	},
+	FOLLOW_THE_THREAD: {
+		"name": "Follow the Thread", "rarity": Rarity.RARE, "first": 0.20, "per_rank": 0.10,
+		"effect": "damage on your next skill after a landed combo finisher",
+		"icon": preload("res://Assets/UI/WeaveMenu/Icons/follow_the_thread.tres"),
+	},
+	RUNNING_STITCH: {
+		"name": "Running Stitch", "rarity": Rarity.EPIC, "first": RUNNING_STITCH_WINDOW, "per_rank": 0.0, "max_rank": 1,
+		"effect": "to resume your ground combo after a skill",
+		"icon": preload("res://Assets/UI/WeaveMenu/Icons/running_stitch.tres"),
+	},
+	BACKSTITCH: {
+		"name": "Backstitch", "rarity": Rarity.LEGENDARY, "first": 0.50, "per_rank": 0.0, "max_rank": 1,
+		"effect": "of the skill hit dealt again by a finisher",
+		"icon": preload("res://Assets/UI/WeaveMenu/Icons/backstitch.tres"),
+	},
 	REINFORCED_THREAD: {
 		"name": "Reinforced Thread", "rarity": Rarity.COMMON, "first": 0.05, "per_rank": 0.05,
 		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/Icons/reinforced_thread.tres"),
@@ -382,6 +408,8 @@ static func poison_tick_damage(ranks: Dictionary) -> int:
 
 
 static func bonus_text(id: StringName, rank: int) -> String:
+	if id == RUNNING_STITCH:
+		return "%.0fs" % RUNNING_STITCH_WINDOW
 	if id in [LINGERING_CUT, POTENT_STITCH]:
 		return "+%d" % int(bonus(id, rank))
 	if id in [DRAW_BLOOD, VENOM_THREAD, CREEPING_VENOM, VIOLET_WAKE]:
@@ -408,7 +436,7 @@ static func bonus_text(id: StringName, rank: int) -> String:
 		return "%ds" % int(OPEN_SPOOL_DURATION)
 	if id == SEVERING_EDGE:
 		return "+%.2f×" % bonus(id, rank)
-	if id in [CERTAIN_CUT, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH, BLADE_WAVE]:
+	if id in [CERTAIN_CUT, UNRAVELING, ECHO_STRIKE, OVERRUN, CROSS_STITCH, BLADE_WAVE, BACKSTITCH]:
 		return "%d%%" % roundi(bonus(id, rank) * 100.0)
 	if id in [TIGHT_WEAVE, GUARDED_STEP, SPARE_STEP, OPEN_SKY, BREAKTHROUGH]:
 		return "+%d" % roundi(bonus(id, rank))
@@ -450,6 +478,10 @@ static func offer_detail_text(id: StringName, rank: int) -> String:
 
 
 static func activation_text(id: StringName, rank: int) -> String:
+	if id == RUNNING_STITCH:
+		return "Land swing one or two, then cast once. A second cast clears the saved step."
+	if id == BACKSTITCH:
+		return "A skill marks its first target. Land a combo finisher on that enemy to break the mark."
 	if id == DRAW_BLOOD:
 		return "One roll per attack per target. Each stack deals 1% max HP (minimum 1 damage) over 4s at base."
 	if id == LINGERING_CUT:

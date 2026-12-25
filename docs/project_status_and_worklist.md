@@ -26,12 +26,25 @@ Weave's icon, rarity, ranks and effect text. The frame shader colors the stitche
 and pulses a glow around the full silhouette. Hover scales the face inside the
 same input slot. Number keys and controller confirmation still select cards.
 
-All 62 Weaves have distinct ivory embroidered icons. The catalog shares each
-icon across the picker, run inventory and Dev Weaves. The remaining 58 icons
-were authored on seven transparent atlases under `Assets/UI/WeaveMenu/Icons`.
+All 66 Weaves have distinct ivory embroidered icons. The catalog shares each
+icon across the picker, run inventory and Dev Weaves. The shared icon sheets are
+transparent atlases under `Assets/UI/WeaveMenu/Icons`.
 Each region is exposed as its own texture resource for use in the catalog.
-Godot passed 45 checks, including all 62 unique catalog icons, the inventory
+The picker checks cover every unique catalog icon, the inventory
 and Dev Weaves icon bindings, rarity colors, text fit, hover and keyboard selection.
+
+### Base attacks and skill damage
+
+The four paired Weaves are available in standard Demo 2.0 offers and Dev Weaves.
+Set Stitch adds 10% per rank to the next landed base swing after a skill hit.
+Follow the Thread adds 20% to the next skill after a grounded combo finisher,
+then adds 10 percentage points per rank. Running Stitch saves a landed opener
+or second strike through one skill and gives one second after recovery to
+resume. Backstitch stores half of the skill's first hit on that target and adds
+it to a grounded combo finisher on the same enemy.
+
+Godot passed 59 checks, including multi-target damage, Shield Plant, saved
+combo timing, one-time mark consumption and clearing effects on retry.
 
 ## December 11 Snagback integration
 
