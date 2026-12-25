@@ -19,6 +19,18 @@ Resistance, all three wing spawners, the Blue objective, boss access and retry.
 The test uses an isolated profile and leaves the normal playtest save intact.
 Hands-on combat pacing, a full boss fight and release acceptance are pending.
 
+### Weave picker card art
+
+The picker uses one centered Loom Frame backdrop. The catalog supplies each
+Weave's icon, rarity, ranks and effect text. The frame shader colors the stitches
+and pulses a glow around the full silhouette. Hover scales the face inside the
+same input slot. Number keys and controller confirmation still select cards.
+
+Long Edge, Tipper, Drawn Edge and Blade Wave have separate embroidered icons.
+Existing Weaves keep their current icon assignments until their art is ready.
+Godot passed 41 checks, including shared art, all rarity colors, text fit,
+hover growth, mouse click rejection and keyboard selection.
+
 ## December 11 Snagback integration
 
 **Charge polish implemented, hands-on review pending.** Snagback remains between Loomkin and Tensioner with 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The initial integration is checkpointed in `3286d659`.

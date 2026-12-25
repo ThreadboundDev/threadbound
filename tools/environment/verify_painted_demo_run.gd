@@ -129,6 +129,7 @@ func _verify() -> void:
 		"Roaming wing enemies clear on entering the authored boss encounter.")
 
 	run.spawns_paused = true
+	await _verify_loom_cards(run.weave_offer, run.player.weave_ranks)
 	run.run_experience = run.experience_to_next_weave()
 	run._offer_earned_weave()
 	_check(paused and run.weave_offer.offered.size() == 3, "Enough EXP opens three choices.")
@@ -158,6 +159,65 @@ func _verify() -> void:
 		"Retry clears temporary Weave ranks, EXP and time.")
 	print("PAINTED DEMO RUN: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _verify_loom_cards(offer: Control, ranks: Dictionary[StringName, int]) -> void:
+	var examples: Array[StringName] = [Weaves.LONG_EDGE, Weaves.TIPPER, Weaves.DRAWN_EDGE, Weaves.BLADE_WAVE]
+	offer.call("present", examples, ranks)
+	await process_frame
+	await process_frame
+	var row := offer.get("choices") as HBoxContainer
+	var shared_frame: Texture2D
+	var rarity_colors: Array[Color] = []
+	var previous_glow := 0.0
+	var glow_steps_up := true
+	var shares_art := true
+	var copy_fits := true
+	var icons: Array[Texture2D] = []
+	for card: Button in row.get_children():
+		var frame := card.get_node("CardFace/LoomFrame") as TextureRect
+		var labels := card.get_node("CardFace/CardPadding/Content") as VBoxContainer
+		var last_line := labels.get_child(-1) as Label
+		var interior_bottom := card.get_global_rect().position.y + card.size.y * 0.898
+		copy_fits = copy_fits and last_line.get_global_rect().end.y + 8.0 <= interior_bottom
+		var icon := labels.get_child(1).get_child(0) as TextureRect
+		if icon.texture not in icons:
+			icons.append(icon.texture)
+		var material := frame.material as ShaderMaterial
+		if not shared_frame:
+			shared_frame = frame.texture
+		shares_art = shares_art and frame.texture == shared_frame
+		var color: Color = material.get_shader_parameter(&"rarity_color")
+		if color not in rarity_colors:
+			rarity_colors.append(color)
+		var glow: float = material.get_shader_parameter(&"glow_strength")
+		glow_steps_up = glow_steps_up and glow > previous_glow
+		previous_glow = glow
+	_check(shares_art and row.get_child_count() == 4, "All rarity cards reuse one Loom Frame texture.")
+	_check(rarity_colors.size() == 4 and glow_steps_up, "Each rarity has its own glow color and strength.")
+	_check(copy_fits, "The sample effects and longer details fit inside the stitched border.")
+	_check(icons.size() == 4, "The reach Weaves use four distinct icons on the shared card.")
+
+	var card := row.get_child(1) as Button
+	var face := card.get_node("CardFace") as Control
+	var initial_position := card.position
+	var motion := InputEventMouseMotion.new()
+	motion.position = card.get_global_rect().get_center()
+	root.push_input(motion, true)
+	await create_timer(0.22, true).timeout
+	_check(face.scale.x > 1.03 and card.position.is_equal_approx(initial_position) and card.scale.is_equal_approx(Vector2.ONE),
+		"Mouse hover grows the face without moving its layout or input slot.")
+	var click := InputEventMouseButton.new()
+	click.position = motion.position
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click, true)
+	_check(paused and offer.get("offered").size() == 4, "Clicking a hovered card cannot select it.")
+	motion.position = Vector2(1.0, 1.0)
+	root.push_input(motion, true)
+	await create_timer(0.22, true).timeout
+	_check(face.scale.is_equal_approx(Vector2.ONE), "The card returns to its base size when the pointer leaves.")
+	offer.call("dismiss")
 
 
 func _frames(count: int) -> void:

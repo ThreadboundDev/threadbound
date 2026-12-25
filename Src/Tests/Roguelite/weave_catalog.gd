@@ -137,19 +137,19 @@ const WEAVES := {
 	},
 	LONG_EDGE: {
 		"name": "Long Edge", "rarity": Rarity.COMMON, "first": 0.08, "per_rank": 0.08, "max_rank": 5,
-		"effect": "base attack reach", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "base attack reach", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_long_edge.png"),
 	},
 	TIPPER: {
 		"name": "Tipper", "rarity": Rarity.RARE, "first": 0.20, "per_rank": 0.10, "max_rank": 4,
-		"effect": "damage on tip hits", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "damage on tip hits", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_tipper.png"),
 	},
 	DRAWN_EDGE: {
 		"name": "Drawn Edge", "rarity": Rarity.EPIC, "first": 0.08, "per_rank": 0.0, "max_rank": 1,
-		"effect": "tip damage per consecutive tipped swing", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "tip damage per consecutive tipped swing", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_drawn_edge.png"),
 	},
 	BLADE_WAVE: {
 		"name": "Blade Wave", "rarity": Rarity.LEGENDARY, "first": 0.40, "per_rank": 0.0, "max_rank": 1,
-		"effect": "of finisher damage as a blade wave", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "of finisher damage as a blade wave", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_blade_wave.png"),
 	},
 	QUICK_STITCH: {
 		"name": "Quick Stitch", "rarity": Rarity.COMMON, "first": 0.08, "per_rank": 0.08,
