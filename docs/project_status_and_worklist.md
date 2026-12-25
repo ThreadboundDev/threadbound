@@ -46,6 +46,13 @@ it to a grounded combo finisher on the same enemy.
 Godot passed 59 checks, including multi-target damage, Shield Plant, saved
 combo timing, one-time mark consumption and clearing effects on retry.
 
+### Chamber experience
+
+Authored Chamber enemies and the tutorial Threadling now award run EXP through
+the same defeat hook as the wings. The first normal pick still costs 8 EXP.
+The 64-check Godot regression verifies the HUD fill and an earned pick from
+Chamber kills alone in the roguelite Demo 2.0 project.
+
 ## December 11 Snagback integration
 
 **Charge polish implemented, hands-on review pending.** Snagback remains between Loomkin and Tensioner with 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The initial integration is checkpointed in `3286d659`.

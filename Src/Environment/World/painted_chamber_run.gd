@@ -7,6 +7,8 @@ const WING_NAMES := ["Chamber of the First Weave", "Red Wing", "Blue Wing", "Yel
 enum Room { CHAMBER, RED, BLUE, YELLOW, BOSS }
 
 @onready var _bounds: RoomBounds = level.get_node("Atmosphere/RoomHueGrade")
+@onready var _chamber_enemies := level.get_node("WorldArt/CentralChamber/Enemies")
+@onready var _wing_rooms := level.get_node("WorldArt/Rooms")
 
 var _room := Room.CHAMBER
 
@@ -115,7 +117,9 @@ func _on_scene_node_added(node: Node) -> void:
 func _register_encounter_enemy(enemy: EnemyBase) -> void:
 	if not is_instance_valid(enemy) or not is_instance_valid(player) or not enemy.is_inside_tree():
 		return
-	if not level.get_node("WorldArt/Rooms").is_ancestor_of(enemy) or enemy.is_in_group(&"bosses"):
+	if enemy.is_in_group(&"bosses"):
+		return
+	if not (_chamber_enemies.is_ancestor_of(enemy) or _wing_rooms.is_ancestor_of(enemy)):
 		return
 
 	var role := -1

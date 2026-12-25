@@ -44,6 +44,8 @@ func _verify() -> void:
 	_check(is_equal_approx(PlayerStats.get_resistance_mitigation_for(200), 2.0 / 3.0),
 		"Armor above 99 uses uncapped, diminishing mitigation.")
 
+	await _verify_chamber_experience(run)
+
 	var dev_button := run.controls.get_parent().get_node("DevWeavesButton") as Button
 	dev_button.pressed.emit()
 	_check(paused and run._dev_weave_picker.visible, "Dev Weaves opens and pauses the run.")
@@ -168,6 +170,50 @@ func _verify() -> void:
 	_verify_skill_combo_weaves(retry)
 	print("PAINTED DEMO RUN: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _verify_chamber_experience(run: Node) -> void:
+	var tutorial := current_scene.get_node("TutorialController")
+	tutorial.call("_spawn_tutorial_enemy")
+	await process_frame
+	var threadling := tutorial.get("_tutorial_enemy") as Node
+	_check(is_instance_valid(threadling), "The Chamber tutorial spawns a Threadling.")
+	if not is_instance_valid(threadling):
+		return
+
+	var arc := current_scene.get_node("HUD/CombatHUD/HUDRoot/ExperienceArc")
+	_defeat_encounter_enemy(threadling)
+	_check(run.get("run_experience") == 2 and arc.get("progress") == 0.25,
+		"The tutorial Threadling awards 2 EXP and fills one quarter of the HUD gauge.")
+
+	var chamber_enemies := current_scene.get_node("WorldArt/CentralChamber/Enemies")
+	_defeat_encounter_enemy(chamber_enemies.get_node("Loomkin"))
+	_check(run.get("run_experience") == 5 and arc.get("progress") == 0.625,
+		"An authored Chamber Loomkin awards 3 EXP and updates the HUD gauge.")
+	_defeat_encounter_enemy(chamber_enemies.get_node("Loomkin2"))
+	await process_frame
+	var offer: Control = run.get("weave_offer")
+	_check(paused and run.get("earned_weave_offer") and offer.get("offered").size() == 3,
+		"Chamber kills alone reach 8 EXP and open the first earned offer.")
+	if not paused or not run.get("earned_weave_offer"):
+		return
+
+	var select := InputEventKey.new()
+	select.pressed = true
+	select.physical_keycode = KEY_1
+	select.keycode = KEY_1
+	root.push_input(select, true)
+	await process_frame
+	_check(not paused and run.get("run_experience") == 0 and run.call("experience_to_next_weave") == 10,
+		"Picking the earned Chamber Weave spends the EXP and advances the next goal to 10.")
+
+
+func _defeat_encounter_enemy(enemy: Node) -> void:
+	var health: Node = enemy.get_node("HealthComponent")
+	var hit := DamageData.new()
+	hit.source = current_scene.get_node("Player")
+	hit.amount = health.get("max_health") * 2
+	health.call("apply_damage", hit)
 
 
 func _verify_skill_combo_weaves(run: Node) -> void:
