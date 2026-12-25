@@ -32,7 +32,7 @@ const ESSENCE_YELLOW := Color(1.0, 0.79, 0.2, 1.0)
 @export var run_trail_max_speed := 780.0
 @export var run_trail_interval := 0.14
 @export var ambient_wisp_interval := 0.09
-@export var use_multimesh_soul_trail := true
+@export var use_multimesh_soul_trail := false
 
 @export_group("Events")
 @export var maximum_ephemeral_sprites := 32
@@ -187,7 +187,6 @@ func play_attack_swing(
 	pass
 
 func play_dash(_direction: Vector2) -> void:
-	# Flow movement is communicated by the pose-matched body afterimages.
 	pass
 
 func play_jump(_direction: Vector2) -> void:

@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if Geometry2D.is_point_in_polygon(main_route.to_local(player.global_position), main_route.polygon):
 		_outside_time = 0.0
-		if player.is_on_floor() and _fits_connected_route(player.global_position):
+		if player.is_on_floor() and fits_connected_route(player.global_position):
 			_last_safe_position = player.global_position
 		return
 	_outside_time += delta
@@ -88,7 +88,7 @@ func _checkpoint_arrival(index: int) -> Vector2:
 
 
 func _has_checkpoint_footing(world_position: Vector2) -> bool:
-	if not _fits_connected_route(world_position):
+	if not fits_connected_route(world_position):
 		return false
 	var probe := PhysicsRayQueryParameters2D.create(
 		world_position + Vector2(0, 36), world_position + Vector2(0, 176), 1, [player.get_rid()])
@@ -102,7 +102,7 @@ func _place_player(world_position: Vector2) -> void:
 	$Camera2D.reset_smoothing()
 
 
-func _fits_connected_route(world_position: Vector2) -> bool:
+func fits_connected_route(world_position: Vector2) -> bool:
 	var center := main_route.to_local(world_position)
 	for offset in [Vector2(-22, -48), Vector2(22, -48), Vector2(-22, 52), Vector2(22, 52)]:
 		if not Geometry2D.is_point_in_polygon(center + offset, main_route.polygon):

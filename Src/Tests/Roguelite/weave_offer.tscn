@@ -76,5 +76,5 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.70, 0.79, 0.85, 1)
 theme_override_font_sizes/font_size = 19
-text = "1–3 or select a card   •   Ranks last for this run"
+text = "1–3 on keyboard   •   Choose and confirm on controller"
 horizontal_alignment = 1

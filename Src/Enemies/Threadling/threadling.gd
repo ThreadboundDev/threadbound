@@ -3,7 +3,14 @@ extends EnemyBase
 
 const BEAM_FIRST_CUT_FRAME := 16
 const BEAM_RELEASE_FRAME := 33
+const SHOT_SCENE := preload("res://Src/Enemies/Tensioner/ivory_thread_missile.tscn")
+const SHOT_RANGE := 470.0
+const SHOT_SPEED := 540.0
+const SHOT_DAMAGE := 18
+const EYE_IN_ATTACK_CELL := Vector2(218.0, -43.0)
+const LAST_CLEAN_CHARGE_POSE := 13
 
+@export var use_ranged_shot := false
 @export var hover_offset := -36.0
 @export var bob_amplitude := 18.0
 @export var bob_speed := 3.2
@@ -41,6 +48,7 @@ var _current_frame := 0
 var _playing_attack := false
 var _base_sprite_scale := Vector2.ONE
 var _base_cell_size := Vector2.ONE
+var _shot_direction := Vector2.RIGHT
 var _tether_anchor: Node2D = null
 var _tether_offset := Vector2.ZERO
 var _tether_slot_index := 0
@@ -70,6 +78,16 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if use_ranged_shot:
+		if _playing_attack and _current_frame < BEAM_FIRST_CUT_FRAME + 5:
+			var eye := to_local(_eye_world_position())
+			var charge := float(_current_frame) / BEAM_FIRST_CUT_FRAME
+			var brightness := clampf((charge - 0.35) * 1.2, 0.0, 0.85)
+			if charge >= 1.0:
+				brightness = 0.85 * (1.0 - float(_current_frame - BEAM_FIRST_CUT_FRAME) / 5.0)
+			draw_circle(eye, 9.0, Color(1.0, 0.79, 0.50, brightness * 0.46), true, -1.0, true)
+			draw_arc(eye, 11.5, 0.0, TAU, 20, Color(1.0, 0.93, 0.70, brightness), 1.6, true)
+		return
 	if not _playing_attack or _current_frame < BEAM_FIRST_CUT_FRAME or _current_frame > BEAM_RELEASE_FRAME:
 		return
 	var shape := attack_hitbox.get_node("CollisionShape2D").shape as RectangleShape2D
@@ -131,14 +149,38 @@ func _on_hurtbox_hit_received(_damage: DamageData) -> void:
 		if player:
 			engage_boss_target(player)
 
+func is_player_in_attack_range() -> bool:
+	if not use_ranged_shot:
+		return super.is_player_in_attack_range()
+	if not is_instance_valid(target):
+		return false
+	var start := _eye_world_position()
+	var destination := _shot_target_position()
+	if start.distance_squared_to(destination) > SHOT_RANGE * SHOT_RANGE:
+		return false
+	var query := PhysicsRayQueryParameters2D.create(start, destination, 1, [get_rid()])
+	if target is CollisionObject2D:
+		query.exclude = [get_rid(), target.get_rid()]
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
 func begin_attack() -> void:
 	super.begin_attack()
+	if use_ranged_shot:
+		velocity = Vector2.ZERO
+		var destination := _shot_target_position()
+		update_facing(int(signf(destination.x - global_position.x)))
+		_shot_direction = _eye_world_position().direction_to(destination)
+		if _shot_direction.is_zero_approx():
+			_shot_direction = Vector2(float(facing), 0.0)
 	if sprite and attack_texture:
 		_play_attack_animation()
 
 func activate_attack_hitbox() -> void:
-	super.activate_attack_hitbox()
-	AudioManager.play_sfx(&"enemy_laser_attack")
+	if use_ranged_shot:
+		_fire_shot()
+	else:
+		super.activate_attack_hitbox()
+	play_attack_sound(&"enemy_laser_attack")
 
 func end_attack() -> void:
 	super.end_attack()
@@ -147,8 +189,34 @@ func end_attack() -> void:
 
 func deactivate_attack_hitbox() -> void:
 	super.deactivate_attack_hitbox()
-	if sprite and idle_texture:
+	if not use_ranged_shot and sprite and idle_texture:
 		_play_idle_animation()
+
+func _eye_world_position() -> Vector2:
+	var scale_for_attack := _get_scale_for_sheet(attack_texture, attack_columns, attack_rows)
+	return visuals.to_global(sprite.position + EYE_IN_ATTACK_CELL * scale_for_attack)
+
+func _shot_target_position() -> Vector2:
+	if not is_instance_valid(target):
+		return global_position + Vector2(float(facing) * SHOT_RANGE, 0.0)
+	var target_hurtbox := target.get_node_or_null("Hurtbox") as HurtboxComponent
+	return _get_hurtbox_feedback_position(target_hurtbox) if target_hurtbox else target.global_position
+
+func _fire_shot() -> void:
+	var shot := SHOT_SCENE.instantiate() as ThreadMissile
+	shot.name = "ThreadlingBolt"
+	shot.damage_amount = SHOT_DAMAGE
+	shot.arc_gravity = 0.0
+	shot.arming_time = 0.0
+	shot.max_lifetime = 1.15
+	shot.velocity_rotation_offset = 0.0
+	shot.scale = Vector2.ONE * 0.64
+	shot.z_index = 9
+	var origin := _eye_world_position()
+	var parent := get_parent() as Node2D
+	shot.position = parent.to_local(origin)
+	parent.add_child(shot, true)
+	shot.launch(_shot_direction * SHOT_SPEED, self)
 
 func reset_for_save_point() -> void:
 	if _has_tether_anchor():
@@ -212,6 +280,10 @@ func chase_target(_delta: float) -> void:
 		direction = facing
 
 	update_facing(direction)
+	if use_ranged_shot and is_player_in_attack_range():
+		set_horizontal_target_speed(0.0)
+		_flight_target_y = global_position.y
+		return
 	set_horizontal_target_speed(float(direction) * get_chase_speed())
 	_flight_target_y = target.global_position.y + hover_offset
 
@@ -244,6 +316,7 @@ func _play_attack_animation() -> void:
 	_animation_timer = 0.0
 	_current_frame = 0
 	_configure_sprite_sheet(attack_texture, attack_columns, attack_rows)
+	queue_redraw()
 
 func _configure_sprite_sheet(texture: Texture2D, columns: int, rows: int) -> void:
 	if not sprite or not texture:
@@ -279,7 +352,8 @@ func _update_sprite_animation(delta: float) -> void:
 		return
 
 	var frame_count := attack_frame_count if _playing_attack else idle_frame_count
-	frame_count = clampi(frame_count, 1, max(1, sprite.hframes * sprite.vframes))
+	var sheet_capacity := attack_columns * attack_rows if _playing_attack else sprite.hframes * sprite.vframes
+	frame_count = clampi(frame_count, 1, maxi(1, sheet_capacity))
 
 	var fps := _get_attack_fps() if _playing_attack else idle_fps
 	if fps <= 0.0:
@@ -287,13 +361,18 @@ func _update_sprite_animation(delta: float) -> void:
 
 	_animation_timer += delta
 	var next_frame := int(floor(_animation_timer * fps))
+	var previous_frame := _current_frame
 	if _playing_attack:
 		_current_frame = mini(next_frame, frame_count - 1)
 	else:
 		_current_frame = next_frame % frame_count
 
-	if sprite.frame != _current_frame:
-		sprite.frame = _current_frame
+	if previous_frame != _current_frame:
+		if use_ranged_shot and _playing_attack:
+			var recovery := clampf(inverse_lerp(BEAM_FIRST_CUT_FRAME, attack_frame_count - 1, _current_frame), 0.0, 1.0)
+			sprite.frame = mini(_current_frame, roundi(lerpf(LAST_CLEAN_CHARGE_POSE, 0.0, recovery)))
+		else:
+			sprite.frame = _current_frame
 		if _playing_attack:
 			queue_redraw()
 

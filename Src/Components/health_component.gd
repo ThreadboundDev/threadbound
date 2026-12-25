@@ -34,15 +34,30 @@ func configure(maximum: int) -> void:
 	health_changed.emit(current_health, max_health)
 
 func apply_damage(damage: DamageData) -> bool:
-	if is_dead or _invincible_timer > 0.0:
+	var damage_over_time := damage.is_damage_over_time()
+	if is_dead or (not damage_over_time and _invincible_timer > 0.0):
 		return false
 
 	var amount: int = max(0, damage.amount)
 	if amount <= 0:
 		return false
+	# Resolve effects that require health damage only after this hit is accepted.
+	var source := damage.source
+	if is_instance_valid(source) and source.has_method("modify_accepted_health_hit"):
+		damage = source.call("modify_accepted_health_hit", damage, get_parent())
+		amount = damage.amount
+	var receiver := get_parent()
+	if receiver and receiver.has_method("modify_accepted_incoming_health_hit"):
+		damage = receiver.call("modify_accepted_incoming_health_hit", damage)
+		amount = damage.amount
+		if amount <= 0:
+			if not damage_over_time:
+				_invincible_timer = invincible_after_hit
+			return true
 
 	current_health = max(0, current_health - amount)
-	_invincible_timer = invincible_after_hit
+	if not damage_over_time:
+		_invincible_timer = invincible_after_hit
 	_spawn_damage_number(amount, damage)
 	damaged.emit(damage)
 	health_changed.emit(current_health, max_health)
@@ -68,7 +83,10 @@ func _spawn_damage_number(amount: int, damage: DamageData) -> void:
 
 	var damage_number := DAMAGE_NUMBER_SCENE.instantiate() as DamageNumber
 	scene_root.add_child(damage_number)
-	damage_number.show_damage(amount, spawn_position)
+	damage_number.show_damage(
+		amount, spawn_position, damage.is_critical,
+		scene_root.is_in_group(&"roguelite_damage_numbers"), damage.is_perfect_critical, damage.is_bleed, damage.is_poison
+	)
 
 func heal(amount: int) -> void:
 	if is_dead:

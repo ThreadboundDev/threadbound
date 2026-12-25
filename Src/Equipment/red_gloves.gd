@@ -152,7 +152,7 @@ func jump_off_grapple() -> bool:
 
 	var jump_multiplier: float = player.get_momentum_jump_multiplier() if player.has_method("get_momentum_jump_multiplier") else 1.0
 	player.velocity.y = minf(player.velocity.y, -_get_red_detach_jump_force() * jump_multiplier)
-	player.air_jump_available = false
+	player.consume_air_jump()
 	player.is_wall_clinging = false
 	player.wall_cling_timer = 0.0
 	AudioManager.play_sfx(&"player_jump")

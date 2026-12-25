@@ -46,6 +46,10 @@
 [ext_resource type="Texture2D" path="res://Assets/chamber_of_first_weave/PaintedChamber/blue_gate_wall.png" id="blue_gate_wall"]
 [ext_resource type="Shader" path="res://Src/Environment/World/gate_stone_finish.gdshader" id="gate_stone_finish"]
 
+[ext_resource type="Script" path="res://Src/Tests/Roguelite/blue_shore_player.gd" id="weave_player"]
+[ext_resource type="Script" path="res://Src/Environment/World/painted_chamber_run.gd" id="painted_run"]
+[ext_resource type="PackedScene" path="res://Src/Tests/Roguelite/roguelite_run_hud.tscn" id="run_hud"]
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blue_gate_wall"]
 shader = ExtResource("gate_stone_finish")
 
@@ -202,6 +206,9 @@ mouse_filter = 2
 layer = 80
 
 [node name="CombatHUD" parent="HUD" unique_id=2033688288 instance=ExtResource("2_gtqxp")]
+health_per_layer = 100
+
+[node name="RunHUD" parent="HUD" instance=ExtResource("run_hud")]
 
 [node name="PlaytestWelcome" parent="." unique_id=612862172 instance=ExtResource("30_playtest_welcome")]
 
@@ -963,6 +970,9 @@ shape = SubResource("RectangleShape2D_merchant_camera_zone")
 [node name="Player" parent="." unique_id=564650951 instance=ExtResource("14_yhgke")]
 z_index = 10
 position = Vector2(3, -3612)
+script = ExtResource("weave_player")
+ground_combo_playback_speed = 2.5
+air_attack_playback_speed = 1.5
 
 [node name="RemoteTransform2D" type="RemoteTransform2D" parent="Player" unique_id=55278919]
 remote_path = NodePath("../../Camera2D")
@@ -980,5 +990,12 @@ limit_bottom = 5376
 position_smoothing_enabled = true
 position_smoothing_speed = 10.0
 script = ExtResource("room_camera_controller")
+
+[node name="RunActors" type="Node2D" parent="."]
+
+[node name="Roaming" type="Node2D" parent="RunActors"]
+
+[node name="Run" type="Node2D" parent="."]
+script = ExtResource("painted_run")
 
 [editable path="WorldArt/PaintedChamberLayout"]

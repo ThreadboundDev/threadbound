@@ -6,10 +6,27 @@ const DRIFT_DISTANCE := 12.0
 const POP_DURATION := 0.10
 const HOLD_DURATION := 0.22
 const FADE_DURATION := 0.38
+const NORMAL_COLOR := Color("f7f5ef")
+const CRITICAL_COLOR := Color("ffd152")
+const PERFECT_CRITICAL_COLOR := Color("ff963e")
+const BLEED_COLOR := Color("f17d96")
+const POISON_COLOR := Color("ce9dff")
 
 
-func show_damage(amount: int, world_position: Vector2) -> void:
+func show_damage(
+	amount: int, world_position: Vector2, is_critical := false,
+	use_roguelite_colors := false, is_perfect_critical := false, is_bleed := false, is_poison := false
+) -> void:
 	text = str(amount)
+	if is_bleed or is_poison:
+		add_theme_color_override(&"font_color", POISON_COLOR if is_poison else BLEED_COLOR)
+		add_theme_font_size_override(&"font_size", 24)
+	elif is_perfect_critical:
+		add_theme_color_override(&"font_color", PERFECT_CRITICAL_COLOR)
+	elif is_critical:
+		add_theme_color_override(&"font_color", CRITICAL_COLOR)
+	elif use_roguelite_colors:
+		add_theme_color_override(&"font_color", NORMAL_COLOR)
 	global_position = world_position - size * 0.5
 
 	var drift_direction := -1.0 if randi() % 2 == 0 else 1.0

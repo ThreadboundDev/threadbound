@@ -1,5 +1,24 @@
 # Threadbound current TODO list
 
+## December 25 painted Demo 2.0 playtest
+
+Open `LocalOnly/Demo20RogueliteIntegration/project.godot` in Godot 4.8 and
+choose **New Journey**. The painted demo is the active test level. Blue Shore
+remains available for historical regression checks.
+
+The candidate combines painted Chamber revision `68008f7f` and the run/combat
+changes through `d0b53f7a`. The hub holds the combat clock, roaming enemies
+spawn in the three wings, and the boss uses its authored encounter. Weave ranks
+and EXP persist across wing transitions and reset when the scene reloads.
+Blossom saves still handle story progress and return position. Dev Weaves'
+50-minute preset replaces the current run build in place.
+
+**Verification.** Godot 4.8 headless passed 34 checks for New Journey, the
+inventory page, stacking, keyboard-only offers, the 50-minute preset,
+Resistance, all three wing spawners, the Blue objective, boss access and retry.
+The test uses an isolated profile and leaves the normal playtest save intact.
+Hands-on combat pacing, a full boss fight and release acceptance are pending.
+
 ## December 11 Snagback integration
 
 **Charge polish implemented, hands-on review pending.** Snagback remains between Loomkin and Tensioner with 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The initial integration is checkpointed in `3286d659`.

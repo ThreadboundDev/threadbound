@@ -77,13 +77,52 @@ func _show_stats(stats: Dictionary) -> void:
 	_clear(_stat_rows)
 	var ranks: Dictionary = stats.ranks
 	_add_stat_row("Health", "%d / %d" % [stats.current_health, stats.max_health], _bonus_suffix(Weaves.VITAL_THREAD, ranks))
-	_add_stat_row("Attack rating", "%.1f" % stats.attack_rating, _bonus_suffix(Weaves.REINFORCED_THREAD, ranks))
-	_add_stat_row("Attack speed", _percent(stats.attack_speed), _bonus_suffix(Weaves.QUICK_STITCH, ranks))
-	_add_stat_row("Skill damage", _percent(stats.skill_damage))
-	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)])
+	_add_stat_row("Base attack damage", "%.1f" % stats.base_attack_damage, _bonus_suffix(Weaves.REINFORCED_THREAD, ranks))
+	var speed_bonus := "+%d%%" % roundi(100.0 * stats.attack_speed_bonus) if stats.attack_speed_bonus > 0.0 else ""
+	var attack_speed := _percent(stats.attack_speed)
+	if stats.attack_speed_capped:
+		attack_speed += "  ·  Cap"
+	_add_stat_row("Attack speed", attack_speed, speed_bonus)
+	var crit_bonus := "+%s" % _percent(stats.crit_chance_bonus) if stats.crit_chance_bonus > 0.0 else ""
+	_add_stat_row("Crit chance", _percent(stats.crit_chance), crit_bonus)
+	_add_stat_row("Crit damage", "%.2f×" % stats.crit_damage, _bonus_suffix(Weaves.SEVERING_EDGE, ranks))
+	_add_stat_row("Skill damage", _percent(stats.skill_damage), _bonus_suffix(Weaves.CHARGED_THREAD, ranks))
+	_add_stat_row("Base attack reach", _percent(stats.base_attack_reach))
+	if ranks.has(Weaves.TIPPER) or ranks.has(Weaves.DRAWN_EDGE):
+		_add_stat_row("Tip damage", "+%s" % _percent(stats.tip_damage_bonus))
+	if ranks.has(Weaves.DRAWN_EDGE):
+		_add_stat_row("Drawn Edge", "%d / %d" % [stats.tip_chain, Weaves.DRAWN_EDGE_MAX_STACKS])
+	if ranks.has(Weaves.VENOM_THREAD):
+		_add_stat_row("Poison chance", Weaves.bonus_text(Weaves.VENOM_THREAD, ranks[Weaves.VENOM_THREAD]))
+		_add_stat_row("Poison damage", "%d per stack per tick" % Weaves.poison_tick_damage(ranks))
+	if ranks.has(Weaves.CREEPING_VENOM):
+		_add_stat_row("Poison spread chance", Weaves.bonus_text(Weaves.CREEPING_VENOM, ranks[Weaves.CREEPING_VENOM]))
+	_add_stat_row("Resistance", "%d  ·  %s reduction" % [stats.resistance, _percent(stats.mitigation)], _bonus_suffix(Weaves.TIGHT_WEAVE, ranks))
+	if ranks.has(Weaves.GUARDED_STEP):
+		var guard_status := "Ready on dash"
+		if stats.guarded_step_left > 0.0:
+			guard_status = "+%d Res.  ·  %.1fs left" % [stats.guarded_step_bonus, stats.guarded_step_left]
+		_add_stat_row("Guarded Step", guard_status)
+	if ranks.has(Weaves.MENDING_STITCH):
+		var mending_status := "%d/%d attacks" % [stats.mending_attacks, Weaves.MENDING_ATTACKS]
+		if stats.mending_cooldown_left > 0.0:
+			mending_status = "%.1fs cooldown" % stats.mending_cooldown_left
+		_add_stat_row("Mending Stitch", "%d HP  ·  %s" % [stats.mending_heal, mending_status])
 	_add_stat_row("Action points", "%d / %d" % [stats.ap.x, stats.ap.y])
 	_add_stat_row("AP recharge", _percent(stats.ap_recharge))
 	_add_stat_row("Momentum gain", _percent(stats.momentum_gain))
+	var move_bonus := "+%s" % _percent(stats.move_speed_bonus) if stats.move_speed_bonus > 0.0 else ""
+	_add_stat_row("Run speed", "%d px/s" % roundi(stats.move_speed), move_bonus)
+	_add_stat_row("Swim speed", "%d px/s" % roundi(stats.swim_speed), move_bonus)
+	if ranks.has(Weaves.REGROWTH):
+		var recovery := "%s max HP/s" % Weaves.bonus_text(Weaves.REGROWTH, ranks[Weaves.REGROWTH])
+		if stats.regrowth_wait_left > 0.0:
+			recovery += "  ·  %.1fs wait" % stats.regrowth_wait_left
+		_add_stat_row("Regrowth", recovery)
+	if ranks.has(Weaves.SECOND_BREATH):
+		_add_stat_row("Second Breath", _life_cooldown_text(stats.second_breath_cooldown_left))
+	if ranks.has(Weaves.THE_LAST_THREAD):
+		_add_stat_row("The Last Thread", _life_cooldown_text(stats.last_thread_cooldown_left))
 	if ranks.has(Weaves.WEIGHTLESS_EDGE):
 		_add_stat_row("Airborne damage", Weaves.bonus_text(Weaves.WEIGHTLESS_EDGE, ranks[Weaves.WEIGHTLESS_EDGE]))
 	if ranks.has(Weaves.WOVEN_MOMENTUM):
@@ -91,9 +130,13 @@ func _show_stats(stats: Dictionary) -> void:
 		_add_stat_row("Empowered hit", "%s  ·  %s" % [Weaves.bonus_text(Weaves.WOVEN_MOMENTUM, ranks[Weaves.WOVEN_MOMENTUM]), state])
 
 
+func _life_cooldown_text(seconds: float) -> String:
+	return "%ds cooldown" % ceili(seconds) if seconds > 0.0 else "Ready"
+
+
 func _add_stat_row(title: String, value: String, bonus := "") -> void:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 44.0
+	row.custom_minimum_size.y = 32.0
 	row.add_theme_constant_override("separation", 10)
 	_stat_rows.add_child(row)
 	var key := _add_label(row, title, 21, MUTED)
@@ -140,7 +183,7 @@ func _add_weave(id: StringName, rank: int) -> void:
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caption.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var detail := "%s %s" % [Weaves.bonus_text(id, rank), weave.effect]
-	var activation := Weaves.activation_text(id)
+	var activation := Weaves.activation_text(id, rank)
 	if not activation.is_empty():
 		detail += "\n" + activation
 	var title := "%s  ·  %s  ×%d" % [weave.name, rarity, rank]

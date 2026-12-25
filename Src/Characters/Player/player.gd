@@ -151,7 +151,7 @@ const ATTACK_PROFILE_AIR_SECOND := {
 
 @export_range(1, 6, 1) var max_action_points := 6:
 	set(value):
-		max_action_points = clampi(value, 1, 6)
+		max_action_points = clampi(value, 1, get_action_point_capacity_limit())
 		current_action_points = clampi(current_action_points, 0, max_action_points)
 		_sync_hud()
 		action_points_changed.emit(current_action_points, max_action_points)
@@ -166,7 +166,7 @@ const ATTACK_PROFILE_AIR_SECOND := {
 
 @export_range(0.0, 100.0, 1.0) var momentum := 0.0:
 	set(value):
-		momentum = clampf(value, 0.0, 100.0)
+		momentum = clampf(value, 0.0, _get_momentum_capacity())
 		_update_momentum_state()
 		_sync_hud()
 		_sync_flow_vfx_momentum()
@@ -498,7 +498,12 @@ var current_selector = null
 var is_wall_clinging: bool = false
 var wall_cling_timer: float = 0.0
 var has_wall_jumped: bool = false
-var air_jump_available: bool = true
+var air_jumps_remaining := 1
+var air_jump_available: bool:
+	get:
+		return air_jumps_remaining > 0
+	set(available):
+		air_jumps_remaining = get_air_jump_capacity() if available else 0
 var is_ledge_hanging := false
 var is_ledge_climbing := false
 var _ledge_direction := 0
@@ -819,11 +824,11 @@ func _physics_process(delta: float) -> void:
 
 	# Gravity + coyote time
 	if god_mode_enabled:
-		coyote_timer = coyote_time
+		coyote_timer = get_ground_jump_grace_time()
 		has_wall_jumped = false
 		air_jump_available = true
 	elif is_in_prototype_water():
-		coyote_timer = coyote_time
+		coyote_timer = get_ground_jump_grace_time()
 		has_wall_jumped = false
 		air_jump_available = true
 	elif not is_on_floor():
@@ -831,7 +836,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = min(velocity.y, max_fall_speed)
 		coyote_timer -= delta
 	else:
-		coyote_timer = coyote_time
+		coyote_timer = get_ground_jump_grace_time()
 		has_wall_jumped = false
 		air_jump_available = true
 
@@ -912,11 +917,11 @@ func _physics_process(delta: float) -> void:
 		elif current_gloves and current_gloves.has_method("jump_off_grapple") and current_gloves.jump_off_grapple():
 			pass
 		elif current_boots:
-			var air_jump_was_available := air_jump_available
+			var air_jumps_before_input := air_jumps_remaining
 			current_boots.handle_primary(delta, BaseEquipment.ActionState.PRESSED)
 			# A successful air jump may happen during the same ascent pose, so
 			# waiting for a body-animation change never restarts the live clip.
-			if air_jump_was_available and not air_jump_available and not is_attacking and live_3d_visual:
+			if air_jumps_remaining < air_jumps_before_input and not is_attacking and live_3d_visual:
 				live_3d_visual.play_gameplay_animation(&"Double_Jump")
 		if velocity.y < 0.0 and velocity.y < velocity_before_jump.y:
 			_play_flow_vfx_jump(velocity)
@@ -1928,12 +1933,17 @@ func _process_prototype_swim_movement(delta: float, horizontal_input: float) -> 
 	if _prototype_swim_exit_lock_timer > 0.0:
 		return
 	var input_direction := _get_swim_input_direction(horizontal_input)
-	var target := input_direction * lake_swim_speed
+	var cruise_speed := get_swim_cruise_speed()
+	var target := input_direction * cruise_speed
 	var rate := lake_swim_acceleration if input_direction.length_squared() > 0.001 else lake_swim_braking
 	# A dash or bulb may exceed cruise speed; shed that excess progressively.
-	if velocity.length() > lake_swim_speed + 30.0 and input_direction.dot(velocity) > 0.0:
+	if velocity.length() > cruise_speed + 30.0 and input_direction.dot(velocity) > 0.0:
 		rate = lake_swim_burst_resistance
 	velocity = velocity.move_toward(target, rate * delta)
+
+
+func get_swim_cruise_speed() -> float:
+	return lake_swim_speed
 
 
 func _get_swim_input_direction(horizontal_input: float) -> Vector2:
@@ -3953,6 +3963,9 @@ func set_action_points(current: int, maximum: int = max_action_points) -> void:
 	current_action_points = current
 	_ensure_action_point_timers()
 
+func get_action_point_capacity_limit() -> int:
+	return 6
+
 func spend_action_points(amount: int) -> bool:
 	if amount <= 0:
 		return true
@@ -4303,6 +4316,18 @@ func get_momentum_move_speed_multiplier() -> float:
 func get_momentum_jump_multiplier() -> float:
 	return _get_momentum_multiplier(momentum_jump_low, momentum_jump_mid, momentum_jump_high, momentum_jump_flow)
 
+func get_ground_jump_grace_time() -> float:
+	return coyote_time
+
+func get_air_jump_capacity() -> int:
+	return 1
+
+func consume_air_jump() -> void:
+	air_jumps_remaining = maxi(0, air_jumps_remaining - 1)
+
+func restore_air_jump() -> void:
+	air_jumps_remaining = mini(get_air_jump_capacity(), air_jumps_remaining + 1)
+
 func get_momentum_air_control_multiplier() -> float:
 	return _get_momentum_multiplier(momentum_air_control_low, momentum_air_control_mid, momentum_air_control_high, momentum_air_control_flow)
 
@@ -4313,16 +4338,12 @@ func get_momentum_grapple_pull_multiplier() -> float:
 	return _get_momentum_multiplier(momentum_grapple_pull_low, momentum_grapple_pull_mid, momentum_grapple_pull_high, momentum_grapple_pull_flow)
 
 func get_momentum_attack_speed_multiplier() -> float:
-	if _flow_state_active:
-		return momentum_attack_speed_flow
-	if momentum >= momentum_high_threshold:
+	if not _flow_state_active and momentum >= momentum_high_threshold:
 		return momentum_attack_speed_high
 	return _get_momentum_multiplier(momentum_attack_speed_low, momentum_attack_speed_mid, momentum_attack_speed_high, momentum_attack_speed_flow)
 
 func get_momentum_attack_damage_multiplier() -> float:
-	if _flow_state_active:
-		return momentum_attack_damage_flow
-	if momentum >= momentum_high_threshold:
+	if not _flow_state_active and momentum >= momentum_high_threshold:
 		return momentum_attack_damage_high
 	return _get_momentum_multiplier(
 		momentum_attack_damage_low,
@@ -4503,9 +4524,12 @@ func _change_momentum(amount: float) -> void:
 	if amount == 0.0:
 		return
 
-	momentum = clampf(momentum + amount, 0.0, 100.0)
+	momentum += amount
 	if momentum >= 100.0 and not _flow_state_active:
 		_enter_flow_state()
+
+func _get_momentum_capacity() -> float:
+	return 100.0
 
 func _enter_flow_state() -> void:
 	if _flow_state_active:
@@ -4667,7 +4691,10 @@ func _lose_momentum_from_damage(damage: DamageData) -> void:
 	var severity := maxf(1.0, float(damage.amount))
 	var resistance := _get_momentum_multiplier(momentum_decay_resistance_low, momentum_decay_resistance_mid, momentum_decay_resistance_high, momentum_decay_resistance_flow)
 	var loss := (momentum_damage_loss_per_damage * severity) + (momentum * momentum_damage_loss_current_scale * severity)
-	_change_momentum(-loss * (1.0 - clampf(resistance, 0.0, 0.9)))
+	_change_momentum(-loss * (1.0 - clampf(resistance, 0.0, 0.9)) * get_momentum_damage_loss_multiplier())
+
+func get_momentum_damage_loss_multiplier() -> float:
+	return 1.0
 
 func _get_momentum_multiplier(low_value: float, mid_value: float, high_value: float, flow_value: float) -> float:
 	if _flow_state_active:
@@ -4782,16 +4809,20 @@ func should_ignore_enemy_contact(_enemy: Node = null) -> bool:
 func set_grapple_strike_contact_guard(is_active: bool) -> void:
 	_grapple_strike_contact_guard = is_active
 
+func get_effective_resistance() -> int:
+	return player_stats.resistance if player_stats else 0
+
+
+func get_effective_resistance_mitigation() -> float:
+	return PlayerStats.get_resistance_mitigation_for(get_effective_resistance())
+
+
 func modify_incoming_health_damage(damage: DamageData) -> DamageData:
 	_last_incoming_hit_blocked = (
 		is_blocking and _is_damage_from_facing_side(damage)
 	)
 	var block_ratio := block_damage_taken_ratio if _last_incoming_hit_blocked else 1.0
-	var resistance_mitigation := (
-		player_stats.get_resistance_mitigation()
-		if player_stats and player_stats.resistance > 0
-		else 0.0
-	)
+	var resistance_mitigation := get_effective_resistance_mitigation()
 	if is_equal_approx(block_ratio, 1.0) and is_zero_approx(resistance_mitigation):
 		return damage
 	var modified := damage.duplicate_for_hit(

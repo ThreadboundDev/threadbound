@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Src/Tests/Roguelite/weave_offer.tscn" id="12_weave_offer"]
+[ext_resource type="Script" path="res://Src/Tests/Roguelite/spindle_timer.gd" id="13_spindle_timer"]
+[ext_resource type="FontFile" path="res://Assets/UI/Fonts/Almendra/Almendra-Bold.ttf" id="14_spindle_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_run_panel"]
+bg_color = Color(0.055, 0.085, 0.13, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.37, 0.51, 0.62, 0.78)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="RunHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SpindleTimer" type="Control" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -328.0
+offset_top = 24.0
+offset_right = -28.0
+offset_bottom = 150.0
+mouse_filter = 1
+accessibility_name = "Run timer"
+script = ExtResource("13_spindle_timer")
+
+[node name="Clock" type="Label" parent="SpindleTimer"]
+layout_mode = 0
+offset_left = 47.0
+offset_top = 8.0
+offset_right = 253.0
+offset_bottom = 78.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.941, 0.831, 1)
+theme_override_fonts/font = ExtResource("14_spindle_font")
+theme_override_font_sizes/font_size = 54
+text = "00:00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RunPanel" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -606.0
+offset_top = 166.0
+offset_right = -28.0
+offset_bottom = 293.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_run_panel")
+
+[node name="Margin" type="MarginContainer" parent="RunPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 12
+
+[node name="Rows" type="VBoxContainer" parent="RunPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Objective" type="Label" parent="RunPanel/Margin/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.94, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 27
+text = "Chamber of the First Weave"
+
+[node name="Stats" type="Label" parent="RunPanel/Margin/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.73, 0.86, 0.95, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Controls" type="Label" parent="RunPanel/Margin/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.62, 0.73, 0.84, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Weaves" type="Label" parent="RunPanel/Margin/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.76, 1)
+theme_override_font_sizes/font_size = 19
+text = "Y Weaves   •   EXP 0/8"
+autowrap_mode = 3
+
+[node name="WeaveListToggle" type="Button" parent="RunPanel/Margin/Rows"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+toggle_mode = true
+text = "Show Weaves"
+
+[node name="OwnedWeaves" type="Label" parent="RunPanel/Margin/Rows"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.76, 1)
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 3
+
+[node name="WeaveOffer" parent="." instance=ExtResource("12_weave_offer")]

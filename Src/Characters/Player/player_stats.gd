@@ -13,9 +13,7 @@ const STARTING_MOMENTUM_GENERATION_MULTIPLIER := 1.0
 const ENDGAME_MOMENTUM_GENERATION_TARGET := Vector2(1.3, 1.5)
 const STARTING_RESISTANCE := 0
 const ENDGAME_RESISTANCE_TARGET := Vector2i(60, 99)
-const MAX_RESISTANCE := 99.0
-const MAX_RESISTANCE_MITIGATION := 0.35
-const RESISTANCE_MITIGATION_EXPONENT := 0.78
+const RESISTANCE_HALF_DAMAGE := 100.0
 const DIMINISHING_RETURN_EARLY_WEIGHT := 1.0
 const DIMINISHING_RETURN_MID_WEIGHT := 0.55
 const DIMINISHING_RETURN_LATE_WEIGHT := 0.28
@@ -26,7 +24,7 @@ const DIMINISHING_RETURN_VERY_LATE_WEIGHT := 0.12
 @export_range(STARTING_SKILL_DAMAGE_MULTIPLIER, ENDGAME_SKILL_DAMAGE_TARGET.y, 0.01) var skill_damage_multiplier: float = STARTING_SKILL_DAMAGE_MULTIPLIER
 @export_range(STARTING_AP_RECHARGE_MULTIPLIER, ENDGAME_AP_RECHARGE_TARGET.y, 0.01) var action_point_recharge_multiplier: float = STARTING_AP_RECHARGE_MULTIPLIER
 @export_range(STARTING_MOMENTUM_GENERATION_MULTIPLIER, ENDGAME_MOMENTUM_GENERATION_TARGET.y, 0.01) var momentum_generation_multiplier: float = STARTING_MOMENTUM_GENERATION_MULTIPLIER
-@export_range(STARTING_RESISTANCE, ENDGAME_RESISTANCE_TARGET.y, 1) var resistance: int = STARTING_RESISTANCE
+@export_range(STARTING_RESISTANCE, ENDGAME_RESISTANCE_TARGET.y, 1, "or_greater") var resistance: int = STARTING_RESISTANCE
 @export_group("Upgrade Curve")
 @export_range(1, 99, 1) var early_upgrade_points := 4
 @export_range(1, 99, 1) var mid_upgrade_points := 6
@@ -36,7 +34,7 @@ const DIMINISHING_RETURN_VERY_LATE_WEIGHT := 0.12
 @export_range(0, 99, 1) var skill_damage_upgrade_points := 0
 @export_range(0, 99, 1) var ap_recharge_upgrade_points := 0
 @export_range(0, 99, 1) var momentum_generation_upgrade_points := 0
-@export_range(0, 99, 1) var resistance_upgrade_points := 0
+@export_range(0, 99, 1, "or_greater") var resistance_upgrade_points := 0
 @export var attack_windup: float = 0.045
 @export var attack_active_time: float = 0.095
 @export var attack_recovery: float = 0.12
@@ -90,7 +88,11 @@ func recalculate_upgrade_stats() -> void:
 	skill_damage_multiplier = lerpf(STARTING_SKILL_DAMAGE_MULTIPLIER, ENDGAME_SKILL_DAMAGE_TARGET.y, _get_upgrade_progress(skill_damage_upgrade_points))
 	action_point_recharge_multiplier = lerpf(STARTING_AP_RECHARGE_MULTIPLIER, ENDGAME_AP_RECHARGE_TARGET.y, _get_upgrade_progress(ap_recharge_upgrade_points))
 	momentum_generation_multiplier = lerpf(STARTING_MOMENTUM_GENERATION_MULTIPLIER, ENDGAME_MOMENTUM_GENERATION_TARGET.y, _get_upgrade_progress(momentum_generation_upgrade_points))
-	resistance = roundi(lerpf(float(STARTING_RESISTANCE), float(ENDGAME_RESISTANCE_TARGET.y), _get_upgrade_progress(resistance_upgrade_points)))
+	# Preserve existing upgrade values, then continue at one Resistance per point.
+	var target_points := _upgrade_target_points()
+	var progress := _get_upgrade_progress(mini(resistance_upgrade_points, target_points))
+	resistance = roundi(lerpf(float(STARTING_RESISTANCE), float(ENDGAME_RESISTANCE_TARGET.y), progress))
+	resistance += maxi(0, resistance_upgrade_points - target_points)
 
 func get_upgrade_points(stat_id: StringName) -> int:
 	match stat_id:
@@ -131,18 +133,20 @@ func get_next_stat_display_value(stat_id: StringName) -> String:
 	preview.apply_stat_upgrade(stat_id)
 	return preview.get_stat_display_value(stat_id)
 
+func _upgrade_target_points() -> int:
+	return early_upgrade_points + mid_upgrade_points + late_upgrade_points + 10
+
 func _get_upgrade_progress(points: int) -> float:
-	var target_points := early_upgrade_points + mid_upgrade_points + late_upgrade_points + 10
+	var target_points := _upgrade_target_points()
 	var target_total := maxf(0.001, get_diminishing_return_total(target_points))
 	return clampf(get_diminishing_return_total(points) / target_total, 0.0, 1.0)
 
 func get_resistance_mitigation() -> float:
-	if resistance <= 0:
+	return get_resistance_mitigation_for(resistance)
+
+
+static func get_resistance_mitigation_for(points: int) -> float:
+	if points <= 0:
 		return 0.0
 
-	var resistance_ratio := clampf(float(resistance) / MAX_RESISTANCE, 0.0, 1.0)
-	return clampf(
-		MAX_RESISTANCE_MITIGATION * pow(resistance_ratio, RESISTANCE_MITIGATION_EXPONENT),
-		0.0,
-		MAX_RESISTANCE_MITIGATION
-	)
+	return float(points) / (float(points) + RESISTANCE_HALF_DAMAGE)

@@ -49,6 +49,7 @@ const LOWER_BODY_BONES: Array[StringName] = [
 @export var model_scene: PackedScene = MODEL
 @export var viewport_size := Vector2i(1600, 1200)
 @export var display_scale := Vector2(0.25, 0.25)
+@export_range(0.0, 12.0, 0.5) var ground_contact_inset := 0.0
 @export var camera_size := 2.8
 @export var object_outline_width := 2.0
 @export var material_colored_outline := false
@@ -83,6 +84,10 @@ var _skeleton: Skeleton3D
 var _pelvis_index := -1
 var _left_upper_arm_index := -1
 var _left_hand_index := -1
+var _shield_plant_thrust := -1.0
+var _right_upper_arm_index := -1
+var _right_hand_index := -1
+var _rising_slash_angle := NAN
 var _pelvis_rest_y := 0.0
 var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
@@ -185,7 +190,12 @@ func _process(delta: float) -> void:
 		if wet != (_logical_animation == &"Water_Dash"):
 			play_gameplay_animation(&"Dash")
 	_display.flip_h = facing < 0
-	_display.offset = Vector2(0, -127.5 / display_scale.y) if _player.is_in_prototype_water() else _land_display_offset
+	var display_offset := _land_display_offset
+	if _player.is_in_prototype_water():
+		display_offset = Vector2(0, -127.5 / display_scale.y)
+	elif _player.is_on_floor():
+		display_offset.y += ground_contact_inset / display_scale.y
+	_display.offset = display_offset
 	_sync_special_medium()
 	if _air_slash_active and (not _player.is_attacking or not _player.current_attack_uses_air_double):
 		_air_slash_active = false
@@ -203,6 +213,8 @@ func _process(delta: float) -> void:
 	_apply_grapple_aim_override()
 	_apply_idle_sword_clearance(delta)
 	_apply_run_sword_arm_motion()
+	_apply_shield_plant_thrust()
+	_apply_rising_slash_sword()
 	_seat_master_wrists()
 	if _skeleton and _pelvis_index >= 0:
 		var pelvis_displacement := (
@@ -493,6 +505,43 @@ func play_block_impact(crouched: bool) -> void:
 	)
 
 
+func play_shield_plant_pose(releasing: bool) -> void:
+	_cancel_upper_body_overlay()
+	_logical_animation = &"Shield_Plant_Release" if releasing else &"Shield_Plant"
+	if releasing:
+		_play_action(&"crouch_block_idle_1", &"", 0.0, true, 1.0, 0.06)
+		set_shield_plant_thrust(0.0)
+	else:
+		var enter_speed := get_action_duration(&"crouch_block_1") / (0.12 * base_playback_speed)
+		_play_action(&"crouch_block_1", &"crouch_block_idle_1", 0.0, true, enter_speed, 0.04)
+		set_shield_plant_thrust(-1.0)
+
+
+func set_shield_plant_thrust(progress: float) -> void:
+	_shield_plant_thrust = progress
+
+
+func _apply_shield_plant_thrust() -> void:
+	if _shield_plant_thrust < 0.0 or _left_upper_arm_index < 0 or _left_hand_index < 0:
+		return
+	# Wind back, drive the shield through the impact beat, then return to guard.
+	# Camera right is the forward side of the rig before its 2D display is mirrored.
+	var phase := _shield_plant_thrust
+	var reach := -0.11 * sin(clampf(phase / 0.20, 0.0, 1.0) * PI * 0.5)
+	if phase > 0.20:
+		reach = lerpf(-0.11, 0.32, smoothstep(0.20, 0.35, phase))
+	if phase > 0.48:
+		reach = 0.32 * (1.0 - smoothstep(0.48, 1.0, phase))
+	var shoulder := _skeleton.get_bone_global_pose(_left_upper_arm_index)
+	var shoulder_to_hand := _skeleton.get_bone_global_pose(_left_hand_index).origin - shoulder.origin
+	var forward := (_skeleton.global_basis.inverse() * _camera.global_basis.x).normalized()
+	var target := shoulder_to_hand + forward * reach + Vector3.UP * maxf(reach, 0.0) * 0.24
+	if shoulder_to_hand.length_squared() > 0.001 and target.length_squared() > 0.001:
+		var rotation := Quaternion(shoulder_to_hand.normalized(), target.normalized())
+		shoulder.basis = Basis(rotation) * shoulder.basis
+		_skeleton.set_bone_global_pose_override(_left_upper_arm_index, shoulder, 1.0, true)
+
+
 func play_hurt(heavy: bool, crouched: bool) -> void:
 	_cancel_upper_body_overlay()
 	_logical_animation = &"Hurt"
@@ -542,6 +591,45 @@ func play_air_attack(playback_speed: float) -> float:
 	# Authored clips are already timed at 30fps; don't apply locomotion speed.
 	_play_action(action, &"", 0.0, true, playback_speed / base_playback_speed, 0.01 if action in [&"air_attack_up", &"air_attack_down"] else 0.04)
 	return get_action_duration(action) / maxf(playback_speed, 0.01)
+
+
+func play_rising_slash(duration: float) -> void:
+	_cancel_upper_body_overlay()
+	_logical_animation = &"Rising_Slash"
+	_idle_elapsed = 0.0
+	var rate := get_action_duration(&"air_attack_up") / maxf(duration * base_playback_speed, 0.01)
+	# Reuse the aerial weight shift and drive the sword arm through its own sweep.
+	_play_action(&"air_attack_up", &"", 0.0, true, rate, 0.02)
+
+
+func set_rising_slash_angle(angle: float) -> void:
+	_rising_slash_angle = angle
+
+
+func _apply_rising_slash_sword() -> void:
+	if is_nan(_rising_slash_angle) or _right_upper_arm_index < 0 or _right_hand_index < 0:
+		return
+	var camera_plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
+	var shoulder := _skeleton.get_bone_global_pose(_right_upper_arm_index)
+	var offset := _skeleton.get_bone_global_pose(_right_hand_index).origin - shoulder.origin
+	# Chamber with the hand by the knee, then let the wrist carry the blade
+	# farther overhead than the arm itself at the top of the sweep.
+	var hand_angle := clampf(_rising_slash_angle * 0.64 + 0.07, -1.0, 1.08)
+	var reach := camera_plane.x * cos(hand_angle) - camera_plane.y * sin(hand_angle)
+	var depth := camera_plane.z * offset.dot(camera_plane.z)
+	var hand_target := reach * (offset - depth).length() + depth
+	if offset.length_squared() < 0.001 or hand_target.length_squared() < 0.001:
+		return
+	shoulder.basis = Basis(Quaternion(offset.normalized(), hand_target.normalized())) * shoulder.basis
+	_skeleton.set_bone_global_pose_override(_right_upper_arm_index, shoulder, 1.0, true)
+	var blade := _get_blade_model_points()
+	if blade.size() != 2:
+		return
+	var hand := _skeleton.get_bone_global_pose(_right_hand_index)
+	var blade_axis := (_skeleton.global_basis.inverse() * (blade[1] - blade[0])).normalized()
+	var blade_target := camera_plane.x * cos(_rising_slash_angle) - camera_plane.y * sin(_rising_slash_angle)
+	hand.basis = Basis(Quaternion(blade_axis, blade_target.normalized())) * hand.basis
+	_skeleton.set_bone_global_pose_override(_right_hand_index, hand, 1.0, true)
 
 
 func _apply_water_attack_blend(delta: float) -> void:
@@ -614,7 +702,18 @@ func get_grapple_origin_player_offset() -> Vector2:
 		var equipment_origin := equipment_visuals.get_grapple_origin()
 		if equipment_origin.is_finite():
 			hand_world = equipment_origin
-	var viewport_point := _camera.unproject_position(hand_world)
+	return _project_attachment_to_player(hand_world)
+
+
+func get_shield_plant_offset() -> Vector2:
+	if not _skeleton or _left_hand_index < 0 or not _camera or not _display:
+		return Vector2.INF
+	var hand := _skeleton.get_bone_global_pose(_left_hand_index).origin
+	return _project_attachment_to_player(_skeleton.to_global(hand))
+
+
+func _project_attachment_to_player(world_point: Vector3) -> Vector2:
+	var viewport_point := _camera.unproject_position(world_point)
 	var sprite_point := (
 		viewport_point
 		- Vector2(_viewport.size) * 0.5
@@ -665,6 +764,52 @@ func get_action_duration(action_name: StringName) -> float:
 
 func get_current_action_position() -> float:
 	return _animation_player.current_animation_position if _animation_player else 0.0
+
+
+func sample_attack_pose(position_seconds: float) -> void:
+	_animation_player.pause()
+	_animation_player.seek(position_seconds, true)
+
+
+func replay_attack_as_echo(poses: Vector3, windup: float, recovery: float, hit_delay: float) -> void:
+	if not is_instance_valid(_display) or not _animation_player or _animation_player.current_animation == &"":
+		return
+
+	# Use the equipped model and rig in an isolated viewport. Only the replay
+	# pose is animated, so movement and equipment on the live player stay independent.
+	var animation_path := _viewport.get_path_to(_animation_player)
+	var viewport := _viewport.duplicate(0) as SubViewport
+	var replay := viewport.get_node(animation_path) as AnimationPlayer
+	viewport.size = _viewport.size / 2
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	replay.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+
+	var echo := Sprite2D.new()
+	echo.name = "EchoStrikeReplay"
+	echo.top_level = true
+	echo.z_as_relative = false
+	echo.z_index = _player.z_index - 1
+	echo.transform = _display.global_transform.scaled_local(Vector2(2.0, 2.0))
+	echo.offset = _display.offset * 0.5
+	echo.flip_h = _display.flip_h
+	echo.texture_filter = _display.texture_filter
+	echo.modulate = Color(0.90, 0.94, 1.0, 0.5)
+	echo.hide()
+	echo.add_child(viewport)
+	_player.add_child(echo, true)
+	echo.reset_physics_interpolation()
+	echo.texture = viewport.get_texture()
+	replay.play(_animation_player.current_animation, 0.0)
+	replay.seek(poses.x, true)
+
+	var playback := echo.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	playback.tween_interval(hit_delay - windup)
+	playback.tween_callback(echo.show)
+	playback.tween_method(func(time: float) -> void: replay.seek(time, true), poses.x, poses.y, windup)
+	playback.tween_method(func(time: float) -> void: replay.seek(time, true), poses.y, poses.z, recovery)
+	playback.tween_property(echo, "modulate:a", 0.0, 0.09)
+	playback.tween_callback(echo.queue_free)
 
 
 func get_current_action_frame_30fps() -> int:
@@ -859,6 +1004,8 @@ func _build_viewport() -> void:
 		_pelvis_index = _skeleton.find_bone("pelvis")
 		_left_upper_arm_index = _skeleton.find_bone("upper_arm.L")
 		_left_hand_index = _skeleton.find_bone("hand.L")
+		_right_upper_arm_index = _skeleton.find_bone("upper_arm.R")
+		_right_hand_index = _skeleton.find_bone("hand.R")
 		if _pelvis_index >= 0:
 			_pelvis_rest_y = _skeleton.get_bone_global_rest(_pelvis_index).origin.y
 		# Heel and toe contact points are on the model's authored ground plane.
@@ -1156,7 +1303,8 @@ func _on_sword_contact(hurtbox: HurtboxComponent, _damage: DamageData) -> void:
 		return
 	# Hit confirmation comes from the existing hitbox. Place the burst on the
 	# target's nearest collision bounds, rather than on a staged swing frame.
-	var blade := _get_blade_world_points()
+	var added_reach: float = _player.get_sword_sweep_state().get("added_reach", 0.0)
+	var blade := _get_blade_world_points(added_reach)
 	var point := hurtbox.global_position
 	if blade.size() == 2:
 		for shape: CollisionShape2D in hurtbox.find_children("*","CollisionShape2D",true,false):
@@ -1178,7 +1326,8 @@ func _update_sword_smears(delta: float) -> void:
 		_thread_sweep.clear_trail()
 	_sweep_phase = phase
 	_sweep_facing = facing
-	_thread_sweep.advance(delta,filled and phase >= 0.0 and phase <= 1.0,_get_blade_world_points(),int(data.get("style",0)),phase)
+	var blade := _get_blade_world_points(float(data.get("added_reach", 0.0)))
+	_thread_sweep.advance(delta,filled and phase >= 0.0 and phase <= 1.0,blade,int(data.get("style",0)),phase)
 	if not sword_smear_enabled or data.is_empty():
 		_sword_sweep.clear()
 		return
@@ -1193,7 +1342,7 @@ func _update_sword_smears(delta: float) -> void:
 		sweep_radius *= spin_vfx_scale
 	_sword_sweep.set_sweep(data.phase, sweep_radius, data.arc,
 		sweep_pose, channels, data.reverse,
-		_get_blade_world_points(), data.style)
+		blade, data.style)
 	if filled:
 		_sword_sweep.hide()
 	if data.style == 2 and _player.is_on_floor():
@@ -1202,7 +1351,7 @@ func _update_sword_smears(delta: float) -> void:
 		_sword_sweep.align_ground(feet.y)
 
 
-func _get_blade_world_points() -> PackedVector2Array:
+func _get_blade_world_points(added_reach := 0.0) -> PackedVector2Array:
 	if not _sword_mesh or not _skeleton:
 		return PackedVector2Array()
 	var points := PackedVector2Array()
@@ -1211,6 +1360,8 @@ func _get_blade_world_points() -> PackedVector2Array:
 		if _display.flip_h:
 			pixel.x = -pixel.x
 		points.append(_display.to_global(pixel))
+	if points.size() == 2 and added_reach > 0.0:
+		points[1] += points[0].direction_to(points[1]) * added_reach
 	return points
 
 

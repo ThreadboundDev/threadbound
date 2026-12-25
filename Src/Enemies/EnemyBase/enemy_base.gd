@@ -35,6 +35,8 @@ const THREAD_KNOT_PICKUP_SCENE := preload("res://Src/Pickups/thread_knot_pickup.
 
 var target: Node2D = null
 var facing: int = -1
+var attack_sound_gain_db := 0.0
+var attack_sound_pitch_variation := -1.0
 var is_dead := false
 var home_position := Vector2.ZERO
 var _target_speed := 0.0
@@ -171,6 +173,10 @@ func chase_target(_delta: float) -> void:
 
 func can_attack() -> bool:
 	return _attack_cooldown_timer <= 0.0 and not is_dead
+
+
+func play_attack_sound(id: StringName) -> AudioStreamPlayer:
+	return AudioManager.play_sfx(id, attack_sound_gain_db, attack_sound_pitch_variation)
 
 func start_attack_cooldown(multiplier: float = 1.0) -> void:
 	if not stats:
@@ -539,6 +545,8 @@ func modify_incoming_health_damage(damage: DamageData) -> DamageData:
 	return modified
 
 func _on_damaged(damage: DamageData) -> void:
+	if damage.is_damage_over_time():
+		return
 	AudioManager.play_sfx(&"enemy_hit")
 
 	if hit_flash:
@@ -569,7 +577,8 @@ func _on_damaged(damage: DamageData) -> void:
 			* stats.incoming_knockback_multiplier
 		)
 
-	velocity = knockback
+	if not damage.suppress_knockback:
+		velocity = knockback
 	_play_hurt_visual_recoil(damage)
 	start_attack_cooldown(0.45)
 	_pending_hurt_duration = (
