@@ -121,19 +121,19 @@ const VIOLET_WAKE_DAMAGE_FRACTION := 0.50
 const WEAVES := {
 	REINFORCED_THREAD: {
 		"name": "Reinforced Thread", "rarity": Rarity.COMMON, "first": 0.05, "per_rank": 0.05,
-		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/Icons/reinforced_thread.tres"),
 	},
 	FOLLOW_THROUGH: {
 		"name": "Follow Through", "rarity": Rarity.RARE, "first": 0.40, "per_rank": 0.20,
-		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/Icons/follow_through.tres"),
 	},
 	FIRST_AND_FINAL_CUT: {
 		"name": "First and Final Cut", "rarity": Rarity.EPIC, "first": 0.35, "per_rank": 0.10,
-		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/Icons/first_and_final_cut.tres"),
 	},
 	ECHO_STRIKE: {
 		"name": "Echo Strike", "rarity": Rarity.LEGENDARY, "first": 0.40, "per_rank": 0.0, "max_rank": 1,
-		"effect": "of the swing's base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "of the swing's base attack damage", "icon": preload("res://Assets/UI/WeaveMenu/Icons/echo_strike.tres"),
 	},
 	LONG_EDGE: {
 		"name": "Long Edge", "rarity": Rarity.COMMON, "first": 0.08, "per_rank": 0.08, "max_rank": 5,
@@ -153,219 +153,219 @@ const WEAVES := {
 	},
 	QUICK_STITCH: {
 		"name": "Quick Stitch", "rarity": Rarity.COMMON, "first": 0.08, "per_rank": 0.08,
-		"effect": "attack speed", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "attack speed", "icon": preload("res://Assets/UI/WeaveMenu/Icons/quick_stitch.tres"),
 	},
 	VITAL_THREAD: {
 		"name": "Vital Thread", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
-		"effect": "maximum health", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+		"effect": "maximum health", "icon": preload("res://Assets/UI/WeaveMenu/Icons/vital_thread.tres"),
 	},
 	WEIGHTLESS_EDGE: {
 		"name": "Weightless Edge", "rarity": Rarity.RARE, "first": 0.15, "per_rank": 0.10,
-		"effect": "damage while airborne", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "damage while airborne", "icon": preload("res://Assets/UI/WeaveMenu/Icons/weightless_edge.tres"),
 	},
 	WOVEN_MOMENTUM: {
 		"name": "Woven Momentum", "rarity": Rarity.EPIC, "first": 0.60, "per_rank": 0.30,
-		"effect": "damage on your next enemy hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "damage on your next enemy hit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/woven_momentum.tres"),
 	},
 	KEEN_STITCH: {
 		"name": "Keen Stitch", "rarity": Rarity.COMMON, "first": 0.05, "per_rank": 0.05,
-		"effect": "crit chance (percentage points)", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "crit chance (percentage points)", "icon": preload("res://Assets/UI/WeaveMenu/Icons/keen_stitch.tres"),
 	},
 	SEVERING_EDGE: {
 		"name": "Severing Edge", "rarity": Rarity.RARE, "first": 0.10, "per_rank": 0.10, "max_rank": 10,
-		"effect": "crit damage multiplier", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "crit damage multiplier", "icon": preload("res://Assets/UI/WeaveMenu/Icons/severing_edge.tres"),
 	},
 	GATHERING_TEMPO: {
 		"name": "Gathering Tempo", "rarity": Rarity.RARE, "first": 0.15, "per_rank": 0.10,
-		"effect": "attack speed after a crit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "attack speed after a crit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/gathering_tempo.tres"),
 	},
 	PERFECT_SEVERANCE: {
 		"name": "Perfect Severance", "rarity": Rarity.LEGENDARY, "first": 0.25, "per_rank": 0.0, "max_rank": 1,
-		"effect": "crit chance and unlocks orange overcrits", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "crit chance and unlocks orange overcrits", "icon": preload("res://Assets/UI/WeaveMenu/Icons/perfect_severance.tres"),
 	},
 	CERTAIN_CUT: {
 		"name": "Certain Cut", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05, "max_rank": 5,
-		"effect": "of the remaining gap to 100% crit chance closed on a non-crit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "of the remaining gap to 100% crit chance closed on a non-crit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/certain_cut.tres"),
 	},
 	UNRAVELING: {
 		"name": "Unraveling", "rarity": Rarity.LEGENDARY, "first": 0.50, "per_rank": 0.25, "max_rank": 3,
-		"effect": "chance to burst on crit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "chance to burst on crit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/unraveling.tres"),
 	},
 	TIGHT_WEAVE: {
 		"name": "Tight Weave", "rarity": Rarity.COMMON, "first": 10.0, "per_rank": 10.0,
-		"effect": "Resistance", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+		"effect": "Resistance", "icon": preload("res://Assets/UI/WeaveMenu/Icons/tight_weave.tres"),
 	},
 	STEADY_GUARD: {
 		"name": "Steady Guard", "rarity": Rarity.RARE, "first": 12.0, "per_rank": -2.0, "max_rank": 4,
-		"effect": "to recharge a full hit absorb", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+		"effect": "to recharge a full hit absorb", "icon": preload("res://Assets/UI/WeaveMenu/Icons/steady_guard.tres"),
 	},
 	STAYING_POWER: {
 		"name": "Staying Power", "rarity": Rarity.EPIC, "first": 25.0, "per_rank": 10.0,
-		"effect": "Resistance after taking damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+		"effect": "Resistance after taking damage", "icon": preload("res://Assets/UI/WeaveMenu/Icons/staying_power.tres"),
 	},
 	IRON_WEAVE: {
 		"name": "Iron Weave", "rarity": Rarity.LEGENDARY, "first": 3.0, "per_rank": 0.0, "max_rank": 1,
-		"effect": "of Brace on hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+		"effect": "of Brace on hit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/iron_weave.tres"),
 	},
 	MENDING_STITCH: {
 		"name": "Mending Stitch", "rarity": Rarity.RARE, "first": 0.015, "per_rank": 0.01,
-		"effect": "of max HP restored", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+		"effect": "of max HP restored", "icon": preload("res://Assets/UI/WeaveMenu/Icons/mending_stitch.tres"),
 	},
 	GUARDED_STEP: {
 		"name": "Guarded Step", "rarity": Rarity.RARE, "first": 20.0, "per_rank": 10.0,
-		"effect": "Resistance after a dash", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+		"effect": "Resistance after a dash", "icon": preload("res://Assets/UI/WeaveMenu/Icons/guarded_step.tres"),
 	},
 	SWIFT_FORM: {
 		"name": "Swift Form", "rarity": Rarity.RARE, "first": 0.15, "per_rank": 0.05, "max_rank": 5,
-		"effect": "windup and recovery time", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "windup and recovery time", "icon": preload("res://Assets/UI/WeaveMenu/Icons/swift_form.tres"),
 	},
 	ACCELERANDO: {
 		"name": "Accelerando", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05, "max_rank": 5,
-		"effect": "attack speed after each landed combo strike", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "attack speed after each landed combo strike", "icon": preload("res://Assets/UI/WeaveMenu/Icons/accelerando.tres"),
 	},
 	UNBROKEN_CHAIN: {
 		"name": "Unbroken Chain", "rarity": Rarity.LEGENDARY, "first": 0.0, "per_rank": 0.0, "max_rank": 1,
-		"effect": "follow-up after a landed finisher", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "follow-up after a landed finisher", "icon": preload("res://Assets/UI/WeaveMenu/Icons/unbroken_chain.tres"),
 	},
 	SILKEN_STEP: {
 		"name": "Silken Step", "rarity": Rarity.COMMON, "first": 0.05, "per_rank": 0.05,
-		"effect": "move speed", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "move speed", "icon": preload("res://Assets/UI/WeaveMenu/Icons/silken_step.tres"),
 	},
 	BOB_AND_WEAVE: {
 		"name": "Bob and Weave", "rarity": Rarity.RARE, "first": 0.15, "per_rank": 0.05,
-		"effect": "move speed after a landed attack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "move speed after a landed attack", "icon": preload("res://Assets/UI/WeaveMenu/Icons/bob_and_weave.tres"),
 	},
 	SLIPSTREAM: {
 		"name": "Slipstream", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05,
-		"effect": "move speed while moving continuously", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "move speed while moving continuously", "icon": preload("res://Assets/UI/WeaveMenu/Icons/slipstream.tres"),
 	},
 	THREAD_THE_NEEDLE: {
 		"name": "Thread the Needle", "rarity": Rarity.LEGENDARY, "first": 0.60, "per_rank": 0.0, "max_rank": 1,
-		"effect": "move speed after moving close to an enemy", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "move speed after moving close to an enemy", "icon": preload("res://Assets/UI/WeaveMenu/Icons/thread_the_needle.tres"),
 	},
 	REGROWTH: {
 		"name": "Regrowth", "rarity": Rarity.RARE, "first": 0.01, "per_rank": 0.005,
-		"effect": "of max HP restored per second", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+		"effect": "of max HP restored per second", "icon": preload("res://Assets/UI/WeaveMenu/Icons/regrowth.tres"),
 	},
 	SECOND_BREATH: {
 		"name": "Second Breath", "rarity": Rarity.EPIC, "first": 0.20, "per_rank": 0.05, "max_rank": 3,
-		"effect": "of max HP restored in an emergency", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+		"effect": "of max HP restored in an emergency", "icon": preload("res://Assets/UI/WeaveMenu/Icons/second_breath.tres"),
 	},
 	THE_LAST_THREAD: {
 		"name": "The Last Thread", "rarity": Rarity.LEGENDARY, "first": 0.30, "per_rank": 0.0, "max_rank": 1,
-		"effect": "of max HP after surviving a fatal hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_health.png"),
+		"effect": "of max HP after surviving a fatal hit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/the_last_thread.tres"),
 	},
 	HIGH_STITCH: {
 		"name": "High Stitch", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
-		"effect": "ground jump height", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "ground jump height", "icon": preload("res://Assets/UI/WeaveMenu/Icons/high_stitch.tres"),
 	},
 	LATE_LIFT: {
 		"name": "Late Lift", "rarity": Rarity.RARE, "first": 0.08, "per_rank": 0.02, "max_rank": 5,
-		"effect": "to jump after leaving a ledge", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "to jump after leaving a ledge", "icon": preload("res://Assets/UI/WeaveMenu/Icons/late_lift.tres"),
 	},
 	SPARE_STEP: {
 		"name": "Spare Step", "rarity": Rarity.EPIC, "first": 1.0, "per_rank": 1.0,
-		"effect": "air jump capacity", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "air jump capacity", "icon": preload("res://Assets/UI/WeaveMenu/Icons/spare_step.tres"),
 	},
 	OPEN_SKY: {
 		"name": "Open Sky", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
-		"effect": "air jump restored per airborne hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "air jump restored per airborne hit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/open_sky.tres"),
 	},
 	LONG_STEP: {
 		"name": "Long Step", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
-		"effect": "roll distance", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "roll distance", "icon": preload("res://Assets/UI/WeaveMenu/Icons/long_step.tres"),
 	},
 	QUICK_RESET: {
 		"name": "Quick Reset", "rarity": Rarity.RARE, "first": 0.20, "per_rank": 0.05, "max_rank": 3,
-		"effect": "roll cooldown", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "roll cooldown", "icon": preload("res://Assets/UI/WeaveMenu/Icons/quick_reset.tres"),
 	},
 	EVASIVE_STITCH: {
 		"name": "Evasive Stitch", "rarity": Rarity.EPIC, "first": 0.10, "per_rank": 0.02, "max_rank": 3,
-		"effect": "roll invulnerability", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+		"effect": "roll invulnerability", "icon": preload("res://Assets/UI/WeaveMenu/Icons/evasive_stitch.tres"),
 	},
 	BREAKTHROUGH: {
 		"name": "Breakthrough", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
-		"effect": "free follow-up roll after a dodge", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "free follow-up roll after a dodge", "icon": preload("res://Assets/UI/WeaveMenu/Icons/breakthrough.tres"),
 	},
 	CHARGED_THREAD: {
 		"name": "Charged Thread", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
-		"effect": "skill damage", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "skill damage", "icon": preload("res://Assets/UI/WeaveMenu/Icons/charged_thread.tres"),
 	},
 	WIDE_WEAVE: {
 		"name": "Wide Weave", "rarity": Rarity.RARE, "first": 0.25, "per_rank": 0.10,
-		"effect": "skill damage to additional targets", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "skill damage to additional targets", "icon": preload("res://Assets/UI/WeaveMenu/Icons/wide_weave.tres"),
 	},
 	OVERRUN: {
 		"name": "Overrun", "rarity": Rarity.EPIC, "first": 0.50, "per_rank": 0.10, "max_rank": 6,
-		"effect": "of the killing hit can carry over", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "of the killing hit can carry over", "icon": preload("res://Assets/UI/WeaveMenu/Icons/overrun.tres"),
 	},
 	CROSS_STITCH: {
 		"name": "Cross Stitch", "rarity": Rarity.LEGENDARY, "first": 0.60, "per_rank": 0.0, "max_rank": 1,
-		"effect": "of the next skill hit along the thread", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "of the next skill hit along the thread", "icon": preload("res://Assets/UI/WeaveMenu/Icons/cross_stitch.tres"),
 	},
 	STEADY_CURRENT: {
 		"name": "Steady Current", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
-		"effect": "AP recharge rate", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "AP recharge rate", "icon": preload("res://Assets/UI/WeaveMenu/Icons/steady_current.tres"),
 	},
 	DEEP_RESERVE: {
 		"name": "Deep Reserve", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
-		"effect": "maximum AP", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "maximum AP", "icon": preload("res://Assets/UI/WeaveMenu/Icons/deep_reserve.tres"),
 	},
 	EFFICIENT_STITCH: {
 		"name": "Efficient Stitch", "rarity": Rarity.EPIC, "first": 0.25, "per_rank": 0.25,
-		"effect": "AP refund per paid action", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "AP refund per paid action", "icon": preload("res://Assets/UI/WeaveMenu/Icons/efficient_stitch.tres"),
 	},
 	OPEN_SPOOL: {
 		"name": "Open Spool", "rarity": Rarity.LEGENDARY, "first": 3.0, "per_rank": 0.0, "max_rank": 1,
-		"effect": "of free AP actions", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_ap_recharge.png"),
+		"effect": "of free AP actions", "icon": preload("res://Assets/UI/WeaveMenu/Icons/open_spool.tres"),
 	},
 	RISING_THREAD: {
 		"name": "Rising Thread", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10,
-		"effect": "Momentum gain", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "Momentum gain", "icon": preload("res://Assets/UI/WeaveMenu/Icons/rising_thread.tres"),
 	},
 	STEADFAST: {
 		"name": "Steadfast", "rarity": Rarity.RARE, "first": 0.25, "per_rank": 0.10, "max_rank": 5,
-		"effect": "Momentum lost when hit", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_resistance.png"),
+		"effect": "Momentum lost when hit", "icon": preload("res://Assets/UI/WeaveMenu/Icons/steadfast.tres"),
 	},
 	SECOND_WIND: {
 		"name": "Second Wind", "rarity": Rarity.EPIC, "first": 0.50, "per_rank": 0.10, "max_rank": 4,
-		"effect": "of lost Momentum recovered", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "of lost Momentum recovered", "icon": preload("res://Assets/UI/WeaveMenu/Icons/second_wind.tres"),
 	},
 	OVERFLOW: {
 		"name": "Overflow", "rarity": Rarity.LEGENDARY, "first": 25.0, "per_rank": 0.0, "max_rank": 1,
-		"effect": "Momentum and capacity on entering Flow", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_momentum.png"),
+		"effect": "Momentum and capacity on entering Flow", "icon": preload("res://Assets/UI/WeaveMenu/Icons/overflow.tres"),
 	},
 	DRAW_BLOOD: {
 		"name": "Draw Blood", "rarity": Rarity.COMMON, "first": 0.10, "per_rank": 0.10, "max_rank": 10,
-		"effect": "chance to apply Bleed", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "chance to apply Bleed", "icon": preload("res://Assets/UI/WeaveMenu/Icons/draw_blood.tres"),
 	},
 	LINGERING_CUT: {
 		"name": "Lingering Cut", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
-		"effect": "extra ticks per Bleed stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "extra ticks per Bleed stack", "icon": preload("res://Assets/UI/WeaveMenu/Icons/lingering_cut.tres"),
 	},
 	OPEN_WOUND: {
 		"name": "Open Wound", "rarity": Rarity.EPIC, "first": 1.0, "per_rank": 1.0,
-		"effect": "base tick speed per five active Bleed stacks", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "base tick speed per five active Bleed stacks", "icon": preload("res://Assets/UI/WeaveMenu/Icons/open_wound.tres"),
 	},
 	BLOOD_DEBT: {
 		"name": "Blood Debt", "rarity": Rarity.LEGENDARY, "first": 1.0, "per_rank": 0.0, "max_rank": 1,
-		"effect": "when remaining Bleed damage is lethal", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_attack.png"),
+		"effect": "when remaining Bleed damage is lethal", "icon": preload("res://Assets/UI/WeaveMenu/Icons/blood_debt.tres"),
 	},
 	VENOM_THREAD: {
 		"name": "Venom Thread", "rarity": Rarity.COMMON, "first": 0.20, "per_rank": 0.20, "max_rank": 5,
-		"effect": "chance to apply Poison", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "chance to apply Poison", "icon": preload("res://Assets/UI/WeaveMenu/Icons/venom_thread.tres"),
 	},
 	POTENT_STITCH: {
 		"name": "Potent Stitch", "rarity": Rarity.RARE, "first": 1.0, "per_rank": 1.0,
-		"effect": "Poison damage per stack per tick", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "Poison damage per stack per tick", "icon": preload("res://Assets/UI/WeaveMenu/Icons/potent_stitch.tres"),
 	},
 	CREEPING_VENOM: {
 		"name": "Creeping Venom", "rarity": Rarity.EPIC, "first": 0.25, "per_rank": 0.05, "max_rank": 6,
-		"effect": "chance to spread a Poison stack", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "chance to spread a Poison stack", "icon": preload("res://Assets/UI/WeaveMenu/Icons/creeping_venom.tres"),
 	},
 	VIOLET_WAKE: {
 		"name": "Violet Wake", "rarity": Rarity.LEGENDARY, "first": VIOLET_WAKE_DAMAGE_FRACTION, "per_rank": 0.0, "max_rank": 1,
-		"effect": "of remaining Poison damage in an area", "icon": preload("res://Assets/UI/WeaveMenu/weave_icon_skill_damage.png"),
+		"effect": "of remaining Poison damage in an area", "icon": preload("res://Assets/UI/WeaveMenu/Icons/violet_wake.tres"),
 	},
 }
 

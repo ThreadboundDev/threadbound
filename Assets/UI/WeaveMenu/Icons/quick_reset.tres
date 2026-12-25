@@ -1,0 +1,9 @@
+[gd_resource type="AtlasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://Assets/UI/WeaveMenu/Icons/weave_atlas_life.png" id="1"]
+
+[resource]
+atlas = ExtResource("1")
+region = Rect2(883, 889, 286, 285)
+margin = Rect2(40, 41, 81, 82)
+filter_clip = true

@@ -64,6 +64,13 @@ func _verify() -> void:
 	var inventory_menu := get_first_node_in_group(&"game_menu")
 	var inventory_page := inventory_menu.get("_run_inventory_page") as Control if inventory_menu else null
 	_check(paused and inventory_page and inventory_page.is_visible_in_tree(), "The Inventory menu shows the roguelite stat and Weave page.")
+	var inventory_art_matches := false
+	if inventory_page:
+		var violet_tile := inventory_page.find_child(str(Weaves.VIOLET_WAKE), true, false)
+		if violet_tile:
+			for item: TextureRect in violet_tile.find_children("*", "TextureRect", true, false):
+				inventory_art_matches = inventory_art_matches or item.texture == Weaves.WEAVES[Weaves.VIOLET_WAKE].icon
+	_check(inventory_art_matches, "The owned Weaves inventory uses the catalog icon for Violet Wake.")
 	if inventory_menu:
 		inventory_menu.queue_free()
 		await process_frame
@@ -129,6 +136,7 @@ func _verify() -> void:
 		"Roaming wing enemies clear on entering the authored boss encounter.")
 
 	run.spawns_paused = true
+	_verify_catalog_icons(run._dev_weave_buttons)
 	await _verify_loom_cards(run.weave_offer, run.player.weave_ranks)
 	run.run_experience = run.experience_to_next_weave()
 	run._offer_earned_weave()
@@ -159,6 +167,31 @@ func _verify() -> void:
 		"Retry clears temporary Weave ranks, EXP and time.")
 	print("PAINTED DEMO RUN: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _verify_catalog_icons(dev_buttons: Dictionary) -> void:
+	var artwork: Dictionary = {}
+	var all_valid := true
+	var dev_art_matches := true
+	for id: StringName in Weaves.WEAVES:
+		var icon := Weaves.WEAVES[id].icon as Texture2D
+		if not icon or icon.get_size().x <= 0 or icon.get_size().y <= 0:
+			all_valid = false
+			continue
+		var dev_button := dev_buttons.get(id) as Button
+		dev_art_matches = dev_art_matches and dev_button != null and dev_button.icon == icon
+		var art_key := icon.resource_path
+		if icon is AtlasTexture:
+			var atlas_icon := icon as AtlasTexture
+			var region := atlas_icon.region
+			if not atlas_icon.atlas or not Rect2(Vector2.ZERO, atlas_icon.atlas.get_size()).encloses(region):
+				all_valid = false
+				continue
+			art_key = "%s %s" % [atlas_icon.atlas.resource_path, region]
+		artwork[art_key] = true
+	_check(all_valid, "All Weave icons are valid textures, with atlas regions inside their sources.")
+	_check(artwork.size() == Weaves.WEAVES.size(), "Every Weave in the catalog has distinct icon artwork.")
+	_check(dev_art_matches, "Dev Weaves displays each catalog icon.")
 
 
 func _verify_loom_cards(offer: Control, ranks: Dictionary[StringName, int]) -> void:

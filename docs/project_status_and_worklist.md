@@ -26,10 +26,12 @@ Weave's icon, rarity, ranks and effect text. The frame shader colors the stitche
 and pulses a glow around the full silhouette. Hover scales the face inside the
 same input slot. Number keys and controller confirmation still select cards.
 
-Long Edge, Tipper, Drawn Edge and Blade Wave have separate embroidered icons.
-Existing Weaves keep their current icon assignments until their art is ready.
-Godot passed 41 checks, including shared art, all rarity colors, text fit,
-hover growth, mouse click rejection and keyboard selection.
+All 62 Weaves have distinct ivory embroidered icons. The catalog shares each
+icon across the picker, run inventory and Dev Weaves. The remaining 58 icons
+were authored on seven transparent atlases under `Assets/UI/WeaveMenu/Icons`.
+Each region is exposed as its own texture resource for use in the catalog.
+Godot passed 45 checks, including all 62 unique catalog icons, the inventory
+and Dev Weaves icon bindings, rarity colors, text fit, hover and keyboard selection.
 
 ## December 11 Snagback integration
 
