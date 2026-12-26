@@ -13,3 +13,9 @@ The opaque test still has yellow patches on the hem and bright streaks on the bo
 ## Method
 
 Godot 4.8 Forward+ on 2686a9be with existing local project and import settings. Scripted New Journey with isolated save data, tutorial skipped and roaming spawns paused. Used movement, attack and jump inputs, paused each pose and switched materials before capturing 1920 x 1080 frames. Starter gear only. The second capture run reported four leaked objects and two resources still in use on exit. No game or art files changed for this review.
+
+## Revised shader follow-up
+
+[Revised poses](revised.png) and [gameplay crops](revised-world.png) compare cel off, the original cel capture and the revised cel shader. The original review above describes the middle column. The new pass keeps the source textures and tints, shades them in three bands and preserves a brighter sword. The second swing now shows a covered back. The shield is still fairly flat.
+
+Repeated the scripted 4.8 starter-gear checks with cel enabled during motion. At all seven stops, toggled off and on and checked the active surface materials against the cached materials for each mode. No assertion failures. The same shutdown cleanup warnings persisted. The existing Player Look button enables the new pass.

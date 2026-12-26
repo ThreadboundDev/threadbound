@@ -1275,15 +1275,10 @@ func _cel_material(source: Material, mesh_name: String) -> ShaderMaterial:
 	material.set_shader_parameter("use_tex", texture != null)
 	if texture:
 		material.set_shader_parameter("albedo_tex", texture)
-	# Match the review capture: bright toon tints clamp to white in the cel pass.
-	material.set_shader_parameter("tint", Vector3(minf(color.r, 1.0), minf(color.g, 1.0), minf(color.b, 1.0)))
-	var part := mesh_name.to_lower()
-	if "shield" in part or "board" in part:
-		material.set_shader_parameter("highlight_cut", 2.0)
-		material.set_shader_parameter("rim_strength", 0.12)
-	elif "sword" in part:
-		material.set_shader_parameter("highlight_cut", 0.55)
-		material.set_shader_parameter("highlight_lift", 0.16)
+	material.set_shader_parameter("tint", color)
+	# Retain the blade's bright source tint and keep it legible in shadow.
+	if "sword" in mesh_name.to_lower():
+		material.set_shader_parameter("shadow_gain", Vector3(0.76, 0.82, 0.94))
 	return material
 
 
