@@ -37,8 +37,8 @@ report those dependencies when run.
 ### Late-run stress test
 
 The 1080p Godot 4.8 Forward+ test jumped the run clock to 35:00 in the Red
-Wing. At 3× spawn rate, the spawner stayed active and peaked at five enemies
-on screen from the test position. The roaming cap is fourteen. A second pass
+Wing. Before the spawn fix, the spawner peaked at five enemies on screen
+from the test position even at 3× spawn rate. A second pass
 held up to 48 enemies on screen at the 50:00 difficulty for 30 seconds and
 sent repeated hits through the regular damage pipeline with stacked Bleed,
 Poison and Violet Wake. The player had extra health for the test.
@@ -88,11 +88,19 @@ spawns one Threadling immediately and opens the floor after the player
 chooses their first Weave. The first kill awards the full 8 EXP for that
 choice. Subsequent picks use the normal EXP curve.
 
-The painted demo uses roaming spawns for regular wing encounters. Red's
-Thread of Power drops after nine spawned Red enemies are defeated. The
-timed Blue encounter still runs through its own spawner, and the boss
-retains its authored encounter. Godot passed 73 checks, including opening
-and checkpoint behavior, the earned first offer and Red's pickup.
+The painted demo uses roaming spawns for regular wing encounters. Red tries
+clear terrain around the player, keeps living enemies when a spawn point is
+occupied, and waits for an opening when the roster reaches its cap. The
+Fragment of Power is a temporary pickup beside the Red Blossom while the
+kill-count objective is shelved. The timed Blue encounter still runs through
+its own spawner, and the boss retains its authored encounter.
+
+At 35:00 and the standard 1× spawn rate, the 1080p native test reached
+14 enemies on screen in 34 seconds. The same enemies stayed active at cap
+until the test defeated one. The spawner then filled the opening in 0.21
+seconds without errors. Godot passed 75 automated checks, including opening
+and checkpoint behavior, the earned first offer, roaming EXP and collecting
+the Red fragment without a kill quota.
 
 ## December 11 Snagback integration
 

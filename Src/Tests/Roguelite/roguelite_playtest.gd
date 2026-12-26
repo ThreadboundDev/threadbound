@@ -375,9 +375,9 @@ func _pick_spawn_marker(preferred_role: int) -> Marker2D:
 	return available[rng.randi_range(0, available.size() - 1)]
 
 
-func _is_spawn_occupied(point: Vector2, enemies: Array[EnemyBase]) -> bool:
+func _is_spawn_occupied(point: Vector2, enemies: Array[EnemyBase], clearance := SPAWN_CLEARANCE) -> bool:
 	for enemy in enemies:
-		if enemy.global_position.distance_to(point) < SPAWN_CLEARANCE:
+		if enemy.global_position.distance_squared_to(point) < clearance * clearance:
 			return true
 	return false
 

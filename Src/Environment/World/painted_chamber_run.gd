@@ -5,15 +5,16 @@ const PaintedChamber := preload("res://Src/Environment/World/painted_chamber_dem
 const Tutorial := preload("res://Src/Environment/Tutorial/tutorial_controller.gd")
 const WING_NAMES := ["Chamber of the First Weave", "Red Wing", "Blue Wing", "Yellow Wing", "Boss Arena"]
 
+const WING_SPAWN_DISTANCES := [540.0, 800.0, 1120.0, 1280.0]
+const RED_SPAWN_DISTANCES := [350.0, 460.0, 570.0, 680.0, 790.0, 900.0, 1010.0, 1120.0, 1230.0]
+const RED_SPAWN_CLEARANCE := 150.0
+
 enum Room { CHAMBER, RED, BLUE, YELLOW, BOSS }
 
 @onready var _bounds: RoomBounds = level.get_node("Atmosphere/RoomHueGrade")
 @onready var _chamber_enemies := level.get_node("WorldArt/CentralChamber/Enemies")
 @onready var _wing_rooms := level.get_node("WorldArt/Rooms")
 @onready var _tutorial: Tutorial = level.get_node("TutorialController")
-@onready var _red_objective: RedWingThreadObjective = level.get_node(
-	"WorldArt/Rooms/RedWing/EnemyEncounter/RedWingThreadObjective"
-)
 var _offer_heading: Label
 var _offer_controls: Label
 
@@ -137,11 +138,20 @@ func _should_retire(enemy: EnemyBase) -> bool:
 
 
 func _try_spawn_enemy(role: int) -> bool:
+	var red_wing := _room == Room.RED
+	var active: Array[EnemyBase] = []
+	if red_wing:
+		active = _live_enemies(roaming)
+		if active.size() >= live_cap():
+			return false
 	var preferred_side := 1.0 if rng.randf() < 0.5 else -1.0
 	var chamber := level as PaintedChamber
-	for distance: float in [540.0, 800.0, 1120.0, 1280.0]:
+	var distances := RED_SPAWN_DISTANCES if red_wing else WING_SPAWN_DISTANCES
+	# Sample around the player's current position, with slight variation on each attempt.
+	var variation := rng.randf_range(-24.0, 24.0) if red_wing else 0.0
+	for distance: float in distances:
 		for direction: float in [preferred_side, -preferred_side]:
-			var probe := player.global_position + Vector2(distance * direction, 0.0)
+			var probe := player.global_position + Vector2((distance + variation) * direction, 0.0)
 			var starting_point := probe - Vector2(0.0, 200.0)
 			var bottom := probe + Vector2(0.0, 470.0)
 			var query := PhysicsRayQueryParameters2D.create(starting_point, bottom, 1, [player.get_rid()])
@@ -152,7 +162,11 @@ func _try_spawn_enemy(role: int) -> bool:
 			var point: Vector2 = (ground.position as Vector2) - Vector2(0.0, offset)
 			if _room_at(point) != _room or not chamber.fits_connected_route(point):
 				continue
-			_make_room_for_spawn(point)
+			if red_wing:
+				if _is_spawn_occupied(point, active, RED_SPAWN_CLEARANCE):
+					continue
+			else:
+				_make_room_for_spawn(point)
 			_spawn_enemy(role, point, roaming)
 			return true
 	return false
@@ -197,8 +211,6 @@ func _on_encounter_enemy_defeated(damage: DamageData, role: int, enemy: EnemyBas
 
 
 func _on_enemy_defeated(damage: DamageData, enemy: EnemyBase, reward: int) -> void:
-	if _room == Room.RED and enemy.get_parent() == roaming:
-		_red_objective.record_spawned_defeat()
 	var first_kill := defeated_count == 0 and earned_weaves == 0
 	super._on_enemy_defeated(damage, enemy, maxi(reward, experience_to_next_weave()) if first_kill else reward)
 
@@ -206,8 +218,6 @@ func _on_enemy_defeated(damage: DamageData, enemy: EnemyBase, reward: int) -> vo
 func _refresh_run_display() -> void:
 	spindle_timer.set_elapsed_time(pressure_time)
 	objective.text = WING_NAMES[_room]
-	if _room == Room.RED and not DemoProgress.has_thread(&"power"):
-		objective.text += "  •  %d/%d defeated" % [_red_objective.spawned_defeats, _red_objective.spawned_defeats_required]
 	var mode := "Combat clock paused"
 	if not spawns_paused and _room != Room.CHAMBER:
 		if _room == Room.BOSS:

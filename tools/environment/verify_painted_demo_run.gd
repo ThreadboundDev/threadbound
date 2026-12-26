@@ -46,11 +46,11 @@ func _verify() -> void:
 
 	for path in [
 		"WorldArt/CentralChamber/Enemies",
-		"WorldArt/Rooms/RedWing/EnemyEncounter",
+		"WorldArt/Rooms/RedWing",
 		"WorldArt/Rooms/YellowWing/EnemyEncounter",
 	]:
 		var encounter := current_scene.get_node(path)
-		_check(not encounter.get_children().any(func(child: Node) -> bool: return child.is_in_group(&"enemies")),
+		_check(not get_nodes_in_group(&"enemies").any(func(enemy: Node) -> bool: return encounter.is_ancestor_of(enemy)),
 			"Regular enemies are spawned at runtime in %s." % path)
 
 	await _verify_chamber_experience(run)
@@ -107,7 +107,7 @@ func _verify() -> void:
 		_check(run.pressure_time > previous_time, "%s advances encounter pressure." % run.WING_NAMES[room])
 		_check(run.total_spawned > previous_spawns, "%s spawns a roaming enemy on painted terrain." % run.WING_NAMES[room])
 		if room == run.Room.RED:
-			await _verify_red_spawn_objective(run, wing_points[room])
+			await _verify_red_pickup(run)
 
 	var blue_objective := current_scene.get_node("WorldArt/Rooms/BlueWing/Objective/BlueWingObjective")
 	blue_objective.get_node("BlueButton1").call("activate", run.player)
@@ -242,29 +242,25 @@ func _select_first_weave() -> void:
 	root.push_input(select, true)
 
 
-func _verify_red_spawn_objective(run: Node, point: Vector2) -> void:
-	var objective := current_scene.get_node("WorldArt/Rooms/RedWing/EnemyEncounter/RedWingThreadObjective")
-	var required: int = objective.get("spawned_defeats_required")
-	var run_actors := run.get("roaming") as Node
-	var player := run.get("player") as CharacterBody2D
-	var before: int = run.get("run_experience")
-	for _kill in required:
-		var live: Array = run.call("_live_enemies", run_actors)
-		if live.is_empty():
-			player.global_position = point
-			player.velocity = Vector2.ZERO
-			run.set("next_wave", 0.0)
-			await _frames(4)
-			live = run.call("_live_enemies", run_actors)
-		if live.is_empty():
-			break
+func _verify_red_pickup(run: Node) -> void:
+	var wing := current_scene.get_node("WorldArt/Rooms/RedWing")
+	var pickup := wing.get_node_or_null("ThreadOfPowerPickup") as Area2D
+	_check(pickup != null and not wing.has_node("EnemyEncounter/RedWingThreadObjective"),
+		"Red starts with a Fragment of Power pickup and no kill-count objective.")
+
+	var live: Array = run._live_enemies(run.roaming)
+	var before: int = run.run_experience
+	if not live.is_empty():
 		_defeat_encounter_enemy(live.front())
-	_check(run.get("run_experience") > before, "Roaming enemies from the spawner award run EXP.")
-	_check(objective.get("spawned_defeats") == required and objective.get("_spawned"),
-		"Defeating the Red spawner's enemies produces the Thread of Power.")
-	await _frames(4)
-	_check(root.get_node("DemoProgress").call("has_thread", &"power"),
-		"The spawned Thread of Power can be collected and advances the route.")
+	_check(run.run_experience > before, "Roaming enemies from the Red spawner award run EXP.")
+	var progress := root.get_node("DemoProgress")
+	_check(not progress.has_thread(&"power"), "Defeating a roaming enemy does not grant the Red fragment.")
+
+	if pickup:
+		run.player.global_position = pickup.global_position + Vector2(0.0, 32.0)
+		run.player.velocity = Vector2.ZERO
+		await _frames(5)
+	_check(progress.has_thread(&"power"), "The Red fragment can be collected without a kill quota.")
 
 
 func _verify_continued_playtest() -> void:

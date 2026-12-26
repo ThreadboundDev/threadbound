@@ -21,7 +21,7 @@
 [ext_resource type="PackedScene" uid="uid://c0v5jygnf0ot7" path="res://Src/Environment/Doors/yellow_wing_door.tscn" id="23_yellow_door"]
 [ext_resource type="PackedScene" uid="uid://biqmejdjtgpcp" path="res://Src/Environment/Doors/boss_wing_door.tscn" id="24_boss_door"]
 [ext_resource type="PackedScene" uid="uid://c1hxr2mg4bjmm" path="res://Src/Environment/SavePoints/blossom_of_eryndor.tscn" id="25_blossom"]
-[ext_resource type="PackedScene" path="res://Src/Environment/Objectives/red_wing_thread_objective.tscn" id="26_red_objective"]
+[ext_resource type="PackedScene" path="res://Src/Pickups/DemoThreads/thread_of_power_pickup.tscn" id="26_power_pickup"]
 [ext_resource type="PackedScene" path="res://Src/Environment/Objectives/balance_wing_objective.tscn" id="27_balance_objective"]
 [ext_resource type="PackedScene" uid="uid://q8mvp2yr11to" path="res://Src/Environment/Objectives/blue_wing_button.tscn" id="28_blue_button"]
 [ext_resource type="PackedScene" path="res://Src/Environment/Portals/yellow_portal.tscn" id="29_yellow_portal"]
@@ -312,9 +312,8 @@ position = Vector2(-5760, -1792)
 script = ExtResource("org_enemy")
 enemy_influence = 1
 
-[node name="RedWingThreadObjective" parent="WorldArt/Rooms/RedWing/EnemyEncounter" unique_id=874164745 instance=ExtResource("26_red_objective")]
-spawned_defeats_required = 9
-show_enemy_indicators = false
+[node name="ThreadOfPowerPickup" parent="WorldArt/Rooms/RedWing" instance=ExtResource("26_power_pickup")]
+position = Vector2(-5070, -565)
 
 [node name="Doors" type="Node" parent="WorldArt/Rooms/RedWing" unique_id=809038245]
 script = ExtResource("org_door")
