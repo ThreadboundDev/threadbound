@@ -20,6 +20,12 @@ const SWORD_SWEEP := preload("res://Src/VFX/sword_sweep_vfx.gd")
 const THREAD_SWEEP := preload("res://Src/VFX/thread_sword_sweep.gd")
 const OUTLINE_SHADER := preload("res://Src/Characters/Player/player_live_3d_outline.gdshader")
 const MESH_OUTLINE_SHADER := preload("res://Src/Characters/Player/player_mesh_outline.gdshader")
+const CEL_SHADER := preload("res://Src/Characters/Player/player_cel_toon.gdshader")
+const OUTLINE_DEFAULT_COLOR := Color(0.015, 0.012, 0.012, 1.0)
+const CEL_OUTLINE_COLOR := Color("2e2622")
+const CEL_OUTLINE_PIXELS := 1.25
+const CEL_SMALL_OUTLINE_FACTOR := 0.45
+const CEL_SMALL_OUTLINE_PARTS: Array[String] = ["hand", "master_wrists", "grapple", "needle", "coil", "strap", "reel"]
 static var _outline_mesh_cache: Dictionary = {}
 
 const LOOPING_ACTIONS := {
@@ -53,6 +59,7 @@ const LOWER_BODY_BONES: Array[StringName] = [
 @export var camera_size := 2.8
 @export var object_outline_width := 2.0
 @export var material_colored_outline := false
+@export var cel_look_enabled := false
 @export_range(0.0, 2.0, 0.01) var character_light_scale := 1.0
 @export var receive_level_lighting := true
 @export var idle_variation_delay := 6.0
@@ -1167,37 +1174,117 @@ func _on_visual_equipment_changed(slot: StringName, _item: EquipmentVisualDefini
 		_sword_sweep.clear()
 
 
+func set_cel_look(enabled: bool) -> void:
+	if cel_look_enabled == enabled:
+		return
+	cel_look_enabled = enabled
+	_refresh_look()
+
+
+func toggle_cel_look() -> bool:
+	set_cel_look(not cel_look_enabled)
+	return cel_look_enabled
+
+
+func _refresh_look() -> void:
+	if not _viewport:
+		return
+	for node in _viewport.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if not mesh_instance.mesh or mesh_instance.get_meta("outline_only", false):
+			continue
+		_apply_mesh_look(mesh_instance)
+
+
 func _apply_toon_materials(root: Node, outline_pixels := -1.0) -> void:
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
 		if not mesh_instance.mesh or mesh_instance.get_meta("outline_only", false):
 			continue
-		for surface in mesh_instance.mesh.get_surface_count():
-			var source := mesh_instance.get_active_material(surface)
-			if source is StandardMaterial3D:
-				var stylized := source.duplicate() as StandardMaterial3D
-				# Imported character textures are opaque. A blended material does not
-				# write the front depth needed to occlude its own outline shell.
-				stylized.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-				stylized.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-				stylized.specular_mode = BaseMaterial3D.SPECULAR_TOON
-				stylized.roughness = maxf(stylized.roughness, 0.62)
-				if mesh_instance.name == &"Threadborne_Doll" or String(mesh_instance.name).begins_with("Doll_Covered_"):
-					# Pale lacquer needs less exposure than the donor's dark costume.
-					stylized.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-					stylized.albedo_color *= Color(0.65, 0.65, 0.65, 1.0)
-					stylized.metallic_specular = 0.2
-				if mesh_instance.name == &"Threadborne_Sword":
-					# The cloth toon pass flattened the sword's specular highlights.
-					stylized.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-					stylized.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-					stylized.roughness = 0.25
-					stylized.metallic = 0.35
-					stylized.metallic_specular = 0.9
-					stylized.albedo_color = Color(1.65, 1.72, 1.8, 1.0)
-				stylized.next_pass = null
-				mesh_instance.set_surface_override_material(surface, stylized)
+		if not mesh_instance.has_meta("toon_materials"):
+			var toon_materials: Array = []
+			var cel_materials: Array = []
+			for surface in mesh_instance.mesh.get_surface_count():
+				var source := mesh_instance.get_active_material(surface)
+				var stylized: Material = null
+				if source is StandardMaterial3D:
+					var toon := source.duplicate() as StandardMaterial3D
+					# Imported character textures are opaque. A blended material does not
+					# write the front depth needed to occlude its own outline shell.
+					toon.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					toon.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+					toon.specular_mode = BaseMaterial3D.SPECULAR_TOON
+					toon.roughness = maxf(toon.roughness, 0.62)
+					if mesh_instance.name == &"Threadborne_Doll" or String(mesh_instance.name).begins_with("Doll_Covered_"):
+						# Pale lacquer needs less exposure than the donor's dark costume.
+						toon.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+						toon.albedo_color *= Color(0.65, 0.65, 0.65, 1.0)
+						toon.metallic_specular = 0.2
+					if mesh_instance.name == &"Threadborne_Sword":
+						# The cloth toon pass flattened the sword's specular highlights.
+						toon.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+						toon.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+						toon.roughness = 0.25
+						toon.metallic = 0.35
+						toon.metallic_specular = 0.9
+						toon.albedo_color = Color(1.65, 1.72, 1.8, 1.0)
+					toon.next_pass = null
+					stylized = toon
+				toon_materials.append(stylized)
+				# The cel pass mirrors the current toon colors and textures.
+				cel_materials.append(_cel_material(stylized if stylized else source, mesh_instance.name))
+			mesh_instance.set_meta("toon_materials", toon_materials)
+			mesh_instance.set_meta("cel_materials", cel_materials)
 		_install_object_outline(mesh_instance, outline_pixels if outline_pixels >= 0 else object_outline_width / display_scale.x)
+		_apply_mesh_look(mesh_instance)
+
+
+func _apply_mesh_look(mesh_instance: MeshInstance3D) -> void:
+	var materials: Array = mesh_instance.get_meta(
+		"cel_materials" if cel_look_enabled else "toon_materials", [])
+	for surface in materials.size():
+		mesh_instance.set_surface_override_material(surface, materials[surface])
+	var outline := mesh_instance.get_node_or_null("ObjectOutline") as MeshInstance3D
+	if not outline:
+		return
+	var shell := outline.material_override as ShaderMaterial
+	if not shell:
+		return
+	if cel_look_enabled:
+		var pixels := CEL_OUTLINE_PIXELS / maxf(display_scale.x, 0.001)
+		var part := String(mesh_instance.name).to_lower()
+		for key in CEL_SMALL_OUTLINE_PARTS:
+			if key in part:
+				pixels *= CEL_SMALL_OUTLINE_FACTOR
+				break
+		shell.set_shader_parameter("outline_source_pixels", pixels)
+		shell.set_shader_parameter("outline_color", CEL_OUTLINE_COLOR)
+	else:
+		shell.set_shader_parameter("outline_source_pixels", float(outline.get_meta("look_outline_pixels", 0.0)))
+		shell.set_shader_parameter("outline_color", outline.get_meta("look_outline_color", OUTLINE_DEFAULT_COLOR))
+
+
+func _cel_material(source: Material, mesh_name: String) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = CEL_SHADER
+	var texture: Texture2D = null
+	var color := Color.WHITE
+	if source is BaseMaterial3D:
+		texture = (source as BaseMaterial3D).albedo_texture
+		color = (source as BaseMaterial3D).albedo_color
+	material.set_shader_parameter("use_tex", texture != null)
+	if texture:
+		material.set_shader_parameter("albedo_tex", texture)
+	# Match the review capture: bright toon tints clamp to white in the cel pass.
+	material.set_shader_parameter("tint", Vector3(minf(color.r, 1.0), minf(color.g, 1.0), minf(color.b, 1.0)))
+	var part := mesh_name.to_lower()
+	if "shield" in part or "board" in part:
+		material.set_shader_parameter("highlight_cut", 2.0)
+		material.set_shader_parameter("rim_strength", 0.12)
+	elif "sword" in part:
+		material.set_shader_parameter("highlight_cut", 0.55)
+		material.set_shader_parameter("highlight_lift", 0.16)
+	return material
 
 
 func _install_object_outline(source: MeshInstance3D, pixels: float) -> void:
@@ -1225,8 +1312,11 @@ func _install_object_outline(source: MeshInstance3D, pixels: float) -> void:
 		pixels *= .35
 	shell.set_shader_parameter("outline_source_pixels", pixels)
 	shell.set_shader_parameter("fine_hat_detail", part.begins_with("blue_HeadChest"))
-	if material_colored_outline:
-		shell.set_shader_parameter("outline_color", _material_outline_color(source.name))
+	var color := _material_outline_color(source.name) if material_colored_outline else OUTLINE_DEFAULT_COLOR
+	shell.set_shader_parameter("outline_color", color)
+	# Remember the current-look values so the cel toggle can restore them.
+	outline.set_meta("look_outline_pixels", pixels)
+	outline.set_meta("look_outline_color", color)
 	outline.material_override = shell
 
 

@@ -1,0 +1,63 @@
+{
+	"button_visible": true,
+	"captures": {
+		"30_layers_new_spawn": {
+			"factor": 1.778125,
+			"player_screen": "(1712.52, 939.397)",
+			"player_world": "(11.22602, -3449.285)"
+		},
+		"31_layers_old_spawn": {
+			"factor": 1.778125,
+			"player_screen": "(1707.61, 957.7726)",
+			"player_world": "(11.22602, -3449.285)"
+		},
+		"32_layers_new_on_platform": {
+			"factor": 1.778125,
+			"player_screen": "(1725.766, 944.0754)",
+			"player_world": "(390.0, -4105.245)"
+		},
+		"33_layers_old_on_platform": {
+			"factor": 1.778125,
+			"player_screen": "(1708.874, 958.5796)",
+			"player_world": "(390.0, -4105.245)"
+		},
+		"34_layers_new_behind_platform": {
+			"factor": 1.778125,
+			"player_screen": "(1707.0, 960.1875)",
+			"player_world": "(390.0, -3996.0)"
+		},
+		"35_layers_old_behind_platform": {
+			"factor": 1.778125,
+			"player_screen": "(1738.361, 987.0925)",
+			"player_world": "(390.0, -3996.0)"
+		},
+		"36_layers_new_island": {
+			"factor": 1.778125,
+			"player_screen": "(1707.0, 1101.568)",
+			"player_world": "(0.0, 2810.755)"
+		}
+	},
+	"foot_offset": 69.2449970245361,
+	"island_position": "(0.0, 2810.755)",
+	"layers": {
+		"back_foliage": -5,
+		"blue_ledges": [
+			11,
+			11
+		],
+		"front_foliage": 12,
+		"island_facade": 13,
+		"island_floor_lip": 12,
+		"island_interior": -1,
+		"live_enemy": 10,
+		"player": 10,
+		"terrain": 11
+	},
+	"on_platform_position": "(390.0, -4105.245)",
+	"platform": {
+		"name": "Ledge03",
+		"top_y": -4036.0,
+		"x": 390.0
+	},
+	"spawn_position": "(11.22602, -3449.285)"
+}

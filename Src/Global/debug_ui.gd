@@ -10,6 +10,8 @@ const ZOOM_BASE_META := &"_art_test_original_zoom"
 var debug_label: Label
 var target_node: Node2D = null  # Usually the player
 var canvas_layer: CanvasLayer = null
+var look_button: Button = null
+var _look_visual: PlayerLive3DVisual = null
 
 func _ready():
 	if not OS.is_debug_build():
@@ -24,6 +26,8 @@ func _ready():
 	# Create canvas layer for debug UI (always on top)
 	canvas_layer = CanvasLayer.new()
 	canvas_layer.name = "DebugCanvas"
+	# Above the game HUD (layer 80) so the debug controls are not covered.
+	canvas_layer.layer = 100
 	add_child(canvas_layer)
 	
 	# Create debug label
@@ -32,6 +36,55 @@ func _ready():
 	debug_label.text = "Debug: F3 Kill Proto-Weaver | F4 End Demo"
 	debug_label.position = Vector2(10, 10)  # Top-left corner by default
 	canvas_layer.add_child(debug_label)
+
+	# Toggle the player's cel look so both looks can be compared in play.
+	look_button = Button.new()
+	look_button.name = "PlayerLookToggle"
+	# Top-center, clear of the combat HUD (top-left) and the run timer and
+	# run panel (top-right).
+	look_button.anchor_left = 0.5
+	look_button.anchor_right = 0.5
+	look_button.offset_left = -260.0
+	look_button.offset_top = 10.0
+	look_button.offset_right = 260.0
+	look_button.offset_bottom = 44.0
+	look_button.focus_mode = Control.FOCUS_NONE
+	look_button.visible = false
+	look_button.pressed.connect(_toggle_player_look)
+	canvas_layer.add_child(look_button)
+
+
+func _process(_delta: float) -> void:
+	if not look_button:
+		return
+	if not is_instance_valid(_look_visual):
+		_look_visual = _find_player_visual()
+	look_button.visible = is_instance_valid(_look_visual)
+	if look_button.visible:
+		look_button.text = (
+			"Player Look: Cel + Outline (click for Current)"
+			if _look_visual.cel_look_enabled
+			else "Player Look: Current (click for Cel + Outline)"
+		)
+
+
+func _find_player_visual() -> PlayerLive3DVisual:
+	var scene := get_tree().current_scene
+	if not scene:
+		return null
+	var direct := scene.get_node_or_null("Player/Live3DVisual") as PlayerLive3DVisual
+	if direct:
+		return direct
+	for node in scene.find_children("*", "PlayerLive3DVisual", true, false):
+		return node as PlayerLive3DVisual
+	return null
+
+
+func _toggle_player_look() -> void:
+	if not is_instance_valid(_look_visual):
+		_look_visual = _find_player_visual()
+	if is_instance_valid(_look_visual):
+		_look_visual.toggle_cel_look()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not OS.is_debug_build():

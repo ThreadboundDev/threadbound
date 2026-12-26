@@ -1,0 +1,9 @@
+{
+	"affecting_2d_lights": [],
+	"cel_meshes": 32,
+	"display_exposure": 0.62,
+	"display_light_mask": 2,
+	"model_scene": "res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb",
+	"outline_meshes": 32,
+	"receive_level_lighting": true
+}

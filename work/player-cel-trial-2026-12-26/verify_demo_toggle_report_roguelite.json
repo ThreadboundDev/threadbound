@@ -1,0 +1,350 @@
+{
+	"button_found": true,
+	"button_rect": "[P: (700.0, 10.0), S: (520.0, 34.0)]",
+	"button_text_cel": "Player Look: Current (click for Cel + Outline)",
+	"button_text_initial": "Player Look: Current (click for Cel + Outline)",
+	"button_text_restored": "Player Look: Cel + Outline (click for Current)",
+	"button_visible_initial": true,
+	"cel_enabled_after_press": true,
+	"cel_enabled_after_second_press": false,
+	"cel_state": {
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_boots/Base_Boot_L": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_boots/Base_Boot_R": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Base_Bracer_L": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Base_Grapple_Coil": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Grapple_Needle_Base": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_head_chest/A - Original pieces, unified outfit": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_00": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_01": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_02": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_03": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_04": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_05": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_06": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_07": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_08": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_09": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_10": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Original_Front": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_anchor": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_anchor_001": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_fastener": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_forearm_pad": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_strap": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_anchor": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_anchor_001": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_fastener": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_forearm_pad": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_strap": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Threadborne_Sword": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Boots": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Gloves": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Hands": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_HeadChest": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Threadborne_Doll": [
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader",
+			"shader:res://Src/Characters/Player/player_cel_toon.gdshader"
+		]
+	},
+	"current_state": {
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_boots/Base_Boot_L": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_boots/Base_Boot_R": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Base_Bracer_L": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Base_Grapple_Coil": [
+			"base",
+			"base",
+			"base",
+			"base",
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Grapple_Needle_Base": [
+			"base",
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_head_chest/A - Original pieces, unified outfit": [
+			"base",
+			"base",
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_00": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_01": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_02": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_03": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_04": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_05": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_06": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_07": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_08": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_09": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_10": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Original_Front": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_anchor": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_anchor_001": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_fastener": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_forearm_pad": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_strap": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_anchor": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_anchor_001": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_fastener": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_forearm_pad": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_strap": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Threadborne_Sword": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Boots": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Gloves": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Hands": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_HeadChest": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Threadborne_Doll": [
+			"base",
+			"base"
+		]
+	},
+	"exposure_after": 1.0,
+	"exposure_initial": 1.0,
+	"receive_level_lighting": false,
+	"restored_matches_current": true,
+	"restored_state": {
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_boots/Base_Boot_L": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_boots/Base_Boot_R": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Base_Bracer_L": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Base_Grapple_Coil": [
+			"base",
+			"base",
+			"base",
+			"base",
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_gloves/Grapple_Needle_Base": [
+			"base",
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_fitted_head_chest/A - Original pieces, unified outfit": [
+			"base",
+			"base",
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_00": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_01": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_02": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_03": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_04": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_05": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_06": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_07": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_08": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_09": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Back_Board_10": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_Original_Front": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_anchor": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_anchor_001": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_fastener": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_forearm_pad": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_elbow_strap": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_anchor": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_anchor_001": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_fastener": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_forearm_pad": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Shield_wrist_strap": [
+			"base"
+		],
+		"ThreadborneLive3D/EquipmentVisuals/base_sword_shield/Threadborne_Sword": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Boots": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Gloves": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_Hands": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Doll_Covered_HeadChest": [
+			"base"
+		],
+		"ThreadborneLive3D/Threadborne_Rig/Skeleton3D/Threadborne_Doll": [
+			"base",
+			"base"
+		]
+	}
+}

@@ -88,7 +88,7 @@ texture = SubResource("GradientTexture_cavern")
 centered = false
 
 [node name="PaintedTerrain" type="Node2D" parent="."]
-z_index = -4
+z_index = 11
 
 [node name="chamber_00_00" type="Sprite2D" parent="PaintedTerrain"]
 position = Vector2(-9714, -4994)
@@ -574,14 +574,14 @@ region_rect = Rect2(2, 2, 68, 241)
 position = Vector2(-9984, -5632)
 
 [node name="BlueUpperLongLedge" type="Sprite2D" parent="."]
-z_index = -4
+z_index = 11
 position = Vector2(3638, -3536)
 scale = Vector2(2, 2)
 texture = ExtResource("blue_ledge_08")
 centered = false
 
 [node name="BlueMiddleLongLedge" type="Sprite2D" parent="."]
-z_index = -4
+z_index = 11
 position = Vector2(3840, -2260)
 scale = Vector2(2, 2)
 texture = ExtResource("blue_ledge_17")
@@ -1022,7 +1022,7 @@ editor_description = "Use the Foliage Painter dock to add editable, bending gras
 z_index = -5
 
 [node name="FrontFoliage" type="Node2D" parent="FoliageStamps"]
-z_index = 2
+z_index = 12
 
 [node name="HubGrass1" type="MeshInstance2D" parent="FoliageStamps/BackFoliage"]
 position = Vector2(-1632, 2882)

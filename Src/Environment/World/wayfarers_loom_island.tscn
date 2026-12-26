@@ -25,7 +25,7 @@ centered = false
 texture = ExtResource("2_inside")
 
 [node name="InteriorFloorLip" type="Sprite2D" parent="."]
-z_index = 3
+z_index = 12
 position = Vector2(-1117.62, 0)
 scale = Vector2(1.26, 1.26)
 centered = false
@@ -34,7 +34,7 @@ region_enabled = true
 region_rect = Rect2(0, 556, 1774, 24)
 
 [node name="Facade" type="Sprite2D" parent="."]
-z_index = 4
+z_index = 13
 position = Vector2(-1117.62, -700.56)
 scale = Vector2(1.26, 1.26)
 centered = false

@@ -46,9 +46,11 @@ func _ready() -> void:
 	_last_safe_position = _opening_position
 	if not should_resume_checkpoint():
 		_place_player(_opening_position)
-	$WorldArt/PaintedChamberLayout/FoliageStamps/FrontFoliage.z_index = player.z_index + 1
-	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/InteriorFloorLip.z_index = player.z_index + 1
-	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/Facade.z_index = player.z_index + 2
+	# Front layers sit above the painted terrain, so the terrain draw order stays
+	# fixed even when the player layer changes.
+	$WorldArt/PaintedChamberLayout/FoliageStamps/FrontFoliage.z_index = terrain.z_index + 1
+	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/InteriorFloorLip.z_index = terrain.z_index + 1
+	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/Facade.z_index = terrain.z_index + 2
 	# The terrain covers the roots of the Blossoms where the art overlaps.
 	for path in SAVE_POINT_PATHS:
 		var blossom := get_node(path)
