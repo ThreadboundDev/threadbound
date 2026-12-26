@@ -223,6 +223,8 @@ func _ready() -> void:
 
 func _has_checkpoint_in_current_scene() -> bool:
 	var current_scene := get_tree().current_scene
+	if current_scene and current_scene.has_method("should_resume_checkpoint"):
+		return current_scene.call("should_resume_checkpoint")
 	return (
 		DemoProgress.has_checkpoint()
 		and current_scene
@@ -830,6 +832,10 @@ func _open_tutorial_floor() -> void:
 		return
 	_tutorial_floor_opened = true
 	_set_tutorial_floor_open(true)
+
+func set_opening_floor_held(held: bool) -> void:
+	_set_tutorial_floor_open(not held)
+
 
 func _set_tutorial_floor_open(is_open: bool) -> void:
 	for path in tutorial_pre_floor_paths:

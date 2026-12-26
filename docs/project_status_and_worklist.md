@@ -46,12 +46,20 @@ it to a grounded combo finisher on the same enemy.
 Godot passed 59 checks, including multi-target damage, Shield Plant, saved
 combo timing, one-time mark consumption and clearing effects on retry.
 
-### Chamber experience
+### Opening encounter and wing spawns
 
-Authored Chamber enemies and the tutorial Threadling now award run EXP through
-the same defeat hook as the wings. The first normal pick still costs 8 EXP.
-The 64-check Godot regression verifies the HUD fill and an earned pick from
-Chamber kills alone in the roguelite Demo 2.0 project.
+New Journey, editor launches and retries start at the opening Chamber.
+Continue restores the saved Blossom. The tutorial Threadling spawns when
+the combat lesson begins. A fresh run with the lesson already complete
+spawns one Threadling immediately and opens the floor after the player
+chooses their first Weave. The first kill awards the full 8 EXP for that
+choice. Subsequent picks use the normal EXP curve.
+
+The painted demo uses roaming spawns for regular wing encounters. Red's
+Thread of Power drops after nine spawned Red enemies are defeated. The
+timed Blue encounter still runs through its own spawner, and the boss
+retains its authored encounter. Godot passed 73 checks, including opening
+and checkpoint behavior, the earned first offer and Red's pickup.
 
 ## December 11 Snagback integration
 

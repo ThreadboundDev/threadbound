@@ -2,6 +2,7 @@ extends "res://Src/Tests/Roguelite/roguelite_playtest.gd"
 
 const RoomBounds := preload("res://Src/Environment/World/room_hue_grade.gd")
 const PaintedChamber := preload("res://Src/Environment/World/painted_chamber_demo.gd")
+const Tutorial := preload("res://Src/Environment/Tutorial/tutorial_controller.gd")
 const WING_NAMES := ["Chamber of the First Weave", "Red Wing", "Blue Wing", "Yellow Wing", "Boss Arena"]
 
 enum Room { CHAMBER, RED, BLUE, YELLOW, BOSS }
@@ -9,8 +10,16 @@ enum Room { CHAMBER, RED, BLUE, YELLOW, BOSS }
 @onready var _bounds: RoomBounds = level.get_node("Atmosphere/RoomHueGrade")
 @onready var _chamber_enemies := level.get_node("WorldArt/CentralChamber/Enemies")
 @onready var _wing_rooms := level.get_node("WorldArt/Rooms")
+@onready var _tutorial: Tutorial = level.get_node("TutorialController")
+@onready var _red_objective: RedWingThreadObjective = level.get_node(
+	"WorldArt/Rooms/RedWing/EnemyEncounter/RedWingThreadObjective"
+)
+var _offer_heading: Label
+var _offer_controls: Label
 
 var _room := Room.CHAMBER
+var _opening_encounter_started := false
+var _holding_opening_floor := false
 
 
 func _get_level() -> Node2D:
@@ -19,6 +28,10 @@ func _get_level() -> Node2D:
 
 func _ready() -> void:
 	super._ready()
+	_offer_heading = weave_offer.get_node("Center/Panel/Margin/Rows/Title")
+	_offer_controls = weave_offer.get_node("Center/Panel/Margin/Rows/Controls")
+	if not _tutorial.tutorial_enabled and not (level as PaintedChamber).should_resume_checkpoint():
+		_hold_opening_floor(true)
 	get_tree().node_added.connect(_on_scene_node_added)
 	player.live_3d_visual.ground_contact_inset = GROUND_ENEMY_VISUAL_INSET
 	for node in get_tree().get_nodes_in_group(&"enemies"):
@@ -38,6 +51,8 @@ func _queue_retry() -> void:
 
 
 func _prepare_late_run_test() -> void:
+	if _holding_opening_floor:
+		_hold_opening_floor(false)
 	_reset_run_progress()
 	player_health.configure(player_health.max_health)
 	player.refill_action_points()
@@ -53,12 +68,46 @@ func _physics_process(delta: float) -> void:
 		_clear_actors(roaming)
 		next_wave = minf(next_wave, 0.65)
 
-	if not spawns_paused and _room != Room.CHAMBER:
-		if _room == Room.BOSS:
-			pressure_time += delta
-		else:
-			_update_pressure(delta)
+	if not spawns_paused:
+		match _room:
+			Room.CHAMBER:
+				_spawn_opening_encounter()
+			Room.BOSS:
+				pressure_time += delta
+			_:
+				_update_pressure(delta)
+	_offer_earned_weave()
 	_refresh_hud()
+
+
+func _spawn_opening_encounter() -> void:
+	if not _holding_opening_floor or _opening_encounter_started:
+		return
+	_opening_encounter_started = true
+	var marker := _tutorial.get_node("TutorialEnemySpawn") as Marker2D
+	_spawn_enemy(EnemyRole.THREADLING, marker.global_position, roaming)
+
+
+func _hold_opening_floor(held: bool) -> void:
+	_holding_opening_floor = held
+	_tutorial.set_opening_floor_held(held)
+
+
+func _open_weave_offer(test_crits := false) -> bool:
+	if not super._open_weave_offer(test_crits):
+		return false
+	var first_earned := earned_weaves == 0 and run_experience >= experience_to_next_weave()
+	_offer_heading.text = "Choose Your First Weave" if first_earned else "Choose a Weave"
+	_offer_controls.text = "Choose one upgrade for this run   •   1–3 or controller confirm" \
+		if first_earned else "1–3 on keyboard   •   Choose and confirm on controller"
+	return true
+
+
+func _on_weave_selected(id: StringName) -> void:
+	var finish_opening := _holding_opening_floor and earned_weave_offer and earned_weaves == 0
+	super._on_weave_selected(id)
+	if finish_opening:
+		_hold_opening_floor(false)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -132,7 +181,7 @@ func _register_encounter_enemy(enemy: EnemyBase) -> void:
 		role = EnemyRole.SNAGBACK
 	elif enemy is Tensioner:
 		role = EnemyRole.TENSIONER
-	var on_defeat := _on_encounter_enemy_defeated.bind(role)
+	var on_defeat := _on_encounter_enemy_defeated.bind(role, enemy)
 	if role < 0 or enemy.health_component.died.is_connected(on_defeat):
 		return
 
@@ -143,16 +192,22 @@ func _register_encounter_enemy(enemy: EnemyBase) -> void:
 	enemy.health_component.died.connect(on_defeat, CONNECT_ONE_SHOT)
 
 
-func _on_encounter_enemy_defeated(_damage: DamageData, role: int) -> void:
-	defeated_count += 1
-	run_experience += _enemy_experience(role, 0, pressure_time)
-	_refresh_experience()
-	_offer_earned_weave.call_deferred()
+func _on_encounter_enemy_defeated(damage: DamageData, role: int, enemy: EnemyBase) -> void:
+	_on_enemy_defeated(damage, enemy, _enemy_experience(role, 0, pressure_time))
+
+
+func _on_enemy_defeated(damage: DamageData, enemy: EnemyBase, reward: int) -> void:
+	if _room == Room.RED and enemy.get_parent() == roaming:
+		_red_objective.record_spawned_defeat()
+	var first_kill := defeated_count == 0 and earned_weaves == 0
+	super._on_enemy_defeated(damage, enemy, maxi(reward, experience_to_next_weave()) if first_kill else reward)
 
 
 func _refresh_run_display() -> void:
 	spindle_timer.set_elapsed_time(pressure_time)
 	objective.text = WING_NAMES[_room]
+	if _room == Room.RED and not DemoProgress.has_thread(&"power"):
+		objective.text += "  •  %d/%d defeated" % [_red_objective.spawned_defeats, _red_objective.spawned_defeats_required]
 	var mode := "Combat clock paused"
 	if not spawns_paused and _room != Room.CHAMBER:
 		if _room == Room.BOSS:

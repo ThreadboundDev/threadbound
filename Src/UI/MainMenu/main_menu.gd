@@ -1,7 +1,7 @@
 extends Control
 
 const DEMO_SCENE := "res://Src/Environment/World/Chamber Of The First Weave - Demo 2.0.tscn"
-const ORIGINAL_DEMO_SCENE := "res://Src/Environment/World/Chamber Of The First Weave.tscn"
+const CONTINUE_CHECKPOINT := &"continue_painted_checkpoint"
 const MENU_BUTTON_THEME := preload("res://Src/UI/menu_button_theme.gd")
 
 @export var button_accent := MENU_BUTTON_THEME.CHAMBER
@@ -152,7 +152,9 @@ func _continue_journey() -> void:
 		print("Title screen preview: Continue")
 		return
 	EquipManager.restore_loadout(DemoProgress.get_checkpoint_loadout())
-	get_tree().change_scene_to_file(DemoProgress.get_checkpoint_scene_path())
+	get_tree().set_meta(CONTINUE_CHECKPOINT, true)
+	if get_tree().change_scene_to_file(DEMO_SCENE) != OK:
+		get_tree().remove_meta(CONTINUE_CHECKPOINT)
 
 func _start_new_journey() -> void:
 	if title_screen_preview:
@@ -231,7 +233,7 @@ func _is_row_enabled(index: int) -> bool:
 	return row_name != &"Continue" or _can_continue()
 
 func _can_continue() -> bool:
-	return DemoProgress.has_checkpoint() and DemoProgress.get_checkpoint_scene_path() != ORIGINAL_DEMO_SCENE
+	return DemoProgress.has_checkpoint() and DemoProgress.get_checkpoint_scene_path() == DEMO_SCENE
 
 func _refresh_continue_state() -> void:
 	for i in rows.size():

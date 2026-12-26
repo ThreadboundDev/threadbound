@@ -23,7 +23,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if not DemoProgress.threads_changed.is_connected(_update_lock_state):
-		DemoProgress.threads_changed.connect(_update_lock_state)
+		DemoProgress.threads_changed.connect(_update_lock_state, CONNECT_DEFERRED)
 	if portal_sprite:
 		portal_sprite.speed_scale = animation_speed
 		portal_sprite.play(&"idle")

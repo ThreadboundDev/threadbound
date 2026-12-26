@@ -12,6 +12,7 @@ const OLD_SAVE_POINTS: Array[Vector2] = [
 	Vector2(0, -4577), Vector2(-4158, -723), Vector2(3337, -473),
 	Vector2(-3707, 4397), Vector2(7424, 1063), Vector2(768, 4381),
 ]
+const CONTINUE_CHECKPOINT := &"continue_painted_checkpoint"
 const CHECKPOINT_OFFSET := Vector2(0, -76)
 const OUTSIDE_GRACE := 0.15
 
@@ -19,14 +20,27 @@ const OUTSIDE_GRACE := 0.15
 @onready var main_route: CollisionPolygon2D = $WorldArt/PaintedChamberLayout/TerrainCollision/RoomContour1
 @onready var terrain: Node2D = $WorldArt/PaintedChamberLayout/PaintedTerrain
 
+var _opening_position: Vector2
+var _resume_checkpoint := false
 var _last_safe_position: Vector2
 var _outside_time := 0.0
 
 
+func _enter_tree() -> void:
+	_opening_position = ($Player as Node2D).global_position
+	_resume_checkpoint = get_tree().has_meta(CONTINUE_CHECKPOINT)
+	get_tree().remove_meta(CONTINUE_CHECKPOINT)
+
+
+func should_resume_checkpoint() -> bool:
+	return _resume_checkpoint and DemoProgress.has_checkpoint() \
+		and DemoProgress.get_checkpoint_scene_path() == scene_file_path
+
+
 func _ready() -> void:
-	_last_safe_position = player.global_position
-	if DemoProgress.has_checkpoint() and DemoProgress.get_checkpoint_scene_path() == scene_file_path:
-		_last_safe_position = _checkpoint_arrival(0)
+	_last_safe_position = _opening_position
+	if not should_resume_checkpoint():
+		_place_player(_opening_position)
 	$WorldArt/PaintedChamberLayout/FoliageStamps/FrontFoliage.z_index = player.z_index + 1
 	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/InteriorFloorLip.z_index = player.z_index + 1
 	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/Facade.z_index = player.z_index + 2
@@ -54,7 +68,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _restore_checkpoint_on_painted_route() -> void:
-	if not DemoProgress.has_checkpoint() or DemoProgress.get_checkpoint_scene_path() != scene_file_path:
+	if not should_resume_checkpoint():
 		return
 	await get_tree().physics_frame
 	var saved_position := DemoProgress.get_checkpoint_position()

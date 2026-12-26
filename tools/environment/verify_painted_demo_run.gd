@@ -44,6 +44,15 @@ func _verify() -> void:
 	_check(is_equal_approx(PlayerStats.get_resistance_mitigation_for(200), 2.0 / 3.0),
 		"Armor above 99 uses uncapped, diminishing mitigation.")
 
+	for path in [
+		"WorldArt/CentralChamber/Enemies",
+		"WorldArt/Rooms/RedWing/EnemyEncounter",
+		"WorldArt/Rooms/YellowWing/EnemyEncounter",
+	]:
+		var encounter := current_scene.get_node(path)
+		_check(not encounter.get_children().any(func(child: Node) -> bool: return child.is_in_group(&"enemies")),
+			"Regular enemies are spawned at runtime in %s." % path)
+
 	await _verify_chamber_experience(run)
 
 	var dev_button := run.controls.get_parent().get_node("DevWeavesButton") as Button
@@ -78,21 +87,6 @@ func _verify() -> void:
 		await process_frame
 	paused = false
 
-	var red_root := current_scene.get_node("WorldArt/Rooms/RedWing/EnemyEncounter")
-	var authored_enemies: Array[Node] = []
-	for node in red_root.get_children():
-		if node.is_in_group(&"enemies"):
-			authored_enemies.append(node)
-	_check(not authored_enemies.is_empty(), "Red Wing keeps its authored objective encounter.")
-	if not authored_enemies.is_empty():
-		var target := authored_enemies[0]
-		_check(target.is_in_group(&"threadlings") and target.get("use_ranged_shot") == true,
-			"Painted Threadlings use their ranged shot.")
-		var previous_exp: int = run.run_experience
-		var hit := DamageData.new()
-		hit.amount = target.health_component.max_health
-		target.health_component.apply_damage(hit)
-		_check(run.run_experience > previous_exp, "An authored enemy death awards run EXP.")
 
 	var wing_points := {
 		run.Room.RED: Vector2(-4820, -540),
@@ -112,6 +106,8 @@ func _verify() -> void:
 		await _frames(5)
 		_check(run.pressure_time > previous_time, "%s advances encounter pressure." % run.WING_NAMES[room])
 		_check(run.total_spawned > previous_spawns, "%s spawns a roaming enemy on painted terrain." % run.WING_NAMES[room])
+		if room == run.Room.RED:
+			await _verify_red_spawn_objective(run, wing_points[room])
 
 	var blue_objective := current_scene.get_node("WorldArt/Rooms/BlueWing/Objective/BlueWingObjective")
 	blue_objective.get_node("BlueButton1").call("activate", run.player)
@@ -161,51 +157,114 @@ func _verify() -> void:
 			"The 1 key selects the first card and spends the earned EXP.")
 	run.weave_offer.dismiss()
 
-	run._queue_retry()
+	await _verify_continued_playtest()
+	var continued_run := current_scene.get_node("Run")
+	continued_run.call("_queue_retry")
 	await scene_changed
+	await _frames(3)
 	var retry = current_scene.get_node("Run")
 	_check(current_scene.scene_file_path == DEMO, "Retry reloads the painted scene.")
 	_check(retry.player.weave_ranks.is_empty() and retry.run_experience == 0 and retry.pressure_time == 0.0,
 		"Retry clears temporary Weave ranks, EXP and time.")
+	_check(retry._room == retry.Room.CHAMBER and absf(retry.player.global_position.x) < 100.0
+		and retry.player.global_position.y < -3300.0,
+		"Retry starts in the opening Chamber even with a Red Wing checkpoint.")
+	var retry_spawn: Node = retry.roaming.get_child(0) if retry.roaming.get_child_count() else null
+	_check(is_instance_valid(retry_spawn) and retry_spawn.is_in_group(&"threadlings"),
+		"A restart with the tutorial completed still spawns one opening Threadling.")
 	_verify_skill_combo_weaves(retry)
+	if is_instance_valid(retry_spawn):
+		_defeat_encounter_enemy(retry_spawn)
+		await process_frame
+		_check(paused and retry.earned_weave_offer, "The retry opener also earns a Weave on the first kill.")
+		_select_first_weave()
+		await process_frame
+		_check(not paused and not retry._holding_opening_floor,
+			"Picking the opening Weave unlocks exploration on a retry.")
 	print("PAINTED DEMO RUN: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
 
 
 func _verify_chamber_experience(run: Node) -> void:
-	var tutorial := current_scene.get_node("TutorialController")
-	tutorial.call("_spawn_tutorial_enemy")
+	var player := run.get("player") as Node2D
+	_check(absf(player.global_position.x) < 100.0 and player.global_position.y < -3300.0,
+		"New Journey places the player in the opening tutorial room.")
+	var tutorial = current_scene.get_node("TutorialController")
+	var combat_step: int = tutorial.TutorialStep.COMBAT
+	tutorial.call("_set_step", combat_step)
 	await process_frame
 	var threadling := tutorial.get("_tutorial_enemy") as Node
-	_check(is_instance_valid(threadling), "The Chamber tutorial spawns a Threadling.")
+	_check(is_instance_valid(threadling) and threadling.is_in_group(&"threadlings"),
+		"The opening combat lesson spawns its Threadling at runtime.")
 	if not is_instance_valid(threadling):
 		return
 
-	var arc := current_scene.get_node("HUD/CombatHUD/HUDRoot/ExperienceArc")
 	_defeat_encounter_enemy(threadling)
-	_check(run.get("run_experience") == 2 and arc.get("progress") == 0.25,
-		"The tutorial Threadling awards 2 EXP and fills one quarter of the HUD gauge.")
-
-	var chamber_enemies := current_scene.get_node("WorldArt/CentralChamber/Enemies")
-	_defeat_encounter_enemy(chamber_enemies.get_node("Loomkin"))
-	_check(run.get("run_experience") == 5 and arc.get("progress") == 0.625,
-		"An authored Chamber Loomkin awards 3 EXP and updates the HUD gauge.")
-	_defeat_encounter_enemy(chamber_enemies.get_node("Loomkin2"))
 	await process_frame
+	var arc := current_scene.get_node("HUD/CombatHUD/HUDRoot/ExperienceArc")
 	var offer: Control = run.get("weave_offer")
-	_check(paused and run.get("earned_weave_offer") and offer.get("offered").size() == 3,
-		"Chamber kills alone reach 8 EXP and open the first earned offer.")
+	_check(run.get("run_experience") == 8 and arc.get("progress") == 1.0,
+		"The first kill gives a full level of EXP and fills the gauge.")
+	_check(paused and run.get("earned_weave_offer") and offer.get("offered").size() == 3
+		and offer.get_node("Center/Panel/Margin/Rows/Title").get("text") == "Choose Your First Weave",
+		"The first kill introduces Weaves with an earned three-card choice.")
 	if not paused or not run.get("earned_weave_offer"):
 		return
 
+	_select_first_weave()
+	await process_frame
+	_check(not paused and run.get("run_experience") == 0 and run.call("experience_to_next_weave") == 10,
+		"Picking the first Weave spends the level and advances the normal goal to 10 EXP.")
+
+
+func _select_first_weave() -> void:
 	var select := InputEventKey.new()
 	select.pressed = true
 	select.physical_keycode = KEY_1
 	select.keycode = KEY_1
 	root.push_input(select, true)
-	await process_frame
-	_check(not paused and run.get("run_experience") == 0 and run.call("experience_to_next_weave") == 10,
-		"Picking the earned Chamber Weave spends the EXP and advances the next goal to 10.")
+
+
+func _verify_red_spawn_objective(run: Node, point: Vector2) -> void:
+	var objective := current_scene.get_node("WorldArt/Rooms/RedWing/EnemyEncounter/RedWingThreadObjective")
+	var required: int = objective.get("spawned_defeats_required")
+	var run_actors := run.get("roaming") as Node
+	var player := run.get("player") as CharacterBody2D
+	var before: int = run.get("run_experience")
+	for _kill in required:
+		var live: Array = run.call("_live_enemies", run_actors)
+		if live.is_empty():
+			player.global_position = point
+			player.velocity = Vector2.ZERO
+			run.set("next_wave", 0.0)
+			await _frames(4)
+			live = run.call("_live_enemies", run_actors)
+		if live.is_empty():
+			break
+		_defeat_encounter_enemy(live.front())
+	_check(run.get("run_experience") > before, "Roaming enemies from the spawner award run EXP.")
+	_check(objective.get("spawned_defeats") == required and objective.get("_spawned"),
+		"Defeating the Red spawner's enemies produces the Thread of Power.")
+	await _frames(4)
+	_check(root.get_node("DemoProgress").call("has_thread", &"power"),
+		"The spawned Thread of Power can be collected and advances the route.")
+
+
+func _verify_continued_playtest() -> void:
+	var progress := root.get_node("DemoProgress")
+	progress.call("mark_tutorial_completed")
+	progress.call("save_checkpoint", &"xp_verifier_red", DEMO, Vector2(-4820, -534))
+	var title_error := change_scene_to_file(TITLE)
+	_check(title_error == OK, "The playtest can return to the title.")
+	if title_error != OK:
+		return
+	await scene_changed
+	current_scene.call("_continue_journey")
+	await scene_changed
+	await _frames(4)
+	var run = current_scene.get_node("Run")
+	_check(run._room == run.Room.RED,
+		"Only an explicit Continue restores the test Red Wing checkpoint.")
 
 
 func _defeat_encounter_enemy(enemy: Node) -> void:

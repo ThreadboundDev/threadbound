@@ -6,6 +6,7 @@ class_name RedWingThreadObjective
 @export var thread_scene: PackedScene = preload("res://Src/Pickups/DemoThreads/thread_of_power_pickup.tscn")
 @export var spawn_offset_from_player := Vector2(0.0, -96.0)
 @export var allow_empty_completion := false
+@export_range(0, 100, 1) var spawned_defeats_required := 0
 @export_group("Enemy Indicators")
 @export var show_enemy_indicators := true
 @export var enemy_indicator_offset := Vector2(0.0, -92.0)
@@ -15,6 +16,7 @@ class_name RedWingThreadObjective
 @export var require_player_in_enemy_area := true
 @export var enemy_area_activation_padding := Vector2(640.0, 420.0)
 
+var spawned_defeats := 0
 var _tracked_enemies: Array[EnemyBase] = []
 var _enemy_indicators: Dictionary = {}
 var _edge_indicator: Polygon2D
@@ -32,7 +34,16 @@ func _ready() -> void:
 		_spawned = true
 		return
 
-	call_deferred("_refresh_enemies")
+	if spawned_defeats_required == 0:
+		call_deferred("_refresh_enemies")
+
+
+func record_spawned_defeat() -> void:
+	if spawned_defeats_required <= 0 or _spawned or DemoProgress.has_thread(&"power"):
+		return
+	spawned_defeats += 1
+	if spawned_defeats == spawned_defeats_required:
+		_spawn_thread_of_power()
 
 func _refresh_enemies() -> void:
 	_tracked_enemies.clear()
