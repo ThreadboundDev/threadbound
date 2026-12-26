@@ -105,25 +105,34 @@ func _verify() -> void:
 		var previous_time: float = run.pressure_time
 		await _frames(5)
 		_check(run.pressure_time > previous_time, "%s advances encounter pressure." % run.WING_NAMES[room])
-		_check(run.total_spawned > previous_spawns, "%s spawns a roaming enemy on painted terrain." % run.WING_NAMES[room])
+		_check(run.total_spawned > previous_spawns and not run._live_enemies(run.roaming).is_empty(), "%s spawns a roaming enemy on painted terrain." % run.WING_NAMES[room])
 		if room == run.Room.RED:
 			await _verify_red_pickup(run)
 
 	var blue_objective := current_scene.get_node("WorldArt/Rooms/BlueWing/Objective/BlueWingObjective")
-	blue_objective.get_node("BlueButton1").call("activate", run.player)
-	_check(blue_objective.get("_attempt_active") and blue_objective.get_node("EncounterEnemies").get_child_count() > 0,
-		"The first Blue objective button still starts the timed encounter.")
-	for button_name in ["BlueButton2", "BlueButton3"]:
-		blue_objective.get_node(button_name).call("activate", run.player)
+	var offsets := [Vector2(0, -140), Vector2(-145, 0), Vector2(0, 130)]
+	for index in offsets.size():
+		var button := blue_objective.get_node("BlueButton%d" % (index + 1)) as Area2D
+		run.player.global_position = button.global_position + offsets[index]
+		run.player.velocity = Vector2.ZERO
+		await _frames(4)
+		_check(button.overlaps_body(run.player) and current_scene.fits_connected_route(run.player.global_position),
+			"%s can be reached from inside the painted terrain." % button.name)
+		button.call("interact", run.player)
+		_check(button.get("is_active"), "%s accepts player interaction." % button.name)
+		if index == 0:
+			_check(blue_objective.get("_attempt_active") and blue_objective.get_node("EncounterEnemies").get_child_count() == 0,
+				"Blue starts its timed trial without a separate fixed wave.")
 	_check(blue_objective.get("_spawned") and not blue_objective.get("_attempt_active"),
 		"The three authored buttons complete the Blue objective.")
+	await _frames(12)
+	_check(root.get_node("DemoProgress").has_thread(&"balance"), "The player collected Balance.")
 
 	var boss_door := current_scene.get_node("WorldArt/Rooms/BossArena/Doors/TriThreadDoor")
 	boss_door.call("interact", run.player)
 	_check(boss_door.get("closed"), "The boss door stays closed without the three fragments.")
 	var progress := root.get_node("DemoProgress")
-	for fragment in [&"power", &"essence", &"balance"]:
-		progress.call("claim_thread", fragment)
+	await _verify_portals(run, progress)
 	boss_door.call("interact", run.player)
 	boss_door.call("interact", run.player)
 	_check(not boss_door.get("closed"), "The three fragments open the existing boss door.")
@@ -252,22 +261,74 @@ func _select_first_weave() -> void:
 func _verify_red_pickup(run: Node) -> void:
 	var wing := current_scene.get_node("WorldArt/Rooms/RedWing")
 	var pickup := wing.get_node_or_null("ThreadOfPowerPickup") as Area2D
-	_check(pickup != null and not wing.has_node("EnemyEncounter/RedWingThreadObjective"),
-		"Red starts with a Fragment of Power pickup and no kill-count objective.")
-
+	_check(pickup != null and not pickup.monitoring and not pickup.visible, "Power is locked before the generals fall.")
 	var live: Array = run._live_enemies(run.roaming)
 	var before: int = run.run_experience
 	if not live.is_empty():
 		_defeat_encounter_enemy(live.front())
-	_check(run.run_experience > before, "Roaming enemies from the Red spawner award run EXP.")
+	_check(run.run_experience > before and run._general_count == 0, "Roamers give EXP without advancing the generals.")
 	var progress := root.get_node("DemoProgress")
-	_check(not progress.has_thread(&"power"), "Defeating a roaming enemy does not grant the Red fragment.")
-
-	if pickup:
-		run.player.global_position = pickup.global_position + Vector2(0.0, 32.0)
+	var elapsed: float = run.pressure_time
+	run.pressure_time = 0.0
+	_check(run._general_tier(run.EnemyRole.THREADLING) == 1, "Base wave promotes to green.")
+	run.pressure_time = 320.0
+	_check(run._general_tier(run.EnemyRole.THREADLING) == 2, "Mostly green Threadlings promote to blue.")
+	run.pressure_time = elapsed
+	_check(not run._within_two_screens(run.player.global_position + Vector2(10000, 0)),
+		"Far actors are outside the two-screen budget.")
+	var count := 0
+	for role in run.GENERAL_POSTS:
+		var post: Vector2 = run.GENERAL_POSTS[role]
+		run.player.global_position = post + Vector2(240, 0)
 		run.player.velocity = Vector2.ZERO
-		await _frames(5)
-	_check(progress.has_thread(&"power"), "The Red fragment can be collected without a kill quota.")
+		await _frames(4)
+		var enemy = run._general_roster.get(role)
+		_check(is_instance_valid(enemy) and enemy.visuals.scale.abs().is_equal_approx(Vector2.ONE * 1.5)
+			and enemy.get_meta("roguelite_elite_tier") == run._general_tier(role),
+			"General %d spawns at 1.5x with a promoted tier." % role)
+		if not enemy:
+			continue
+		_defeat_encounter_enemy(enemy)
+		count += 1
+		await _frames(3)
+		_check(run._general_count == count and pickup.monitoring == (count == 3),
+			"Only the last of the three generals unlocks Power (%d)." % count)
+	_check(not progress.has_thread(&"power"), "Defeating the generals still requires collecting Power.")
+	run.player.global_position = pickup.global_position + Vector2(0, 32)
+	run.player.velocity = Vector2.ZERO
+	await _frames(5)
+	_check(progress.has_thread(&"power"), "The unlocked fragment can be collected at the Blossom.")
+
+
+func _verify_portals(run: Node, progress: Node) -> void:
+	var wing := current_scene.get_node("WorldArt/Rooms/YellowWing")
+	var portals := wing.get_node("Portals")
+	_check(not portals.get_node("YellowPortal5A").visible, "Pair five starts locked.")
+	for portal in portals.get_children():
+		if portal.name == "YellowPortal5A":
+			run.player.global_position = wing.get_node("Pickups/ThreadOfEssence").global_position
+			run.player.velocity = Vector2.ZERO
+			await _frames(15)
+			_check(progress.has_thread(&"essence"), "Essence is collectible in the enclosed room.")
+		var destination: Node = portal._find_destination_portal()
+		_check(destination != null and current_scene.fits_connected_route(portal.get_exit_global_position()),
+			"%s has a pair and a clear exit." % portal.name)
+		if not destination:
+			continue
+		run.player.global_position = Vector2(-3707, 3900)
+		run.player.velocity = Vector2.ZERO
+		await _frames(3)
+		# The cooldown uses real time. Reset it between independent test cases.
+		portal._teleport_locks.erase(run.player.get_instance_id())
+		run.player.global_position = portal.global_position + portal.exit_normal * 92.0
+		run.player.velocity = Vector2.ZERO
+		await _frames(4)
+		if portal.overlaps_body(run.player):
+			portal.interact(run.player)
+		await _frames(14)
+		_check(run.player.global_position.distance_to(destination.global_position) < 400.0
+			and current_scene.fits_connected_route(run.player.global_position),
+			"%s crosses without being ejected by terrain recovery." % portal.name)
 
 
 func _verify_continued_playtest() -> void:
@@ -283,6 +344,7 @@ func _verify_continued_playtest() -> void:
 	await scene_changed
 	await _frames(4)
 	var run = current_scene.get_node("Run")
+	_check(run._general_count == 3 and run.generals.get_child_count() == 0, "Defeated generals stay gone on Continue.")
 	_check(run._room == run.Room.RED,
 		"Only an explicit Continue restores the test Red Wing checkpoint.")
 

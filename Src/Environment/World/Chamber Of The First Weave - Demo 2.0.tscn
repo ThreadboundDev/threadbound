@@ -5,6 +5,62 @@
 
 [node name="COTFW - Demo Level" instance=ExtResource("1_chamber")]
 
+[node name="BlueButton1" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective" index="0"]
+position = Vector2(2419, 1074)
+
+[node name="BlueButton2" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective" index="1"]
+position = Vector2(5067, 612)
+
+[node name="BlueButton3" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective" index="2"]
+position = Vector2(1936, -3385)
+
+[node name="YellowPortal1A" parent="WorldArt/Rooms/YellowWing/Portals" index="0"]
+position = Vector2(-1204, -285)
+exit_normal = Vector2(1, 0)
+
+[node name="YellowPortal1B" parent="WorldArt/Rooms/YellowWing/Portals" index="1"]
+position = Vector2(-5166.9995, 2373)
+rotation = -1.5919392
+exit_normal = Vector2(0, -1)
+
+[node name="YellowPortal2A" parent="WorldArt/Rooms/YellowWing/Portals" index="2"]
+position = Vector2(-288, 2754)
+exit_normal = Vector2(-1, 0)
+
+[node name="YellowPortal2B" parent="WorldArt/Rooms/YellowWing/Portals" index="3"]
+position = Vector2(-3273, 1228)
+exit_normal = Vector2(-1, 0)
+
+[node name="YellowPortal3A" parent="WorldArt/Rooms/YellowWing/Portals" index="4"]
+position = Vector2(-1872, 217)
+exit_normal = Vector2(-1, 0)
+
+[node name="YellowPortal3B" parent="WorldArt/Rooms/YellowWing/Portals" index="5"]
+position = Vector2(-318, 687)
+exit_normal = Vector2(-1, 0)
+
+[node name="YellowPortal4A" parent="WorldArt/Rooms/YellowWing/Portals" index="6"]
+position = Vector2(-3025, 1138)
+exit_normal = Vector2(1, 0)
+
+[node name="YellowPortal4B" parent="WorldArt/Rooms/YellowWing/Portals" index="7"]
+position = Vector2(-4596, -1016.0001)
+rotation = -1.5565614
+exit_normal = Vector2(0, 1)
+
+[node name="YellowPortal5A" parent="WorldArt/Rooms/YellowWing/Portals" index="8"]
+position = Vector2(-3380, 436)
+rotation = 0.046331998
+exit_normal = Vector2(-1, 0)
+
+[node name="YellowPortal5B" parent="WorldArt/Rooms/YellowWing/Portals" index="9"]
+position = Vector2(-2432, -725)
+rotation = -1.5968782
+exit_normal = Vector2(0, 1)
+
+[node name="ThreadOfEssence" parent="WorldArt/Rooms/YellowWing/Pickups" index="0"]
+position = Vector2(-5113, 1431.9999)
+
 [node name="Live3DVisual" parent="Player" index="0"]
 model_scene = ExtResource("2_doll")
 object_outline_width = 0.0

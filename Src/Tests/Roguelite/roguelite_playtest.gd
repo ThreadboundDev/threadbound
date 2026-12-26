@@ -408,14 +408,17 @@ func _live_enemies(parent: Node2D) -> Array[EnemyBase]:
 	return enemies
 
 
-func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> EnemyBase:
+func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D,
+		fixed_tier: int = -1, fixed_size: float = 0.0) -> EnemyBase:
 	var enemy := ENEMY_SCENES[role].instantiate() as EnemyBase
 	var elapsed := 0.0 if placed_enemies else pressure_time
-	var tier := 0 if placed_enemies else roll_elite_tier(role, elapsed, elite_rng)
+	var tier := fixed_tier
+	if tier < 0:
+		tier = 0 if placed_enemies else roll_elite_tier(role, elapsed, elite_rng)
 	var minutes := elapsed / 60.0
 	var stats := enemy.stats.duplicate() as EnemyStats
 	var damage_multiplier := (1.0 + 0.024 * minutes) * (1.0 + 0.17 * tier)
-	stats.max_health = _get_spawn_health(role, stats.max_health, minutes, tier)
+	stats.max_health = _get_spawn_health(role, stats.max_health, minutes, tier, fixed_tier >= 0)
 	stats.attack_damage = roundi(stats.attack_damage * damage_multiplier)
 	stats.contact_damage = roundi(stats.contact_damage * damage_multiplier)
 	stats.thread_knot_drop_count = 0
@@ -427,7 +430,9 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	enemy.set_meta(&"roguelite_elite_tier", tier)
 	enemy.set_meta(&"roguelite_damage_multiplier", damage_multiplier)
 	enemy.position = parent.to_local(position_in_level)
-	var size: float = 1.0 if placed_enemies else SIZE_VARIANTS[rng.randi_range(0, SIZE_VARIANTS.size() - 1)]
+	var size := fixed_size
+	if size <= 0.0:
+		size = 1.0 if placed_enemies else SIZE_VARIANTS[rng.randi_range(0, SIZE_VARIANTS.size() - 1)]
 	_configure_enemy_size(enemy, size)
 	if role == EnemyRole.THREADLING:
 		(enemy as Threadling).use_ranged_shot = true
@@ -454,7 +459,7 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	return enemy
 
 
-func _get_spawn_health(_role: int, base_health: float, minutes: float, tier: int) -> int:
+func _get_spawn_health(_role: int, base_health: float, minutes: float, tier: int, _scripted := false) -> int:
 	var late_minutes := maxf(0.0, minutes - LATE_HEALTH_START_MINUTES)
 	var clock_health_multiplier := 1.0 + 0.035 * minutes + LATE_HEALTH_GROWTH_PER_MINUTE * late_minutes
 	return roundi(base_health * clock_health_multiplier * (1.0 + 0.27 * tier))

@@ -3,6 +3,8 @@ class_name YellowPortal
 
 static var _teleport_locks: Dictionary = {}
 
+## World-space direction into the room. Zero preserves older free-standing portals.
+@export var exit_normal := Vector2.ZERO
 @export var portal_id := 1
 @export var sequence_index := 0
 @export var required_thread: StringName = &""
@@ -18,6 +20,20 @@ static var _teleport_locks: Dictionary = {}
 var _nearby_player: Node = null
 
 func _ready() -> void:
+	if exit_normal != Vector2.ZERO:
+		var normal := exit_normal.normalized()
+		exit_point.global_position = global_position + normal * 185.0
+		portal_sprite.z_index = 1
+		portal_sprite.scale.x *= 0.52
+		portal_sprite.global_position = global_position + normal * 12.0
+		var glow := $WallGlow as Sprite2D
+		glow.show()
+		glow.global_position = global_position + normal * 38.0
+		var pulse := create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		pulse.tween_property(glow, "modulate:a", 0.55, 0.85)
+		pulse.tween_property(glow, "modulate:a", 1.0, 0.85)
+		prompt_label.rotation = -global_rotation
+		prompt_label.global_position = global_position + normal * 155.0 - prompt_label.size * 0.5
 	add_to_group("yellow_portals")
 	add_to_group("interaction_prompt_owners")
 	body_entered.connect(_on_body_entered)
@@ -37,7 +53,9 @@ func get_exit_global_position() -> Vector2:
 	return exit_point.global_position if exit_point else global_position
 
 func _on_body_entered(body: Node) -> void:
-	if not _is_unlocked() or not body.is_in_group("player") or _is_body_locked(body):
+	if not _is_unlocked() or not body.is_in_group("player"):
+		return
+	if exit_normal == Vector2.ZERO and _is_body_locked(body):
 		return
 	_nearby_player = body
 	_refresh_prompt_label()
@@ -45,6 +63,9 @@ func _on_body_entered(body: Node) -> void:
 		prompt_label.visible = true
 	if body.has_method("_on_interactable_entered"):
 		body._on_interactable_entered(self)
+	# Only enter on approach. Landing after an exit must not start a return trip.
+	if exit_normal != Vector2.ZERO and body is CharacterBody2D and body.velocity.dot(exit_normal) < -10.0:
+		interact.call_deferred(body)
 
 func _on_body_exited(body: Node) -> void:
 	if body != _nearby_player:
@@ -105,7 +126,14 @@ func _teleport_body(body: Node, destination: YellowPortal) -> void:
 	var body_velocity := character_body.velocity if character_body else Vector2.ZERO
 	body_2d.global_position = destination.get_exit_global_position()
 	if character_body:
-		body.set("velocity", body_velocity * arrival_velocity_multiplier)
+		if destination.exit_normal != Vector2.ZERO:
+			var normal := destination.exit_normal.normalized()
+			body_velocity -= normal * minf(0.0, body_velocity.dot(normal))
+		character_body.velocity = body_velocity * arrival_velocity_multiplier
+	body_2d.reset_physics_interpolation()
+	var camera := get_viewport().get_camera_2d()
+	if destination.exit_normal != Vector2.ZERO and camera and camera.has_method("resume_player_follow"):
+		camera.call("resume_player_follow")
 
 func _is_body_locked(body: Node) -> bool:
 	var body_id := body.get_instance_id()

@@ -18,6 +18,11 @@ const OUTSIDE_GRACE := 0.15
 
 @onready var player: CharacterBody2D = $Player
 @onready var main_route: CollisionPolygon2D = $WorldArt/PaintedChamberLayout/TerrainCollision/RoomContour1
+@onready var playable_rooms: Array[CollisionPolygon2D] = [
+	main_route,
+	$WorldArt/PaintedChamberLayout/TerrainCollision/RoomContour2,
+	$WorldArt/PaintedChamberLayout/TerrainCollision/RoomContour3,
+]
 @onready var terrain: Node2D = $WorldArt/PaintedChamberLayout/PaintedTerrain
 
 var _opening_position: Vector2
@@ -56,7 +61,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not player.is_physics_processing():
 		return
-	if Geometry2D.is_point_in_polygon(main_route.to_local(player.global_position), main_route.polygon):
+	if _room_contour(player.global_position):
 		_outside_time = 0.0
 		if player.is_on_floor() and fits_connected_route(player.global_position):
 			_last_safe_position = player.global_position
@@ -116,9 +121,19 @@ func _place_player(world_position: Vector2) -> void:
 	$Camera2D.reset_smoothing()
 
 
+func _room_contour(point: Vector2) -> CollisionPolygon2D:
+	for contour in playable_rooms:
+		if Geometry2D.is_point_in_polygon(contour.to_local(point), contour.polygon):
+			return contour
+	return null
+
+
 func fits_connected_route(world_position: Vector2) -> bool:
-	var center := main_route.to_local(world_position)
+	var contour := _room_contour(world_position)
+	if not contour:
+		return false
+	var center := contour.to_local(world_position)
 	for offset in [Vector2(-22, -48), Vector2(22, -48), Vector2(-22, 52), Vector2(22, 52)]:
-		if not Geometry2D.is_point_in_polygon(center + offset, main_route.polygon):
+		if not Geometry2D.is_point_in_polygon(center + offset, contour.polygon):
 			return false
 	return true

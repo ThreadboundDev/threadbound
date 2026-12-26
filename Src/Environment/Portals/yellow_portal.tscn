@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Texture2D" path="res://Assets/Environment/yellow_portal_spritesheet.png" id="1_portal_sheet"]
 [ext_resource type="Script" path="res://Src/Environment/Portals/yellow_portal.gd" id="2_script"]
@@ -100,10 +100,31 @@ animations = [{
 radius = 95.0
 height = 330.0
 
+[sub_resource type="Gradient" id="Gradient_halo"]
+offsets = PackedFloat32Array(0, 0.38, 1)
+colors = PackedColorArray(1, 0.82, 0.33, 0.7, 1, 0.55, 0.09, 0.32, 1, 0.43, 0.04, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture_halo"]
+gradient = SubResource("Gradient_halo")
+width = 256
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="CanvasItemMaterial" id="Material_halo"]
+blend_mode = 1
+
 [node name="YellowPortal" type="Area2D"]
 collision_layer = 0
 collision_mask = 1
 script = ExtResource("2_script")
+
+[node name="WallGlow" type="Sprite2D" parent="."]
+visible = false
+z_index = 0
+material = SubResource("Material_halo")
+texture = SubResource("GradientTexture_halo")
 
 [node name="PortalSprite" type="AnimatedSprite2D" parent="."]
 z_index = 14

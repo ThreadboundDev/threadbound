@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" uid="uid://3nrqscod5scl" path="res://Assets/chamber_of_first_weave/cotfw_chamber_atmosphere_bg_v2.png" id="3_en482"]
 [ext_resource type="TileSet" uid="uid://3x2byexugrji" path="res://Assets/chamber_of_first_weave/Tiles/layer_atlases/cotfw_far_background_tileset_128.tres" id="4_485do"]
 [ext_resource type="TileSet" uid="uid://hclpg3pelcqd" path="res://Assets/chamber_of_first_weave/Tiles/layer_atlases/cotfw_midground_architecture_tileset_128.tres" id="5_cpn10"]
-[ext_resource type="PackedScene" uid="uid://clcrpas7q7s00" path="res://Src/Enemies/Loomkin/loomkin.tscn" id="10_4fmyt"]
 [ext_resource type="PackedScene" uid="uid://bbuxvfd44htht" path="res://Src/Enemies/Threadling/threadling.tscn" id="11_be3p8"]
 [ext_resource type="PackedScene" uid="uid://dia0qg14qiah1" path="res://Src/Characters/Player/player.tscn" id="14_yhgke"]
 [ext_resource type="Shader" uid="uid://cgra1ey57geo8" path="res://Src/Environment/World/environment_depth_grade.gdshader" id="15_depth"]
@@ -314,6 +313,8 @@ enemy_influence = 1
 
 [node name="ThreadOfPowerPickup" parent="WorldArt/Rooms/RedWing" instance=ExtResource("26_power_pickup")]
 position = Vector2(-5070, -565)
+visible = false
+monitoring = false
 
 [node name="Doors" type="Node" parent="WorldArt/Rooms/RedWing" unique_id=809038245]
 script = ExtResource("org_door")
@@ -336,8 +337,6 @@ script = ExtResource("org_objective")
 
 [node name="BlueWingObjective" parent="WorldArt/Rooms/BlueWing/Objective" unique_id=1652813332 instance=ExtResource("27_balance_objective")]
 position = Vector2(2432, -1024)
-enemy_spawn_marker_paths = Array[NodePath]([NodePath("EnemySpawnMarkers/LoomkinLower"), NodePath("EnemySpawnMarkers/ThreadlingLower"), NodePath("EnemySpawnMarkers/ThreadlingMiddle"), NodePath("EnemySpawnMarkers/LoomkinUpper"), NodePath("EnemySpawnMarkers/ThreadlingUpper"), NodePath("EnemySpawnMarkers/ThreadlingFar")])
-enemy_spawn_scenes = Array[PackedScene]([ExtResource("10_4fmyt"), ExtResource("11_be3p8"), ExtResource("11_be3p8"), ExtResource("10_4fmyt"), ExtResource("11_be3p8"), ExtResource("11_be3p8")])
 
 [node name="BlueButton1" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective" unique_id=1721665559 instance=ExtResource("28_blue_button")]
 position = Vector2(6375, -527)
@@ -353,26 +352,6 @@ rotation = -3.1764991
 [node name="EncounterEnemies" type="Node2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective" unique_id=472394417]
 script = ExtResource("org_enemy")
 enemy_influence = 2
-
-[node name="EnemySpawnMarkers" type="Node2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective" unique_id=1530516668]
-
-[node name="LoomkinLower" type="Marker2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective/EnemySpawnMarkers" unique_id=874757266]
-position = Vector2(6210, -550)
-
-[node name="ThreadlingLower" type="Marker2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective/EnemySpawnMarkers" unique_id=213577474]
-position = Vector2(-5310, 2810)
-
-[node name="ThreadlingMiddle" type="Marker2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective/EnemySpawnMarkers" unique_id=1869528035]
-position = Vector2(4856, -1830)
-
-[node name="LoomkinUpper" type="Marker2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective/EnemySpawnMarkers" unique_id=358295745]
-position = Vector2(3930, -3600)
-
-[node name="ThreadlingUpper" type="Marker2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective/EnemySpawnMarkers" unique_id=2033404672]
-position = Vector2(-6490, 3970)
-
-[node name="ThreadlingFar" type="Marker2D" parent="WorldArt/Rooms/BlueWing/Objective/BlueWingObjective/EnemySpawnMarkers" unique_id=987683578]
-position = Vector2(5120, -520)
 
 [node name="Doors" type="Node" parent="WorldArt/Rooms/BlueWing" unique_id=1953533229]
 script = ExtResource("org_door")
@@ -678,6 +657,8 @@ script = ExtResource("room_camera_controller")
 [node name="RunActors" type="Node2D" parent="."]
 
 [node name="Roaming" type="Node2D" parent="RunActors"]
+
+[node name="Generals" type="Node2D" parent="RunActors"]
 
 [node name="Run" type="Node2D" parent="."]
 script = ExtResource("painted_run")
