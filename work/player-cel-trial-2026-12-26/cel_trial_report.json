@@ -1,0 +1,273 @@
+{
+	"cel_meshes": 32,
+	"cel_outline_gameplay_pixels": 1.5,
+	"display": "Windows",
+	"display_exposure": 0.62,
+	"equipment": {
+		"boots": {
+			"item_id": "base_fitted_boots",
+			"paths": [
+				"res://Assets/Threadborne/Player/LocalDoll/Equipment/FittedSets/base_boots_b.glb"
+			]
+		},
+		"gloves": {
+			"item_id": "base_fitted_gloves",
+			"paths": [
+				"res://Assets/Threadborne/Player/LocalDoll/Equipment/OutfitATrial/base_grapple_glove.glb"
+			]
+		},
+		"head_chest": {
+			"item_id": "base_fitted_head_chest",
+			"paths": [
+				"res://Assets/Threadborne/Player/LocalDoll/Equipment/OutfitATrial/base_outfit_a.glb"
+			]
+		},
+		"weapon": {
+			"item_id": "base_sword_shield",
+			"paths": [
+				"res://Assets/Threadborne/Player/LocalDoll/Equipment/base_sword.glb",
+				"res://Assets/Threadborne/Player/LocalDoll/Equipment/base_shield.glb"
+			]
+		}
+	},
+	"material_colored_outline": false,
+	"meshes": [
+		{
+			"materials": [
+				"b72b0e29_4efc_4650_ba96_a55513a363b7.001 [threadborne_doll_modular.glb::PortableCompressedTexture2D_rqdpi]"
+			],
+			"name": "Doll_Covered_Gloves",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"b72b0e29_4efc_4650_ba96_a55513a363b7.001 [threadborne_doll_modular.glb::PortableCompressedTexture2D_ja1nu]"
+			],
+			"name": "Doll_Covered_Hands",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"b72b0e29_4efc_4650_ba96_a55513a363b7 [threadborne_doll_modular.glb::PortableCompressedTexture2D_kx0m7]",
+				"b72b0e29_4efc_4650_ba96_a55513a363b7 [threadborne_doll_modular.glb::PortableCompressedTexture2D_kx0m7]"
+			],
+			"name": "Threadborne_Doll",
+			"surfaces": 2
+		},
+		{
+			"materials": [
+				"cca01e30_5c78_4c86_af02_d7131ce19951 [base_grapple_glove.glb::PortableCompressedTexture2D_5sotw]"
+			],
+			"name": "Base_Bracer_L",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Base grapple • flax cord []",
+				"Base grapple • burnished leather edges []",
+				"Base grapple • dark leather []",
+				"Base grapple • waxed stitching []",
+				"Base grapple • aged brass []"
+			],
+			"name": "Base_Grapple_Coil",
+			"surfaces": 5
+		},
+		{
+			"materials": [
+				"Base grapple • satin steel [base_grapple_glove.glb::PortableCompressedTexture2D_5thp8]",
+				"Base grapple • flax cord []"
+			],
+			"name": "Grapple_Needle_Base",
+			"surfaces": 2
+		},
+		{
+			"materials": [
+				"ae98b21d_caae_4b03_bc8e_0e0335eadf35 [base_boots_b.glb::PortableCompressedTexture2D_b10fy]"
+			],
+			"name": "Base_Boot_L",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"ae98b21d_caae_4b03_bc8e_0e0335eadf35 [base_boots_b.glb::PortableCompressedTexture2D_b10fy]"
+			],
+			"name": "Base_Boot_R",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"f6372765_1d46_4ddc_8360_b28807ae9a39 [base_outfit_a.glb::PortableCompressedTexture2D_p4vo0]",
+				"a4e8305d_5d02_4262_9b9b_2c93f4a67559 [base_outfit_a.glb::PortableCompressedTexture2D_3ki28]",
+				"tripo_4b0dd601_7990_4266_8f20_fa0b13f9afe6 [base_outfit_a.glb::PortableCompressedTexture2D_vq1nq]"
+			],
+			"name": "A - Original pieces, unified outfit",
+			"surfaces": 3
+		},
+		{
+			"materials": [
+				"tripo_4651a47e_6c5d_44e6_ac44_08019dc8bf83 [base_sword_medieval_sword_3d_model_basecolor.jpg]"
+			],
+			"name": "Threadborne_Sword",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_00",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_01",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_02",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_03",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_04",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_05",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_06",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_07",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_08",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_09",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield dark rear boards.001 []"
+			],
+			"name": "Shield_Back_Board_10",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap aged brass.001 []"
+			],
+			"name": "Shield_elbow_anchor",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap aged brass.001 []"
+			],
+			"name": "Shield_elbow_anchor_001",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap aged brass.001 []"
+			],
+			"name": "Shield_elbow_fastener",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap warm leather.001 []"
+			],
+			"name": "Shield_elbow_forearm_pad",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap warm leather.001 []"
+			],
+			"name": "Shield_elbow_strap",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"tripo_4651a47e_6c5d_44e6_ac44_08019dc8bf83.003 [base_shield.glb::PortableCompressedTexture2D_dq6fp]"
+			],
+			"name": "Shield_Original_Front",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap aged brass.001 []"
+			],
+			"name": "Shield_wrist_anchor",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap aged brass.001 []"
+			],
+			"name": "Shield_wrist_anchor_001",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap aged brass.001 []"
+			],
+			"name": "Shield_wrist_fastener",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap warm leather.001 []"
+			],
+			"name": "Shield_wrist_forearm_pad",
+			"surfaces": 1
+		},
+		{
+			"materials": [
+				"Shield strap warm leather.001 []"
+			],
+			"name": "Shield_wrist_strap",
+			"surfaces": 1
+		}
+	],
+	"model_is_bundled": false,
+	"model_scene": "res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb",
+	"object_outline_width": 2.0,
+	"on_floor": true,
+	"outline_meshes": 32
+}

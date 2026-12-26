@@ -1,0 +1,16 @@
+{
+	"cel_meshes": 32,
+	"display_exposure": 1.0,
+	"equipment": {
+		"boots": "base_fitted_boots",
+		"gloves": "base_fitted_gloves",
+		"head_chest": "base_fitted_head_chest",
+		"weapon": "base_sword_shield"
+	},
+	"material_colored_outline": false,
+	"model_scene": "res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb",
+	"object_outline_width": 1.0,
+	"outline_meshes": 32,
+	"receive_level_lighting": false,
+	"scene": "res://Src/Environment/World/Chamber Of The First Weave - Demo 2.0.tscn"
+}
