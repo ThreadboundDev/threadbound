@@ -34,10 +34,12 @@ exit_normal = Vector2(-1, 0)
 [node name="YellowPortal3A" parent="WorldArt/Rooms/YellowWing/Portals" index="4"]
 position = Vector2(-1872, 217)
 exit_normal = Vector2(-1, 0)
+required_thread = &"essence"
 
 [node name="YellowPortal3B" parent="WorldArt/Rooms/YellowWing/Portals" index="5"]
 position = Vector2(-318, 687)
 exit_normal = Vector2(-1, 0)
+required_thread = &"essence"
 
 [node name="YellowPortal4A" parent="WorldArt/Rooms/YellowWing/Portals" index="6"]
 position = Vector2(-3025, 1138)
@@ -52,11 +54,13 @@ exit_normal = Vector2(0, 1)
 position = Vector2(-3380, 436)
 rotation = 0.046331998
 exit_normal = Vector2(-1, 0)
+required_thread = &""
 
 [node name="YellowPortal5B" parent="WorldArt/Rooms/YellowWing/Portals" index="9"]
 position = Vector2(-2432, -725)
 rotation = -1.5968782
 exit_normal = Vector2(0, 1)
+required_thread = &""
 
 [node name="ThreadOfEssence" parent="WorldArt/Rooms/YellowWing/Pickups" index="0"]
 position = Vector2(-5113, 1431.9999)

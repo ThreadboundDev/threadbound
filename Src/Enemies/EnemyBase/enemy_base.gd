@@ -300,6 +300,24 @@ func dismiss_without_rewards() -> void:
 	await get_tree().create_timer(0.3).timeout
 	queue_free()
 
+## Rejoin a moving fight without resetting health, elite stats or status effects.
+func rejoin_pursuit(point: Vector2, player: Node2D) -> void:
+	if is_dead:
+		return
+	home_position = point
+	global_position = point
+	velocity = Vector2.ZERO
+	set_horizontal_target_speed(0.0)
+	reset_physics_interpolation()
+	add_collision_exception_with(player)
+	if target != player:
+		_release_target()
+		_try_acquire_target(player)
+	# Leaving Attack runs its normal cleanup. Never cancel an active hit reaction.
+	if state_machine.current_state_name != &"Hurt":
+		state_machine.transition_to(&"Chase" if target else &"Idle")
+
+
 func reset_for_save_point() -> void:
 	if not resets_at_save_points or is_in_group("bosses"):
 		return

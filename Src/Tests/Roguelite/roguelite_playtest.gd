@@ -278,9 +278,7 @@ func _update_pressure(delta: float) -> void:
 	if placed_enemies:
 		return
 
-	for enemy in _live_enemies(roaming):
-		if _should_retire(enemy):
-			_retire_actor(enemy)
+	_maintain_roaming(delta)
 
 	next_wave -= delta
 	if next_wave > 0.0:
@@ -293,6 +291,12 @@ func _update_pressure(delta: float) -> void:
 		return
 	spawn_bag.pop_back()
 	next_wave += spawn_interval()
+
+
+func _maintain_roaming(_delta: float) -> void:
+	for enemy in _live_enemies(roaming):
+		if _should_retire(enemy):
+			_retire_actor(enemy)
 
 
 func _should_retire(enemy: EnemyBase) -> bool:

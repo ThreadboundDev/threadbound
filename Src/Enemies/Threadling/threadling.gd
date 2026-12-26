@@ -218,6 +218,11 @@ func _fire_shot() -> void:
 	parent.add_child(shot, true)
 	shot.launch(_shot_direction * SHOT_SPEED, self)
 
+func rejoin_pursuit(point: Vector2, player: Node2D) -> void:
+	_flight_target_y = point.y
+	super.rejoin_pursuit(point, player)
+
+
 func reset_for_save_point() -> void:
 	if _has_tether_anchor():
 		return

@@ -37,6 +37,7 @@ var _wounded_generals: Dictionary[int, int] = {}
 var _offer_heading: Label
 var _offer_controls: Label
 
+var _pursuit_delay := 0.0
 var _room := Room.CHAMBER
 var _opening_encounter_started := false
 var _holding_opening_floor := false
@@ -228,22 +229,52 @@ func _refresh_power_pickup() -> void:
 		pickup.set_deferred("monitoring", true)
 
 
-func _should_retire(enemy: EnemyBase) -> bool:
-	return enemy.global_position.distance_to(player.global_position) > DESPAWN_DISTANCE \
-		or not _within_two_screens(enemy.global_position) \
-		or _room_at(enemy.global_position) != _room
+func _maintain_roaming(delta: float) -> void:
+	_pursuit_delay -= delta
+	if _pursuit_delay > 0.0:
+		return
+	_pursuit_delay = 0.15
+	var chamber := level as PaintedChamber
+	var room := chamber._room_contour(player.global_position)
+	if not room:
+		return
+	var active := _live_enemies(roaming)
+	# Ground pivots can sit just outside the floor. Identify their pocket by spawn point.
+	for enemy in active:
+		if _within_two_screens(enemy.global_position) and _room_at(enemy.global_position) == _room \
+				and chamber._room_contour(enemy.home_position) == room:
+			continue
+		var point := _find_roaming_point(enemy is Threadling, active, true)
+		if point.is_finite():
+			enemy.rejoin_pursuit(point, player)
+			# Stagger arrivals and bound the number of terrain probes per tick.
+			return
 
 
 func _try_spawn_enemy(role: int) -> bool:
+	var active := _live_enemies(roaming)
+	if active.size() >= live_cap():
+		return false
+	var point := _find_roaming_point(role == EnemyRole.THREADLING, active, false)
+	if not point.is_finite():
+		return false
+	_spawn_enemy(role, point, roaming)
+	return true
+
+
+func _find_roaming_point(flying: bool, active: Array[EnemyBase], returning: bool) -> Vector2:
 	var red_wing := _room == Room.RED
-	var active: Array[EnemyBase] = []
-	if red_wing:
-		active = _live_enemies(roaming)
-		if active.size() >= live_cap():
-			return false
 	var preferred_side := 1.0 if rng.randf() < 0.5 else -1.0
 	var chamber := level as PaintedChamber
 	var distances := RED_SPAWN_DISTANCES if red_wing else WING_SPAWN_DISTANCES
+	var contour := chamber._room_contour(player.global_position)
+	var clearance := RED_SPAWN_CLEARANCE if red_wing else SPAWN_CLEARANCE
+	var fallback := Vector2.INF
+	if returning:
+		# Try the screen edges first. Narrow rooms may only have visible footing.
+		distances = [1380.0, 1220.0, 1050.0, 860.0, 670.0, 500.0, 350.0]
+	var viewport := get_viewport()
+	var visible := viewport.get_visible_rect().grow(90.0)
 	# Sample around the player's current position, with slight variation on each attempt.
 	var variation := rng.randf_range(-24.0, 24.0) if red_wing else 0.0
 	for distance: float in distances:
@@ -255,18 +286,18 @@ func _try_spawn_enemy(role: int) -> bool:
 			var ground := get_world_2d().direct_space_state.intersect_ray(query)
 			if ground.is_empty() or (ground.normal as Vector2).y > -0.7:
 				continue
-			var offset := 240.0 if role == EnemyRole.THREADLING else 68.0
+			var offset := 240.0 if flying else 68.0
 			var point: Vector2 = (ground.position as Vector2) - Vector2(0.0, offset)
 			if not _within_two_screens(point) or _room_at(point) != _room or not chamber.fits_connected_route(point):
 				continue
-			if red_wing:
-				if _is_spawn_occupied(point, active, RED_SPAWN_CLEARANCE):
-					continue
-			else:
-				_make_room_for_spawn(point)
-			_spawn_enemy(role, point, roaming)
-			return true
-	return false
+			if chamber._room_contour(point) != contour or _is_spawn_occupied(point, active, clearance):
+				continue
+			if returning and visible.has_point(viewport.get_canvas_transform() * point):
+				if not fallback.is_finite():
+					fallback = point
+				continue
+			return point
+	return fallback
 
 
 func _get_spawn_health(role: int, base_health: float, minutes: float, tier: int, scripted := false) -> int:

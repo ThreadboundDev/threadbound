@@ -191,9 +191,48 @@ func _verify() -> void:
 		await process_frame
 		_check(not paused and not retry._holding_opening_floor,
 			"Picking the opening Weave unlocks exploration on a retry.")
+	await _verify_pursuit(retry)
 	await _verify_poison_retirement(retry)
 	print("PAINTED DEMO RUN: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _verify_pursuit(run: Node) -> void:
+	var player = run.player
+	player.global_position = Vector2(-6000, -540)
+	player.velocity = Vector2.ZERO
+	run.next_wave = 30.0
+	await _frames(5)
+	run.next_wave = 30.0
+	var origin := Vector2(-3050, -3610)
+	for role in [run.EnemyRole.THREADLING, run.EnemyRole.LOOMKIN, run.EnemyRole.TENSIONER, run.EnemyRole.SNAGBACK]:
+		var enemy = run._spawn_enemy(role, origin, run.roaming, 2, 1.09)
+		var id: int = enemy.get_instance_id()
+		var total: int = run.total_spawned
+		var kills: int = run.defeated_count
+		var xp: int = run.run_experience
+		var health = enemy.health_component
+		health.current_health -= 5
+		var before: int = health.current_health
+		player._poison.try_apply(enemy.hurtbox, 1.0)
+		run._maintain_roaming(1.0)
+		_check(is_instance_valid(enemy) and enemy.get_instance_id() == id
+			and enemy.global_position.distance_to(origin) > 1000.0 and run._within_two_screens(enemy.global_position)
+			and current_scene.fits_connected_route(enemy.global_position) and enemy.target == player,
+			"Roamer %d moves to playable ground nearby and targets the player." % role)
+		_check(is_instance_valid(enemy) and health.current_health == before and player._poison._targets.has(id)
+			and enemy.get_meta("roguelite_elite_tier") == 2 and enemy.visuals.scale.abs().is_equal_approx(Vector2.ONE * 1.09)
+			and total == run.total_spawned and kills == run.defeated_count and xp == run.run_experience,
+			"Roamer %d keeps wounds, poison, size and tier with no spawn or kill credit." % role)
+		if is_instance_valid(enemy):
+			run._retire_actor(enemy)
+		await _frames(2)
+	for i in run.live_cap():
+		run._spawn_enemy(run.EnemyRole.LOOMKIN, Vector2(-5500 + i * 300, -550), run.roaming)
+	var roster: Array = run._live_enemies(run.roaming)
+	_check(not run._try_spawn_enemy(run.EnemyRole.THREADLING) and run._live_enemies(run.roaming) == roster,
+		"A full roster waits instead of replacing an existing enemy.")
+	run._clear_actors(run.roaming)
 
 
 func _verify_poison_retirement(run: Node) -> void:
@@ -303,9 +342,14 @@ func _verify_red_pickup(run: Node) -> void:
 func _verify_portals(run: Node, progress: Node) -> void:
 	var wing := current_scene.get_node("WorldArt/Rooms/YellowWing")
 	var portals := wing.get_node("Portals")
-	_check(not portals.get_node("YellowPortal5A").visible, "Pair five starts locked.")
-	for portal in portals.get_children():
-		if portal.name == "YellowPortal5A":
+	for side in ["A", "B"]:
+		var shortcut := portals.get_node("YellowPortal3" + side) as Area2D
+		_check(not shortcut.visible and not shortcut.monitoring and not shortcut.monitorable,
+			"Shortcut %s is hidden and inactive before Essence." % side)
+		_check(portals.get_node("YellowPortal5" + side).visible, "The route via pair five starts open.")
+	for suffix in ["1A", "1B", "2A", "2B", "4A", "4B", "5A", "5B", "3A", "3B"]:
+		var portal = portals.get_node("YellowPortal" + suffix)
+		if suffix == "3A":
 			run.player.global_position = wing.get_node("Pickups/ThreadOfEssence").global_position
 			run.player.velocity = Vector2.ZERO
 			await _frames(15)
