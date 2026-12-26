@@ -172,3 +172,41 @@ Verification run (real Demo 2.0 scene, Forward+, 2560 x 1440):
 - `player_live_3d_visual.gd` had older uncommitted local edits. Only the
   cel-look hunks were staged and committed. The older edits stay in the
   working tree.
+
+## 8. Player drawn behind the terrain and platforms (December 26, 2026)
+
+Chase asked for the character to show under the platforms and the collision
+terrain in Demo 2.0.
+
+- `Src/Environment/World/painted_chamber_layout.tscn`: `PaintedTerrain`,
+  `BlueUpperLongLedge` and `BlueMiddleLongLedge` moved from z -4 to z 11, so
+  the painted terrain rims and platform slabs draw above the player and enemies
+  at z 10. `FrontFoliage` moved from z 2 to z 12. `BackFoliage` stays at -5.
+- `Src/Environment/World/wayfarers_loom_island.tscn`: `InteriorFloorLip` z 3 to
+  12 and `Facade` z 4 to 13, so the workshop front stays above the terrain
+  layer. `Interior` stays at -1, behind the character, so the shop interior is
+  still visible.
+- `Src/Environment/World/painted_chamber_demo.gd`: the front foliage, island
+  floor lip and facade now take their z from `terrain.z_index` (+1, +1, +2)
+  instead of `player.z_index`. Save point sprites keep
+  `terrain.z_index - 1` (z 10, the player layer, drawn earlier), behind the
+  terrain.
+- The values live in the scene files, so the editor preview shows the same
+  order as the running game.
+
+Check run (real Demo 2.0 scene, Forward+, 2560 x 1440,
+`verify_demo_layers.gd`): player z 10; terrain 11; Blue ledges 11; front
+foliage 12; island interior -1; island floor lip 12; facade 13; back foliage
+-5; Loomkin 10; look toggle button visible. Captures compared the new order
+with the old order at the same spots:
+
+- Spawn: the boots are now behind the painted terrain rim.
+- On a painted platform: the boots are now behind the platform top slab.
+- Mid-air behind a platform: the platform slab now covers the body.
+- Inside the Wayfarers Loom workshop: the character still shows in front of the
+  interior.
+
+`23_player_behind_terrain_sheet.jpg` shows the new (left) and old (right)
+order. The look toggle button is created at runtime by `DebugUI`, so it does
+not appear in the editor scene view. Stop the game and start it again to load
+the new script and show the button.

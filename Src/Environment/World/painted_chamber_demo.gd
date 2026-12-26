@@ -27,9 +27,12 @@ func _ready() -> void:
 	_last_safe_position = player.global_position
 	if DemoProgress.has_checkpoint() and DemoProgress.get_checkpoint_scene_path() == scene_file_path:
 		_last_safe_position = _checkpoint_arrival(0)
-	$WorldArt/PaintedChamberLayout/FoliageStamps/FrontFoliage.z_index = player.z_index + 1
-	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/InteriorFloorLip.z_index = player.z_index + 1
-	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/Facade.z_index = player.z_index + 2
+	# Painted terrain and platform art (z 11) is the foreground layer, above the
+	# player and enemies at z 10, so the character passes behind platform ledges
+	# and the collision terrain rim. Keep the front-most art above that layer.
+	$WorldArt/PaintedChamberLayout/FoliageStamps/FrontFoliage.z_index = terrain.z_index + 1
+	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/InteriorFloorLip.z_index = terrain.z_index + 1
+	$WorldArt/PaintedChamberLayout/WayfarersLoomIsland/Facade.z_index = terrain.z_index + 2
 	# The terrain covers the roots of the Blossoms where the art overlaps.
 	for path in SAVE_POINT_PATHS:
 		var blossom := get_node(path)
