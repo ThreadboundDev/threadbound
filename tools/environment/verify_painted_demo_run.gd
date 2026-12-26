@@ -174,7 +174,8 @@ func _verify() -> void:
 		"A restart with the tutorial completed still spawns one opening Threadling.")
 	_verify_skill_combo_weaves(retry)
 	if is_instance_valid(retry_spawn):
-		_defeat_encounter_enemy(retry_spawn)
+		_check(_land_opening_air_hit(retry.player, retry_spawn),
+			"One starter air hit defeats the retry Threadling.")
 		await process_frame
 		_check(paused and retry.earned_weave_offer, "The retry opener also earns a Weave on the first kill.")
 		_select_first_weave()
@@ -192,6 +193,11 @@ func _verify_poison_retirement(run: Node) -> void:
 	var enemy: Node = run._spawn_enemy(
 		run.EnemyRole.THREADLING, player.global_position + Vector2(400.0, -200.0), run.roaming
 	)
+	_check(enemy.get_node("HealthComponent").max_health == 14,
+		"An ordinary roaming Threadling starts at 14 HP.")
+	_check(run._get_spawn_health(run.EnemyRole.THREADLING, 70.0, 2.0, 0) <= 16
+		and run._get_spawn_health(run.EnemyRole.THREADLING, 70.0, 35.0, 4) == 357,
+		"The early Threadling stays within one air hit and retains its late elite health.")
 	var poison = run.player._poison
 	poison.try_apply(enemy.get_node("Hurtbox"), 1.0)
 	run._retire_actor(enemy)
@@ -216,7 +222,8 @@ func _verify_chamber_experience(run: Node) -> void:
 	if not is_instance_valid(threadling):
 		return
 
-	_defeat_encounter_enemy(threadling)
+	_check(_land_opening_air_hit(run.player, threadling),
+		"One starter air hit defeats the tutorial Threadling.")
 	await process_frame
 	var arc := current_scene.get_node("HUD/CombatHUD/HUDRoot/ExperienceArc")
 	var offer: Control = run.get("weave_offer")
@@ -278,6 +285,16 @@ func _verify_continued_playtest() -> void:
 	var run = current_scene.get_node("Run")
 	_check(run._room == run.Room.RED,
 		"Only an explicit Continue restores the test Red Wing checkpoint.")
+
+
+func _land_opening_air_hit(player: Node, enemy: Node) -> bool:
+	player._begin_air_double_attack(Vector2.RIGHT)
+	var hit: DamageData = player._build_attack_damage()
+	hit.source = player
+	var hurtbox := enemy.get_node("Hurtbox")
+	hurtbox.receive_hit(player.modify_outgoing_hit_damage(hit, hurtbox))
+	player._finish_cancelled_attack()
+	return enemy.get_node("HealthComponent").is_dead
 
 
 func _defeat_encounter_enemy(enemy: Node) -> void:

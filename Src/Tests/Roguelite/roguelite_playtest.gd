@@ -414,11 +414,8 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 	var tier := 0 if placed_enemies else roll_elite_tier(role, elapsed, elite_rng)
 	var minutes := elapsed / 60.0
 	var stats := enemy.stats.duplicate() as EnemyStats
-	var late_minutes := maxf(0.0, minutes - LATE_HEALTH_START_MINUTES)
-	var clock_health_multiplier := 1.0 + 0.035 * minutes + LATE_HEALTH_GROWTH_PER_MINUTE * late_minutes
-	var health_multiplier := clock_health_multiplier * (1.0 + 0.27 * tier)
 	var damage_multiplier := (1.0 + 0.024 * minutes) * (1.0 + 0.17 * tier)
-	stats.max_health = roundi(stats.max_health * health_multiplier)
+	stats.max_health = _get_spawn_health(role, stats.max_health, minutes, tier)
 	stats.attack_damage = roundi(stats.attack_damage * damage_multiplier)
 	stats.contact_damage = roundi(stats.contact_damage * damage_multiplier)
 	stats.thread_knot_drop_count = 0
@@ -455,6 +452,12 @@ func _spawn_enemy(role: int, position_in_level: Vector2, parent: Node2D) -> Enem
 		enemy.enemy_health_bar.position.y = -ENEMY_BAR_HEIGHTS[role] * size
 	total_spawned += 1
 	return enemy
+
+
+func _get_spawn_health(_role: int, base_health: float, minutes: float, tier: int) -> int:
+	var late_minutes := maxf(0.0, minutes - LATE_HEALTH_START_MINUTES)
+	var clock_health_multiplier := 1.0 + 0.035 * minutes + LATE_HEALTH_GROWTH_PER_MINUTE * late_minutes
+	return roundi(base_health * clock_health_multiplier * (1.0 + 0.27 * tier))
 
 
 func _enemy_experience(role: int, tier: int, elapsed: float) -> int:

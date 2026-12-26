@@ -8,6 +8,9 @@ const WING_NAMES := ["Chamber of the First Weave", "Red Wing", "Blue Wing", "Yel
 const WING_SPAWN_DISTANCES := [540.0, 800.0, 1120.0, 1280.0]
 const RED_SPAWN_DISTANCES := [350.0, 460.0, 570.0, 680.0, 790.0, 900.0, 1010.0, 1120.0, 1230.0]
 const RED_SPAWN_CLEARANCE := 150.0
+const OPENING_THREADLING_HEALTH := 14
+const THREADLING_HEALTH_RAMP_START := 2.0
+const THREADLING_HEALTH_RAMP_END := 10.0
 
 enum Room { CHAMBER, RED, BLUE, YELLOW, BOSS }
 
@@ -172,6 +175,13 @@ func _try_spawn_enemy(role: int) -> bool:
 	return false
 
 
+func _get_spawn_health(role: int, base_health: float, minutes: float, tier: int) -> int:
+	if role == EnemyRole.THREADLING:
+		var ramp := smoothstep(THREADLING_HEALTH_RAMP_START, THREADLING_HEALTH_RAMP_END, minutes)
+		base_health = lerpf(OPENING_THREADLING_HEALTH, base_health, ramp)
+	return super._get_spawn_health(role, base_health, minutes, tier)
+
+
 func _on_scene_node_added(node: Node) -> void:
 	if node is EnemyBase and node.get_parent() != roaming:
 		_register_encounter_enemy.call_deferred(node)
@@ -198,6 +208,10 @@ func _register_encounter_enemy(enemy: EnemyBase) -> void:
 	var on_defeat := _on_encounter_enemy_defeated.bind(role, enemy)
 	if role < 0 or enemy.health_component.died.is_connected(on_defeat):
 		return
+	if role == EnemyRole.THREADLING and _chamber_enemies.is_ancestor_of(enemy):
+		enemy.stats = enemy.stats.duplicate() as EnemyStats
+		enemy.stats.max_health = OPENING_THREADLING_HEALTH
+		enemy.health_component.configure(OPENING_THREADLING_HEALTH)
 
 	enemy.attack_sound_gain_db = -5.0
 	enemy.attack_sound_pitch_variation = 0.12

@@ -102,6 +102,15 @@ seconds without errors. Godot passed 75 automated checks, including opening
 and checkpoint behavior, the earned first offer, roaming EXP and collecting
 the Red fragment without a kill quota.
 
+### Opening Threadling health
+
+Painted Demo 2.0 Threadlings start at 14 HP against the 16-damage first
+starter aerial strike. The tutorial and retry Threadlings use the same
+starting HP. Roaming Threadlings retain the normal clock and elite
+multipliers, with their base HP easing back to the original value between
+combat minutes 2 and 10. Godot passed 79 checks, including one-hit kills
+in both opening routes and the existing 35-minute elite HP.
+
 ## December 11 Snagback integration
 
 **Charge polish implemented, hands-on review pending.** Snagback remains between Loomkin and Tensioner with 160 HP, 30 charge damage, 25 contact damage and 4 base EXP. The initial integration is checkpointed in `3286d659`.
