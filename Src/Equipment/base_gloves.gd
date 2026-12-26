@@ -187,8 +187,8 @@ func play_equipment_anim(anim_name: String) -> void:
 	if not animation_player:
 		return
 
+	# Some body poses have no separate animation on this glove.
 	if not animation_player.has_animation(anim_name):
-		print("Missing glove anim: ", anim_name)
 		return
 
 	# Do not let idle/run/jump overwrite action poses.
@@ -1348,8 +1348,6 @@ func _handle_rope_climb(delta: float) -> void:
 	current_rope_length += climb_direction * rope_climb_speed * delta
 	current_rope_length = clamp(current_rope_length, rope_min_length, grapple_max_distance)
 
-	print("Rope length: ", current_rope_length)
-	
 # ===============================
 # PLAYER ROPE LIMIT
 # ===============================

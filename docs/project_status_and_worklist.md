@@ -19,6 +19,21 @@ Resistance, all three wing spawners, the Blue objective, boss access and retry.
 The test uses an isolated profile and leaves the normal playtest save intact.
 Hands-on combat pacing, a full boss fight and release acceptance are pending.
 
+### Launch performance and debugger cleanup
+
+The demo imports 19 large enemy, door and environment sprite sheets as
+GPU-compressed textures. The sprite sizes and frame layouts are unchanged.
+Restored the missing material textures referenced by the player doll and gear.
+Display settings leave the embedded Godot window under the editor's control.
+The player frees its boots and chest ability nodes when a scene is unloaded.
+
+On the Radeon RX 6800 XT with Godot 4.8 Forward+, Chamber texture memory fell
+from 5.6 GiB to 2.6 GiB. Native launch verification covers the title, the
+Chamber and the Red wing without Vulkan errors. All 73 automated painted demo
+checks passed with no debugger errors or leaked nodes. The five legacy
+verifiers that depend on removed prototype rooms or the sprite player now
+report those dependencies when run.
+
 ### Weave picker card art
 
 The picker uses one centered Loom Frame backdrop. The catalog supplies each

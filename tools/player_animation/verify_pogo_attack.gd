@@ -5,7 +5,12 @@ const PLAYER_SCENE := preload("res://Src/Characters/Player/player.tscn")
 
 func _ready() -> void:
 	var player := PLAYER_SCENE.instantiate() as CharacterBody2D
-	var clock := player.get_node("AnimationClock") as PlayerAnimationClock
+	var clock := player.get_node_or_null("AnimationClock")
+	if clock == null:
+		push_error("This check requires the archived sprite player with an AnimationClock.")
+		player.free()
+		get_tree().quit(1)
+		return
 	assert(clock.has_animation(&"Pogo_Attack"))
 	assert(clock.get_frame_count(&"Pogo_Attack") == 11)
 	assert(is_equal_approx(clock.get_animation_speed(&"Pogo_Attack"), 24.0))

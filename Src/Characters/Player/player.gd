@@ -668,6 +668,20 @@ var _save_point_breath_tween: Tween
 # ===============================
 # READY
 # ===============================
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	# The player owns these ability nodes outside the scene tree.
+	if is_instance_valid(current_boots):
+		if is_instance_valid(EquipManager) and EquipManager.current_boots == current_boots:
+			EquipManager.current_boots = null
+		current_boots.free()
+	if is_instance_valid(current_chest):
+		if is_instance_valid(EquipManager) and EquipManager.current_chest == current_chest:
+			EquipManager.current_chest = null
+		current_chest.free()
+
+
 func _ready() -> void:
 	if not player_stats:
 		player_stats = PlayerStats.new()

@@ -41,7 +41,12 @@ const EXPECTED_ANIMATIONS := {
 
 func _ready() -> void:
 	var player := PLAYER_SCENE.instantiate()
-	var clock := player.get_node("AnimationClock") as PlayerAnimationClock
+	var clock := player.get_node_or_null("AnimationClock")
+	if clock == null:
+		push_error("This check requires the archived sprite player with an AnimationClock.")
+		player.free()
+		get_tree().quit(1)
+		return
 	var failures: Array[String] = []
 	add_child(player)
 	_verify_action_catalog(clock, failures)
@@ -65,7 +70,7 @@ func _ready() -> void:
 
 func _verify_pogo_rebound(
 	player: CharacterBody2D,
-	clock: PlayerAnimationClock,
+	clock: Node,
 	failures: Array[String]
 ) -> void:
 	player.call("_begin_air_double_attack", Vector2.DOWN)
@@ -144,7 +149,7 @@ func _verify_neutral_special_grapple_pose_sampling(failures: Array[String]) -> v
 
 func _verify_jump_glove_frame_sync(
 	player: Node,
-	clock: PlayerAnimationClock,
+	clock: Node,
 	failures: Array[String]
 ) -> void:
 	player.call("play_character_anim", "Jump_Ascent")
@@ -168,7 +173,7 @@ func _verify_jump_glove_frame_sync(
 		)
 
 func _verify_action_catalog(
-	clock: PlayerAnimationClock,
+	clock: Node,
 	failures: Array[String]
 ) -> void:
 	for animation_name: StringName in EXPECTED_ANIMATIONS:
@@ -177,7 +182,7 @@ func _verify_action_catalog(
 				"%s is not serialized in the action timing data." % animation_name
 			)
 
-func _verify_action_timings(clock: PlayerAnimationClock, failures: Array[String]) -> void:
+func _verify_action_timings(clock: Node, failures: Array[String]) -> void:
 	if clock.has_animation(&"Ground_Attack_Combo_1_Stationary"):
 		failures.append("Discarded stationary opener remains in the action clock.")
 	for name in clock.get_animation_names():
@@ -200,7 +205,7 @@ func _verify_action_timings(clock: PlayerAnimationClock, failures: Array[String]
 
 func _verify_hurt_animation(
 	player: CharacterBody2D,
-	clock: PlayerAnimationClock,
+	clock: Node,
 	failures: Array[String]
 ) -> void:
 	player.is_hurt = true
@@ -252,7 +257,7 @@ func _verify_movement_visual_tuning(player: Node, failures: Array[String]) -> vo
 	):
 		failures.append("Backpedal ground attacks must use the corrected 1.25 visual scale.")
 
-	var clock := player.get_node("AnimationClock") as PlayerAnimationClock
+	var clock := player.get_node_or_null("AnimationClock")
 	player.set("is_ledge_hanging", true)
 	player.set("is_ledge_climbing", false)
 	player.call("update_animations", 0.0)
@@ -295,7 +300,7 @@ func _verify_movement_visual_tuning(player: Node, failures: Array[String]) -> vo
 
 func _verify_ground_attack_variant_locking(
 	player: Node,
-	clock: PlayerAnimationClock,
+	clock: Node,
 	failures: Array[String]
 ) -> void:
 	const MOVING_ANIMATION := &"Ground_Attack_Combo_2"
@@ -427,7 +432,7 @@ func _verify_forward_combo_chain(player: Node, failures: Array[String]) -> void:
 
 func _verify_retired_up_attack(
 	player: Node,
-	clock: PlayerAnimationClock,
+	clock: Node,
 	failures: Array[String]
 ) -> void:
 	if player.call("_get_ground_combo_family", Vector2.UP) != &"forward":

@@ -1,6 +1,6 @@
 extends Node
 
-const ROOM := preload("res://tools/fixtures/blue_layouts/Prototypes/Rooms/blue_bulb_choice_room.tscn")
+const FIXTURE_PATH := "res://tools/fixtures/blue_layouts/Prototypes/Rooms/blue_bulb_choice_room.tscn"
 const BULB := preload("res://Src/Environment/Greybox/greybox_bumper.tscn")
 var failures := 0
 
@@ -17,7 +17,16 @@ func fresh_bulb() -> GreyboxBumper2D:
 	return bulb
 
 func _ready() -> void:
-	var room := ROOM.instantiate()
+	if not ResourceLoader.exists(FIXTURE_PATH, "PackedScene"):
+		push_error("This check requires the archived room fixture at %s." % FIXTURE_PATH)
+		get_tree().quit(1)
+		return
+	var fixture := load(FIXTURE_PATH) as PackedScene
+	if fixture == null:
+		push_error("Cannot load the archived room fixture at %s." % FIXTURE_PATH)
+		get_tree().quit(1)
+		return
+	var room := fixture.instantiate()
 	add_child(room)
 	var player = room.get_node("Player")
 	player.process_mode = Node.PROCESS_MODE_DISABLED

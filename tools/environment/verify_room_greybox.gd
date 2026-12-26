@@ -7,10 +7,19 @@ const BUMPER := preload("res://Src/Environment/Greybox/greybox_bumper.tscn")
 const TILE_LAYER := preload("res://Src/Environment/Greybox/greybox_tile_layer.tscn")
 const ANNOTATION := preload("res://Src/Environment/Greybox/greybox_annotation_area.tscn")
 const ART_REGION := preload("res://Src/Environment/Greybox/art_generation_region.tscn")
-const ROOM := preload("res://Src/Environment/BlueBiome/Prototypes/blue_village_room_01.tscn")
+const FIXTURE_PATH := "res://Src/Environment/BlueBiome/Prototypes/blue_village_room_01.tscn"
 
 
 func _ready() -> void:
+	if not ResourceLoader.exists(FIXTURE_PATH, "PackedScene"):
+		push_error("This check requires the archived room fixture at %s." % FIXTURE_PATH)
+		get_tree().quit(1)
+		return
+	var fixture := load(FIXTURE_PATH) as PackedScene
+	if fixture == null:
+		push_error("Cannot load the archived room fixture at %s." % FIXTURE_PATH)
+		get_tree().quit(1)
+		return
 	var block := BLOCK.instantiate() as GreyboxBlock2D
 	add_child(block)
 	block.position = Vector2(-1000, 0)
@@ -97,7 +106,7 @@ func _ready() -> void:
 	assert(annotation.get_node("CollisionShape2D").disabled)
 	assert((annotation.get_node("CollisionShape2D").shape as RectangleShape2D).size == Vector2(640, 96))
 
-	var room := ROOM.instantiate()
+	var room := fixture.instantiate()
 	add_child(room)
 	var player := room.get_node("Player")
 	assert(player.has_method("enter_prototype_water"))

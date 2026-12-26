@@ -1,9 +1,18 @@
 extends Node2D
 
-const PLAYGROUND = preload("res://tools/fixtures/blue_layouts/Prototypes/blue_water_playground.tscn")
+const FIXTURE_PATH := "res://tools/fixtures/blue_layouts/Prototypes/blue_water_playground.tscn"
 
 func _ready() -> void:
-	var room = PLAYGROUND.instantiate()
+	if not ResourceLoader.exists(FIXTURE_PATH, "PackedScene"):
+		push_error("This check requires the archived room fixture at %s." % FIXTURE_PATH)
+		get_tree().quit(1)
+		return
+	var fixture := load(FIXTURE_PATH) as PackedScene
+	if fixture == null:
+		push_error("Cannot load the archived room fixture at %s." % FIXTURE_PATH)
+		get_tree().quit(1)
+		return
+	var room = fixture.instantiate()
 	add_child(room)
 	var player = room.get_node("Player")
 	var water = room.get_node("IntegratedTestLane/WaterBasin")
