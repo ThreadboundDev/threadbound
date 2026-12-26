@@ -1,7 +1,7 @@
 # Player cel-shading and clean-outline trial — December 26, 2026
 
-Look-dev only. No runtime, player, shader or scene code changed. Everything here
-is an experiment script, a capture and a note.
+Sections 1-5 record the look-dev trial. Section 7 records the runtime toggle
+that Chase approved on December 26, 2026.
 
 ## Question
 
@@ -115,11 +115,60 @@ Run with:
 `cel_toon.gdshader` was edited between trial 1 and trial 2; re-running
 `cel_trial.gd` now produces the trial 2 shader result.
 
-## 6. Suggested next step
+## 6. Decision (December 26, 2026)
 
-Not applied, awaiting Chase's choice:
+Chase approved the cel look, the clean outline and the lighting fix for Demo
+2.0, and asked for one in-game button to switch between the current look and
+the cel look. Section 7 describes what was applied.
 
-1. Keep the current toon materials, or move to a shared cel shader.
-2. Decide outline width (1.0 / 1.25 / 1.5 px at gameplay scale) and color
-   (near-black, warm charcoal `#2e2622`, or per-material colors).
-3. Make the lighting on `Live3DComposite` consistent across scenes.
+## 7. In-game toggle (applied)
+
+- `Src/Characters/Player/player_cel_toon.gdshader` is the runtime copy of
+  `cel_toon.gdshader`. It keeps the fixed view-space light, so the cel look is
+  the same in every scene and ignores the 3D key/rim/fill lights.
+- `Src/Characters/Player/player_live_3d_visual.gd` now keeps both material sets
+  for each player mesh (the current toon materials and the cel materials) and
+  both outline settings. New exports and functions: `cel_look_enabled`,
+  `set_cel_look(enabled)`, `toggle_cel_look()`.
+  - Cel look: flat 3-tone shading, 1.25 px outline in neutral charcoal
+    `#2e2622`; hands, wrists, grapple, straps and the reel use 0.45 of that
+    width. Shield and sword keep the highlight settings from trial 3.
+  - Current look: the original toon materials and the scene's own outline
+    width and color. Turning the cel look off restores them exactly.
+  - Equipment swaps keep the active look.
+- `Src/Global/debug_ui.gd` adds a button in the top-right corner, named
+  `Player Look: Current (click for Cel + Outline)`. Press it to switch to the
+  cel look; the text changes to `Player Look: Cel + Outline (click for
+  Current)`. The button is shown only when the current scene has the live 3D
+  player, and it exists only in debug runs (editor runs and debug exports).
+  It is a DebugUI button, so the Demo 2.0 scene file was not edited.
+- Lighting: Demo 2.0 already sets `receive_level_lighting = false`, which gives
+  the composite `exposure = 1.0` and keeps level 2D lights off the player. The
+  run confirmed `receive_level_lighting = False` and `exposure = 1.0` for both
+  looks. No further lighting change was needed in Demo 2.0. The Blue scenes
+  still use level lighting on the player; they were left alone because they
+  carry large uncommitted edits.
+
+The Demo 2.0 default stays the current look. Press the button in game to check
+the cel look and compare.
+
+Verification run (real Demo 2.0 scene, Forward+, 2560 x 1440):
+
+```
+"<godot>/Godot_v4.8-stable_mono_win64_console.exe" --path . --rendering-method forward_plus \
+  -s res://work/player-cel-trial-2026-12-26/verify_demo_toggle.gd
+```
+
+- `verify_demo_toggle_report.json` — the script pressed the button once and
+  again. All 34 visible player meshes switched to the cel shader and all 34
+  outlines switched to 5.0 viewport px (1.25 gameplay px) in `#2e2622`.
+  Small parts use 2.25 px (0.56 gameplay px). The second press restored every
+  material override and outline value exactly.
+- `20_runtime_current_full.png`, `21_runtime_cel_full.png`,
+  `22_runtime_back_full.png` — window captures before the press, in the cel
+  look, and after the second press.
+- `runtime_toggle_sheet.jpg` — player crops and button crops from those three
+  captures.
+- `player_live_3d_visual.gd` had older uncommitted local edits. Only the
+  cel-look hunks were staged and committed. The older edits stay in the
+  working tree.
