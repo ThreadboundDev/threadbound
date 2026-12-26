@@ -181,8 +181,25 @@ func _verify() -> void:
 		await process_frame
 		_check(not paused and not retry._holding_opening_floor,
 			"Picking the opening Weave unlocks exploration on a retry.")
+	await _verify_poison_retirement(retry)
 	print("PAINTED DEMO RUN: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _verify_poison_retirement(run: Node) -> void:
+	var player: Node2D = run.player
+	player.set_physics_process(false)
+	var enemy: Node = run._spawn_enemy(
+		run.EnemyRole.THREADLING, player.global_position + Vector2(400.0, -200.0), run.roaming
+	)
+	var poison = run.player._poison
+	poison.try_apply(enemy.get_node("Hurtbox"), 1.0)
+	run._retire_actor(enemy)
+	await _frames(2)
+	var next_tick: float = poison._next_tick_time()
+	_check(not is_instance_valid(enemy) and next_tick == INF and poison._targets.is_empty(),
+		"Poison drops a despawned enemy after its hurtbox has been freed.")
+	player.set_physics_process(true)
 
 
 func _verify_chamber_experience(run: Node) -> void:

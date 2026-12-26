@@ -115,7 +115,7 @@ func _next_tick_time() -> float:
 	var next_tick := INF
 	for id: int in _targets.keys():
 		var target := _targets[id]
-		if not _is_alive(target.hurtbox):
+		if not is_instance_valid(target.hurtbox) or not _is_alive(target.hurtbox):
 			_remove_target(id)
 			continue
 		for dose in target.stacks:

@@ -34,6 +34,24 @@ checks passed with no debugger errors or leaked nodes. The five legacy
 verifiers that depend on removed prototype rooms or the sprite player now
 report those dependencies when run.
 
+### Late-run stress test
+
+The 1080p Godot 4.8 Forward+ test jumped the run clock to 35:00 in the Red
+Wing. At 3× spawn rate, the spawner stayed active and peaked at five enemies
+on screen from the test position. The roaming cap is fourteen. A second pass
+held up to 48 enemies on screen at the 50:00 difficulty for 30 seconds and
+sent repeated hits through the regular damage pipeline with stacked Bleed,
+Poison and Violet Wake. The player had extra health for the test.
+
+Poison now discards freed hurtboxes when a poisoned enemy despawns. The
+painted demo verifier passed all 74 checks, including an enemy retired by
+the actual run controller. The 48-enemy retest averaged 185 FPS on an RX
+6800 XT with 11.4 ms at the 95th percentile and one 163 ms hitch. GPU
+texture memory peaked at 2.60 GiB. The pass registered over 12,600 Bleed and
+Poison damage events and peaked at 25 Violet Wake clouds. All effects cleared
+after despawn and the native run exited without errors. Five bursts saturated
+the hit-sound pool and dropped hit sounds.
+
 ### Weave picker card art
 
 The picker uses one centered Loom Frame backdrop. The catalog supplies each
