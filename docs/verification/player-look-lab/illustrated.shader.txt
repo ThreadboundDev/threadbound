@@ -1,0 +1,39 @@
+shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
+uniform sampler2D albedo_tex : source_color,filter_linear_mipmap,repeat_enable;
+uniform bool use_tex=true;
+uniform vec4 tint : source_color=vec4(1.0);
+uniform int layer=0;
+void fragment(){
+ vec3 c=tint.rgb;
+ if(use_tex){ c*=texture(albedo_tex,UV,1.7).rgb; }
+ float lum=dot(c,vec3(.26,.65,.09));
+ float a=dot(normalize(NORMAL),normalize(vec3(-.48,.79,.47)));
+ float w=clamp(fwidth(a)*.85,.05,.21);
+ float m=smoothstep(.08-w,.08+w,a);
+ float h=smoothstep(.79-w,.79+w,a);
+ vec3 ink=vec3(.016,.009,.018);
+ vec3 shade=mix(ink,c*.38,.68);
+ vec3 body=c*1.09;
+ vec3 top=c*1.44;
+ if(layer==1){
+  float warm=smoothstep(.00,.048,c.r-c.b);
+  float f=.79+.40*smoothstep(.018,.15,lum);
+  shade=mix(vec3(.009,.012,.042),vec3(.18,.032,.009),warm)*f;
+  body=mix(vec3(.037,.073,.164),vec3(.65,.16,.025),warm)*f;
+  top=mix(vec3(.12,.20,.32),vec3(.97,.42,.076),warm)*f;
+ }else if(layer==2){
+  float f=smoothstep(.012,.17,lum);
+  shade=mix(ink,vec3(.29,.126,.060),f);
+  body=mix(ink,vec3(.82,.54,.29),f);
+  top=mix(ink,vec3(1.,.88,.6),f);
+ }else if(layer==3){
+  shade=c*.66;
+  body=c*1.33;
+  top=c*1.69;
+ }else{
+  shade=mix(ink,c*.27,.77);
+  body=c*vec3(.85,.68,.61);
+ }
+ ALBEDO=mix(mix(shade,body,m),top,h);
+}

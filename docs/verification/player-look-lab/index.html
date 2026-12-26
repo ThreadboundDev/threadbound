@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threadbound • Player study</title>
+<style>
+*{box-sizing:border-box}
+body{background:#12161e;color:#f5ecda;font:15px/1.5 system-ui;margin:0}
+main{max-width:1510px;margin:auto;padding:3vw}
+header,nav,.bar,.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.top{justify-content:space-between}
+small,output{color:#e8b66d;font:600 12px/1.5 monospace;letter-spacing:2px;text-transform:uppercase}
+h1{font:normal clamp(29px,3vw,48px) Georgia;margin:4px 0 16px}
+button,select{color:#efece0;background:#212935;border:1px solid #414a59;border-radius:6px;padding:9px 13px;font:inherit;cursor:pointer}
+button:hover,button:focus-visible,select:focus-visible{border-color:#f2c483}
+button[aria-pressed=true],#play{background:#efc787;color:#171924;border-color:#efc787}
+section{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:18px 0}
+article{background:#1c232e;border-radius:9px;overflow:hidden;min-width:0}
+article button{width:100%;text-align:left;border:1px solid transparent;border-radius:0;background:none;font-weight:600;padding:11px}
+article b{color:#edb76d;margin-right:10px}
+canvas{display:block;width:100%;aspect-ratio:270/418}
+aside{padding:10px 12px;color:#b6c1ce;font-size:13px}
+.bar{margin:14px 0}
+input{accent-color:#efc787;flex:1;min-width:110px}
+output{min-width:155px;text-align:right}
+p{max-width:960px;color:#b6c1ce;margin:12px 0}
+footer{margin-top:20px;border-top:1px solid #363d49;padding-top:4px}
+@media(max-width:900px){section{overflow:auto;grid-template-columns:repeat(5,minmax(210px,1fr))}main{padding:16px}}
+</style>
+<main>
+<header><div><small>Threadbound &nbsp; / &nbsp; Demo 2.0 &nbsp; / &nbsp; Art study</small>
+<h1>One motion, five silhouettes</h1></div>
+<nav><select id="place" aria-label="Background"><option>Chamber</option><option>Blue wing</option><option>Yellow wing</option></select>
+<select id="zoom" aria-label="Scale"><option value="1">Gameplay size</option><option value="1.6">Detail ×1.6</option></select>
+<button id="all">All five</button></nav></header>
+<div class="top"><nav id="clips"></nav>
+<label>Compare &nbsp;<select id="first" aria-label="First look"></select> + <select id="second" aria-label="Second look"></select> <button id="pair">Show pair</button></label></div>
+<section id="cards"></section>
+<div class="bar"><button id="play">Pause</button><button id="back" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button>
+<input id="track" aria-label="Frame" type="range" min="0" max="215" value="0">
+<output id="time"></output>
+<select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select></div>
+<p>Click a title to isolate a look. Space pauses, arrow keys step through poses. Pick an action to loop it. Use the same background and scale when judging the silhouettes.</p>
+<footer><p>Captured motion study • B and C show the live rig recorded at 60 fps. D uses Blender renders of the same poses at 15 fps. E holds C for four frames and adds animated thread. The original doll has its own costume and poses, timed to the same action windows.</p>
+<p>These are isolated character layers over fixed Demo 2.0 scenery. The grapple shows the throw only. Gameplay lighting, collisions and enemy reactions are outside this comparison.</p></footer>
+</main>
+<script src="motion.js"></script>
+<script>
+const get=id=>document.getElementById(id);
+const names=['Original 2D','Current cel','Illustrated','Blender bake','Thread & ink'];
+const notes=['Legacy sprite sheets','Live rig · revised shader','Live rig · graphic shadows','Rendered sprites · 15 fps','Stepped poses · 2D effects'];
+const clips=[['Full loop',0,216],['Idle',0,48],['Run',48,88],['Jump',88,140],['Attack',140,192],['Grapple',192,216]];
+const images=['a','b','c','d','bg','blue','gold'].map(src=>{let im=new Image();im.src=src+'.webp';return im});
+const cards=get('cards'),track=get('track'),play=get('play');
+let chosen=[0,1,2,3,4],clip=0,t=0,playing=location.hash!=='#still',last=0;
+const panels=names.map((name,i)=>{
+ const el=document.createElement('article');
+ el.innerHTML='<button><b>'+ 'ABCDE'[i]+'</b>'+name+'</button><canvas></canvas><aside>'+notes[i]+'</aside>';
+ cards.append(el);
+ el.firstChild.onclick=()=>layout(chosen.length===1?[0,1,2,3,4]:[i]);
+ for(let id of ['first','second'])get(id).add(new Option(name,i));
+ return el.querySelector('canvas');
+});
+get('second').value=2;
+function layout(ids){
+ previous='';chosen=Array.from(new Set(ids));
+ cards.style.gridTemplateColumns='repeat('+chosen.length+', minmax(210px,1fr))';
+ panels.forEach((c,i)=>{
+  c.parentNode.hidden=!chosen.includes(i);
+  c.parentNode.style.order=chosen.indexOf(i);
+  c.width=chosen.length===5?270:chosen.length===2?620:720;
+  c.height=418;c.style.aspectRatio=c.width+'/418';
+  c.style.maxWidth=chosen.length===1?'940px':'none';c.style.margin='auto';
+ });
+ get('all').setAttribute('aria-pressed',chosen.length===5);
+}
+get('all').onclick=()=>layout([0,1,2,3,4]);
+get('pair').onclick=()=>layout([+get('first').value,+get('second').value]);
+clips.forEach(([name,start,end],i)=>{
+ let b=document.createElement('button');b.textContent=name;get('clips').append(b);
+ b.onclick=()=>{
+  clip=i;t=start;track.min=start;track.max=end-1;
+  for(let el of get('clips').children)el.setAttribute('aria-pressed',el===b);
+ };
+});
+function pause(on){playing=!on;play.textContent=playing?'Pause':'Play'}
+function step(x){pause(true);let [,a,b]=clips[clip];t=a+(Math.floor(t)-a+x+b-a)%(b-a)}
+track.oninput=()=>{pause(true);t=+track.value};
+get('back').onclick=()=>step(-1);get('next').onclick=()=>step(1);
+play.onclick=()=>pause(playing);
+document.onkeydown=e=>{
+ if(e.target.matches('select'))return;
+ if(e.code==='Space'){e.preventDefault();pause(playing)}
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();step(e.code==='ArrowLeft'?-1:1)}
+};
+function original(f){
+ if(f<48)return Math.floor(f*33/48);
+ if(f<88)return 33+Math.floor((f-48)/2)%11;
+ if(f<140)return 44+Math.floor((f-88)*16/52);
+ if(f<164)return 60+Math.floor((f-140)*14/24);
+ if(f<192)return 74+Math.floor((f-164)*19/28);
+ return 93+Math.floor((f-192)/4);
+}
+function filament(g,f){
+ const run=f>=48&&f<129, swing=f>=140&&f<192;
+ const length=run?99:swing?71:48, lift=run?10:swing?-9:-50;
+ g.save();g.lineCap='round';
+ const [sx,sy]=sash[Math.floor(f/4)];
+ g.beginPath();g.moveTo(sx,sy);
+ for(let i=1;i<=36;i++){
+  const u=i/36;
+  g.lineTo(sx-u*length+u*6*Math.sin(.11*f-4*u),sy-lift*u+u*7*Math.sin(f*.18-8*u));
+ }
+ for(const [color,w] of [['#4f1d20',3.5],['#e56832',2],['#ffce71',.7]]){
+  g.strokeStyle=color;g.lineWidth=w;g.stroke();
+ }
+ if(f>=194&&f<210){
+  const [x,y]=hand[f-192],u=Math.sin(Math.PI*(f-194)/16);
+  g.beginPath();g.moveTo(x*.83,y*.83-61);g.quadraticCurveTo(x*.83+u*63,y*.83-51,x*.83+u*190,y*.83-123*u-61);
+  g.strokeStyle='#ffd485';g.lineWidth=1.8;g.stroke();
+ }
+ g.restore();
+}
+function draw(c,i,f){
+ const g=c.getContext('2d'),place=get('place').selectedIndex;
+ const z=+get('zoom').value;
+ g.clearRect(0,0,c.width,c.height);
+ const x=c.width/2,y=z===1?341:365;
+ g.save();g.translate(x,y);g.scale(z,z);
+
+ const bg=images[4+place],base=[416,413,387][place];
+ g.drawImage(bg,-(c.width===720?380:420),-Math.min(base,415));
+ const frame=[original(f),f,f,Math.floor(f/4),f-f%4][i];
+ // Detail view follows the jump so the head remains visible.
+ const delta=rise[f]/(z*z);
+ g.translate(0,delta);
+ if(i===4)filament(g,f);
+ g.drawImage(images[[0,1,2,3,2][i]],frame%12*320,Math.floor(frame/12)*300,320,300,-132.8,-216.8,265.6,249);
+ g.restore();
+}
+let previous='';
+function tick(now){
+ const [,start,end]=clips[clip];
+ if(playing && last)t=start+(t-start+Math.max(0,Math.min(now-last,80))*.06*+get('speed').value)%(end-start);
+ last=now;
+ let f=Math.floor(t);track.value=f;
+ get('time').textContent=clips.slice(1).find(([,a,b])=>f>=a&&f<b)[0]+' · '+String(f).padStart(3,'0');
+ const key=[f,get('zoom').value,get('place').selectedIndex,...chosen].join('/');
+ if(previous!==key)for(let i of chosen)draw(panels[i],i,f);
+ previous=key;
+ requestAnimationFrame(tick);
+}
+layout(chosen);get('clips').firstChild.click();pause(!playing);
+window.addEventListener('load',()=>{
+ if(images.some(im=>!im.naturalWidth)){get('time').textContent='Missing files';return}
+ tick(performance.now());
+});
+</script>
+</html>
