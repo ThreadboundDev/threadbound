@@ -6,12 +6,16 @@ const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Il
 	"H  Older cut", "I  Older cut in grey", "J  Folded collar",
 	"K  Reference slate", "L  Reference blue", "M  Midnight + Loomed",
 	"N  Graphite + Loomed", "O  Graphite + fitted blank", "P  Inset Loomed",
-	"Q  Leather stitching", "R  Strapped Loomed"]
+	"Q  Leather stitching", "R  Strapped Loomed", "S  Live graphite"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
 	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite",
 	15: "ivory", 16: "porcelain", 17: "saddle", 18: "strap"}
 const WIDTHS := [0.0, 1.8, 2.8]
 const INKS := ["Original", "Bold", "Heavy"]
+
+const LIVE_GRAPHITE := 19
+const CLOTH_PATH := LAB + "graphite-live.glb"
+const MASK_PATH := "res://work/loomed-hermit-mask-studies/loomed-strapped.glb"
 
 var mode := 0
 var ink := 1
@@ -23,7 +27,153 @@ var _clock := 0.0
 var _fallback := false
 
 
+# Editor-only overlay. It never equips an item or drives the animation player.
+var _cloth: MeshInstance3D
+var _mask_slot: BoneAttachment3D
+var _starter: MeshInstance3D
+var _doll: MeshInstance3D
+var _covered: MeshInstance3D
+
+
+func compare_live() -> void:
+	select(2 if mode == LIVE_GRAPHITE else LIVE_GRAPHITE)
+
+
+func _read_study(path: String) -> Node:
+	if not FileAccess.file_exists(path):
+		return null
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK:
+		return null
+	return doc.generate_scene(state)
+
+
+func _study_surface(source: MeshInstance3D, shader: Shader, porcelain: bool) -> MeshInstance3D:
+	var result := MeshInstance3D.new()
+	result.mesh = source.mesh
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("porcelain", porcelain)
+	var base := source.mesh.surface_get_material(0) as BaseMaterial3D
+	mat.set_shader_parameter("albedo_tex", base.albedo_texture)
+	result.material_override = mat
+	return result
+
+
+# The Reference covers more wood than the short starter outfit. Trim only
+# the review copy in rest space, so moving knees cannot poke through the pants.
+func _covered_doll(rig: Skeleton3D, source: MeshInstance3D) -> MeshInstance3D:
+	var mesh := ArrayMesh.new()
+	for surface in source.mesh.get_surface_count():
+		var arrays := source.mesh.surface_get_arrays(surface)
+		if surface == 0:
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var visible := PackedInt32Array()
+			for i in range(0, indices.size(), 3):
+				var center := (points[indices[i]] + points[indices[i+1]] + points[indices[i+2]]) / 3.0
+				var leg := center.y > .475 and center.y < 1.3
+				var chest := absf(center.x) < .28 and center.y < 1.525 and center.y > 1.3
+				var shoulder := absf(center.x) > .1 and absf(center.x) < .28 and center.y >= 1.525 and center.y < 1.59
+				if leg or chest or shoulder:
+					continue
+				visible.append(indices[i])
+				visible.append(indices[i+1])
+				visible.append(indices[i+2])
+			arrays[Mesh.ARRAY_INDEX] = visible
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(surface, source.get_meta("cel_materials")[surface])
+	var covered := MeshInstance3D.new()
+	covered.name = "ReviewDoll"
+	covered.mesh = mesh
+	covered.skin = source.skin
+	covered.skeleton = NodePath("..")
+	rig.add_child(covered)
+	return covered
+
+
+func _prepare_live() -> bool:
+	var rig := visual._skeleton
+	if not rig or rig.find_bone("head") < 0:
+		return false
+	_starter = visual._viewport.find_child("A - Original pieces, unified outfit", true, false)
+	_doll = rig.get_node_or_null("Threadborne_Doll")
+	if not _starter or not _starter.is_visible_in_tree() or not _doll or not _doll.visible:
+		return false
+	if is_instance_valid(_cloth) and is_instance_valid(_mask_slot):
+		return true
+	var shader := Shader.new()
+	shader.code = FileAccess.get_file_as_string(LAB + "graphite-live.shader.txt")
+	var outfit := _read_study(CLOTH_PATH)
+	var mask := _read_study(MASK_PATH)
+	var ok := false
+	if outfit and mask and not shader.code.is_empty():
+		var cloth := outfit.find_child("Base_LegacyOutfit_Reference", true, false) as MeshInstance3D
+		var shell := mask.find_child("Blank Porcelain Mask", true, false) as MeshInstance3D
+		if cloth and shell and cloth.skin:
+			ok = _attach_live(rig, cloth, shell, shader)
+	if outfit:
+		outfit.free()
+	if mask:
+		mask.free()
+	return ok
+
+
+func _attach_live(rig: Skeleton3D, cloth: MeshInstance3D, shell: MeshInstance3D, shader: Shader) -> bool:
+	var donor := cloth.get_node_or_null(cloth.skeleton) as Skeleton3D
+	if not donor:
+		return false
+	var skin := Skin.new()
+	for i in cloth.skin.get_bind_count():
+		var bone := cloth.skin.get_bind_name(i)
+		if bone.is_empty():
+			bone = donor.get_bone_name(cloth.skin.get_bind_bone(i))
+		var index := rig.find_bone(bone)
+		var source := donor.find_bone(bone)
+		if index < 0 or source < 0 or not donor.get_bone_global_rest(source).is_equal_approx(rig.get_bone_global_rest(index)):
+			return false
+		skin.add_named_bind(bone, cloth.skin.get_bind_pose(i))
+	_covered = _covered_doll(rig, _doll)
+	_cloth = _study_surface(cloth, shader, false)
+	_cloth.name = "ReviewGraphite"
+	_cloth.skin = skin
+	_cloth.skeleton = NodePath("..")
+	rig.add_child(_cloth)
+	_mask_slot = BoneAttachment3D.new()
+	_mask_slot.name = "ReviewLoomed"
+	_mask_slot.bone_name = "head"
+	rig.add_child(_mask_slot)
+	_mask_slot.add_child(_study_surface(shell, shader, true))
+	return true
+
+
+func _hide_live() -> void:
+	if is_instance_valid(_cloth):
+		_cloth.hide()
+	if is_instance_valid(_mask_slot):
+		_mask_slot.hide()
+	if is_instance_valid(_covered):
+		_covered.hide()
+	if mode == LIVE_GRAPHITE and is_instance_valid(_starter) and _starter.is_inside_tree():
+		_starter.show()
+		if is_instance_valid(_doll):
+			_doll.show()
+
+
 func bind(player_visual: PlayerLive3DVisual) -> void:
+	_hide_live()
+	if is_instance_valid(_cloth):
+		_cloth.queue_free()
+	if is_instance_valid(_mask_slot):
+		_mask_slot.queue_free()
+	if is_instance_valid(_covered):
+		_covered.queue_free()
+	_covered = null
+	_doll = null
+	_cloth = null
+	_mask_slot = null
+	_starter = null
 	visual = player_visual
 	_sheet = null
 	mode = 2 if visual.cel_look_enabled else 0
@@ -67,6 +217,17 @@ func select(index: int) -> void:
 			return
 		_shader = Shader.new()
 		_shader.code = source
+	_hide_live()
+	if next == LIVE_GRAPHITE:
+		if _prepare_live():
+			_starter.hide()
+			_doll.hide()
+			_covered.show()
+			_cloth.show()
+			_mask_slot.show()
+		else:
+			push_warning("Live graphite review requires the starter outfit and both study models.")
+			next = 2
 	# Restore the cached originals before applying an experimental override.
 	visual._viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if visual.cel_look_enabled == (next != 0):
@@ -108,6 +269,12 @@ func _apply_illustration() -> void:
 func update(delta: float) -> void:
 	if not is_instance_valid(visual) or not visual._display or not visual._animation_player:
 		return
+	# A new loadout can retire the starter or reset body coverage.
+	if mode == LIVE_GRAPHITE and (not is_instance_valid(_starter) or not _starter.is_inside_tree()):
+		select(2)
+		return
+	if mode == LIVE_GRAPHITE:
+		_doll.hide()
 	_clock += delta
 	var mat := visual._display.material as ShaderMaterial
 	visual._display.set_instance_shader_parameter("review_width", WIDTHS[ink])

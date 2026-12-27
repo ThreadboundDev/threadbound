@@ -1,6 +1,6 @@
 """Non-destructive Reference fitting study for Threadbound_Base_Armor_Fit.blend.
 Set OUTFIT_REVIEW_DIR to an external scratch directory for a temporary GLB.
-Set OUTFIT_VARIANT=midnight for the clean, untextured cut.
+Set OUTFIT_VARIANT=midnight for the clean cut or live for the stitched preview.
 """
 import os
 from pathlib import Path
@@ -15,7 +15,7 @@ def smooth(t):
     return t*t*(3.-2.*t)
 
 
-def sections(mesh):
+def islands_by_size(mesh):
     # The unrigged reference includes the older head, hands and joint pieces.
     # Use connected islands, guarding against a different source revision.
     parents = list(range(len(mesh.vertices)))
@@ -32,7 +32,11 @@ def sections(mesh):
     islands = {}
     for i in range(len(parents)):
         islands.setdefault(root(i), []).append(i)
-    ordered = sorted(islands.values(), key=len, reverse=True)
+    return sorted(islands.values(), key=len, reverse=True)
+
+
+def sections(mesh):
+    ordered = islands_by_size(mesh)
     selected = [ordered[i] for i in (0, 1, 8, 10, 12)]
     assert list(map(len, selected)) == [4657, 4253, 530, 375, 374]
     return selected
@@ -161,6 +165,37 @@ def tailor(obj, keep, parts):
     bm.free()
 
 
+def add_stitch_uv(mesh):
+    """Carry R's seam coordinates into the live preview before skinning."""
+    import numpy as np
+    from preview_leather_stitches import seam_coordinates
+
+    # The two largest connected pieces are cloth. Reserve a marker outside
+    # the seam range for the sash and pouches.
+    cloth = np.zeros(len(mesh.vertices), dtype=bool)
+    for piece in islands_by_size(mesh)[:2]:
+        cloth[piece] = True
+    if len(mesh.loops) != 3*len(mesh.polygons):
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        bmesh.ops.triangulate(bm, faces=list(bm.faces))
+        bm.to_mesh(mesh)
+        bm.free()
+    # Drop duplicate faces revealed by triangulating the original garment.
+    mesh.validate()
+    mesh.update()
+    assert cloth.sum() == 4657 + 4253
+    assert len(mesh.uv_layers) == 1 and len(mesh.loops) == 3*len(mesh.polygons)
+    ids = np.array([loop.vertex_index for loop in mesh.loops]).reshape(-1, 3)
+    rest = np.array([(v.co.x, v.co.z, -v.co.y) for v in mesh.vertices])
+    uv = seam_coordinates(rest[ids])
+    uv[~cloth[ids[:, 0]]] = (0, -8)
+    layer = mesh.uv_layers.new(name="Seams", do_init=False)
+    layer.data.foreach_set("uv", uv.ravel())
+    mesh.uv_layers.active_index = 0
+    mesh.uv_layers[0].active_render = True
+
+
 def fit(obj):
     groups = {}
     keep = set()
@@ -249,4 +284,8 @@ if bpy.app.background:
     import export_base_outfit_b as exporter
     bpy.context.window.view_layer = layer
     exporter.LAYER = layer
-    exporter.export_item(rig.data, [obj], out/("midnight.glb" if midnight else "reference.glb"))
+    filename = "midnight.glb" if midnight else "reference.glb"
+    if os.environ.get("OUTFIT_VARIANT") == "live":
+        add_stitch_uv(obj.data)
+        filename = "graphite-live.glb"
+    exporter.export_item(rig.data, [obj], out/filename)

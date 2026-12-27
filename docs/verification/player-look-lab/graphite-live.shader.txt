@@ -1,0 +1,40 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+
+// Blender's graphite ramp, applied to the live skinned surface.
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool porcelain = false;
+
+vec3 graphite(vec3 texel) {
+    float l = dot(texel, vec3(.2126, .7152, .0722));
+    float v = mix(.006, .026, clamp(l/.024, 0., 1.));
+    v = mix(v, .058, clamp((l-.024)/.033, 0., 1.));
+    v = mix(v, .078, clamp((l-.057)/.038, 0., 1.));
+    v = mix(v, .11, clamp((l-.095)/.105, 0., 1.));
+    return vec3(v)*vec3(1., .974, .945);
+}
+
+void fragment() {
+    vec3 texel = texture(albedo_tex, UV).rgb;
+    float facing = dot(normalize(FRONT_FACING ? NORMAL : -NORMAL), vec3(-.47, .7, .54));
+    float w = clamp(fwidth(facing)*.55, .025, .11);
+    vec3 base = texel;
+    vec3 gain;
+    if (porcelain) {
+        gain = mix(vec3(.65,.63,.69), vec3(1.18,1.1,1.04), smoothstep(.05-w,.05+w,facing));
+        gain = mix(gain,vec3(1.44,1.32,1.21),smoothstep(.74-w,.74+w,facing));
+    } else {
+        // UV2 stores a seam in stitch lengths. Undo the glTF V flip.
+        float x = fract(UV2.x)-.5;
+        float y = 1.-UV2.y;
+        float d = length(vec2(max(abs(x)-.205,0.), y-.17*x));
+        float aa = clamp(fwidth(d)*.5,.012,.1);
+        float stitch = 1.-smoothstep(.147-aa,.147+aa,d);
+        if (y > -7.) {
+            base = mix(graphite(texel), vec3(.236,.098,.044), stitch);
+        }
+        gain = mix(vec3(.46), vec3(1.04,1.01,.98),smoothstep(.16-w,.16+w,facing));
+        gain = mix(gain,vec3(1.61,1.52,1.4),smoothstep(.73-w,.73+w,facing));
+    }
+    ALBEDO = base*gain*1.1;
+}

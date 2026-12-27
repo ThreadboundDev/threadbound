@@ -1,5 +1,7 @@
 # Demo 2.0 player motion study
 
+**Live comparison** in the integrated 4.8 editor with the starter loadout. Press `Shift + [` to toggle B and S during any action. Use the mouse wheel to zoom and backslash to reset. [Watch the 60 fps capture](live-graphite.mp4) or [compare at the same zoom](live-graphite.png). The offline sprite viewer goes through R.
+
 Open [index.html](index.html) in a desktop browser with its adjacent files. No server or save file required. The viewer opens on Q and R for the [mask comparison](strap-fit.png). **Base gear** shows K, P, Q and R. Select **All eighteen** to see the original 2D doll and the other studies. This is an experiment awaiting visual review.
 
 ## Scope and method
@@ -59,7 +61,7 @@ Checked 54 samples for matching height, clip and attack state with D. The captur
 
 ## K and L / Gear Fitting Reference
 
-[Compare idle, running and the overhead swing](reference-study.png). In a fresh editor session press [ seven times from Original lighting for L and once more for K. Both previews use the current articulated doll, hands, starter boots, weapons and separate weapon outlines. The Reference contributes the cowl, wrapped tunic, belt, pouches and full trousers. The original loadout stays intact.
+[Compare idle, running and the overhead swing](reference-study.png). In a fresh editor session press [ eight times from Original lighting for L and once more for K. Both previews use the current articulated doll, hands, starter boots, weapons and separate weapon outlines. The Reference contributes the cowl, wrapped tunic, belt, pouches and full trousers. The original loadout stays intact.
 
 The fitting script tools/art/preview_legacy_reference.py runs in Blender 5.2 against LocalOnly/Equipment/BaseArmorReview/Threadbound_Base_Armor_Fit.blend. It reads Base_LegacyOutfit_Reference from the saved Gear-FBX-Handoff/Blender/Threadborne_Gear_Fitting.blend and checks island sizes before assigning weights. Run in background mode with OUTFIT_REVIEW_DIR set to an existing external scratch folder for reference.glb. The script only prepares the garment. It never saves either Blender file.
 
@@ -72,7 +74,7 @@ The long trousers simplify the knees in combat. The distressed sleeve and tunic 
 
 ## M / Midnight + Loomed
 
-[Gameplay size](midnight-study.png) and [larger Blender renders](midnight-detail.png). Press [ six times from Original lighting in a fresh editor run. The guard pose hides part of the porcelain face behind the sword. Watch the first swing for the clearest view.
+[Gameplay size](midnight-study.png) and [larger Blender renders](midnight-detail.png). Press [ seven times from Original lighting in a fresh editor run. The guard pose hides part of the porcelain face behind the sword. Watch the first swing for the clearest view.
 
 - This preview keeps the Reference cowl, crossover, sash and pouches. The sleeves end above the elbow in a rolled cuff. Two split panels follow the thighs separately over full trousers. Six flat colors replace the entire outfit texture. The underlying wrap fold, dark cuffs and hem define the seams. The sword and shield retain separate baked ink.
 - Run the Reference fitting script with OUTFIT_VARIANT=midnight for midnight.glb. The optional branch exports only the clothing. The capture used LocalOnly/Equipment/Masks/loomed_mask.glb with the existing mask preview on the current doll in an isolated editor test. The mask and weapons are part of the final sprites. Changing inventory items does not redraw these frames.
@@ -83,7 +85,7 @@ At high zoom a narrow brown sliver is visible on the diagonal wrap during the fi
 
 ## N / Graphite + Loomed
 
-Keep the base gear neutral and reserve blue for the Blue set. [Gameplay comparison](graphite-study.png) and [large renders](graphite-detail.png). Press [ five times from Original lighting for N. In the viewer, select K and N and choose **Show pair**. Compare M and N with the Run loop to see how the folds read around the knees. This is an editor preview awaiting review. The equipped starter gear is unchanged.
+Keep the base gear neutral and reserve blue for the Blue set. [Gameplay comparison](graphite-study.png) and [large renders](graphite-detail.png). Press [ six times from Original lighting for N. In the viewer, select K and N and choose **Show pair**. Compare M and N with the Run loop to see how the folds read around the knees. This is an editor preview awaiting review. The equipped starter gear is unchanged.
 
 N uses the 54 recorded K poses and the Loomed shell from M. Each shell pose follows a rigid fit to 680 corresponding head vertices. Maximum absolute coordinate error was below 0.000001 in capture space. The K tunic and trousers retain the original weave and frayed silhouette. The Cycles shader maps texture luminance to warm charcoal, compresses the brightest trim and uses neutral shadows. The sash and both pouches keep their own leather color. The shader uses cloth light steps at 0.16 and 0.73. Sword and shield coverage was rendered separately.
 
@@ -91,7 +93,7 @@ Checked all atlas cells, viewer controls and three backgrounds. Verified the edi
 
 ## O / Graphite + fitted blank
 
-Press [ four times from Original lighting in a fresh editor run. Select O and P in the [viewer](index.html) using **Show pair** and the Attack loop. [Larger renders](ivory-detail.png) show the unpainted surface. O preserves the graphite clothing, lighting, pose timing and separate weapon outlines.
+Press [ five times from Original lighting in a fresh editor run. Select O and P in the [viewer](index.html) using **Show pair** and the Attack loop. [Larger renders](ivory-detail.png) show the unpainted surface. O preserves the graphite clothing, lighting, pose timing and separate weapon outlines.
 
 Use the November 19 fitted [Blender blank](../../../ArtSource/Player/Blender/Blank_Porcelain_Mask.blend) and [game export](../../../Assets/Threadborne/Equipment/Masks/blank_porcelain_mask.glb) from commit 120562ee for future paint tests. The object has a Paint UV layer and head attachment metadata. The GLB is a rigid shell in head-local space with no skin or eye cutouts. M and N use the earlier Loomed mesh.
 
@@ -102,7 +104,7 @@ The [ten mask concepts](../../design/pattern_system.md#ten-concepts-adapted-to-t
 
 ## P / Inset Loomed
 
-Press [ three times from Original lighting in a fresh editor run. [Fit views](porcelain-fit.png) hide the weapons for inspection. [Outfit renders](porcelain-detail.png) show how the same mask reads during the run and swings. The [source and rebuild notes](../../../work/loomed-hermit-mask-studies/README.md) include the original ten-mask sheet.
+Press [ four times from Original lighting in a fresh editor run. [Fit views](porcelain-fit.png) hide the weapons for inspection. [Outfit renders](porcelain-detail.png) show how the same mask reads during the run and swings. The [source and rebuild notes](../../../work/loomed-hermit-mask-studies/README.md) include the original ten-mask sheet.
 
 The fit is authored once in head-local coordinates. The shell follows the shape of the face. Its rolled inner edge sits 0.002 to 0.0035 model units under the wood along the forward axis. The visible face stays above the wooden surface. Across all 54 samples the painted front and cowl passed intersection checks. Only the rim and return intersected the head. The separate Godot 4.8 attachment test measured less than 0.000001 deviation from the identity head-relative transform across sampled poses.
 
@@ -110,7 +112,7 @@ P is a sprite review. It preserves O's graphite outfit. Checked all atlas bounds
 
 ## Q / Leather stitching
 
-Press [ twice from Original lighting in a fresh editor run for Q and once more for P. The [comparison](stitch-comparison.png) shows the first swing and the run in detail, then three poses at gameplay size over the chamber backdrop. Select P and Q in the [motion viewer](index.html) and click **Show pair** to compare the stitching.
+Press [ three times from Original lighting in a fresh editor run for Q and once more for P. The [comparison](stitch-comparison.png) shows the first swing and the run in detail, then three poses at gameplay size over the chamber backdrop. Select P and Q in the [motion viewer](index.html) and click **Show pair** to compare the stitching.
 
 Q uses P's inset Loomed mask, graphite fabric, pose samples and weapon outlines. The wrap, shoulder caps, sleeves and split tunic panels have short leather stitches. The frayed edges retain the graphite shading. This is a sprite study for review. The live gear remains unchanged.
 
@@ -120,8 +122,26 @@ The two sets of 54 raw renders had identical alpha in every frame. Both packed s
 
 ## R / Strapped Loomed
 
-Press [ once from Original lighting in a fresh editor run for R and again for Q. The [fit comparison](strap-fit.png) pairs detail renders with Godot 4.8 screenshots from the run and first swing. The [viewer](index.html) starts with these two outfits in sync.
+Press [ twice from Original lighting in a fresh editor run for R and again for Q. The [fit comparison](strap-fit.png) pairs detail renders with Godot 4.8 screenshots from the run and first swing. The [viewer](index.html) starts with these two outfits in sync.
 
 R retains Q's stitched graphite clothing, weapons and paint. The porcelain return sits 0.00175 units into the wood, half the previous maximum inset. The front moves forward by 0.013 units to expose the bevel. A leather band follows the head with a brass stud at each temple. The [study export and rebuild notes](../../../work/loomed-hermit-mask-studies/README.md) describe the rigid head attachment.
 
 In the isolated 4.8 attachment test, maximum head-relative transform deviation was below 0.000001. Across 54 poses the painted face stayed clear of the wood and the complete assembly stayed clear of the cowl. Both atlas bounds and viewer controls passed. Checked reverse selection, switching, run, jump, both strikes, throw, live roll fallback and inventory portrait. R is an editor sprite preview. The portrait and unsupported moves still show the underlying live gear.
+
+## S / Live graphite
+
+Press [ once from Original lighting in a fresh editor run. R uses a cropped 320 x 300 sprite at 15 fps with five cells for the first strike. S uses the same 1600 x 1800 viewport, active skeleton, animation time, hands and weapon outlines as B. The stitched cloth follows the existing bones. The rigid shell follows the head. An editor-only copy of the visible doll omits wood covered by the longer garment. The clothing is two-sided, including the underside of the split tunic. Switching out restores the starter visuals. S requires the starter outfit and runs only in the debug look selector.
+
+The shader approximates the Blender ramp under the live viewport's color processing. S is a fit and motion preview. Fine tonal differences from R are expected. No final gear, animation or hand asset has been replaced.
+
+### Verification
+
+Two isolated New Journey captures used the same scripted inputs at a fixed 60 Hz. All 240 sampled action names, logical states, animation times and right-hand origins matched. The video follows the player and omits sound. Its fixed time step tests animation sampling, not hardware frame rate. Checked idle, run, jump, landing, both strikes and grapple throw. A separate run checked roll, portrait initialization, repeated hotkey switching, visibility restoration and zoom reset. The B/R/S still uses a paused idle in the same scene. The live modes sampled the viewport directly throughout the first strike.
+
+To rebuild the garment, use the K fitting instructions with OUTFIT_VARIANT=live. The Blender script removes three duplicate triangles during validation and adds a second UV layer using the same seam coordinates as Q. Copy graphite-live.glb into this directory. Blender warned about selecting the armature by name. The 12 rest binds matched the live rig in Godot. Keep R's [strapped mask](../../../work/loomed-hermit-mask-studies/loomed-strapped.glb) available.
+
+### Hand fit before final export
+
+[Blender grip inspection](finger-fit.png) shows the sword above and the shield hand below. The left column uses the captured geometry. The right column tests moving each long finger chain as a unit by the difference in root position between the modular GLB and the saved Base Armor Fit rig. Their vertical rest offsets differ by about 31 mm at the index and ring and 33 mm at the middle and little finger. The test estimates palm orientation from captured hand vertices, so the right column is a fit study only.
+
+The existing hand still shows gaps at the first joints. Moving the roots helps seat the fingers, but several fingers intersect the hilt. Fit the sword grip with the thumb and all four fingers in the same coordinate system, then check the shield-side hand through the grapple release. Keep the wrist and gameplay attachments fixed during the check. The test offsets have not been applied to S.
