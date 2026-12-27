@@ -4,9 +4,10 @@ const LAB := "res://docs/verification/player-look-lab/"
 const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Illustrated",
 	"D  Blender bake", "E  Thread & ink", "F  Indigo", "G  Charcoal",
 	"H  Older cut", "I  Older cut in grey", "J  Folded collar",
-	"K  Reference slate", "L  Reference blue", "M  Midnight + Loomed"]
+	"K  Reference slate", "L  Reference blue", "M  Midnight + Loomed",
+	"N  Graphite + Loomed"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
-	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight"}
+	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite"}
 const WIDTHS := [0.0, 1.8, 2.8]
 const INKS := ["Original", "Bold", "Heavy"]
 
