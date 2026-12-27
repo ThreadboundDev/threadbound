@@ -6,10 +6,10 @@ const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Il
 	"H  Older cut", "I  Older cut in grey", "J  Folded collar",
 	"K  Reference slate", "L  Reference blue", "M  Midnight + Loomed",
 	"N  Graphite + Loomed", "O  Graphite + fitted blank", "P  Inset Loomed",
-	"Q  Leather stitching"]
+	"Q  Leather stitching", "R  Strapped Loomed"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
 	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite",
-	15: "ivory", 16: "porcelain", 17: "saddle"}
+	15: "ivory", 16: "porcelain", 17: "saddle", 18: "strap"}
 const WIDTHS := [0.0, 1.8, 2.8]
 const INKS := ["Original", "Bold", "Heavy"]
 

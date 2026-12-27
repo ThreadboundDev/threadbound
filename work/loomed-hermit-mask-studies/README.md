@@ -10,6 +10,12 @@ To rebuild, render the SVG to a 2048 square PNG named paint.png in an external s
 
 The ten concepts and embroidery motifs remain references. See the [design notes](../../docs/design/pattern_system.md) for the proposed gameplay effects.
 
+## Strapped Loomed study
+
+[Compare the rim and band](../../docs/verification/player-look-lab/strap-fit.png) or select Q and R in the motion viewer. The [strapped GLB](loomed-strapped.glb) fits the same head attachment. The leather, two brass studs and raised porcelain use one rigid mesh and material. The colored eye and brow artwork is unchanged.
+
+For R use the same steps as the inset export with MASK_VARIANT=strapped. The [band builder](../../tools/art/preview_porcelain_band.py) samples the rest head surface, adds the strap and fasteners and writes palette.png in the scratch folder. The unused upper margin of the UV texture carries the flat material colors. The result is strapped.glb. Leaving MASK_VARIANT unset reproduces the original inset GLB.
+
 ## Earlier shell studies
 
 - [The Loomed and knotwork](loomed-mask-knotwork.png) uses warm ivory, a brow
