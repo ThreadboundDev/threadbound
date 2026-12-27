@@ -1,6 +1,6 @@
 # Demo 2.0 player motion study
 
-Open [index.html](index.html) in a desktop browser with its adjacent files. No server or save file required. The viewer opens with the four base gear comparisons. Choose A and G to compare with the original 2D doll. The original has a readable face and simpler silhouette. The bake adds a strong outline but preserves the current proportions. Try the face and silhouette changes on the live rig before committing to a conversion. This is an experiment awaiting visual review.
+Open [index.html](index.html) in a desktop browser with its adjacent files. No server or save file required. The viewer opens on A (original 2D), D (Blender bake), K (Reference slate) and L (Reference blue). Select **Show pair** for K and L. All twelve looks remain available. This is an experiment awaiting visual review.
 
 ## Scope and method
 
@@ -12,7 +12,7 @@ Open [index.html](index.html) in a desktop browser with its adjacent files. No s
 - Backgrounds are static crops from the chamber, Blue and Yellow. The viewer centers the player and follows part of the jump at detail zoom. The layers omit the final world light pass. This cannot measure input feel or runtime costs.
 - The capture with mesh export logged 11 leaked objects and five resources still in use at shutdown. No game scripts, working Blender files or production assets changed.
 
-The nine character atlases have 12 columns of 320 × 300 transparent cells. Keep them with motion.js and the three backgrounds when copying the study.
+The eleven character atlases have 12 columns of 320 × 300 transparent cells. Keep them with motion.js and the three backgrounds when copying the study.
 
 ## Indigo outfit trial
 
@@ -34,7 +34,7 @@ Use the same preview script and source file as F with OUTFIT_VARIANT=charcoal. T
 
 Start a fresh editor play session. Click the top-center button or press ] to advance and [ to reverse. Right-click the button or press apostrophe to cycle Original, Bold and Heavy. The editor starts with original lighting and Bold. The mouse wheel zooms in and out. Backslash resets zoom.
 
-[In-game looks](in-game.png) and [outline strengths on B](ink.png) show the same chamber platform. B shades the live doll and gear. C and E use the illustrated shader. E holds viewport updates at about 15 fps and adds a moving thread. A, D and F through J use the existing art study sheets with recorded costumes. They cover idle, running, jumps, the first two standing strikes and the throw. The button adds (live) when a missing action uses the underlying rig. Baked frames can differ from live hand positions, weapon trails and equipment. Hit detection and attachments still use the live player. Keep the review files in this checkout. These options are for editor playtesting.
+[In-game looks](in-game.png) and [outline strengths on B](ink.png) show the same chamber platform. B shades the live doll and gear. C and E use the illustrated shader. E holds viewport updates at about 15 fps and adds a moving thread. A, D and F through L use the existing art study sheets with recorded costumes. They cover idle, running, jumps, the first two standing strikes and the throw. The button adds (live) when a missing action uses the underlying rig. Baked frames can differ from live hand positions, weapon trails and equipment. Hit detection and attachments still use the live player. Keep the review files in this checkout. These options are for editor playtesting.
 
 Checked via isolated New Journey with starter gear. Cycled through the modes and outline strengths, tested both keyboard and mouse, and captured normal and zoomed views. Checked G during a run, jump, ground combo, grapple throw and roll fallback. The independent inventory portrait retained its live image with no extra outline while G was selected. The last pass logged no errors. An earlier run logged resource cleanup warnings on exit.
 
@@ -46,7 +46,7 @@ For D, F and G, rendered a second Blender pass from the same 54 poses per outfit
 
 ## Base gear study
 
-[Compare the four outfits](gear-study.png). The desktop viewer opens on **Base gear**. In the editor play session, step backwards from Original lighting with [ to see J, I and H. These are baked previews. The starter loadout is unchanged.
+[Compare the four outfits](gear-study.png). Select **All twelve** to find H, I and J. These are baked previews. The starter loadout is unchanged.
 
 - D shows the current tattered cut under the Blender lighting.
 - H uses the retained Outfit B export from FittedSets/base_outfit_b.glb.
@@ -56,3 +56,16 @@ For D, F and G, rendered a second Blender pass from the same 54 poses per outfit
 The trim breaks up the shirt at gameplay size. Removing it helps, but H and I share a thigh breakthrough in the run. J keeps the pivots clearer and still needs a fabric pass. This is a design comparison awaiting review. No replacement selected.
 
 Checked 54 samples for matching height, clip and attack state with D. The capture faced the other way during some attacks, so the projected hand coordinates differ. The bake uses the unmirrored model. Checked the offline controls and all three new options in Godot 4.8. Tested J during movement, jump, combo, throw and roll fallback. The temporary Blender export warned about armature selection by name. Godot logged four leaked objects and two resources in use on shutdown.
+
+## K and L / Gear Fitting Reference
+
+[Compare idle, running and the overhead swing](reference-study.png). In a fresh editor session press [ once from Original lighting for L and again for K. Both previews use the current articulated doll, hands, starter boots, weapons and separate weapon outlines. The Reference contributes the cowl, wrapped tunic, belt, pouches and full trousers. The original loadout stays intact.
+
+The fitting script tools/art/preview_legacy_reference.py runs in Blender 5.2 against LocalOnly/Equipment/BaseArmorReview/Threadbound_Base_Armor_Fit.blend. It reads Base_LegacyOutfit_Reference from the saved Gear-FBX-Handoff/Blender/Threadborne_Gear_Fitting.blend and checks island sizes before assigning weights. Run in background mode with OUTFIT_REVIEW_DIR set to an existing external scratch folder for reference.glb. The script only prepares the garment. It never saves either Blender file.
+
+- The temporary 12-bone export used the preview slot in an isolated 4.8 capture. Blender warned about selecting the armature by name. All 54 samples matched D for height, attack state and animation. Projected hand coordinates differed on 19 samples.
+- Both Cycles renders omit the covered doll chest and legs. The unmasked torso breaks through the crossover on an overhead swing. This mask belongs to the render only. A live fit would need its own coverage check.
+- K uses the original texture and D lighting. L multiplies cool cloth by (0.57, 1.27, 2.98) in linear color and warm areas by (1.4, 1.18, 0.99), blending over red minus blue from 0.004 to 0.04. Its outfit light steps are 0.16 and 0.70 with cooler shadows. The doll and props keep D lighting.
+- Checked the offline controls and static backgrounds, both looks in the chamber, L in motion through the throw, roll fallback and the independent inventory portrait. The editor test logged four leaked objects and two resources still in use on exit. The separate pose capture logged no errors.
+
+The long trousers simplify the knees in combat. The distressed sleeve and tunic edges still create small bright shapes. Review at gameplay zoom before choosing a cut or palette.
