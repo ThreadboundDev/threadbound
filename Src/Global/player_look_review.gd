@@ -2,8 +2,10 @@ extends RefCounted
 ## Editor playtest only. The live rig continues to supply all gameplay sockets.
 const LAB := "res://docs/verification/player-look-lab/"
 const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Illustrated",
-	"D  Blender bake", "E  Thread & ink", "F  Indigo", "G  Charcoal"]
-const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal"}
+	"D  Blender bake", "E  Thread & ink", "F  Indigo", "G  Charcoal",
+	"H  Older cut", "I  Older cut in grey", "J  Folded collar"]
+const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
+	8: "older", 9: "plain", 10: "wrap"}
 const WIDTHS := [0.0, 1.8, 2.8]
 const INKS := ["Original", "Bold", "Heavy"]
 
