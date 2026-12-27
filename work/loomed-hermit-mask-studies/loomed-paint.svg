@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="2048" viewBox="0 0 1000 1000">
+  <title>The Loomed · Paint UV for the fitted porcelain blank</title>
+  <defs>
+    <radialGradient id="ivory" cx=".46" cy=".32" r=".75">
+      <stop stop-color="#fff2dc"/><stop offset=".65" stop-color="#efdbc0"/><stop offset="1" stop-color="#d9b995"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" x2=".2" y1="0" y2="1">
+      <stop stop-color="#8f511c"/><stop offset=".35" stop-color="#e6ae47"/>
+      <stop offset=".56" stop-color="#c0842f"/><stop offset="1" stop-color="#754118"/>
+    </linearGradient>
+    <path id="eye" d="M 20 392 C 96 464 199 410 300 654 C 238 548 131 624 20 392 Z"/>
+    <g id="side">
+      <g stroke="#967454" fill="none" stroke-width="2" opacity=".42">
+        <path d="M126 94 L166 168 153 206 194 264 184 301 212 356 M153 206 L112 219 87 245 M184 301 L119 315 90 376"/>
+        <path d="M225 80 L238 119 285 152 290 190 M51 510 L118 548 114 606 156 638 155 695 M231 757 L247 729 303 713 321 654"/>
+      </g>
+      <path d="M117 476 C110 341 218 322 303 267 M94 597 C191 625 250 723 275 846" fill="none" stroke="#623716" stroke-width="12"/>
+      <path d="M117 476 C110 341 218 322 303 267 M94 597 C191 625 250 723 275 846" fill="none" stroke="url(#gold)" stroke-width="8"/>
+      <use xlink:href="#eye" fill="#130f12" stroke="#573112" stroke-width="17"/>
+      <use xlink:href="#eye" fill="#100d11" stroke="url(#gold)" stroke-width="10"/>
+      <path d="M44 418 C111 462 196 444 265 582 C192 486 115 490 44 418Z" fill="#211c20"/>
+    </g>
+    <path id="brow" d="M360 41 V157 M360 155 C260 191 247 307 360 357 C473 307 460 191 360 155Z M303 267 Q355 229 360 155 Q365 229 417 267 Q364 270 360 357 Q356 270 303 267Z M360 357 V776"/>
+  </defs>
+  <path fill="#bea078" d="M0 0H1000V1000H0Z"/>
+  <path fill="url(#ivory)" d="M0 32H720V949H0Z"/>
+  <use xlink:href="#side"/>
+  <use xlink:href="#side" transform="translate(720 0) scale(-1 1)"/>
+  <g fill="none" stroke-linejoin="round">
+    <use xlink:href="#brow" stroke="#6b3b16" stroke-width="21"/>
+    <use xlink:href="#brow" stroke="url(#gold)" stroke-width="14"/>
+    <use xlink:href="#brow" stroke="#f6ce71" stroke-width="3" transform="translate(-2 0)"/>
+  </g>
+  <path d="M350 770H370L360 836Z M360 855L374 948H346Z" fill="#89521e"/>
+</svg>

@@ -1,5 +1,17 @@
 # Loomed and Hermit mask studies
 
+## Fitted Loomed study
+
+[Original ten-mask concept sheet](porcelain-mask-concepts.jpg) supplied by Chase. The first panel guides the [paint artwork](loomed-paint.svg). The [inset GLB](loomed-inset.glb) embeds the painted texture. [Inspect the fit](../../docs/verification/player-look-lab/porcelain-fit.png) or select P in the [motion viewer](../../docs/verification/player-look-lab/index.html).
+
+This uses the November 19 [blank](../../ArtSource/Player/Blender/Blank_Porcelain_Mask.blend) with its Paint UV layer. The black eyes and brow design are paint. The rim and shell shape are geometry. For the Godot review, load the GLB as a rigid child of a BoneAttachment3D on the modular doll's head bone, with identity local transform. There is no second skeleton and no frame-by-frame fitting.
+
+To rebuild, render the SVG to a 2048 square PNG named paint.png in an external scratch directory. Set OUTFIT_REVIEW_DIR to that directory and run [preview_inset_porcelain.py](../../tools/art/preview_inset_porcelain.py) in Blender 5.2 background mode with the blank open. It reads the modular doll's head bind and writes loomed.glb in the scratch directory. Neither source is overwritten.
+
+The ten concepts and embroidery motifs remain references. See the [design notes](../../docs/design/pattern_system.md) for the proposed gameplay effects.
+
+## Earlier shell studies
+
 - [The Loomed and knotwork](loomed-mask-knotwork.png) uses warm ivory, a brow
   knot, a long diagonal gold repair, and interlocking cream and gold stitching.
   Its proposed bonus scales with Base pieces.
