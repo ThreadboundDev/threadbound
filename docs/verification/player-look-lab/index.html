@@ -33,7 +33,7 @@ footer{margin-top:20px;border-top:1px solid #363d49;padding-top:4px}
 <h1>Base gear study</h1></div>
 <nav><select id="place" aria-label="Background"><option>Chamber</option><option>Blue wing</option><option>Yellow wing</option></select>
 <select id="zoom" aria-label="Scale"><option value="1">Gameplay size</option><option value="1.6">Detail ×1.6</option></select>
-<button id="gear">Base gear</button><button id="all">All sixteen</button></nav></header>
+<button id="gear">Base gear</button><button id="all">All seventeen</button></nav></header>
 <div class="top"><nav id="clips"></nav>
 <label>Compare &nbsp;<select id="first" aria-label="First look"></select> + <select id="second" aria-label="Second look"></select> <button id="pair">Show pair</button></label></div>
 <section id="cards"></section>
@@ -41,21 +41,22 @@ footer{margin-top:20px;border-top:1px solid #363d49;padding-top:4px}
 <input id="track" aria-label="Frame" type="range" min="0" max="215" value="0">
 <output id="time"></output>
 <select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select></div>
-<p>P uses the Loomed design on the recessed porcelain shell. Select Show pair to compare with the unpainted blank. <a href="porcelain-fit.png" target="_blank" rel="noopener">Inspect the fit</a> or <a href="porcelain-detail.png" target="_blank" rel="noopener">view the full outfit</a>. Click a title to isolate a look. Space pauses, arrow keys step through poses. Pick an action to loop it. Use the same background and scale when judging the silhouettes.</p>
-<footer><p>Captured motion study • B and C show the live rig recorded at 60 fps. D and F through P use Blender renders of the same poses at 15 fps. E holds C for four frames and adds animated thread. The original doll has its own costume and poses, timed to the same action windows.</p>
+<p>P and Q share the graphite outfit and inset Loomed mask. Q adds brown leather stitches along the seams. <a href="stitch-comparison.png" target="_blank" rel="noopener">Compare the details</a> or <a href="porcelain-fit.png" target="_blank" rel="noopener">inspect the mask fit</a>. Click a title to isolate a look. Space pauses, arrow keys step through poses. Pick an action to loop it. Use the same background and scale when judging the silhouettes.</p>
+<footer><p>Captured motion study • B and C show the live rig recorded at 60 fps. D and F through Q use Blender renders of the same poses at 15 fps. E holds C for four frames and adds animated thread. The original doll has its own costume and poses, timed to the same action windows.</p>
 <p>These are isolated character layers over fixed Demo 2.0 scenery. The grapple shows the throw only. Gameplay lighting, collisions and enemy reactions are outside this comparison.</p></footer>
 </main>
 <script src="motion.js"></script>
 <script>
 const get=id=>document.getElementById(id);
-const names=['Original 2D','Current cel','Illustrated','Blender bake','Thread & ink','Indigo tunic','Fitted charcoal','Older cut','Older cut in grey','Folded collar','Reference slate','Reference blue','Midnight + Loomed','Graphite + Loomed','Graphite + fitted blank','Inset Loomed'];
-const notes=['Legacy sprite sheets','Live rig · revised shader','Live rig · graphic shadows','Rendered sprites · 15 fps','Stepped poses · 2D effects','Tailored Blender bake · 15 fps','Closer fit &middot; 15 fps','Outfit B &middot; Original fabric','Outfit B &middot; Plain fabric','New cut &middot; Madder and slate','Legacy fit &middot; D lighting','Legacy fit &middot; Blue cloth','Clean cut &middot; Porcelain mask','Reference fit &middot; Older Loomed mask','Head fit &middot; Unpainted ivory','Recessed rim &middot; Gold knot'];
+const names=['Original 2D','Current cel','Illustrated','Blender bake','Thread & ink','Indigo tunic','Fitted charcoal','Older cut','Older cut in grey','Folded collar','Reference slate','Reference blue','Midnight + Loomed','Graphite + Loomed','Graphite + fitted blank','Inset Loomed','Leather stitching'];
+const notes=['Legacy sprite sheets','Live rig · revised shader','Live rig · graphic shadows','Rendered sprites · 15 fps','Stepped poses · 2D effects','Tailored Blender bake · 15 fps','Closer fit &middot; 15 fps','Outfit B &middot; Original fabric','Outfit B &middot; Plain fabric','New cut &middot; Madder and slate','Legacy fit &middot; D lighting','Legacy fit &middot; Blue cloth','Clean cut &middot; Porcelain mask','Reference fit &middot; Older Loomed mask','Head fit &middot; Unpainted ivory','Graphite &middot; Without stitching','Graphite &middot; Brown leather seams'];
 const clips=[['Full loop',0,216],['Idle',0,48],['Run',48,88],['Jump',88,140],['Attack',140,192],['Grapple',192,216]];
-const images=['a','b','c','d','bg','blue','gold','indigo','charcoal','older','plain','wrap','reference','cobalt','midnight','graphite','ivory','porcelain'].map(src=>{let im=new Image();im.src=src+'.webp';return im});
+const images=['a','b','c','d','bg','blue','gold','indigo','charcoal','older','plain','wrap','reference','cobalt','midnight','graphite','ivory','porcelain','saddle'].map(src=>{let im=new Image();im.src=src+'.webp';return im});
 const cards=get('cards'),track=get('track'),play=get('play');
-const gear=[10,13,14,15];
+const gear=[10,13,15,16];
+const comparison=[15,16];
 const all=names.map((_,i)=>i);
-let chosen=gear,clip=0,t=0,playing=location.hash!=='#still',last=0;
+let chosen=comparison,clip=0,t=0,playing=location.hash!=='#still',last=0;
 const panels=names.map((name,i)=>{
  const el=document.createElement('article');
  el.innerHTML='<button><b>'+ String.fromCharCode(65+i)+'</b>'+name+'</button><canvas></canvas><aside>'+notes[i]+'</aside>';
@@ -64,7 +65,7 @@ const panels=names.map((name,i)=>{
  for(let id of ['first','second'])get(id).add(new Option(name,i));
  return el.querySelector('canvas');
 });
-get('first').value=14;get('second').value=15;
+get('first').value=comparison[0];get('second').value=comparison[1];
 function layout(ids){
  previous='';chosen=Array.from(new Set(ids));
  cards.style.gridTemplateColumns='repeat('+Math.min(chosen.length,4)+', minmax(210px,1fr))';
@@ -140,7 +141,7 @@ function draw(c,i,f){
  const delta=rise[f]/(z*z);
  g.translate(0,delta);
  if(i===4)filament(g,f);
- g.drawImage(images[[0,1,2,3,2,7,8,9,10,11,12,13,14,15,16,17][i]],frame%12*320,Math.floor(frame/12)*300,320,300,-132.8,-216.8,265.6,249);
+ g.drawImage(images[[0,1,2,3,2,7,8,9,10,11,12,13,14,15,16,17,18][i]],frame%12*320,Math.floor(frame/12)*300,320,300,-132.8,-216.8,265.6,249);
  g.restore();
 }
 let previous='';
