@@ -1,5 +1,7 @@
 # Demo 2.0 player motion study
 
+**S hand fit** · [Godot close-ups](grip-review.png) and [previous versus fitted grip at 60 fps](grip-review.mp4). The original outfit comparison below predates the hand pass.
+
 **Live comparison** in the integrated 4.8 editor with the starter loadout. Press `Shift + [` to toggle B and S during any action. Use the mouse wheel to zoom and backslash to reset. [Watch the 60 fps capture](live-graphite.mp4) or [compare at the same zoom](live-graphite.png). The offline sprite viewer goes through R.
 
 Open [index.html](index.html) in a desktop browser with its adjacent files. No server or save file required. The viewer opens on Q and R for the [mask comparison](strap-fit.png). **Base gear** shows K, P, Q and R. Select **All eighteen** to see the original 2D doll and the other studies. This is an experiment awaiting visual review.
@@ -130,7 +132,7 @@ In the isolated 4.8 attachment test, maximum head-relative transform deviation w
 
 ## S / Live graphite
 
-Press [ once from Original lighting in a fresh editor run. R uses a cropped 320 x 300 sprite at 15 fps with five cells for the first strike. S uses the same 1600 x 1800 viewport, active skeleton, animation time, hands and weapon outlines as B. The stitched cloth follows the existing bones. The rigid shell follows the head. An editor-only copy of the visible doll omits wood covered by the longer garment. The clothing is two-sided, including the underside of the split tunic. Switching out restores the starter visuals. S requires the starter outfit and runs only in the debug look selector.
+Press [ once from Original lighting in a fresh editor run. R uses a cropped 320 x 300 sprite at 15 fps with five cells for the first strike. S uses the same 1600 x 1800 viewport, active skeleton, animation time, hand geometry and weapon outlines as B. S has its own hand fit. The stitched cloth follows the existing bones. The rigid shell follows the head. An editor-only copy of the visible doll omits wood covered by the longer garment. The clothing is two-sided, including the underside of the split tunic. Switching out restores the starter visuals. S requires the starter outfit and runs only in the debug look selector.
 
 The shader approximates the Blender ramp under the live viewport's color processing. S is a fit and motion preview. Fine tonal differences from R are expected. No final gear, animation or hand asset has been replaced.
 
@@ -140,8 +142,18 @@ Two isolated New Journey captures used the same scripted inputs at a fixed 60 Hz
 
 To rebuild the garment, use the K fitting instructions with OUTFIT_VARIANT=live. The Blender script removes three duplicate triangles during validation and adds a second UV layer using the same seam coordinates as Q. Copy graphite-live.glb into this directory. Blender warned about selecting the armature by name. The 12 rest binds matched the live rig in Godot. Keep R's [strapped mask](../../../work/loomed-hermit-mask-studies/loomed-strapped.glb) available.
 
-### Hand fit before final export
+### Initial hand inspection
 
 [Blender grip inspection](finger-fit.png) shows the sword above and the shield hand below. The left column uses the captured geometry. The right column tests moving each long finger chain as a unit by the difference in root position between the modular GLB and the saved Base Armor Fit rig. Their vertical rest offsets differ by about 31 mm at the index and ring and 33 mm at the middle and little finger. The test estimates palm orientation from captured hand vertices, so the right column is a fit study only.
 
-The existing hand still shows gaps at the first joints. Moving the roots helps seat the fingers, but several fingers intersect the hilt. Fit the sword grip with the thumb and all four fingers in the same coordinate system, then check the shield-side hand through the grapple release. Keep the wrist and gameplay attachments fixed during the check. The test offsets have not been applied to S.
+Moving the roots alone left gaps at the first joints and drove several fingers into the wrap. The initial test offsets were discarded.
+
+### S hand fit
+
+The [close-ups](grip-review.png) use the same paused poses in Godot with the correction off and on. The first two rows show the sword hand at guard and during the opening swing. The last row shows the shield hand. The [motion comparison](grip-review.mp4) uses the same graphite outfit for both takes.
+
+The [Blender fitting script](../../../tools/art/preview_graphite_grip.py) defines the wooden link axes and sword grip in exported rest space. Run it in Blender background mode with Threadbound_Base_Armor_Fit.blend and an external OUTFIT_REVIEW_DIR. Copy graphite-grip.json into this directory. The script reads the fitted knuckle sockets and writes the review transforms without saving over the working file. These coordinates are specific to the current modular hands and starter sword.
+
+The [S preview](../../../Src/Global/graphite_grip_review.gd) applies the transforms to a private copy of the hand skin. The right fingers maintain a closed grip relative to the sword hand. The left fingers follow the animated joints with 85 percent of each relative bend, starting at the fitted sockets. The thumb travels with the grapple motion. Switching away from S restores the original skin. The gameplay skeleton, sword mount, blade endpoints and shield remain unchanged.
+
+Isolated Godot 4.8 checks covered switching three times with Shift + [, idle, run, jump, both strikes, grapple release and return. The two 240-tick recordings matched action, clip position and right-hand origin. Nine sampled poses exported back to Blender showed contact at all long-finger hinges on both hands and no intersection between the tested finger surfaces and sword. Thumb transitions have blended weights. The back of the wrap still enters the inside of the palm slightly. Review that hidden contact and the thumb against the hilt before a production export.

@@ -33,6 +33,7 @@ var _mask_slot: BoneAttachment3D
 var _starter: MeshInstance3D
 var _doll: MeshInstance3D
 var _covered: MeshInstance3D
+var _grip: RefCounted
 
 
 func compare_live() -> void:
@@ -134,6 +135,10 @@ func _attach_live(rig: Skeleton3D, cloth: MeshInstance3D, shell: MeshInstance3D,
 		if index < 0 or source < 0 or not donor.get_bone_global_rest(source).is_equal_approx(rig.get_bone_global_rest(index)):
 			return false
 		skin.add_named_bind(bone, cloth.skin.get_bind_pose(i))
+	_grip = preload("res://Src/Global/graphite_grip_review.gd").new()
+	if not _grip.prepare(visual, LAB + "graphite-grip.json"):
+		_grip = null
+		return false
 	_covered = _covered_doll(rig, _doll)
 	_cloth = _study_surface(cloth, shader, false)
 	_cloth.name = "ReviewGraphite"
@@ -149,6 +154,8 @@ func _attach_live(rig: Skeleton3D, cloth: MeshInstance3D, shell: MeshInstance3D,
 
 
 func _hide_live() -> void:
+	if _grip:
+		_grip.restore()
 	if is_instance_valid(_cloth):
 		_cloth.hide()
 	if is_instance_valid(_mask_slot):
@@ -169,6 +176,7 @@ func bind(player_visual: PlayerLive3DVisual) -> void:
 		_mask_slot.queue_free()
 	if is_instance_valid(_covered):
 		_covered.queue_free()
+	_grip = null
 	_covered = null
 	_doll = null
 	_cloth = null
@@ -220,13 +228,14 @@ func select(index: int) -> void:
 	_hide_live()
 	if next == LIVE_GRAPHITE:
 		if _prepare_live():
+			_grip.activate()
 			_starter.hide()
 			_doll.hide()
 			_covered.show()
 			_cloth.show()
 			_mask_slot.show()
 		else:
-			push_warning("Live graphite review requires the starter outfit and both study models.")
+			push_warning("Live graphite review requires starter gear, the hand fit and both study models.")
 			next = 2
 	# Restore the cached originals before applying an experimental override.
 	visual._viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -275,6 +284,7 @@ func update(delta: float) -> void:
 		return
 	if mode == LIVE_GRAPHITE:
 		_doll.hide()
+		_grip.update()
 	_clock += delta
 	var mat := visual._display.material as ShaderMaterial
 	visual._display.set_instance_shader_parameter("review_width", WIDTHS[ink])
