@@ -35,19 +35,58 @@ bool inside_mask(vec2 uv) {
 	return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
 }
 
+// Review settings are inert unless enabled by the editor debug controls.
+instance uniform float review_width = 0.0;
+uniform sampler2D review_atlas : source_color, filter_linear, repeat_disable;
+instance uniform int review_frame = -1;
+instance uniform bool review_thread = false;
+uniform vec2 review_hip;
+uniform bool review_running = false;
+
+vec4 sample_player(sampler2D live_image, vec2 uv, vec2 size) {
+	if (review_frame < 0) {
+		return texture(live_image, uv);
+	}
+	// The baked sheets crop a 400 x 450 quarter-size render at (40, 80).
+	vec2 cell = uv * vec2(400., 450.) - vec2(40., 80.);
+	if (!inside_mask(cell / vec2(320., 300.))) {
+		return vec4(0.);
+	}
+	vec2 origin = vec2(float(review_frame % 12) * 320., float(review_frame / 12) * 300.);
+	return texture(review_atlas, (origin + cell) / size);
+}
+
 void fragment() {
-	vec4 base = texture(TEXTURE, UV);
+	vec2 atlas_size = vec2(textureSize(review_atlas, 0));
+	vec4 base = sample_player(TEXTURE, UV, atlas_size);
 	vec3 graded = pow(max(base.rgb, vec3(0.0)), vec3(contrast)) * exposure;
 	float luminance = dot(graded, vec3(0.2126, 0.7152, 0.0722));
 	graded = mix(vec3(luminance), graded, saturation);
 	graded = clamp(graded, vec3(0.0), vec3(1.0));
-	// Geometry supplies all outlines before compositing. Preserve source alpha
-	// so a sword crossing the body never receives a second silhouette expansion.
-	vec3 premultiplied = graded * base.a;
-	COLOR = vec4(
-		premultiplied / max(base.a, 0.0001),
-		base.a
-	);
+	COLOR = vec4(graded, base.a);
+	// Expand the outer alpha contour only. Keep fine interior mesh lines intact.
+	vec2 screen_step = fwidth(UV);
+	if (review_width > 0.0 && base.a < 0.99) {
+		// At close zoom let the line grow with the figure, up to twice its base width.
+		float zoom = clamp(4.8 * TEXTURE_PIXEL_SIZE.y / screen_step.y, 1.0, 2.0);
+		vec2 radius = screen_step * review_width * zoom;
+		float edge = 0.0;
+		for (int i = 0; i < 12; i++) {
+			float a = float(i) * 0.52359878;
+			vec2 delta = vec2(cos(a), sin(a)) * radius;
+			edge = max(edge, sample_player(TEXTURE, UV + delta, atlas_size).a);
+		}
+		float alpha = base.a + (1.0 - base.a) * edge;
+		COLOR = vec4(mix(vec3(.07, .044, .063), graded, base.a / max(alpha, .0001)), alpha);
+	}
+	if (review_thread && COLOR.a < 0.5) {
+		vec2 p = (UV - review_hip) * vec2(400., 450.);
+		float u = -p.x / (review_running ? 128. : 88.);
+		float wave = u * (review_running ? -12. : 49.) + 9. * u * sin(TIME * 10. - 8. * u);
+		if (u > 0. && u < 1. && abs(p.y - wave) < 2.5) {
+			COLOR = vec4(1., .46, .16, 1.);
+		}
+	}
 	if ((clip_swim_ink || (clip_ground_ink && ground_offset > -22.0)) && inside_mask(ink_uv)) {
 		// Ease the mask in across the boot so overlapping walls leave the body visible.
 		float ink_weight = clip_swim_ink ? 1.0 : smoothstep(-22.0, -12.0, ground_offset);

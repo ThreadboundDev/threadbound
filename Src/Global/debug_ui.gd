@@ -10,6 +10,7 @@ const ZOOM_BASE_META := &"_art_test_original_zoom"
 var debug_label: Label
 var target_node: Node2D = null  # Usually the player
 var canvas_layer: CanvasLayer = null
+var _review = preload("res://Src/Global/player_look_review.gd").new()
 var look_button: Button = null
 var _look_visual: PlayerLive3DVisual = null
 
@@ -37,7 +38,8 @@ func _ready():
 	debug_label.position = Vector2(10, 10)  # Top-left corner by default
 	canvas_layer.add_child(debug_label)
 
-	# Toggle the player's cel look so both looks can be compared in play.
+	# Review after the player updates the rig and animation clocks.
+	process_priority = 110
 	look_button = Button.new()
 	look_button.name = "PlayerLookToggle"
 	# Top-center, clear of the combat HUD (top-left) and the run timer and
@@ -50,7 +52,9 @@ func _ready():
 	look_button.offset_bottom = 44.0
 	look_button.focus_mode = Control.FOCUS_NONE
 	look_button.visible = false
-	look_button.pressed.connect(_toggle_player_look)
+	look_button.tooltip_text = "Click or ] for next, [ for previous. Right-click or apostrophe for outline. (live) means this move uses the live rig."
+	look_button.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
+	look_button.button_down.connect(_toggle_player_look)
 	canvas_layer.add_child(look_button)
 
 
@@ -61,11 +65,10 @@ func _process(_delta: float) -> void:
 		_look_visual = _find_player_visual()
 	look_button.visible = is_instance_valid(_look_visual)
 	if look_button.visible:
-		look_button.text = (
-			"Player Look: Cel + Outline (click for Current)"
-			if _look_visual.cel_look_enabled
-			else "Player Look: Current (click for Cel + Outline)"
-		)
+		if not is_instance_valid(_review.visual) or _review.visual != _look_visual:
+			_review.bind(_look_visual)
+		_review.update(_delta)
+		look_button.text = _review.caption()
 
 
 func _find_player_visual() -> PlayerLive3DVisual:
@@ -81,10 +84,11 @@ func _find_player_visual() -> PlayerLive3DVisual:
 
 
 func _toggle_player_look() -> void:
-	if not is_instance_valid(_look_visual):
-		_look_visual = _find_player_visual()
-	if is_instance_valid(_look_visual):
-		_look_visual.toggle_cel_look()
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_review.cycle_ink()
+	else:
+		_review.select(_review.mode + 1)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not OS.is_debug_build():
@@ -98,6 +102,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if look_button.visible and event.keycode in [KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_APOSTROPHE]:
+		if event.keycode == KEY_APOSTROPHE:
+			_review.cycle_ink()
+		else:
+			_review.select(_review.mode + (1 if event.keycode == KEY_BRACKETRIGHT else -1))
+		get_viewport().set_input_as_handled()
 		return
 	match event.keycode:
 		KEY_BACKSLASH:

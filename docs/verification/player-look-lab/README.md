@@ -29,3 +29,11 @@ The isolated Godot 4.8 run substituted the temporary GLB in memory. All 54 sampl
 [Original 2D, indigo and charcoal](charcoal.png). The 2D sheet has its own poses and timing. G uses a warm dark grey, graphite collar, near-black shorts and a muted brown sash. It tapers the sleeves, waist and shorts and lifts the hem. The second fit leaves more space above the knee to reduce thigh clipping. Some points remain at the outer shorts edges in wide stances.
 
 Use the same preview script and source file as F with OUTFIT_VARIANT=charcoal. The scratch GLB exported ten bones with the same Blender armature warning. Godot 4.8 loaded the trial in memory and all 54 sampled pose logs matched the original bake. The 15 fps Blender render and local viewer controls were checked. No production changes.
+
+## In-game review in Godot 4.8
+
+Start a fresh editor play session. Click the top-center button or press ] to advance and [ to reverse. Right-click the button or press apostrophe to cycle Original, Bold and Heavy. The editor starts with original lighting and Bold. The mouse wheel zooms in and out. Backslash resets zoom.
+
+[In-game looks](in-game.png) and [outline strengths on B](ink.png) show the same chamber platform. B shades the live doll and gear. C and E use the illustrated shader. E holds viewport updates at about 15 fps and adds a moving thread. A, D, F and G use the existing art study sheets with recorded costumes. They cover idle, running, jumps, the first two standing strikes and the throw. The button adds (live) when a missing action uses the underlying rig. Baked frames can differ from live hand positions, weapon trails and equipment. Hit detection and attachments still use the live player. Keep the review files in this checkout. These options are for editor playtesting.
+
+Checked via isolated New Journey with starter gear. Cycled through the modes and outline strengths, tested both keyboard and mouse, and captured normal and zoomed views. Checked G during a run, jump, ground combo, grapple throw and roll fallback. The independent inventory portrait retained its live image with no extra outline while G was selected. The last pass logged no errors. An earlier run logged resource cleanup warnings on exit.
