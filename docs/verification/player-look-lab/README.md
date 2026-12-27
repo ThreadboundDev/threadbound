@@ -1,6 +1,6 @@
 # Demo 2.0 player motion study
 
-Open [index.html](index.html) in a desktop browser with its adjacent files. No server or save file required. Compare A and D first, then B and C. The original has a readable face and simpler silhouette. The bake adds a strong outline but preserves the current proportions. Try the face and silhouette changes on the live rig before committing to a conversion. This is an experiment awaiting visual review.
+Open [index.html](index.html) in a desktop browser with its adjacent files. No server or save file required. The viewer opens with F and G. Choose A and G to compare with the original 2D doll. The original has a readable face and simpler silhouette. The bake adds a strong outline but preserves the current proportions. Try the face and silhouette changes on the live rig before committing to a conversion. This is an experiment awaiting visual review.
 
 ## Scope and method
 
@@ -12,14 +12,20 @@ Open [index.html](index.html) in a desktop browser with its adjacent files. No s
 - Backgrounds are static crops from the chamber, Blue and Yellow. The viewer centers the player and follows part of the jump at detail zoom. The layers omit the final world light pass. This cannot measure input feel or runtime costs.
 - The capture with mesh export logged 11 leaked objects and five resources still in use at shutdown. No game scripts, working Blender files or production assets changed.
 
-The four atlases have 12 columns of 320 × 300 transparent cells. Keep them with motion.js and the three backgrounds when copying the study.
+The six character atlases have 12 columns of 320 × 300 transparent cells. Keep them with motion.js and the three backgrounds when copying the study.
 
 ## Indigo outfit trial
 
-The viewer now starts with D and F. Choose All six for the older comparisons. [Compare five poses](tunic.png). F tests whether the original silhouette benefits from less texture noise and a more compact hem. It is a review option only.
+Choose D and F for the original tailoring comparison. [Compare five poses](tunic.png). F tests whether the original silhouette benefits from less texture noise and a more compact hem. It is a review option only.
 
 Run tools/art/preview_outfit_a_indigo.py in Blender 5.2 on the existing Threadbound_Base_Armor_Fit.blend to preview the mesh copy in material preview. Revert without saving to return to the source. The script does not save the file. In background mode set OUTFIT_REVIEW_DIR to an external scratch directory for the temporary GLB. The interactive fitting reel keeps its corrections. As in the Outfit A export, the temporary GLB uses the neutral fit.
 
 The trial narrows and lifts the hem, eases the lower folds, shapes the cuffs and gives the shoulder caps a little more clearance. A two-tone rust sash follows the rest pose UVs. The bake uses lower contrast shading across the three garment surfaces. The comparison changes color and cut together.
 
 The isolated Godot 4.8 run substituted the temporary GLB in memory. All 54 sampled logs matched D for animation, attack state, height and grapple origin. The Blender export warned about armature selection by name. The ten-bone export loaded and animated for the study. Inspect the shoulder near the shield, compressed sash and shorts in extreme bends before considering production use. No source blend, game assets or loadout changes.
+
+## G / Fitted charcoal
+
+[Original 2D, indigo and charcoal](charcoal.png). The 2D sheet has its own poses and timing. G uses a warm dark grey, graphite collar, near-black shorts and a muted brown sash. It tapers the sleeves, waist and shorts and lifts the hem. The second fit leaves more space above the knee to reduce thigh clipping. Some points remain at the outer shorts edges in wide stances.
+
+Use the same preview script and source file as F with OUTFIT_VARIANT=charcoal. The scratch GLB exported ten bones with the same Blender armature warning. Godot 4.8 loaded the trial in memory and all 54 sampled pose logs matched the original bake. The 15 fps Blender render and local viewer controls were checked. No production changes.

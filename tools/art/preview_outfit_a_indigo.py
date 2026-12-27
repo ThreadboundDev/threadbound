@@ -2,6 +2,7 @@
 
 The interactive pass works on a mesh copy. For a temporary GLB, run in
 background with OUTFIT_REVIEW_DIR pointing outside the game checkout.
+Set OUTFIT_VARIANT=charcoal for the closer-fitting grey trial.
 """
 import os
 from pathlib import Path
@@ -9,6 +10,9 @@ import sys
 
 import bpy
 import bmesh
+
+
+CHARCOAL = os.getenv("OUTFIT_VARIANT") == "charcoal"
 
 
 def ease(x):
@@ -25,13 +29,15 @@ def cloth(name, rgb, sash=False):
     bsdf.inputs["Roughness"].default_value = 1
     if sash:
         # One swatch across the joined wraps. UV stays bound to the rest pose.
-        image = bpy.data.images.new("Indigo and madder", width=8, height=512)
+        image = bpy.data.images.new(name + " and madder", width=8, height=512)
         pixels = []
         for row in range(512):
             z = (row+.5)/256
             color = rgb
             if 1.052 <= z <= 1.169:
                 color = (.42, .092, .023) if z < 1.155 else (.73, .235, .041)
+                if CHARCOAL:
+                    color = (.16, .054, .018) if z < 1.155 else (.37, .143, .045)
             pixels.extend([*(1.055*c**(1/2.4)-.055 for c in color), 1]*8)
         image.colorspace_settings.name = "sRGB"
         image.pixels[:] = pixels
@@ -41,6 +47,33 @@ def cloth(name, rgb, sash=False):
         tex.image = image
         mat.node_tree.links.new(tex.outputs[0], bsdf.inputs["Base Color"])
     return mat
+
+
+def tailor_charcoal(mesh, tunic):
+    # Draw each leg toward its own center, leaving the hip seam in place.
+    shorts = {i for p in mesh.polygons if p.material_index == 3 for i in p.vertices}
+    for i in shorts:
+        v = mesh.vertices[i].co
+        taper = ease((1.035-v.z)/.20)*(.3+.7*ease((v.z-.69)/.13))
+        axis = .127 if v.x > 0 else -.127
+        v.x += (axis-v.x)*.19*taper*ease(abs(v.x)/.065)
+        v.y += (-.021-v.y)*.13*taper
+    for i in tunic:
+        v = mesh.vertices[i].co
+        hem = ease((1.09-v.z)/.21)
+        v.x *= 1-.165*hem
+        v.y *= 1-.095*hem
+        v.z += .042*hem
+        # Taper just below the collar and again beyond the shoulder cap.
+        waist = ease((v.z-1.02)/.14)*ease((1.405-v.z)/.12)
+        v.x *= 1-.04*waist
+        v.y *= 1-.025*waist
+        sleeve = ease((abs(v.x)-.274)/.125)
+        v.y *= 1-.19*sleeve
+        v.z += (1.458-v.z)*.17*sleeve
+    mesh.materials[0] = cloth("Warm charcoal", (.023, .020, .018), True)
+    mesh.materials[2] = cloth("Graphite collar", (.015, .013, .012))
+    mesh.materials[3] = cloth("Soft black", (.011, .010, .009))
 
 
 def fit(obj):
@@ -71,9 +104,12 @@ def fit(obj):
         cuff = ease((abs(v.x)-.255)/.16)
         v.y *= 1-.065*cuff
         v.z += (1.458-v.z)*.045*cuff
-    mesh.materials[0] = cloth("Indigo tunic", (.026, .046, .094), True)
-    mesh.materials[2] = cloth("Folded collar", (.018, .029, .065))
-    mesh.materials[3] = cloth("Ink shorts", (.016, .024, .048))
+    if CHARCOAL:
+        tailor_charcoal(mesh, tunic)
+    else:
+        mesh.materials[0] = cloth("Indigo tunic", (.026, .046, .094), True)
+        mesh.materials[2] = cloth("Folded collar", (.018, .029, .065))
+        mesh.materials[3] = cloth("Ink shorts", (.016, .024, .048))
     for layer in mesh.uv_layers:
         for loop in mesh.loops:
             layer.data[loop.index].uv = (.5, mesh.vertices[loop.vertex_index].co.z/2)
@@ -100,4 +136,4 @@ if bpy.app.background:
     bpy.context.view_layer.update()
     exporter.apply_budget(outfit, .55)
     outfit.data.validate(clean_customdata=False)
-    exporter.export_item(exporter.RIG.data, [outfit], out/"indigo.glb")
+    exporter.export_item(exporter.RIG.data, [outfit], out/("charcoal.glb" if CHARCOAL else "indigo.glb"))
