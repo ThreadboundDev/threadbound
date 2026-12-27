@@ -24,6 +24,9 @@ const CEL_SHADER := preload("res://Src/Characters/Player/player_cel_toon.gdshade
 const OUTLINE_DEFAULT_COLOR := Color(0.015, 0.012, 0.012, 1.0)
 const CEL_OUTLINE_COLOR := Color("2e2622")
 const CEL_OUTLINE_PIXELS := 1.25
+# Separate depth-tested contours stay visible when equipment overlaps the torso.
+const WEAPON_INK := Color("241b1c")
+const WEAPON_EDGE_PIXELS := {&"Threadborne_Sword": 1.75, &"Shield_Original_Front": 1.75}
 const CEL_SMALL_OUTLINE_FACTOR := 0.45
 const CEL_SMALL_OUTLINE_PARTS: Array[String] = ["hand", "master_wrists", "grapple", "needle", "coil", "strap", "reel"]
 static var _outline_mesh_cache: Dictionary = {}
@@ -1235,7 +1238,13 @@ func _apply_toon_materials(root: Node, outline_pixels := -1.0) -> void:
 				cel_materials.append(_cel_material(stylized if stylized else source, mesh_instance.name))
 			mesh_instance.set_meta("toon_materials", toon_materials)
 			mesh_instance.set_meta("cel_materials", cel_materials)
-		_install_object_outline(mesh_instance, outline_pixels if outline_pixels >= 0 else object_outline_width / display_scale.x)
+		var pixels := outline_pixels if outline_pixels >= 0 else object_outline_width / display_scale.x
+		# Preserve explicit portrait styling. Outline the shield as one face,
+		# not a stack of independently inked boards, straps and fasteners.
+		var weapon_edge := outline_pixels < 0 and WEAPON_EDGE_PIXELS.has(mesh_instance.name)
+		if weapon_edge:
+			pixels = WEAPON_EDGE_PIXELS[mesh_instance.name] / display_scale.x
+		_install_object_outline(mesh_instance, pixels, weapon_edge)
 		_apply_mesh_look(mesh_instance)
 
 
@@ -1249,6 +1258,9 @@ func _apply_mesh_look(mesh_instance: MeshInstance3D) -> void:
 		return
 	var shell := outline.material_override as ShaderMaterial
 	if not shell:
+		return
+	if outline.get_meta("weapon_edge", false):
+		# This shell has its own width and color in both lighting modes.
 		return
 	if cel_look_enabled:
 		var pixels := CEL_OUTLINE_PIXELS / maxf(display_scale.x, 0.001)
@@ -1282,7 +1294,7 @@ func _cel_material(source: Material, mesh_name: String) -> ShaderMaterial:
 	return material
 
 
-func _install_object_outline(source: MeshInstance3D, pixels: float) -> void:
+func _install_object_outline(source: MeshInstance3D, pixels: float, weapon_edge := false) -> void:
 	if pixels <= 0.0:
 		return
 	var outline := source.get_node_or_null("ObjectOutline") as MeshInstance3D
@@ -1308,6 +1320,9 @@ func _install_object_outline(source: MeshInstance3D, pixels: float) -> void:
 	shell.set_shader_parameter("outline_source_pixels", pixels)
 	shell.set_shader_parameter("fine_hat_detail", part.begins_with("blue_HeadChest"))
 	var color := _material_outline_color(source.name) if material_colored_outline else OUTLINE_DEFAULT_COLOR
+	if weapon_edge:
+		color = WEAPON_INK
+	outline.set_meta("weapon_edge", weapon_edge)
 	shell.set_shader_parameter("outline_color", color)
 	# Remember the current-look values so the cel toggle can restore them.
 	outline.set_meta("look_outline_pixels", pixels)
