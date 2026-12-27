@@ -1,0 +1,82 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool porcelain = false;
+uniform bool graphic = false;
+uniform bool use_tex = true;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform int layer = 0;
+
+float band(float a, float b) {
+    float w = clamp(fwidth(a)*.65, .022, .105);
+    return smoothstep(b-w,b+w,a);
+}
+
+void fragment() {
+    vec3 texel = tint.rgb;
+    if (use_tex) {
+        texel *= texture(albedo_tex, UV).rgb;
+    }
+    vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+    float light = dot(n, vec3(-.47,.7,.54));
+    float l = dot(texel, vec3(.2126,.7152,.0722));
+    float mid = band(light,.06);
+    float high = band(light,.69);
+    vec3 shade = mix(vec3(.43,.38,.41),vec3(.98,.93,.87),mid);
+    shade = mix(shade,vec3(1.48,1.39,1.24),high);
+    vec3 base = texel;
+    if (porcelain) {
+        if (UV.y > .05) {
+            base = texture(paint, UV).rgb;
+            shade = mix(vec3(.64,.56,.55),vec3(1.,.99,.97),mid);
+            shade = mix(shade,vec3(1.14,1.13,1.08),high);
+        } else {
+            base *= vec3(.65,.66,.69);
+        }
+    } else if (layer == 0) {
+        float y = 1.-UV2.y;
+        float x = fract(UV2.x)-.5;
+        float d = length(vec2(max(abs(x)-.20,0.),y-.17*x));
+        float stitch = 1.-band(d,.132);
+        if (y > -7.) {
+            float cloth = clamp(l*.59+.023,.023,.092);
+            if (graphic) {
+                cloth = .046+.034*band(l,.074);
+                shade = mix(vec3(.24,.23,.31),vec3(.96,.96,1.06),band(light,.14));
+                shade = mix(shade,vec3(1.92,1.80,1.63),band(light,.77));
+            }
+            base = mix(cloth*vec3(1.03,1.,.985), vec3(.28,.123,.044),stitch);
+            if (graphic) {
+                float trim = band(COLOR.r,.45);
+                float linen = band(COLOR.r,.5);
+                base = mix(base,vec3(.02,.011,.01),trim);
+                base = mix(base,vec3(.49,.374,.266),linen);
+                shade = mix(shade,mix(vec3(.37,.34,.38),vec3(1.18,1.22,1.3),mid)+.56*high,linen);
+            }
+        } else if (y > -8.5) {
+            base = vec3(.17,.064,.026)*clamp(.48+6.*l,.62,1.3);
+        } else {
+            base = y > -9.5 ? vec3(.029,.027,.033) : (y > -10.5 ? vec3(.28,.118,.04) : vec3(.011,.007,.009));
+        }
+    } else if (layer == 1) {
+        // Give lacquer and dark hinge pins separate values, even in shadow.
+        float ivory = smoothstep(.035,.155,l);
+        base = mix(vec3(.052,.022,.012),vec3(.74,.433,.218),ivory);
+        base *= clamp(.86+.32*l,.86,1.10);
+        shade = mix(vec3(.45,.35,.31),vec3(.96,.91,.865),mid);
+        shade = mix(shade,vec3(1.35,1.46,1.56),high);
+    } else if (layer == 2) {
+        base = vec3(.177,.068,.028)*clamp(.49+3.6*l,.56,1.34);
+    } else if (layer == 3) {
+        base = mix(texel,vec3(.85,.805,.668),smoothstep(.35,.75,l));
+        shade = mix(vec3(.58,.58,.62),vec3(1.,.99,.98),mid);
+        shade += vec3(.16)*high;
+    } else {
+        base *= .88;
+    }
+    // Thin internal accents across grazing contours, inside the existing silhouette.
+    float edge = band(abs(n.z), graphic ? .235 : .135);
+    ALBEDO = mix(vec3(.009,.005,.011),base*shade,.28+.72*edge);
+}

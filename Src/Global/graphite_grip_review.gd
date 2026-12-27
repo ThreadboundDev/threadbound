@@ -1,5 +1,12 @@
 extends RefCounted
-## S-only corrective skin. The animation tracks, sword and wrist sockets stay live.
+## Live review corrective skin. The animation tracks, sword and wrist sockets stay live.
+var _sword: MeshInstance3D
+var _blade: Skin
+var _blade_ink: MeshInstance3D
+var _guard_skin: Skin
+var _blade_outline: Skin
+var _right_slots := {}
+var _angle := 0.0
 var _hands: MeshInstance3D
 var _outline: MeshInstance3D
 var _original: Skin
@@ -66,6 +73,16 @@ func prepare(visual: PlayerLive3DVisual, path: String) -> bool:
 			start += start.direction_to(end) * HINGE_INSETS[j]
 			chain.append([slot, start, end])
 		_chains.append(chain)
+	_sword = visual._sword_mesh
+	if _sword and _sword.skin:
+		_blade = _sword.skin
+		_guard_skin = _blade.duplicate()
+		_blade_ink = _sword.get_node_or_null("ObjectOutline")
+		if _blade_ink:
+			_blade_outline = _blade_ink.skin
+		for i in _fit.get_bind_count():
+			if _fit.get_bind_name(i) == &"hand.R":
+				_right_slots[i] = _fit.get_bind_pose(i)
 	_thumb_offset = _vec(data.thumb)
 	for j in 3:
 		var name := StringName("thumb.0%d.L" % (j+1))
@@ -83,6 +100,7 @@ func activate() -> void:
 
 
 func restore() -> void:
+	_reset_guard()
 	if is_instance_valid(_hands) and _hands.skin == _fit:
 		_hands.skin = _original
 	if is_instance_valid(_outline) and _outline.skin == _fit:
@@ -121,3 +139,38 @@ func update() -> void:
 		var local := _relative(inverse, slot)
 		local.origin += _thumb_offset
 		_set_pose(slot, local)
+
+
+func _reset_guard() -> void:
+	if is_instance_valid(_sword) and _sword.skin == _guard_skin:
+		_sword.skin = _blade
+	if is_instance_valid(_blade_ink) and _blade_ink.skin == _guard_skin:
+		_blade_ink.skin = _blade_outline
+	for slot in _right_slots:
+		_fit.set_bind_pose(slot, _right_slots[slot])
+	_angle = 0.0
+
+
+# Rotate the fitted palm, all fingers and blade around one wrist seat. Never
+# move an animated bone, contact point or trail socket for a guard study.
+func guard(visual: PlayerLive3DVisual, enabled: bool, delta: float) -> void:
+	# The throw overlay clears its logical name when returning to the idle clip.
+	var idle := visual._current_action == &"idle_4" and visual._logical_animation in [&"Idle", &""]
+	if not enabled or not idle or visual._door_active or not is_instance_valid(_sword):
+		if _angle != 0.0:
+			_reset_guard()
+		return
+	_angle = move_toward(_angle, 17.0, delta * 170.0)
+	var hand := _rig.get_bone_global_pose(_rig.find_bone("hand.R"))
+	var axis := (hand.basis.inverse() * Vector3.RIGHT).normalized()
+	var pivot: Vector3 = PlayerLive3DVisual.MASTER_WRIST_SEATS["R"][0]
+	var turn := Basis(axis, deg_to_rad(_angle))
+	var offset := Transform3D(turn, pivot - turn * pivot)
+	for slot in _right_slots:
+		_fit.set_bind_pose(slot, offset * _right_slots[slot])
+	for i in _blade.get_bind_count():
+		if _blade.get_bind_name(i) == &"hand.R":
+			_guard_skin.set_bind_pose(i, offset * _blade.get_bind_pose(i))
+	_sword.skin = _guard_skin
+	if _blade_ink:
+		_blade_ink.skin = _guard_skin

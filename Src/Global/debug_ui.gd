@@ -52,7 +52,7 @@ func _ready():
 	look_button.offset_bottom = 44.0
 	look_button.focus_mode = Control.FOCUS_NONE
 	look_button.visible = false
-	look_button.tooltip_text = "Click or ] for next, [ for previous. Shift + [ compares current cel and live graphite. Right-click or apostrophe for outline. (live) means this move uses the live rig."
+	look_button.tooltip_text = "Click or ] for next, [ for previous. Shift + [ compares current cel and live graphite. Shift + ] changes masks on T, U and V. Right-click or apostrophe for outline. (live) means this move uses the live rig."
 	look_button.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
 	look_button.button_down.connect(_toggle_player_look)
 	canvas_layer.add_child(look_button)
@@ -108,6 +108,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_review.cycle_ink()
 		elif event.shift_pressed and event.keycode == KEY_BRACKETLEFT:
 			_review.compare_live()
+		elif event.shift_pressed and event.keycode == KEY_BRACKETRIGHT and _review.mode >= _review.CARVED:
+			_review.cycle_mask()
 		else:
 			_review.select(_review.mode + (1 if event.keycode == KEY_BRACKETRIGHT else -1))
 		get_viewport().set_input_as_handled()

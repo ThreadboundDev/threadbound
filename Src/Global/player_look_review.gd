@@ -6,7 +6,8 @@ const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Il
 	"H  Older cut", "I  Older cut in grey", "J  Folded collar",
 	"K  Reference slate", "L  Reference blue", "M  Midnight + Loomed",
 	"N  Graphite + Loomed", "O  Graphite + fitted blank", "P  Inset Loomed",
-	"Q  Leather stitching", "R  Strapped Loomed", "S  Live graphite"]
+	"Q  Leather stitching", "R  Strapped Loomed", "S  Live graphite",
+	"T  Carved", "U  Open joints", "V  Story ink"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
 	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite",
 	15: "ivory", 16: "porcelain", 17: "saddle", 18: "strap"}
@@ -14,6 +15,10 @@ const WIDTHS := [0.0, 1.8, 2.8]
 const INKS := ["Original", "Bold", "Heavy"]
 
 const LIVE_GRAPHITE := 19
+const CARVED := 20
+const OPEN_JOINTS := 21
+const STORY_INK := 22
+const MASKS := ["Loomed", "Shuttle", "Lantern"]
 const CLOTH_PATH := LAB + "graphite-live.glb"
 const MASK_PATH := "res://work/loomed-hermit-mask-studies/loomed-strapped.glb"
 
@@ -34,6 +39,13 @@ var _starter: MeshInstance3D
 var _doll: MeshInstance3D
 var _covered: MeshInstance3D
 var _grip: RefCounted
+var _cut: MeshInstance3D
+var _open: MeshInstance3D
+var _porcelain: MeshInstance3D
+var _ink_shader: Shader
+var _paint := 0
+var _designs: Array[Texture2D] = []
+var _graphite: Material
 
 
 func compare_live() -> void:
@@ -64,7 +76,7 @@ func _study_surface(source: MeshInstance3D, shader: Shader, porcelain: bool) -> 
 
 # The Reference covers more wood than the short starter outfit. Trim only
 # the review copy in rest space, so moving knees cannot poke through the pants.
-func _covered_doll(rig: Skeleton3D, source: MeshInstance3D) -> MeshInstance3D:
+func _covered_doll(rig: Skeleton3D, source: MeshInstance3D, hem := .475) -> MeshInstance3D:
 	var mesh := ArrayMesh.new()
 	for surface in source.mesh.get_surface_count():
 		var arrays := source.mesh.surface_get_arrays(surface)
@@ -74,7 +86,7 @@ func _covered_doll(rig: Skeleton3D, source: MeshInstance3D) -> MeshInstance3D:
 			var visible := PackedInt32Array()
 			for i in range(0, indices.size(), 3):
 				var center := (points[indices[i]] + points[indices[i+1]] + points[indices[i+2]]) / 3.0
-				var leg := center.y > .475 and center.y < 1.3
+				var leg := center.y > hem and center.y < 1.3
 				var chest := absf(center.x) < .28 and center.y < 1.525 and center.y > 1.3
 				var shoulder := absf(center.x) > .1 and absf(center.x) < .28 and center.y >= 1.525 and center.y < 1.59
 				if leg or chest or shoulder:
@@ -92,6 +104,110 @@ func _covered_doll(rig: Skeleton3D, source: MeshInstance3D) -> MeshInstance3D:
 	covered.skeleton = NodePath("..")
 	rig.add_child(covered)
 	return covered
+
+
+func _bind_cloth(rig: Skeleton3D, cloth: MeshInstance3D) -> Skin:
+	var donor := cloth.get_node_or_null(cloth.skeleton) as Skeleton3D
+	if not donor:
+		return null
+	var skin := Skin.new()
+	for i in cloth.skin.get_bind_count():
+		var bone := cloth.skin.get_bind_name(i)
+		if bone.is_empty():
+			bone = donor.get_bone_name(cloth.skin.get_bind_bone(i))
+		var index := rig.find_bone(bone)
+		var source := donor.find_bone(bone)
+		if index < 0 or source < 0 or not donor.get_bone_global_rest(source).is_equal_approx(rig.get_bone_global_rest(index)):
+			return null
+		skin.add_named_bind(bone, cloth.skin.get_bind_pose(i))
+	return skin
+
+
+func _prepare_studies() -> bool:
+	if is_instance_valid(_cut):
+		return true
+	var outfit := _read_study(LAB + "jointed.glb")
+	var mask := _read_study(LAB + "tailored.glb")
+	var cloth := outfit.find_child("Base_LegacyOutfit_Reference", true, false) as MeshInstance3D if outfit else null
+	var shell := mask.find_child("Blank Porcelain Mask", true, false) as MeshInstance3D if mask else null
+	var rig := visual._skeleton
+	var skin := _bind_cloth(rig, cloth) if cloth and cloth.skin else null
+	var code := FileAccess.get_file_as_string(LAB + "story-ink.shader.txt")
+	if skin and shell and not code.is_empty():
+		_ink_shader = Shader.new()
+		_ink_shader.code = code
+		_graphite = _cloth.material_override
+		_cut = _study_surface(cloth, _ink_shader, false)
+		_cut.name = "ReviewCuffs"
+		_cut.skin = skin
+		_cut.skeleton = NodePath("..")
+		rig.add_child(_cut)
+		_open = _covered_doll(rig, _doll, .795)
+		_porcelain = _study_surface(shell, _ink_shader, true)
+		_mask_slot.add_child(_porcelain)
+		_designs = [_porcelain.material_override.get_shader_parameter("albedo_tex")]
+		for file in ["shuttle.svg", "lantern.svg"]:
+			var image := Image.new()
+			if image.load_svg_from_string(FileAccess.get_file_as_string(LAB + file)) == OK:
+				image.generate_mipmaps()
+				_designs.append(ImageTexture.create_from_image(image))
+			else:
+				push_warning("Missing review paint " + file)
+				_designs.append(_designs[0])
+	if mask:
+		mask.free()
+	if outfit:
+		outfit.free()
+	return is_instance_valid(_cut)
+
+
+func cycle_mask() -> void:
+	if mode < CARVED:
+		return
+	_paint = (_paint + 1) % _designs.size()
+	_porcelain.material_override.set_shader_parameter("paint", _designs[_paint])
+
+
+func _style_study() -> void:
+	var short_cut := mode >= OPEN_JOINTS
+	_covered.visible = not short_cut
+	_open.visible = short_cut
+	_cloth.visible = not short_cut
+	_cut.visible = short_cut
+	_mask_slot.get_child(0).hide()
+	_porcelain.show()
+	_porcelain.material_override.set_shader_parameter("paint", _designs[_paint])
+	if not short_cut:
+		_cloth.material_override = _cut.material_override
+	_cut.material_override.set_shader_parameter("graphic", mode == STORY_INK)
+	# These overrides are local to the review. The normal look refresh resets
+	# equipment. Review-only wood is restored explicitly when leaving.
+	for node in visual._viewport.find_children("*", "MeshInstance3D", true, false):
+		var part := String(node.name)
+		var layer := 0
+		var source: MeshInstance3D = node
+		if node == _covered or node == _open:
+			source = _doll
+			layer = 1
+		elif part.begins_with("Doll_Covered_"):
+			layer = 1
+		elif part.begins_with("Base_Boot") or part.begins_with("Base_Bracer"):
+			layer = 2
+		elif node == visual._sword_mesh:
+			layer = 3
+		elif part == "Shield_Original_Front":
+			layer = 4
+		else:
+			continue
+		var materials: Array = source.get_meta("cel_materials", [])
+		for i in materials.size():
+			var inked := ShaderMaterial.new()
+			inked.shader = _ink_shader
+			inked.set_shader_parameter("layer", layer)
+			inked.set_shader_parameter("graphic", mode == STORY_INK)
+			for key in ["albedo_tex", "tint", "use_tex"]:
+				inked.set_shader_parameter(key, materials[i].get_shader_parameter(key))
+			node.set_surface_override_material(i, inked)
 
 
 func _prepare_live() -> bool:
@@ -122,19 +238,9 @@ func _prepare_live() -> bool:
 
 
 func _attach_live(rig: Skeleton3D, cloth: MeshInstance3D, shell: MeshInstance3D, shader: Shader) -> bool:
-	var donor := cloth.get_node_or_null(cloth.skeleton) as Skeleton3D
-	if not donor:
+	var skin := _bind_cloth(rig, cloth)
+	if not skin:
 		return false
-	var skin := Skin.new()
-	for i in cloth.skin.get_bind_count():
-		var bone := cloth.skin.get_bind_name(i)
-		if bone.is_empty():
-			bone = donor.get_bone_name(cloth.skin.get_bind_bone(i))
-		var index := rig.find_bone(bone)
-		var source := donor.find_bone(bone)
-		if index < 0 or source < 0 or not donor.get_bone_global_rest(source).is_equal_approx(rig.get_bone_global_rest(index)):
-			return false
-		skin.add_named_bind(bone, cloth.skin.get_bind_pose(i))
 	_grip = preload("res://Src/Global/graphite_grip_review.gd").new()
 	if not _grip.prepare(visual, LAB + "graphite-grip.json"):
 		_grip = null
@@ -156,13 +262,21 @@ func _attach_live(rig: Skeleton3D, cloth: MeshInstance3D, shell: MeshInstance3D,
 func _hide_live() -> void:
 	if _grip:
 		_grip.restore()
+	if is_instance_valid(_cut):
+		_cut.hide()
+		_open.hide()
+		_porcelain.hide()
+		_mask_slot.get_child(0).show()
+		_cloth.material_override = _graphite
+		for i in _covered.mesh.get_surface_count():
+			_covered.set_surface_override_material(i, null)
 	if is_instance_valid(_cloth):
 		_cloth.hide()
 	if is_instance_valid(_mask_slot):
 		_mask_slot.hide()
 	if is_instance_valid(_covered):
 		_covered.hide()
-	if mode == LIVE_GRAPHITE and is_instance_valid(_starter) and _starter.is_inside_tree():
+	if mode >= LIVE_GRAPHITE and is_instance_valid(_starter) and _starter.is_inside_tree():
 		_starter.show()
 		if is_instance_valid(_doll):
 			_doll.show()
@@ -170,6 +284,15 @@ func _hide_live() -> void:
 
 func bind(player_visual: PlayerLive3DVisual) -> void:
 	_hide_live()
+	for extra in [_open, _cut]:
+		if is_instance_valid(extra):
+			extra.queue_free()
+	_open = null
+	_cut = null
+	_porcelain = null
+	_designs.clear()
+	_graphite = null
+	_paint = 0
 	if is_instance_valid(_cloth):
 		_cloth.queue_free()
 	if is_instance_valid(_mask_slot):
@@ -194,6 +317,8 @@ func cycle_ink() -> void:
 
 func caption() -> String:
 	var label: String = LABELS[mode]
+	if mode >= CARVED:
+		label += " / " + MASKS[_paint]
 	if _fallback:
 		label += " (live)"
 	return "[  %s  ]     Outline: %s (RMB)" % [label, INKS[ink]]
@@ -226,8 +351,8 @@ func select(index: int) -> void:
 		_shader = Shader.new()
 		_shader.code = source
 	_hide_live()
-	if next == LIVE_GRAPHITE:
-		if _prepare_live():
+	if next >= LIVE_GRAPHITE:
+		if _prepare_live() and (next == LIVE_GRAPHITE or _prepare_studies()):
 			_grip.activate()
 			_starter.hide()
 			_doll.hide()
@@ -235,6 +360,7 @@ func select(index: int) -> void:
 			_cloth.show()
 			_mask_slot.show()
 		else:
+			_hide_live()
 			push_warning("Live graphite review requires starter gear, the hand fit and both study models.")
 			next = 2
 	# Restore the cached originals before applying an experimental override.
@@ -244,6 +370,8 @@ func select(index: int) -> void:
 	else:
 		visual.set_cel_look(next != 0)
 	mode = next
+	if mode >= CARVED:
+		_style_study()
 	_sheet = sheet
 	var mat := visual._display.material as ShaderMaterial
 	mat.set_shader_parameter("review_atlas", _sheet)
@@ -279,12 +407,13 @@ func update(delta: float) -> void:
 	if not is_instance_valid(visual) or not visual._display or not visual._animation_player:
 		return
 	# A new loadout can retire the starter or reset body coverage.
-	if mode == LIVE_GRAPHITE and (not is_instance_valid(_starter) or not _starter.is_inside_tree()):
+	if mode >= LIVE_GRAPHITE and (not is_instance_valid(_starter) or not _starter.is_inside_tree()):
 		select(2)
 		return
-	if mode == LIVE_GRAPHITE:
+	if mode >= LIVE_GRAPHITE:
 		_doll.hide()
 		_grip.update()
+		_grip.guard(visual, mode >= CARVED, delta)
 	_clock += delta
 	var mat := visual._display.material as ShaderMaterial
 	visual._display.set_instance_shader_parameter("review_width", WIDTHS[ink])

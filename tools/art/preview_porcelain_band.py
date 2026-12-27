@@ -6,7 +6,7 @@ from mathutils import Vector
 import numpy as np
 
 
-def add_band(shell, head, image, output):
+def add_band(shell, head, image, output, tailored=False):
     # Preserve the paint island. Reserve the unused top strip for flat swatches
     # so the fasteners, band and shell export together as one rigid surface.
     palette = ["28191a", "623621", "895031", "c79550", "593a32", "b48d6d"]
@@ -47,13 +47,17 @@ def add_band(shell, head, image, output):
         swatch(mesh.faces.new(vertices), shade)
 
     # Closed cross section with a slim dark bevel at each edge.
-    start = .755
+    start = .803 if tailored else .755
     previous = None
     for i in range(101):
         angle = start + (2*pi-2*start)*i/100
         end = min(i, 100-i)
         half = .0135 + .005*max(0, 1-end/7)
         d = .006 + .006*max(0, 1-end/5)
+        if tailored:
+            # Taper under the shell instead of ending on the painted eye.
+            half = .009 + .003*max(0, 1-abs(end-6)/5)
+            d = .005
         section = [(-half, .0005), (-half, d-.002), (.003-half, d),
                    (half-.003, d), (half, d-.002), (half, .0005)]
         row = [point(angle, h, r) for h, r in section]
@@ -66,11 +70,15 @@ def add_band(shell, head, image, output):
         previous = row
 
     # A brass stud in a dark washer near each temple.
+    temple = 1.076 if tailored else .944
     for side in (-1, 1):
         previous = None
         for radius, lift, shade in [(.011, .006, 0), (.011, .011, 0),
                                     (.008, .012, 0), (.007, .014, 3)]:
-            row = [point(side*(.944+radius*cos(a)/.11), radius*sin(a), lift)
+            if tailored:
+                radius *= .87
+                lift *= .83
+            row = [point(side*(temple+radius*cos(a)/.11), radius*sin(a), lift)
                    for a in (2*pi*i/16 for i in range(16))]
             if previous:
                 for j in range(16):

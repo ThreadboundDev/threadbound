@@ -1,5 +1,26 @@
 # Demo 2.0 player motion study
 
+## Live doll and porcelain studies
+
+[Matched guards](doll-guard.png) · [Mask turnarounds](doll-masks.png) · [Gameplay and enemy art](doll-cast.png) · [S and V in motion](doll-motion.mp4) · [Bare doll and V](doll-base.png)
+
+In the integrated Godot 4.8 editor, start New Journey with the starter outfit. From B, press `Shift + [` for S, then `]` to step through T, U and V. Use `[` to go back. On T through V press `Shift + ]` to cycle Loomed, Shuttle and Lantern independently of the outfit. Use the wheel to zoom and backslash to reset. Return to S and press `Shift + [` for B before changing gear.
+
+- **S** keeps the existing live graphite, grip, strap and guard.
+- **T** keeps the long cut. The new porcelain return, slim temple strap and brass pin follow the head. The guard rotates the hand, fingers, sword and weapon ink together around the right wrist by 17 degrees on idle_4. Live bone transforms, combat, animation clips and sockets are unchanged.
+- **U** rolls the sleeves and crops the trousers above the hinges. The end bindings follow the upper arms and thighs.
+- **V** uses the same mesh as U with an ivory collar, deeper ink on the folds and broader cel bands. The mask plates are paint alternatives on the same fitted shell. They have no gameplay effects.
+
+The guard grid uses the same frozen animation sample and bold outline. The mask sheet compares S with all three paints on V using the head camera and hidden blade. The cast sheet uses crops at normal gameplay zoom enlarged equally above four existing sprite frames scaled for inspection. Enemy heights are illustrative. The video pairs S and V with Shuttle at 60 Hz followed by a half-speed replay. The camera follows the player and the HUD is hidden.
+
+### Source and checks
+
+- Run `tools/art/preview_legacy_reference.py` in Blender background mode on Threadbound_Base_Armor_Fit.blend with OUTFIT_VARIANT=jointed and an external OUTFIT_REVIEW_DIR. This reads the saved Gear Fitting Reference. The resulting jointed.glb stores seams and hem bands in UV2 and the cowl boundary in COLOR_0.
+- Run `tools/art/preview_inset_porcelain.py` on Blank_Porcelain_Mask.blend with MASK_VARIANT=tailored and the existing 2048-square Loomed paint.png in that scratch directory. Copy tailored.glb and jointed.glb here for the editor. Neither export saves over the working Blender files.
+- Tested bracket shortcuts through S, T, U, V, all three mask options and back to B on an isolated New Journey profile. Checked the hand and blade skins restore and the study meshes hide. Matched S and V action names, timestamps and right-hand bone origins across 240 samples covering idle, running, a jump, two strikes and the grapple throw animation. The test calls the throw without a target. Checked idle clearance again after the throw. Other idle variations keep their authored poses.
+- A separate check cleared the three base slots in B and exercised running and the first attack. Gear started at [0, 1, 2] and became [-1, -1, -1] with base ability objects retained. No default loadout or progression change.
+- Some isolated exits reported two audio streams still in use and four leaked objects. Verbose logging identified the exploration and chamber WAV streams and their playback instances. The Vulkan loader also reported two missing Epic overlay manifests. The captures used the active Vulkan device. Review only, pending art direction.
+
 **S hand fit** · [Godot close-ups](grip-review.png) and [previous versus fitted grip at 60 fps](grip-review.mp4). The original outfit comparison below predates the hand pass.
 
 **Live comparison** in the integrated 4.8 editor with the starter loadout. Press `Shift + [` to toggle B and S during any action. Use the mouse wheel to zoom and backslash to reset. [Watch the 60 fps capture](live-graphite.mp4) or [compare at the same zoom](live-graphite.png). The offline sprite viewer goes through R.

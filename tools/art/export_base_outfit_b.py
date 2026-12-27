@@ -117,7 +117,7 @@ def flatten_hardware_finishes(objects):
         shader.inputs["Base Color"].default_value = material.diffuse_color
 
 
-def export_item(rig_template, meshes, path):
+def export_item(rig_template, meshes, path, **options):
     for mesh in meshes:
         pose = mesh.matrix_world.copy()
         mesh.parent = RIG
@@ -148,7 +148,7 @@ def export_item(rig_template, meshes, path):
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB",
                              use_selection=True, export_animations=False,
                              export_rest_position_armature=True, export_skins=True,
-                             export_cameras=False, export_lights=False)
+                             export_cameras=False, export_lights=False, **options)
     print("GEAR", path.name, len(bones), "bones",
           sum(len(p.vertices)-2 for obj in meshes for p in obj.data.polygons),
           "triangles", flush=True)

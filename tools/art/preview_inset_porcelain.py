@@ -47,7 +47,7 @@ def head_surface(path):
     return BVHTree.FromPolygons(local[:, :3].tolist(), faces.tolist(), all_triangles=True)
 
 
-def fit(shell, head, strapped=False):
+def fit(shell, head, strapped=False, tailored=False):
     # Blender (x, y, z) maps to GLTF (x, z, -y). Original ring depths
     # distinguish the painted front, rolled lip and inner surface of the blank.
     assert len(shell.data.vertices) == 642 and shell["attachment_bone"] == "head"
@@ -76,6 +76,16 @@ def fit(shell, head, strapped=False):
                 offset = (.013, .005, -.00175)[(vertex.index-281)//40]
             else:
                 offset += .00175
+        if tailored:
+            # Lean the chin away from the wooden jaw. The return still seats
+            # in the face while a small shadow line separates the two.
+            point = max(0, 1-z/.11)**2
+            if vertex.index <= 320:
+                offset += .015*point
+                z -= .008*point
+            elif vertex.index <= 360:
+                offset += .006*point
+                z -= .003*point
         vertex.co = (x, -hit.z-offset, z)
         distances.append(offset)
     shell.data.update()
@@ -89,19 +99,20 @@ out = Path(os.environ["OUTFIT_REVIEW_DIR"]).resolve()
 assert out.is_dir() and not out.is_relative_to(root)
 assert Path(bpy.data.filepath).name == "Blank_Porcelain_Mask.blend"
 obj = bpy.data.objects["Blank Porcelain Mask"]
-strapped = os.getenv("MASK_VARIANT") == "strapped"
+tailored = os.getenv("MASK_VARIANT") == "tailored"
+strapped = tailored or os.getenv("MASK_VARIANT") == "strapped"
 head = head_surface(root/"Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb")
-fit(obj, head, strapped)
+fit(obj, head, strapped, tailored)
 mat = obj.active_material
 tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
 tex.image = bpy.data.images.load(str(out/"paint.png"))
 if strapped:
     sys.path.insert(0, str(Path(__file__).parent))
     from preview_porcelain_band import add_band
-    add_band(obj, head, tex.image, out/"palette.png")
+    add_band(obj, head, tex.image, out/"palette.png", tailored)
     tex.image = bpy.data.images.load(str(out/"palette.png"))
 mat.node_tree.links.new(tex.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
 bpy.ops.object.select_all(action="DESELECT")
 obj.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/("strapped.glb" if strapped else "loomed.glb")), use_selection=True,
+bpy.ops.export_scene.gltf(filepath=str(out/("tailored.glb" if tailored else "strapped.glb" if strapped else "loomed.glb")), use_selection=True,
                           export_format="GLB", export_extras=True, export_animations=False)

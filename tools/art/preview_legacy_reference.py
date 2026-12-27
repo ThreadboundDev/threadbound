@@ -1,6 +1,7 @@
 """Non-destructive Reference fitting study for Threadbound_Base_Armor_Fit.blend.
 Set OUTFIT_REVIEW_DIR to an external scratch directory for a temporary GLB.
 Set OUTFIT_VARIANT=midnight for the clean cut or live for the stitched preview.
+Use jointed for rolled cuffs and a collar dye mask.
 """
 import os
 from pathlib import Path
@@ -196,6 +197,74 @@ def add_stitch_uv(mesh):
     mesh.uv_layers[0].active_render = True
 
 
+def cut_for_joints(obj):
+    """Roll the sleeves and trouser hems clear of the wooden hinges."""
+    from math import cos, sin, pi
+
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for point, normal in [((0, 0, .766), (0, 0, -1)),
+                          ((.330, 0, 0), (1, 0, 0)), ((-.330, 0, 0), (-1, 0, 0))]:
+        bmesh.ops.bisect_plane(bm, geom=list(bm.verts)+list(bm.edges)+list(bm.faces),
+                               plane_co=point, plane_no=normal, clear_outer=True)
+    deform = bm.verts.layers.deform.active
+    seam = bm.loops.layers.uv["Seams"]
+    for v in bm.verts:
+        x, y, z = v.co
+        # Gather the fabric inside the binding, keeping the split panels free.
+        if z < .795:
+            w = smooth((.795-z)/.028)
+            cx = .113 if x > 0 else -.113
+            v.co.x = cx + (x-cx)*(1-.29*w)
+            v.co.y = -.018 + (y+.018)*(1-.29*w)
+        if abs(x) > .305:
+            w = smooth((abs(x)-.305)/.024)
+            v.co.z = 1.488 + (z-1.488)*(1-.34*w)
+            v.co.y = .021 + (y-.021)*(1-.34*w)
+    for side, suffix in [(-1, ".R"), (1, ".L")]:
+        for arm in [False, True]:
+            group = obj.vertex_groups[("upper_arm" if arm else "thigh")+suffix].index
+            previous = []
+            # Closed turned edge, a narrow ochre welt and a deep inner hem.
+            for offset, radius, marker in [(0, .58, 0), (0, .91, 11), (.006, .99, 11),
+                                            (.013, 1, 10), (.042, 1.04, 9), (.047, 1.01, 11),
+                                            (.045, .55, 11), (0, .58, 11)]:
+                ring = []
+                for j in range(40):
+                    a = j*pi/20
+                    if arm:
+                        pos = (side*(.350-offset), .021+.095*radius*cos(a), 1.488+.094*radius*sin(a))
+                    else:
+                        pos = (side*(.113+.098*radius*cos(a)), -.018+.104*radius*sin(a), .737+offset)
+                    v = bm.verts.new(pos)
+                    v[deform][group] = 1
+                    ring.append(v)
+                if previous:
+                    for j in range(40):
+                        f = bm.faces.new([previous[j-1], previous[j], ring[j], ring[j-1]])
+                        f.smooth = True
+                        for loop in f.loops:
+                            loop[seam].uv = (0, -marker)
+                previous = ring
+    # Carry a continuous cowl boundary in rest space. The ink treatment can
+    # change its dye without reprojecting the collar as the doll bends.
+    for layers in (bm.loops.layers.color, bm.verts.layers.color,
+                   bm.loops.layers.float_color, bm.verts.layers.float_color):
+        for existing in list(layers.values()):
+            layers.remove(existing)
+    collar = bm.loops.layers.float_color.new("Collar")
+    for face in bm.faces:
+        for loop in face.loops:
+            x, y, z = loop.vert.co
+            h = z - 1.475 - .48*abs(x) + .16*y
+            signed = min(h, .172-abs(x))
+            loop[collar] = (min(1., max(0., .5+signed*5)), 0, 0, 1)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
 def fit(obj):
     groups = {}
     keep = set()
@@ -285,7 +354,12 @@ if bpy.app.background:
     bpy.context.window.view_layer = layer
     exporter.LAYER = layer
     filename = "midnight.glb" if midnight else "reference.glb"
-    if os.environ.get("OUTFIT_VARIANT") == "live":
+    options = {}
+    if os.environ.get("OUTFIT_VARIANT") in ("live", "jointed"):
         add_stitch_uv(obj.data)
         filename = "graphite-live.glb"
-    exporter.export_item(rig.data, [obj], out/filename)
+        if os.environ["OUTFIT_VARIANT"] == "jointed":
+            cut_for_joints(obj)
+            filename = "jointed.glb"
+            options = {"export_vertex_color": "NAME", "export_vertex_color_name": "Collar"}
+    exporter.export_item(rig.data, [obj], out/filename, **options)
