@@ -1,5 +1,26 @@
 # Demo 2.0 player motion study
 
+## V through Y beside the Threadling
+
+[Gameplay zoom](ink-gameplay.png) · [3.15x close-ups](ink-zoom.png) · [Motion comparison](ink-motion.mp4) · [Live and exported stills](ink-sprites.png)
+
+In the 4.8 editor, start New Journey with the base outfit. From B, press `Shift + [` to reach S, then `]` three times for V. Use `Shift + ]` once from Loomed to get Shuttle, the mask in the captures. Use `]` for W, X and Y or `[` to go back. These are live skinned models rendered into a transparent viewport and composited into the level.
+
+| Look | Treatment |
+| --- | --- |
+| V | Previous Story ink treatment and fixed outline |
+| W | Variable outline width, broken interior pen lines and deeper creases over V's cel shapes |
+| X | Five paint values, directional brush marks, baked recess shading and a softer outer line |
+| Y | Pen and paint together, cooler cloth shadows and brighter accents on folded edges |
+
+**Capture conditions.** Identical Shuttle mask, guard sample, bold outline setting and chamber lighting. Staged a standard 1.0 size tier-zero Threadling beside the player through the demo spawner and held its first idle frame for the stills. The gameplay grid uses native pixel crops before viewer scaling. Compared the images at both zooms. All differences fall inside the player region. No enemy art, behavior, default gear or attack poses changed.
+
+**Fold bake.** Run Blender in background factory mode with `--python tools/art/bake_review_folds.py` from the project root after changing jointed.glb. This writes jointed-folds.bin using the exported vertex order. R stores short-range ambient occlusion from 40 hemisphere samples per vertex. G and B store concave and convex curvature. The 15,352 input positions matched the Godot mesh in order. Only W through Y sample the lookup. Brush marks use the existing UVs. The display's pen option is off by default.
+
+**Sprite check.** Saved one frozen 1600 x 1800 V viewport frame as PNG, reloaded it as a static texture on the same Sprite2D and compared RGB pixels at both zooms. Live and full-resolution stills matched exactly. A 400 x 450 resample at the same apparent size softened the edges and face. This isolates texture resolution. It does not test a new offline lighting pass, painted corrections or animation frame rates.
+
+**Motion.** Paired the original V footage with isolated 60 Hz captures of W, X and Y using the same actions and timing, then repeated at half speed. All 240 action, time and right-hand origin samples matched per look. Checked the blade and hand skins, pen setting and visibility on returning to B. As in the earlier studies, some sessions reported four leaked objects and two resources still in use on shutdown.
+
 ## Live doll and porcelain studies
 
 [Matched guards](doll-guard.png) · [Mask turnarounds](doll-masks.png) · [Gameplay and enemy art](doll-cast.png) · [S and V in motion](doll-motion.mp4) · [Bare doll and V](doll-base.png)

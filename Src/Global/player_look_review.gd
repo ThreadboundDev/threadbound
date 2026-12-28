@@ -7,7 +7,8 @@ const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Il
 	"K  Reference slate", "L  Reference blue", "M  Midnight + Loomed",
 	"N  Graphite + Loomed", "O  Graphite + fitted blank", "P  Inset Loomed",
 	"Q  Leather stitching", "R  Strapped Loomed", "S  Live graphite",
-	"T  Carved", "U  Open joints", "V  Story ink"]
+	"T  Carved", "U  Open joints", "V  Story ink",
+	"W  Illustrated ink", "X  Painterly cel", "Y  Inked storybook"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
 	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite",
 	15: "ivory", 16: "porcelain", 17: "saddle", 18: "strap"}
@@ -18,6 +19,9 @@ const LIVE_GRAPHITE := 19
 const CARVED := 20
 const OPEN_JOINTS := 21
 const STORY_INK := 22
+const ILLUSTRATED_INK := 23
+const PAINTERLY_CEL := 24
+const INKED_STORYBOOK := 25
 const MASKS := ["Loomed", "Shuttle", "Lantern"]
 const CLOTH_PATH := LAB + "graphite-live.glb"
 const MASK_PATH := "res://work/loomed-hermit-mask-studies/loomed-strapped.glb"
@@ -43,6 +47,7 @@ var _cut: MeshInstance3D
 var _open: MeshInstance3D
 var _porcelain: MeshInstance3D
 var _ink_shader: Shader
+var _folds: ImageTexture
 var _paint := 0
 var _designs: Array[Texture2D] = []
 var _graphite: Material
@@ -168,6 +173,22 @@ func cycle_mask() -> void:
 	_porcelain.material_override.set_shader_parameter("paint", _designs[_paint])
 
 
+# The Blender lookup uses jointed.glb vertex order, including split UVs.
+# Only the review cloth samples it. No texture or mesh is replaced on V.
+func _load_folds() -> bool:
+	if _folds:
+		return true
+	var data := FileAccess.get_file_as_bytes(LAB + "jointed-folds.bin")
+	var count: int = _cut.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+	if data.is_empty() or data.size() != count * 4:
+		return false
+	var rows := ceili(float(count) / 256.)
+	data.resize(rows * 256 * 4)
+	_folds = ImageTexture.create_from_image(Image.create_from_data(256, rows, false, Image.FORMAT_RGBA8, data))
+	_cut.material_override.set_shader_parameter("fold_map", _folds)
+	return true
+
+
 func _style_study() -> void:
 	var short_cut := mode >= OPEN_JOINTS
 	_covered.visible = not short_cut
@@ -179,7 +200,10 @@ func _style_study() -> void:
 	_porcelain.material_override.set_shader_parameter("paint", _designs[_paint])
 	if not short_cut:
 		_cloth.material_override = _cut.material_override
-	_cut.material_override.set_shader_parameter("graphic", mode == STORY_INK)
+	var treatment := maxi(0, mode - STORY_INK)
+	_cut.material_override.set_shader_parameter("graphic", mode >= STORY_INK)
+	_cut.material_override.set_shader_parameter("treatment", treatment)
+	_porcelain.material_override.set_shader_parameter("treatment", treatment)
 	# These overrides are local to the review. The normal look refresh resets
 	# equipment. Review-only wood is restored explicitly when leaving.
 	for node in visual._viewport.find_children("*", "MeshInstance3D", true, false):
@@ -204,7 +228,8 @@ func _style_study() -> void:
 			var inked := ShaderMaterial.new()
 			inked.shader = _ink_shader
 			inked.set_shader_parameter("layer", layer)
-			inked.set_shader_parameter("graphic", mode == STORY_INK)
+			inked.set_shader_parameter("graphic", mode >= STORY_INK)
+			inked.set_shader_parameter("treatment", treatment)
 			for key in ["albedo_tex", "tint", "use_tex"]:
 				inked.set_shader_parameter(key, materials[i].get_shader_parameter(key))
 			node.set_surface_override_material(i, inked)
@@ -291,6 +316,7 @@ func bind(player_visual: PlayerLive3DVisual) -> void:
 	_cut = null
 	_porcelain = null
 	_designs.clear()
+	_folds = null
 	_graphite = null
 	_paint = 0
 	if is_instance_valid(_cloth):
@@ -353,6 +379,9 @@ func select(index: int) -> void:
 	_hide_live()
 	if next >= LIVE_GRAPHITE:
 		if _prepare_live() and (next == LIVE_GRAPHITE or _prepare_studies()):
+			if next >= ILLUSTRATED_INK and not _load_folds():
+				push_warning("Missing fold bake for ink review. Showing V.")
+				next = STORY_INK
 			_grip.activate()
 			_starter.hide()
 			_doll.hide()
@@ -372,6 +401,7 @@ func select(index: int) -> void:
 	mode = next
 	if mode >= CARVED:
 		_style_study()
+	visual._display.set_instance_shader_parameter("review_pen", mode in [ILLUSTRATED_INK, INKED_STORYBOOK])
 	_sheet = sheet
 	var mat := visual._display.material as ShaderMaterial
 	mat.set_shader_parameter("review_atlas", _sheet)
@@ -416,7 +446,7 @@ func update(delta: float) -> void:
 		_grip.guard(visual, mode >= CARVED, delta)
 	_clock += delta
 	var mat := visual._display.material as ShaderMaterial
-	visual._display.set_instance_shader_parameter("review_width", WIDTHS[ink])
+	visual._display.set_instance_shader_parameter("review_width", WIDTHS[ink] * (.80 if mode == PAINTERLY_CEL else 1.0))
 	if mode == 5 and visual._skeleton and visual._pelvis_index >= 0:
 		_tick += delta
 		if _tick >= 1.0/15.0:

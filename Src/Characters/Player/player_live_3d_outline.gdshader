@@ -39,6 +39,7 @@ bool inside_mask(vec2 uv) {
 instance uniform float review_width = 0.0;
 uniform sampler2D review_atlas : source_color, filter_linear, repeat_disable;
 instance uniform int review_frame = -1;
+instance uniform bool review_pen = false;
 instance uniform bool review_thread = false;
 uniform vec2 review_hip;
 uniform bool review_running = false;
@@ -74,6 +75,12 @@ void fragment() {
 		for (int i = 0; i < 12; i++) {
 			float a = float(i) * 0.52359878;
 			vec2 delta = vec2(cos(a), sin(a)) * radius;
+			// Review pen pressure follows the edge direction. Keep the light
+			// side fine and let ink pool on the underside of the figure.
+			if (review_pen) {
+				float pressure = dot(vec2(cos(a),sin(a)),vec2(.54,-.84));
+				delta *= .76+.36*pressure;
+			}
 			edge = max(edge, sample_player(TEXTURE, UV + delta, atlas_size).a);
 		}
 		float alpha = base.a + (1.0 - base.a) * edge;

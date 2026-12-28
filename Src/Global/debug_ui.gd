@@ -52,7 +52,7 @@ func _ready():
 	look_button.offset_bottom = 44.0
 	look_button.focus_mode = Control.FOCUS_NONE
 	look_button.visible = false
-	look_button.tooltip_text = "Click or ] for next, [ for previous. Shift + [ compares current cel and live graphite. Shift + ] changes masks on T, U and V. Right-click or apostrophe for outline. (live) means this move uses the live rig."
+	look_button.tooltip_text = "Click or ] for next, [ for previous. Shift + [ compares current cel and live graphite. Shift + ] changes masks on T through Y. Right-click or apostrophe for outline. (live) means this move uses the live rig."
 	look_button.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
 	look_button.button_down.connect(_toggle_player_look)
 	canvas_layer.add_child(look_button)

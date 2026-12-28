@@ -14,6 +14,114 @@ float band(float a, float b) {
     return smoothstep(b-w,b+w,a);
 }
 
+// W uses the pen, X uses the paint ramp, Y combines both. The lookup stores
+// short-range cloth occlusion, concave fold depth and convex edge strength.
+uniform int treatment = 0;
+uniform sampler2D fold_map : filter_nearest, repeat_disable;
+varying vec3 folds;
+
+void vertex() {
+    folds = vec3(0.);
+    if (treatment > 0 && layer == 0 && !porcelain) {
+        folds = texelFetch(fold_map, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rgb;
+    }
+}
+
+float hash21(vec2 p) {
+    vec3 q = fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
+    q += dot(q,q.yzx+19.19);
+    return fract((q.x+q.y)*q.z);
+}
+
+// Long and short marks follow each island through the animation. Fade
+// narrower marks when the UV footprint would turn them into shimmer.
+float stroke(vec2 p) {
+    vec2 a = floor(p);
+    vec2 t = fract(p);
+    t = t*t*(3.-2.*t);
+    float k = mix(mix(hash21(a),hash21(a+vec2(1,0)),t.x),
+                  mix(hash21(a+vec2(0,1)),hash21(a+vec2(1)),t.x),t.y);
+    return (k-.5)*(1.-smoothstep(.42,1.1,length(fwidth(p))));
+}
+
+vec3 finish(vec3 pigment, vec3 shaded, float light, float value, vec3 n, vec2 uv) {
+    bool paint_pass = treatment >= 2;
+    bool pen = treatment != 2;
+    bool fabric = layer == 0 && !porcelain;
+    vec2 p = mat2(vec2(.81,.585),vec2(-.585,.81))*uv;
+    float scale = fabric ? 1. : (layer == 1 ? .65 : .30);
+    p *= scale;
+    float under = stroke(p*vec2(53.,76.));
+    float bristle = stroke(vec2(p.x*83.,p.y*517.+under*1.65));
+    float fleck = stroke(vec2(p.x*191.,p.y*1090.+bristle*1.2));
+    float marks = under*.48+bristle*.86+fleck*.51;
+    if (layer == 1 || layer == 2) {
+        marks *= .58;
+    }
+    float depth = clamp(folds.r*.98+folds.g*.19,0.,1.);
+    float relief = folds.b*(1.-depth);
+    float view = abs(n.z);
+    float tilt = light+marks*.23-.66*depth+.086*relief;
+    vec3 result = shaded;
+    if (paint_pass && !porcelain) {
+        // Cool recesses, a warm plane in direct light and a narrow dry highlight.
+        vec3 ramp = mix(vec3(.12,.12,.17), vec3(.37,.345,.40),band(tilt,-.46));
+        ramp = mix(ramp,vec3(.79,.76,.79),band(tilt,-.06));
+        ramp = mix(ramp,vec3(1.32,1.27,1.16),band(tilt,.37));
+        ramp = mix(ramp,vec3(1.85,1.78,1.54),band(tilt,.76));
+        ramp = mix(ramp,vec3(1.13,1.04,.95)*clamp(tilt+.65,.1,1.8),.34);
+        if (fabric) {
+            float charcoal = 1.-smoothstep(.08,.18,pigment.r);
+            pigment *= mix(vec3(1.),vec3(.78,.835,.92),charcoal);
+            pigment *= mix(.85,1.16,smoothstep(.012,.089,value));
+        } else if (layer == 1) {
+            pigment = mix(pigment,vec3(.68,.465,.296),.36*smoothstep(.09,.4,pigment.r));
+        } else if (layer == 2) {
+            pigment *= vec3(.86,.89,.99);
+        }
+        vec3 lit = pigment*ramp;
+        float keep = layer == 3 ? .81 : (layer == 1 ? .28 : .10);
+        result = mix(lit,shaded,keep);
+        result *= 1.+marks*.47;
+        float catch_light = smoothstep(.77,.98,tilt+.19*marks);
+        result += vec3(.105,.093,.074)*catch_light*(.25+relief+.5*bristle);
+        result *= 1.-.64*depth;
+    }
+    if (pen) {
+        float pressure = clamp(.345-.17*light+.086*marks,.13,.50);
+        float rim = 1.-band(view,pressure);
+        float line = band(depth+.055*marks,.42);
+        float crease = band(folds.g+.25*depth,.64);
+        float grazing = 1.-band(view,.77);
+        float hatch = smoothstep(.26,.46,bristle-.35*fleck)*grazing;
+        float contour = max(rim,max(line,.70*crease));
+        float strength = .97;
+        // Let a broken nib follow the boundary between lit and turned planes.
+        float slope = fwidth(light);
+        float nib = 1.-smoothstep(.014,.065,abs(light+.27+marks*.06));
+        nib *= smoothstep(.025,.17,slope)*(1.-smoothstep(.22,.54,slope));
+        if (!porcelain && layer != 3) {
+            result *= 1.-.67*nib;
+        }
+        if (treatment == 3 && !porcelain && layer != 3) {
+            // Pearl highlights, dark cool reflected light and occasional
+            // brush tips on the crests of the wraps and the carved limbs.
+            vec3 cool = vec3(.78,.855,.98);
+            vec3 pearl = vec3(1.12,1.19,1.34);
+            result *= mix(cool,pearl,smoothstep(.10,.77,tilt));
+            float glint = smoothstep(.69,.95,tilt+.22*bristle+.15*relief);
+            result += vec3(.12,.113,.096)*glint*clamp(relief+bristle+.2,.0,1.);
+            if (layer == 4) {
+                result *= .85+.36*marks;
+            }
+        }
+        result *= 1.-.63*depth;
+        result *= 1.-.48*hatch;
+        result = mix(result,vec3(.003,.002,.004),strength*contour);
+    }
+    return result;
+}
+
 void fragment() {
     vec3 texel = tint.rgb;
     if (use_tex) {
@@ -78,5 +186,9 @@ void fragment() {
     }
     // Thin internal accents across grazing contours, inside the existing silhouette.
     float edge = band(abs(n.z), graphic ? .235 : .135);
-    ALBEDO = mix(vec3(.009,.005,.011),base*shade,.28+.72*edge);
+    vec3 final_color = mix(vec3(.009,.005,.011),base*shade,.28+.72*edge);
+    if (treatment > 0) {
+        final_color = finish(base,final_color,light,l,n,UV);
+    }
+    ALBEDO = final_color;
 }
