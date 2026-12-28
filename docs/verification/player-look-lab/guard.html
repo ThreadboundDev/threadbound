@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Threadbound | Guard study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#17161c;color:#f9efdc;font:16px/1.4 "Segoe UI",sans-serif}
+main{max-width:968px;margin:auto;padding:20px 24px 30px}
+header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font:normal clamp(24px,5vw,36px) Georgia,serif;margin:0}
+small,a{color:#e7ae60}
+small{letter-spacing:2px}
+fieldset{border:0;min-width:0;padding:0;margin:18px 0;display:grid;gap:6px;grid-template-columns:repeat(3,1fr)}
+label{display:grid;place-items:center;text-align:center;cursor:pointer;border:1px solid #6b6058;border-radius:4px;padding:9px 2px;font-weight:600;font-size:clamp(13px,3vw,16px)}
+label:has(:checked){color:#17161c;background:#e7ae60;border-color:#e7ae60}
+label:focus-within{outline:2px solid white;outline-offset:2px}
+input,legend{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+figure{margin:0 0 16px}
+figcaption{color:#d6cabb;font-size:14px;margin-bottom:6px}
+.view{overflow:hidden;position:relative}
+img{display:block;position:absolute;max-width:none}
+.play{width:min(344px,100%);aspect-ratio:344/204}
+.play img{width:303.488372%;left:0;top:-22.54902%}
+.close{width:100%;aspect-ratio:920/570}
+.close img{width:100%;top:-11.578947%}
+main:has(#studio:checked) .play img{left:-101.744186%}
+main:has(#studio:checked) .close img{top:-123.157895%}
+main:has(#ink:checked) .play img{left:-203.488372%}
+main:has(#ink:checked) .close img{top:-234.736842%}
+footer{font-size:14px}
+.summary{display:flex;flex-wrap:wrap;gap:0 34px;align-items:center}
+.summary figure{width:min(344px,100%)}
+aside{flex:1 1 260px;max-width:440px;margin:0 0 16px;color:#d6cabb}
+aside p{display:none;margin:0;line-height:1.55}
+aside b{display:block;color:#f9efdc;font:24px Georgia,serif;margin-bottom:6px}
+main:has(#live:checked) .a,main:has(#studio:checked) .b,main:has(#ink:checked) .c{display:block}
+@media(max-width:560px){main{padding:14px 10px}}
+</style>
+<main>
+<header><div><small>THREADBOUND &nbsp; / &nbsp; MATERIAL STUDY</small>
+<h1>The doll and the Threadling</h1></div><a href="index.html">Player studies</a></header>
+<fieldset>
+<legend>Rendering treatment</legend>
+<label><input type="radio" name="look" id="live" checked>A &nbsp; Live Y</label>
+<label><input type="radio" name="look" id="studio">B &nbsp; Cycles</label>
+<label><input type="radio" name="look" id="ink">C &nbsp; Cycles + ink</label>
+</fieldset>
+<div class="summary"><figure><figcaption>Gameplay zoom</figcaption>
+<div class="view play"><img src="guard-gameplay.png" alt="The masked doll in guard facing a hovering Threadling at gameplay scale"></div></figure>
+<aside aria-live="polite">
+<p class="a"><b>Live Y</b>Godot shades the moving doll. This frame holds the guard pose so you can compare the mask, scarf and knees.</p>
+<p class="b"><b>Blender Cycles</b>Four area lights and bounced light shape the same pose. Look at the shadow below the scarf and the light on the shield rim.</p>
+<p class="c"><b>Cycles with ink</b>Ink follows the seams and overlapping surfaces. Compare the scarf folds with the wraps around the Threadling’s eye.</p>
+</aside></div>
+<figure><figcaption>3.15× camera zoom</figcaption>
+<div class="view close"><img src="guard-close.png" alt="Close view of the same guard showing the mask, scarf, cloth, weapons and wooden limbs"></div></figure>
+<footer><a href="guard-gameplay.png">All three at gameplay zoom</a>
+<a href="guard-close.png">All three close up</a></footer>
+</main>
+</html>

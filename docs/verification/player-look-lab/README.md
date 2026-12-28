@@ -1,5 +1,26 @@
 # Demo 2.0 player motion study
 
+## Blender guard study
+
+[Switch A/B/C in place](guard.html) | [Gameplay](guard-gameplay.png) | [Close](guard-close.png) | [Cycles sprite](guard-cycles.png) | [Inked sprite](guard-print.png)
+
+A is live Y with Shuttle. B is a Cycles render with separate weapon contours. C adds ink based on geometry and a directional brush treatment. The Blender PNGs are transparent single-frame tests at 1600 by 1800. Both pass through the same Godot player composite as A. The PNGs alone omit the in-game outer silhouette. No runtime selection, enemy assets or default player materials changed.
+
+**Method.** The capture uses the fitted right-hand guard in idle_4 at 1.5625 seconds. It exports 39 posed surfaces including both weapons, plus a camera-aligned reference for the unlit dyes. Blender rebuilds the geometry, projects those dyes from the camera, and computes new lighting with four area lights, contact occlusion, up to four bounces and a 64-sample adaptive Cycles budget. A separate normal, depth and material pass guides weapon separation and interior line weight. The view-dependent dye projection and screen-space marks are specific to this pose. An animation trial would need fresh geometry and projection per frame and a check for crawling strokes.
+
+**Reproduction.** Start in the integrated checkout with Godot 4.8 and Blender 5.2 on PATH. Use a new scratch directory for the disposable New Journey profile. Run the following in a fresh PowerShell process so the profile settings only affect the capture session.
+
+```powershell
+$env:GUARD_REVIEW_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+$env:APPDATA = $env:GUARD_REVIEW_DIR
+$env:LOCALAPPDATA = $env:GUARD_REVIEW_DIR
+godot --audio-driver Dummy --disable-vsync --fixed-fps 60 --windowed --script tools/art/capture_y_guard.gd
+blender -b --factory-startup --python-exit-code 1 --python tools/art/render_y_guard.py
+godot --audio-driver Dummy --disable-vsync --fixed-fps 60 --windowed --script tools/art/capture_y_guard.gd -- --compare
+```
+
+Use a graphical Godot session for both captures. The second one loads the two Blender frames temporarily in the existing display. It holds a tier-zero, normal-size Threadling at frame zero in the same chamber at default zoom and 3.15 times zoom. RGB comparisons for both renders and both zooms found no differences outside the player region. One comparison session reported six leaked instances and three resources still in use on shutdown.
+
 ## V through Y beside the Threadling
 
 [Gameplay zoom](ink-gameplay.png) · [3.15x close-ups](ink-zoom.png) · [Motion comparison](ink-motion.mp4) · [Live and exported stills](ink-sprites.png)
