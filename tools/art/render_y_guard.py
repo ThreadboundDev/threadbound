@@ -1,4 +1,4 @@
-"""Blender 5.2 Cycles study, one isolated Y idle pose and camera.
+"""Blender 5.2 Cycles study, one isolated Y pose or a 60 Hz capture sequence.
 
 Generate pose.bin, pose.json and dyes.png with capture_y_guard.gd first.
 Run in a factory-startup background Blender with GUARD_REVIEW_DIR set.
@@ -6,6 +6,7 @@ No fitting file is opened or saved. The dye projection is view dependent.
 """
 import json
 import os
+import time
 from pathlib import Path
 
 import bpy
@@ -13,7 +14,11 @@ from mathutils import Vector
 import numpy as np
 
 
-root = Path(os.environ["GUARD_REVIEW_DIR"])
+work = Path(os.environ["GUARD_REVIEW_DIR"])
+sequence = bool(os.getenv("GUARD_MOTION"))
+start = int(os.getenv("GUARD_FIRST", "0"))
+end = int(os.getenv("GUARD_END", "204"))
+root = work/"poses"/f"{start:04d}" if sequence else work
 meta = json.loads((root/"pose.json").read_text())
 width, height = meta["w"], meta["h"]
 samples = int(os.getenv("GUARD_SAMPLES", "64"))
@@ -21,6 +26,17 @@ assert bpy.app.background and not bpy.data.filepath
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
+device_name = os.getenv("GUARD_HIP")
+if device_name:
+    pref = bpy.context.preferences.addons["cycles"].preferences
+    pref.compute_device_type = "HIP"
+    for device in pref.get_devices_for_type("HIP"):
+        device.use = device.type == "HIP" and device_name in device.name
+    assert any(dev.use for dev in pref.devices if dev.type == "HIP")
+    scene.cycles.device = "GPU"
+    scene.cycles.denoising_use_gpu = False
+if sequence:
+    scene.render.use_persistent_data = True
 scene.cycles.samples = samples
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 4
@@ -115,6 +131,9 @@ def category(part):
     return 4 if part.startswith(("Base_", "Grapple")) else 1
 
 
+surfaces = []
+
+
 def build():
     with open(root/"pose.bin", "rb") as file:
         for name, count, size in meta["parts"]:
@@ -122,6 +141,7 @@ def build():
             normals = np.fromfile(file, "<f4", 3*count).reshape(-1, 3)
             faces = np.fromfile(file, "<u4", size).reshape(-1, 3)[:, ::-1]
             mesh = bpy.data.meshes.new(name)
+            surfaces.append(mesh)
             mesh.from_pydata(pos.tolist(), [], faces.tolist())
             mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), dtype=bool))
             mesh.normals_split_custom_set_from_vertices(normals.tolist())
@@ -129,6 +149,21 @@ def build():
             obj.pass_index = category(name)
             mesh.materials.append(paints[obj.pass_index])
             scene.collection.objects.link(obj)
+        assert not file.read(1)
+
+
+def update_pose():
+    assert json.loads((root/"pose.json").read_text()) == meta
+    dyes.filepath = str(root/"dyes.png")
+    dyes.reload()
+    with open(root/"pose.bin", "rb") as file:
+        for mesh, (_, count, size) in zip(surfaces, meta["parts"], strict=True):
+            pos = np.fromfile(file, "<f4", 3*count)
+            normals = np.fromfile(file, "<f4", 3*count).reshape(-1, 3)
+            file.seek(size*4, 1)
+            mesh.vertices.foreach_set("co", pos)
+            mesh.update()
+            mesh.normals_split_custom_set_from_vertices(normals.tolist())
         assert not file.read(1)
 
 
@@ -165,6 +200,10 @@ def geometry_pass():
     emit = new("ShaderNodeEmission")
     link(combined.outputs[0], emit.inputs["Color"])
     link(emit.outputs[0], new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return mat
+
+
+def use_guides(mat):
     scene.view_layers[0].material_override = mat
     scene.cycles.samples = 1
     scene.cycles.use_denoising = False
@@ -177,10 +216,54 @@ def render(name):
     bpy.ops.render.render(write_still=True)
 
 
-if not os.getenv("GUARD_COMPOSE_ONLY"):
-    build()
+def align_projection(y):
+    # The live display can apply a vertical grounding correction between
+    # skeleton sampling and drawing. Match the actual dye camera, preserving
+    # world lighting, skinning and the spacing between every rigid part.
+    low, high = np.inf, -np.inf
+    with open(root/"pose.bin", "rb") as file:
+        for _, count, size in meta["parts"]:
+            pts = np.fromfile(file, "<f4", count*3).reshape(-1, 3)
+            file.seek(count*12, 1)
+            visible = pts[np.fromfile(file, "<u4", size), 1]
+            low, high = min(low, visible.min()), max(high, visible.max())
+    scale = height/meta["height"]
+    bottom = low*scale + height/2 - y.min()
+    top = high*scale + height/2 - (y.max()+1)
+    if abs(top-bottom) > 2.0:
+        raise ValueError(f"Pose and dye silhouettes disagree at {root}")
+    offset = (bottom+top)*.5
+    camera.location.y = offset/scale if abs(offset) > .9 else 0.
+
+
+def set_border():
+    # Restrict ray tracing to the visible subject plus padding for the
+    # denoiser. Window coordinates and the full 1600 x 1800 output remain fixed.
+    data = np.empty(width*height*4, np.float32)
+    dyes.pixels.foreach_get(data)
+    y, x = np.where(data.reshape(height, width, 4)[:, :, 3] > 0.)
+    align_projection(y)
+    r = scene.render
+    r.use_border = True
+    r.use_crop_to_border = False
+    r.border_min_x = max(0, x.min()-32)/width
+    r.border_max_x = min(width, x.max()+32)/width
+    r.border_min_y = max(0, y.min()-32)/height
+    r.border_max_y = min(height, y.max()+32)/height
+
+
+def render_pair(guide):
+    if sequence:
+        set_border()
+    scene.view_layers[0].material_override = None
+    scene.cycles.samples = samples
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.use_denoising = True
+    scene.render.filter_size = 1.5
+    scene.render.image_settings.file_format = "OPEN_EXR"
+    scene.render.image_settings.color_depth = "32"
     render("beauty")
-    geometry_pass()
+    use_guides(guide)
     render("guides")
 
 
@@ -188,6 +271,7 @@ def pixels(name):
     image = bpy.data.images.load(str(root/(name+".exr")))
     rgba = np.empty((height, width, 4), dtype=np.float32)
     image.pixels.foreach_get(rgba.ravel())
+    bpy.data.images.remove(image)
     return rgba
 
 
@@ -200,20 +284,10 @@ def png(name, color, coverage):
     image.update()
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_depth = "8"
-    image.save_render(str(root/(name+".png")), scene=scene)
+    output = work/"prints"/(root.name+".png") if sequence else root/(name+".png")
+    image.save_render(str(output), scene=scene)
+    bpy.data.images.remove(image)
 
-
-beauty = pixels("beauty")
-guides = pixels("guides")
-coverage = beauty[:, :, 3]
-lit = beauty[:, :, :3]/np.maximum(coverage[:, :, None], .01)
-part = np.floor(guides[:, :, 2]).astype(int)
-z = (guides[:, :, 2]-part-.5)/.33
-nx, ny = (guides[:, :, i]*2-1 for i in range(2))
-print("Pass", np.unique(part, return_counts=True), np.percentile(lit[coverage>.99], [10,50,90,99], axis=0))
-# Roll off the key and rim before the Standard sRGB display transform.
-exposed = lit * np.array([.54, .59, .65], dtype=np.float32)
-graded = np.minimum(exposed,.51)+.475*(1.-np.exp(-np.maximum(exposed-.51,0.)/.475))
 
 def band(x, a, b):
     t = np.clip((x-a)/(b-a), 0., 1.)
@@ -222,6 +296,9 @@ def band(x, a, b):
 
 def shift(values, offset):
     return np.roll(values, offset, (0, 1))
+
+
+neighbours = [(0, 1), (1, 0), (-1, 0), (0, -1)]
 
 
 def broaden(field, amount=1):
@@ -252,70 +329,113 @@ def brush_strokes(shape, seed):
     return (.74*paper(18, 2.4, .43)+.62*paper(6, 1.2, .45)+.38*paper(28, 8, -.31)).astype(np.float32)
 
 
-# Work on the occupied region of the camera, preserving the exact full-frame
-# origin and alpha. All derivatives are from the rendered geometry guides.
-rows, cols = np.nonzero(coverage)
-roi = (slice(rows.min()-16, rows.max()+17), slice(cols.min()-16, cols.max()+17))
-part, z, nx, ny = (a[roi] for a in (part, z, nx, ny))
-rgb = graded[roi]
-neighbours = [(0, 1), (1, 0), (-1, 0), (0, -1)]
-inside = part > 0
-marks = brush_strokes(part.shape, 821)
-nz = np.sqrt(np.clip(1.-nx*nx-ny*ny, 0., 1.))
-cut = np.zeros_like(nx)
-fold = np.zeros_like(nx)
-for step in neighbours:
-    other = shift(part, step)
-    dz = abs(z-shift(z, step))
-    boundary = (part != other) & (other > 0)
-    gap = band(dz, .012, .048)*(other > 0)
-    turn = 1.-nx*shift(nx,step)-ny*shift(ny,step)-nz*shift(nz,step)
-    cut = np.maximum(cut, np.maximum(boundary, gap))
-    fold = np.maximum(fold, band(turn, .079, .40)*(other > 0))
+def compose():
+    beauty = pixels("beauty")
+    guides = pixels("guides")
+    coverage = beauty[:, :, 3]
+    lit = beauty[:, :, :3]/np.maximum(coverage[:, :, None], .01)
+    part = np.floor(guides[:, :, 2]).astype(int)
+    z = (guides[:, :, 2]-part-.5)/.33
+    nx, ny = (guides[:, :, i]*2-1 for i in range(2))
+    print("Pass", np.unique(part, return_counts=True), np.percentile(lit[coverage>.99], [10,50,90,99], axis=0))
+    # Roll off the key and rim before the Standard sRGB display transform.
+    exposed = lit * np.array([.54, .59, .65], dtype=np.float32)
+    graded = np.minimum(exposed,.51)+.475*(1.-np.exp(-np.maximum(exposed-.51,0.)/.475))
 
-# Retain the same weapon separation in both treatments. The normal Godot
-# composite supplies the outer perimeter of the entire figure in both.
-behind = np.zeros_like(nx)
-for code, radius in [(5, 4), (6, 3)]:
-    # Ink may spread onto surfaces behind the weapon, never over the fingers.
-    weapon = part == code
-    front_z = broaden(np.where(weapon, z, -5.), radius)
-    behind = np.maximum(behind, (~weapon)*inside*band(front_z-z, -.006, .018))
-weapon_pen = soften(behind)[:, :, None]
-pen_color = np.array([.008, .004, .008], dtype=np.float32)
-clean = graded.copy()
-clean[roi] = rgb*(1.-weapon_pen)+pen_color*weapon_pen
-png("cycles", clean, coverage)
+    # Work on the occupied region of the camera, preserving the exact full-frame
+    # origin and alpha. All derivatives are from the rendered geometry guides.
+    rows, cols = np.nonzero(coverage)
+    roi = (slice(rows.min()-16, rows.max()+17), slice(cols.min()-16, cols.max()+17))
+    part, z, nx, ny = (a[roi] for a in (part, z, nx, ny))
+    rgb = graded[roi]
+    inside = part > 0
+    marks = brush_strokes(part.shape, 821)
+    nz = np.sqrt(np.clip(1.-nx*nx-ny*ny, 0., 1.))
+    cut = np.zeros_like(nx)
+    fold = np.zeros_like(nx)
+    for step in neighbours:
+        other = shift(part, step)
+        dz = abs(z-shift(z, step))
+        boundary = (part != other) & (other > 0)
+        gap = band(dz, .012, .048)*(other > 0)
+        turn = 1.-nx*shift(nx,step)-ny*shift(ny,step)-nz*shift(nz,step)
+        cut = np.maximum(cut, np.maximum(boundary, gap))
+        fold = np.maximum(fold, band(turn, .079, .40)*(other > 0))
 
-# Push cool reflected shadows and carve lit planes out of the ray-traced
-# result. Compress broad midtones into wash values with feathered borders.
-lum = np.maximum(rgb @ np.array([.213, .715, .072], dtype=np.float32), .001)
-value = np.sqrt(lum)
-relief = value-soften(soften(soften(value)))
-tone = np.clip(value+marks*.043+relief*.43, 0., 1.)
-wash = .032+.145*band(tone,.08,.16)+.12*band(tone,.20,.29)+.14*band(tone,.30,.39)
-wash += .146*band(tone,.43,.53)+.175*band(tone,.58,.72)+.225*band(tone,.77,.95)
-amount = np.where(part == 3, .14, .55)
-density = tone*(1.-amount)+wash*amount
-color = rgb * np.clip(density*density/lum, .32, 1.8)[:, :, None]
-cool = np.array([.63, .72, .87])
-light = np.array([1.09, 1.12, 1.13])
-color *= cool+(light-cool)*band(tone,.18,.70)[:, :, None]
-color[part == 3] = rgb[part == 3]*np.array([1., .94, .85])
-color[part == 1] *= .94
-color += (.135*band(marks+relief,.24,.52)*band(tone,.36,.94))[:, :, None]
-# A broken line where smooth forms bend away and a crisp line at overlaps.
-pressure = np.clip(.54-.26*ny+.22*nx+.34*marks,.12,.96)
-edge = np.maximum(cut, fold*.73)
-soft = soften(edge)
-fine = np.maximum(soft,broaden(soft)*pressure*.85)
-line = np.maximum(fine, band(.35+.16*marks-nz, .01,.31)*.78)
-# Retain narrow brass fasteners, grip and coil detail. A lighter
-# weight on fine hardware keeps neighboring contours from filling in.
-small = (part == 4) | (part == 5) | (part == 6)
-line *= np.where(small, .67, .91)
-line = np.maximum(line, weapon_pen[:, :, 0]) * inside
-line = np.clip(line*1.28, 0., .985)[:, :, None]
-illustration = graded.copy()
-illustration[roi] = color*(1.-line)+pen_color*line
-png("print", illustration, coverage)
+    # Retain the same weapon separation in both treatments. The normal Godot
+    # composite supplies the outer perimeter of the entire figure in both.
+    behind = np.zeros_like(nx)
+    for code, radius in [(5, 4), (6, 3)]:
+        # Ink may spread onto surfaces behind the weapon, never over the fingers.
+        weapon = part == code
+        front_z = broaden(np.where(weapon, z, -5.), radius)
+        behind = np.maximum(behind, (~weapon)*inside*band(front_z-z, -.006, .018))
+    weapon_pen = soften(behind)[:, :, None]
+    pen_color = np.array([.008, .004, .008], dtype=np.float32)
+    clean = graded.copy()
+    clean[roi] = rgb*(1.-weapon_pen)+pen_color*weapon_pen
+    if not sequence:
+        png("cycles", clean, coverage)
+
+    # Push cool reflected shadows and carve lit planes out of the ray-traced
+    # result. Compress broad midtones into wash values with feathered borders.
+    lum = np.maximum(rgb @ np.array([.213, .715, .072], dtype=np.float32), .001)
+    value = np.sqrt(lum)
+    relief = value-soften(soften(soften(value)))
+    tone = np.clip(value+marks*.043+relief*.43, 0., 1.)
+    wash = .032+.145*band(tone,.08,.16)+.12*band(tone,.20,.29)+.14*band(tone,.30,.39)
+    wash += .146*band(tone,.43,.53)+.175*band(tone,.58,.72)+.225*band(tone,.77,.95)
+    amount = np.where(part == 3, .14, .55)
+    density = tone*(1.-amount)+wash*amount
+    color = rgb * np.clip(density*density/lum, .32, 1.8)[:, :, None]
+    cool = np.array([.63, .72, .87])
+    light = np.array([1.09, 1.12, 1.13])
+    color *= cool+(light-cool)*band(tone,.18,.70)[:, :, None]
+    color[part == 3] = rgb[part == 3]*np.array([1., .94, .85])
+    color[part == 1] *= .94
+    color += (.135*band(marks+relief,.24,.52)*band(tone,.36,.94))[:, :, None]
+    # A broken line where smooth forms bend away and a crisp line at overlaps.
+    pressure = np.clip(.54-.26*ny+.22*nx+.34*marks,.12,.96)
+    edge = np.maximum(cut, fold*.73)
+    soft = soften(edge)
+    fine = np.maximum(soft,broaden(soft)*pressure*.85)
+    line = np.maximum(fine, band(.35+.16*marks-nz, .01,.31)*.78)
+    # Retain narrow brass fasteners, grip and coil detail. A lighter
+    # weight on fine hardware keeps neighboring contours from filling in.
+    small = (part == 4) | (part == 5) | (part == 6)
+    line *= np.where(small, .67, .91)
+    line = np.maximum(line, weapon_pen[:, :, 0]) * inside
+    line = np.clip(line*1.28, 0., .985)[:, :, None]
+    illustration = graded.copy()
+    illustration[roi] = color*(1.-line)+pen_color*line
+    png("print", illustration, coverage)
+
+
+if sequence:
+    (work/"prints").mkdir(exist_ok=True)
+compose_only = bool(os.getenv("GUARD_COMPOSE_ONLY"))
+passes_only = bool(os.getenv("GUARD_PASSES_ONLY"))
+if not compose_only:
+    build()
+    guide = geometry_pass()
+for frame in range(start, end if sequence else start+1):
+    if sequence:
+        root = work/"poses"/f"{frame:04d}"
+        if passes_only and (root/"passes.done").exists():
+            continue
+        needed = "passes.done" if compose_only else "dyes.png"
+        for retry in range(1200):
+            if (root/needed).exists():
+                break
+            time.sleep(.25)
+        else:
+            raise TimeoutError(root)
+    if not compose_only:
+        if frame != start:
+            update_pose()
+        render_pair(guide)
+        if sequence:
+            (root/'passes.done').touch()
+    if not passes_only:
+        compose()
+    print("Rendered", frame, flush=True)

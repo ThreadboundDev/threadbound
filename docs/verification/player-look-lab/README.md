@@ -1,12 +1,48 @@
 # Demo 2.0 player motion study
 
+## Live Y and Cycles C in motion
+
+[Loop or step through the actions](guard-motion.html) | [Gameplay video](guard-motion-play.mp4) | [Close-up video](guard-motion-close.mp4)
+
+Left is live Y with Shuttle. Right is C from the still study below, rebuilt in Blender for every captured pose. Both use the bold outer contour, the same chamber, the same sword effects and the original Godot camera scales. The two-panel videos retain native screen pixels at gameplay zoom and 3.15x. Each plays 204 frames at 60 fps followed by a half-speed replay. The viewer loops the first pass only and can change zoom while paused.
+
+| Viewer frame | Motion |
+| --- | --- |
+| 1-72 | Idle guard |
+| 73-132 | Turn and run left. The viewer isolates frames 97-130 for a repeating stride. |
+| 133-140 | Stop and settle into guard |
+| 141-164 | Turn right and deliver the first strike |
+| 165-188 | Second strike |
+| 189-204 | Return to idle |
+
+**What this tests.** Each game frame supplies freshly posed geometry and unlit colors at 1600 by 1800. Blender uses the still study's 64-sample adaptive Cycles settings, plus a normal, depth and material pass. The script measures vertical registration against the dye silhouette, compensating for a draw offset during fast changes of pose. It moves the orthographic camera as a unit. The brush pattern is screen-based, so watch small marks as the shield turns. A scripted Godot replay puts the PNGs in the existing player display while the rig and effects continue to run. This checks appearance and timing. It does not establish real-time streaming cost, sprite memory requirements for a full moveset or arbitrary blends between actions.
+
+**Reproduction.** Use a fresh disposable profile as in the still study below. Allow space for the mesh files, linear EXRs and PNGs. Use a graphical Godot 4.8 session, Blender 5.2, Python with Pillow, ffmpeg and ffprobe. Set `GUARD_FONT` if Segoe UI Bold is unavailable. For optional HIP acceleration, set `GUARD_HIP` to a matching substring of the GPU name.
+
+```powershell
+$env:GUARD_REVIEW_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+$env:APPDATA = $env:GUARD_REVIEW_DIR
+$env:LOCALAPPDATA = $env:GUARD_REVIEW_DIR
+$game = @('--audio-driver','Dummy','--disable-vsync','--fixed-fps','60','--windowed','--script','tools/art/capture_y_guard.gd','--','--motion')
+godot @game --poses
+godot @game
+godot @game --close
+$env:GUARD_MOTION = '1'
+blender -b --factory-startup --python-exit-code 1 --python tools/art/render_y_guard.py
+godot @game --sprites
+godot @game --sprites --close
+python tools/art/package_y_motion.py $env:GUARD_REVIEW_DIR
+```
+
+The packager checks all five timing logs, including the sword hand position, facing and player position. It checks the unique transparent frames and dye bounds, then checks the frame count and rate of the encoded videos. The scratch folder retains a full-resolution C video and a ZIP of straight-alpha frames with the flip and timing data. Those source frames omit the in-game outer contour and trail. All five timing logs matched. Across 204 unique frames, the mean overlap of the dye and sprite silhouettes was 99.51% (minimum 98.11%, intersection over union at 50% opacity). Both gameplay zoom captures reported four leaked instances and two resources still in use at shutdown after writing all frames.
+
 ## Blender guard study
 
 [Switch A/B/C in place](guard.html) | [Gameplay](guard-gameplay.png) | [Close](guard-close.png) | [Cycles sprite](guard-cycles.png) | [Inked sprite](guard-print.png)
 
 A is live Y with Shuttle. B is a Cycles render with separate weapon contours. C adds ink based on geometry and a directional brush treatment. The Blender PNGs are transparent single-frame tests at 1600 by 1800. Both pass through the same Godot player composite as A. The PNGs alone omit the in-game outer silhouette. No runtime selection, enemy assets or default player materials changed.
 
-**Method.** The capture uses the fitted right-hand guard in idle_4 at 1.5625 seconds. It exports 39 posed surfaces including both weapons, plus a camera-aligned reference for the unlit dyes. Blender rebuilds the geometry, projects those dyes from the camera, and computes new lighting with four area lights, contact occlusion, up to four bounces and a 64-sample adaptive Cycles budget. A separate normal, depth and material pass guides weapon separation and interior line weight. The view-dependent dye projection and screen-space marks are specific to this pose. An animation trial would need fresh geometry and projection per frame and a check for crawling strokes.
+**Method.** The capture uses the fitted right-hand guard in idle_4 at 1.5625 seconds. It exports 39 posed surfaces including both weapons, plus a camera-aligned reference for the unlit dyes. Blender rebuilds the geometry, projects those dyes from the camera, and computes new lighting with four area lights, contact occlusion, up to four bounces and a 64-sample adaptive Cycles budget. A separate normal, depth and material pass guides weapon separation and interior line weight. The view-dependent dye projection and screen-space marks are specific to this pose. The motion study above repeats the projection for each pose.
 
 **Reproduction.** Start in the integrated checkout with Godot 4.8 and Blender 5.2 on PATH. Use a new scratch directory for the disposable New Journey profile. Run the following in a fresh PowerShell process so the profile settings only affect the capture session.
 

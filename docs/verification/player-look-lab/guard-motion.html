@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Threadbound | Live Y and Cycles C in motion</title>
+<style>
+:root{color-scheme:dark;--gold:#e9ae60;--cream:#fff1db;--panel:#201e24}
+*{box-sizing:border-box}
+body{margin:0;color:var(--cream);background:#121117;font:16px/1.45 "Segoe UI",sans-serif}
+main{max-width:2010px;margin:auto;padding:clamp(12px,3vw,42px)}
+h1{font:normal clamp(24px,4vw,40px) Georgia,serif;margin:4px 0 14px}
+small{letter-spacing:2px;color:var(--gold)}
+nav,header,footer,.switches,.transport,.scrub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer,.switches{justify-content:space-between}
+a{color:var(--gold)}
+.stage{position:relative;display:grid;place-items:center;margin:14px 0;background:#17161c}
+video{width:100%;max-height:62vh;display:block}
+#game{max-width:720px}
+video[hidden]{display:none}
+button{font:600 14px "Segoe UI",sans-serif;border:1px solid #655847;color:var(--cream);background:var(--panel);border-radius:5px;padding:10px 15px;cursor:pointer}
+button[aria-pressed=true],#play{background:var(--gold);color:#17161c;border-color:var(--gold)}
+button:focus-visible,button:hover{border-color:var(--cream);outline:1px solid var(--cream)}
+input{accent-color:var(--gold);flex:1;width:100%;min-width:100px;cursor:pointer}
+.scrub{margin:12px 0;font-variant-numeric:tabular-nums}
+output{font:600 15px "Segoe UI",sans-serif;min-width:96px}
+footer,p{color:#cebfaa;font-size:14px}
+footer{border-top:1px solid #443a35;margin-top:22px;padding-top:14px}
+@media(max-width:650px){button{padding:9px 11px}.stage{margin:12px -12px}}
+</style>
+<main>
+<header><small>THREADBOUND &nbsp; / &nbsp; MOTION STUDY</small><a href="guard.html">Still comparison</a></header>
+<h1>Live Y and Cycles C</h1>
+<div class="switches">
+<nav id="scales" aria-label="Camera zoom">
+<button aria-pressed="true" data-scale="close">3.15&times; close-up</button>
+<button aria-pressed="false" data-scale="game">Gameplay zoom</button>
+</nav>
+<nav id="ranges" aria-label="Action">
+<button data-range="0" aria-pressed="true">All</button>
+<button data-range="1">Idle</button>
+<button data-range="2">Run cycle</button>
+<button data-range="3">Sword combo</button>
+</nav>
+</div>
+<div class="stage">
+<video muted playsinline preload="auto" id="close" src="guard-motion-close.mp4" aria-label="Close view of live Y and Cycles C"></video>
+<video muted playsinline preload="auto" id="game" src="guard-motion-play.mp4" hidden aria-label="Gameplay view of live Y and Cycles C"></video>
+</div>
+<div class="scrub"><input type="range" min="0" max="203" value="0" id="frame" aria-label="Source frame"><output id="counter">001 / 204</output></div>
+<div class="switches">
+<div class="transport">
+<button id="play">Play</button>
+<button id="prev" aria-label="Previous frame">&larr; Frame</button>
+<button id="next" aria-label="Next frame">Frame &rarr;</button>
+</div>
+<nav id="rates" aria-label="Playback speed">
+<button data-rate=".25">0.25&times;</button>
+<button data-rate=".5">0.5&times;</button>
+<button data-rate="1" aria-pressed="true">1&times;</button>
+</nav>
+</div>
+<p>Choose an action to loop it. Run cycle isolates one steady stride. All includes the start and stop. Pause with Space, step with the arrow keys or switch zoom to inspect the same pose. Each video file includes a half-speed replay.</p>
+<footer><a href="guard-motion-play.mp4">Gameplay video</a><a href="guard-motion-close.mp4">Close-up video</a><a href="index.html">Player studies</a></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const ranges = [[0,204],[0,72],[96,130],[140,204]]
+let vid = $('close'), limits = ranges[0], frame = 0, rate = 1
+function mark(group,button){
+  for(const item of $(group).children) item.setAttribute('aria-pressed',String(item===button))
+}
+function show(f){
+  frame=f
+  $('frame').value=f
+  $('counter').textContent=String(f+1).padStart(3,'0')+' / 204'
+}
+function seek(f){
+  show(Math.max(limits[0],Math.min(limits[1]-1,f)))
+  vid.currentTime=(frame+.15)/60
+}
+function play(){
+  vid.playbackRate=rate
+  vid.play().catch(()=>{$('play').textContent='Play'})
+}
+function toggle(){ if(vid.paused) play(); else vid.pause() }
+for(const v of document.querySelectorAll('video')){
+  v.onplay=()=>{if(v===vid)$('play').textContent='Pause'}
+  v.onpause=()=>{if(v===vid)$('play').textContent='Play'}
+  v.onclick=toggle
+}
+$('play').onclick=toggle
+$('prev').onclick=()=>{vid.pause();seek(frame-1)}
+$('next').onclick=()=>{vid.pause();seek(frame+1)}
+$('frame').oninput=e=>{vid.pause();seek(Number(e.target.value))}
+for(const b of $('ranges').children)b.onclick=()=>{
+  limits=ranges[Number(b.dataset.range)]
+  mark('ranges',b)
+  $('frame').min=limits[0]
+  $('frame').max=limits[1]-1
+  seek(limits[0])
+  play()
+}
+for(const b of $('rates').children)b.onclick=()=>{
+  mark('rates',b)
+  rate=Number(b.dataset.rate)
+  vid.playbackRate=rate
+}
+for(const b of $('scales').children)b.onclick=()=>{
+  const resume=!vid.paused
+  vid.pause()
+  vid.hidden=true
+  vid=$(b.dataset.scale)
+  vid.hidden=false
+  mark('scales',b)
+  seek(frame)
+  if(resume)play()
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.code==='Space'&&e.target.matches('button,a'))return
+  if(e.code==='Space')toggle()
+  else if(e.key==='ArrowLeft')$('prev').click()
+  else if(e.key==='ArrowRight')$('next').click()
+  else return
+  e.preventDefault()
+})
+function tick(){
+  if(!vid.paused&&!vid.seeking){
+    const f=Math.floor(vid.currentTime*60+.001)
+    if(f>=limits[1]) seek(limits[0])
+    else if(f>=limits[0]) show(f)
+  }
+  requestAnimationFrame(tick)
+}
+tick()
+play()
+</script>
+</html>
