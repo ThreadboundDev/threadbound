@@ -8,7 +8,7 @@ const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Il
 	"N  Graphite + Loomed", "O  Graphite + fitted blank", "P  Inset Loomed",
 	"Q  Leather stitching", "R  Strapped Loomed", "S  Live graphite",
 	"T  Carved", "U  Open joints", "V  Story ink",
-	"W  Illustrated ink", "X  Painterly cel", "Y  Inked storybook"]
+	"W  Illustrated ink", "X  Painterly cel", "Y  Inked storybook", "Z  Cycles C"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
 	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite",
 	15: "ivory", 16: "porcelain", 17: "saddle", 18: "strap"}
@@ -51,6 +51,102 @@ var _folds: ImageTexture
 var _paint := 0
 var _designs: Array[Texture2D] = []
 var _graphite: Material
+
+
+const CYCLES_C := 26
+const CYCLES_COUNT := 205
+var _cycles_frames: Array[ImageTexture] = []
+var _cycles_origins: Array[Vector2] = []
+var _cycles_index := -1
+var _last_action := &""
+var _blend_left := 0.0
+
+
+func compare_cycles() -> void:
+	# Both sides of the comparison wear the same Shuttle paint.
+	_paint = 1
+	select(INKED_STORYBOOK if mode == CYCLES_C else CYCLES_C)
+
+
+func _load_cycles() -> bool:
+	if not _cycles_frames.is_empty():
+		return true
+	var file := FileAccess.open(LAB + "cycles-c.bin", FileAccess.READ)
+	if not file or file.get_32() != 0x43424331 or file.get_32() != CYCLES_COUNT:
+		return false
+	var frames: Array[ImageTexture] = []
+	var origins: Array[Vector2] = []
+	for i in CYCLES_COUNT:
+		var origin := Vector2i(file.get_16(), file.get_16())
+		var size := Vector2i(file.get_16(), file.get_16())
+		var length := file.get_32()
+		if size.x <= 0 or size.y <= 0 or size.x % 4 or size.y % 4:
+			return false
+		if origin.x + size.x > 1600 or origin.y + size.y > 1800 or length <= 0 or length > file.get_length() - file.get_position():
+			return false
+		var bytes := file.get_buffer(length).decompress(size.x * size.y, FileAccess.COMPRESSION_ZSTD)
+		if bytes.size() != size.x * size.y:
+			return false
+		var image := Image.create_from_data(size.x, size.y, false, Image.FORMAT_BPTC_RGBA, bytes)
+		if not image:
+			return false
+		frames.append(ImageTexture.create_from_image(image))
+		origins.append(Vector2(origin))
+	_cycles_frames = frames
+	_cycles_origins = origins
+	return true
+
+
+func _cycles_frame(delta: float) -> int:
+	var action := visual._current_action
+	var pos := visual.get_current_action_position()
+	if action != _last_action:
+		_last_action = action
+		# Let Y handle the live blend out of arbitrary poses before a loop.
+		_blend_left = .10 if action in [&"run_1", &"idle_4"] else 0.0
+	_blend_left = maxf(0., _blend_left - delta)
+	var player := visual._player
+	if _blend_left > 0. or visual._door_active or visual._upper_body_overlay_active or player.is_in_prototype_water():
+		return -1
+	if not player.is_on_floor() or visual._viewport.size != Vector2i(1600, 1800):
+		return -1
+	var equipment := visual.equipment_visuals
+	if not equipment or equipment.equipped.has(&"mask_preview") or not equipment._grapple_stowed:
+		return -1
+	for slot in [&"gloves", &"boots", &"head_chest", &"weapon"]:
+		var item = equipment.equipped.get(slot)
+		if not item or not String(item.item_id).begins_with("base_"):
+			return -1
+	var logical := visual._logical_animation
+	if action == &"idle_4" and logical in [&"Idle", &""]:
+		return clampi(roundi(pos * 48.), 0, 97)
+	if action == &"run_1" and logical == &"Run":
+		return 98 + posmod(roundi(pos * 48.), 34)
+	if action == &"slash_2" and player.is_attacking and player.current_attack_uses_ground_combo:
+		# Follow clip time even when attack-speed bonuses change the wall clock.
+		match logical:
+			&"Ground_Strike_0": return 132 + clampi(roundi(pos / .04920534) - 1, 0, 23)
+			&"Ground_Strike_1": return 156 + clampi(roundi((pos - 1.15) / .04920534) - 1, 0, 23)
+			&"Ground_Strike_2": return 180 + clampi(roundi((pos - 2.33) / .04920534) - 1, 0, 24)
+	return -1
+
+
+func _update_cycles(delta: float, mat: ShaderMaterial) -> void:
+	var index := _cycles_frame(delta)
+	_fallback = index < 0
+	if index == _cycles_index:
+		return
+	_cycles_index = index
+	if _fallback:
+		visual._viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		visual._display.set_instance_shader_parameter("review_frame", -1)
+		return
+	# Save the 3D draw on baked frames. Skeleton updates still drive the
+	# sword trail, gameplay sockets and return to uncaptured moves.
+	visual._viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	mat.set_shader_parameter("review_atlas", _cycles_frames[index])
+	visual._display.set_instance_shader_parameter("review_origin", _cycles_origins[index])
+	visual._display.set_instance_shader_parameter("review_frame", -2)
 
 
 func compare_live() -> void:
@@ -167,7 +263,7 @@ func _prepare_studies() -> bool:
 
 
 func cycle_mask() -> void:
-	if mode < CARVED:
+	if mode < CARVED or mode == CYCLES_C:
 		return
 	_paint = (_paint + 1) % _designs.size()
 	_porcelain.material_override.set_shader_parameter("paint", _designs[_paint])
@@ -200,7 +296,7 @@ func _style_study() -> void:
 	_porcelain.material_override.set_shader_parameter("paint", _designs[_paint])
 	if not short_cut:
 		_cloth.material_override = _cut.material_override
-	var treatment := maxi(0, mode - STORY_INK)
+	var treatment := clampi(mode - STORY_INK, 0, INKED_STORYBOOK - STORY_INK)
 	_cut.material_override.set_shader_parameter("graphic", mode >= STORY_INK)
 	_cut.material_override.set_shader_parameter("treatment", treatment)
 	_porcelain.material_override.set_shader_parameter("treatment", treatment)
@@ -331,6 +427,9 @@ func bind(player_visual: PlayerLive3DVisual) -> void:
 	_cloth = null
 	_mask_slot = null
 	_starter = null
+	_cycles_frames.clear()
+	_cycles_origins.clear()
+	_cycles_index = -1
 	visual = player_visual
 	_sheet = null
 	mode = 2 if visual.cel_look_enabled else 0
@@ -346,7 +445,7 @@ func caption() -> String:
 	if mode >= CARVED:
 		label += " / " + MASKS[_paint]
 	if _fallback:
-		label += " (live)"
+		label += " (live Y)" if mode == CYCLES_C else " (live)"
 	return "[  %s  ]     Outline: %s (RMB)" % [label, INKS[ink]]
 
 
@@ -357,6 +456,12 @@ func select(index: int) -> void:
 	# Exported debug builds may omit the editor-only comparison files.
 	if not FileAccess.file_exists(LAB + "illustrated.shader.txt"):
 		next = 2 if mode == 0 else 0
+	if next == CYCLES_C:
+		if _load_cycles():
+			_paint = 1
+		else:
+			push_warning("Missing or invalid Cycles C preview. Showing Y.")
+			next = INKED_STORYBOOK
 	var sheet: ImageTexture
 	if SHEETS.has(next):
 		var path := LAB + str(SHEETS[next]) + ".webp"
@@ -398,10 +503,17 @@ func select(index: int) -> void:
 		visual._refresh_look()
 	else:
 		visual.set_cel_look(next != 0)
+	visual._display.set_instance_shader_parameter("review_frame", -1)
+	_cycles_index = -1
+	_last_action = &""
+	_blend_left = 0.
+	if next != CYCLES_C:
+		_cycles_frames.clear()
+		_cycles_origins.clear()
 	mode = next
 	if mode >= CARVED:
 		_style_study()
-	visual._display.set_instance_shader_parameter("review_pen", mode in [ILLUSTRATED_INK, INKED_STORYBOOK])
+	visual._display.set_instance_shader_parameter("review_pen", mode in [ILLUSTRATED_INK, INKED_STORYBOOK, CYCLES_C])
 	_sheet = sheet
 	var mat := visual._display.material as ShaderMaterial
 	mat.set_shader_parameter("review_atlas", _sheet)
@@ -447,6 +559,9 @@ func update(delta: float) -> void:
 	_clock += delta
 	var mat := visual._display.material as ShaderMaterial
 	visual._display.set_instance_shader_parameter("review_width", WIDTHS[ink] * (.80 if mode == PAINTERLY_CEL else 1.0))
+	if mode == CYCLES_C:
+		_update_cycles(delta, mat)
+		return
 	if mode == 5 and visual._skeleton and visual._pelvis_index >= 0:
 		_tick += delta
 		if _tick >= 1.0/15.0:

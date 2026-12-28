@@ -49,7 +49,8 @@ func _run():
 	review.ink = 1
 	await _frames(45)
 	var motion = "--motion" in OS.get_cmdline_user_args()
-	if not motion:
+	var test := "--test-cycles" in OS.get_cmdline_user_args()
+	if not motion and not test:
 		visual._animation_player.pause()
 	ui.canvas_layer.hide()
 	run.hud.hide()
@@ -61,7 +62,13 @@ func _run():
 		quit(3)
 		return
 	print("GUARD ", review.caption(), " ", visual.get_current_action_position(), " ", visual._camera.size)
-	if motion:
+	if test:
+		if not await _check_cycles(ui, player):
+			push_error("Cycles replay checks failed")
+			quit(8)
+			return
+		print("CYCLES PASS")
+	elif motion:
 		await _motion(ui, player)
 	else:
 		await _guard(ui, run, player)
@@ -70,6 +77,116 @@ func _run():
 	unload_current_scene()
 	await _frames(30)
 	quit()
+
+
+func _toggle_cycles():
+	var key := InputEventKey.new()
+	key.keycode = KEY_BRACKETRIGHT
+	key.ctrl_pressed = true
+	key.pressed = true
+	Input.parse_input_event(key)
+	var release = key.duplicate()
+	release.pressed = false
+	Input.parse_input_event(release)
+
+
+func _check_cycles(ui, player):
+	# Score identical fixed-step playbacks by elapsed wall time, excluding
+	# texture loading and readback. The simulation clock is always 60 Hz.
+	var totals := {false: [], true: []}
+	var calls := {false: [], true: []}
+	for trial in 6:
+		player.global_position = Vector2(510, -2350)
+		player.velocity = Vector2.ZERO
+		await _frames(48)
+		if trial > 0:
+			var start := Time.get_ticks_usec()
+			_toggle_cycles()
+			for tick in 3:
+				await RenderingServer.frame_post_draw
+			print("TOGGLE including three frames ms ", (Time.get_ticks_usec() - start) / 1000.)
+			await _frames(12)
+		var baked := trial % 2 == 1
+		if review.mode != (review.CYCLES_C if baked else review.INKED_STORYBOOK):
+			push_error("Failed Ctrl+] toggle")
+			return false
+		print("TEST ", trial, " ", review.caption(), " texture bytes ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED))
+		var samples := {}
+		var counts := {}
+		var previous := Time.get_ticks_usec()
+		for i in 304:
+			match i:
+				72: _press("move_left", true)
+				132: _press("move_left", false)
+				139: Input.action_press("aim_right")
+				140, 157, 176: _press("Attack", true)
+				153, 168, 184: _press("Attack", false)
+				216: Input.action_release("aim_right")
+				228: _press("Jump", true)
+				244: _press("Jump", false)
+			await RenderingServer.frame_post_draw
+			var now := Time.get_ticks_usec()
+			var action = visual._logical_animation
+			var index = review._cycles_index
+			var elapsed := (now - previous) / 1000.
+			previous = now
+			var group := "jump" if i >= 228 else ("idle" if i < 72 else ("run" if i < 132 else "combo"))
+			if not samples.has(group):
+				samples[group] = []
+			if i >= 6:
+				samples[group].append(elapsed)
+				if i < 228:
+					totals[baked].append(elapsed)
+					calls[baked].append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			if index >= 0:
+				counts[action] = counts.get(action, 0) + 1
+				if not baked or visual._viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+					return false
+			elif visual._viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+				return false
+			if String(action).begins_with("Jump"):
+				if index >= 0:
+					return false
+				counts["fallback"] = counts.get("fallback", 0) + 1
+			if i % 30 == 0:
+				print("FRAME ", i, " ", action, " ", index)
+		print("COUNTS ", counts)
+		if counts.get("fallback", 0) == 0:
+			return false
+		if baked:
+			if review._cycles_index < 0 or visual._logical_animation != &"Idle":
+				return false
+			for action in [&"Idle", &"Run", &"Ground_Strike_0", &"Ground_Strike_1", &"Ground_Strike_2"]:
+				if counts.get(action, 0) < 15:
+					return false
+		for group in samples:
+			var s = samples[group]
+			s.sort()
+			print("WALL ", trial, " ", group, " median ", s[s.size()/2], " p95 ", s[int(s.size()*.95)])
+		if trial == 1:
+			ui._adjust_art_test_zoom(3.15)
+			await _frames(18)
+			var center = visual._display.get_global_transform_with_canvas().origin
+			var shot = root.get_texture().get_image().get_region(Rect2i(Vector2i(center) - Vector2i(470, 602), Vector2i(940, 700)))
+			shot.save_png(folder.path_join("playable.png"))
+			ui._adjust_art_test_zoom(0.)
+	for baked in totals:
+		var values = totals[baked]
+		values.sort()
+		calls[baked].sort()
+		print("SUMMARY baked ", baked, " samples ", values.size(), " median ", values[values.size()/2],
+			" p95 ", values[int(values.size()*.95)], " draw calls ", calls[baked][values.size()/2])
+	# Also verify direct access from the starting look and after a sheet.
+	for mode in [2, 4]:
+		review.select(mode)
+		_toggle_cycles()
+		await _frames(10)
+		if review.mode != review.CYCLES_C or review._cycles_frames.size() != 205:
+			return false
+		review.select(mode)
+		if not review._cycles_frames.is_empty() or visual._viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+			return false
+	return true
 
 
 func _guard(ui, run, player):
@@ -197,6 +314,12 @@ func _press(action, down):
 
 func _motion(ui, player):
 	var args = OS.get_cmdline_user_args()
+	var extra = "--complete" in args
+	var loop_start = "--loop-start" in args
+	if (extra or loop_start) and ("--poses" not in args or "--sprites" in args or (loop_start and extra)):
+		push_error("Use --poses with a single supplementary capture.")
+		quit(7)
+		return
 	var capture = "--poses" in args
 	var baked = "--sprites" in args
 	var close = "--close" in args
@@ -210,7 +333,10 @@ func _motion(ui, player):
 		ui._adjust_art_test_zoom(3.15)
 	player.global_position = Vector2(510, -2350)
 	player.velocity = Vector2.ZERO
-	await _frames(42)
+	await _frames(113 if loop_start else (15 if extra else 42))
+	if extra:
+		for action in visual._clips:
+			print("CLIP ", action, " ", visual.get_action_duration(action))
 	var pens = []
 	var outlines = []
 	if capture:
@@ -218,7 +344,8 @@ func _motion(ui, player):
 		_set_dye(pens, outlines)
 	await _frames(10)
 	var sprite: ImageTexture
-	for i in MOTION_FRAMES:
+	var saved := 0
+	for i in (8 if loop_start else (270 if extra else MOTION_FRAMES)):
 		match i:
 			RUN_START: _press("move_left", true)
 			RUN_END: _press("move_left", false)
@@ -228,7 +355,15 @@ func _motion(ui, player):
 			STRIKE + 13: _press("Attack", false)
 			STRIKE + 17: _press("Attack", true)
 			STRIKE + 28: _press("Attack", false)
-			STRIKE + 48: Input.action_release("aim_right")
+			STRIKE + 36:
+				if extra:
+					_press("Attack", true)
+			STRIKE + 44:
+				if extra:
+					_press("Attack", false)
+			STRIKE + 48:
+				if not extra:
+					Input.action_release("aim_right")
 		if baked:
 			var frame = Image.load_from_file(folder + "/prints/%04d.png" % i)
 			if not frame or frame.get_size() != visual._viewport.size:
@@ -241,10 +376,16 @@ func _motion(ui, player):
 				sprite = ImageTexture.create_from_image(frame)
 				display.texture = sprite
 		await RenderingServer.frame_post_draw
+		if extra and i >= 27 and visual._logical_animation != &"Ground_Strike_2":
+			if saved > 27:
+				Input.action_release("aim_right")
+				break
+			continue
 		var hand = visual._skeleton.get_bone_global_pose(visual._skeleton.find_bone("hand.R")).origin
-		output.store_line("%d\t%s\t%s\t%.8f\t%s\t%s\t%s" % [i, visual._current_action,
+		output.store_line("%d\t%s\t%s\t%.8f\t%s\t%s\t%s" % [saved, visual._current_action,
 			visual._logical_animation, visual.get_current_action_position(), hand, player.global_position, display.flip_h])
-		var dest = target.path_join("%04d" % i)
+		var dest = target.path_join("%04d" % saved)
+		saved += 1
 		if capture:
 			DirAccess.make_dir_recursive_absolute(dest)
 			_write_pose(dest)
@@ -269,4 +410,4 @@ func _motion(ui, player):
 	display.texture = live
 	if capture:
 		_restore_ink(pens, outlines)
-	print("FINISHED ", label, " ", MOTION_FRAMES)
+	print("FINISHED ", label, " ", saved)

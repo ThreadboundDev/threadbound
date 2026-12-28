@@ -38,6 +38,7 @@ bool inside_mask(vec2 uv) {
 // Review settings are inert unless enabled by the editor debug controls.
 instance uniform float review_width = 0.0;
 uniform sampler2D review_atlas : source_color, filter_linear, repeat_disable;
+instance uniform vec2 review_origin = vec2(0.0);
 instance uniform int review_frame = -1;
 instance uniform bool review_pen = false;
 instance uniform bool review_thread = false;
@@ -45,6 +46,11 @@ uniform vec2 review_hip;
 uniform bool review_running = false;
 
 vec4 sample_player(sampler2D live_image, vec2 uv, vec2 size) {
+	// The Cycles preview stores trimmed BC7 frames in native camera pixels.
+	if (review_frame == -2) {
+		vec2 tile = (uv * vec2(1600., 1800.) - review_origin) / size;
+		return inside_mask(tile) ? texture(review_atlas, tile) : vec4(0.);
+	}
 	if (review_frame < 0) {
 		return texture(live_image, uv);
 	}

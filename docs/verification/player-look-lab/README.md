@@ -1,5 +1,56 @@
 # Demo 2.0 player motion study
 
+## Playable Cycles C preview
+
+Start **New Journey** from the integrated Godot 4.8 editor with starter gear. Press **Ctrl + ]** to compare **Z  Cycles C** with **Y  Inked storybook**. The original C slot is an earlier shader. Both sides of this shortcut wear Shuttle. Z fixes the mask to the one in the bake. The usual wheel zoom and outline controls still apply.
+
+The preview uses 205 unique native-resolution images. A full idle loop uses 98, the run uses 34 and the three ground strikes use 24, 24 and 25. The regular rig drives collision, attachments, animation time and effects. During covered poses, the player viewport skips its 3D draw and the existing composite samples the cropped BC7 frame at its original camera coordinates. The live rig renders transitions, alternate idles, jumps, rolls, water and other unsupported actions. The label adds **(live Y)** while it does. Switching to a different outfit can also leave review mode. Viewports, rig data and live materials stay allocated. Leaving Z frees the frame textures. Switching back involves a synchronous load.
+
+### Sizing a larger bake
+
+The pack contains 82.85 MiB of BC7 data and takes 31.53 MiB on disk with Zstandard. Godot reported about 113 MiB of extra texture memory in this test. For comparison, keeping all 205 untrimmed 1600 by 1800 RGBA8 images resident would take 2.20 GiB. There are 58 indexed clips totaling 99.49 seconds, including variants and some clips a run might never use. At 60 samples per second and 1.25x to 1x playback, rounding each clip up gives 4,781 to 5,983 samples. Actual speeds vary and procedural blends would need separate treatment.
+
+| Hypothetical coverage | Estimated disk space |
+| --- | ---: |
+| One outfit and one mask | 0.72 to 0.90 GiB |
+| Four matching outfits | 2.9 to 3.6 GiB |
+| Four options in each of three slots, 64 outfits | 46 to 58 GiB |
+| Same 64 outfits with ten masks baked separately | 460 to 575 GiB |
+
+These projections use the sample's average trimmed frame size. Only base and blue have the three fitted slots registered in the current visual loadout. Four choices and ten masks are planning examples. One fully resident outfit at the observed texture-memory delta would cost roughly 2.6 to 3.2 GiB, on top of other game resources. Prefer loading the selected outfit at run start, keeping common moves resident and loading other moves in groups. Test a separate mask layer and shared color variants before commissioning a full combinatorial bake.
+
+### Demo 2.0 check on Radeon RX 6800 XT
+
+Godot 4.8, Vulkan Forward+, VSync off, 60 Hz fixed simulation, isolated New Journey profile, spawner paused. Three alternating passes per mode collected 666 wall-clock frame intervals per mode across idle, run and the combo, excluding loading, readback and the separate jump check. Both use the same Shuttle mask.
+
+| Mode | Median frame | 95th percentile | Median draw calls | Godot texture bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Y | 20.45 ms | 33.74 ms | 91 | 2,980,370,944 |
+| Z (Cycles C) | 20.17 ms | 34.07 ms | 11 | 3,098,778,112 |
+
+The workload had fewer draws with Z, with no clear improvement in frame time. Both missed the 16.67 ms budget here. This is a debug measurement, not a release or crowded combat benchmark. The jump used live rendering, the landing returned to baked idle and switching back to Y restored texture usage. The shortcut also passed from B and D. Godot reported four leaked instances and two resources in use on shutdown after the checks passed.
+
+### Reproduce the playable sample
+
+First generate the main motion capture as described below. Preserve that output directory as `$motion`. Each extra capture needs its own disposable profile and must use the same camera, mask and animation speed. In a scratch PowerShell session with the same `$game` array as below, run the following.
+
+```powershell
+$motion = $env:GUARD_REVIEW_DIR
+$extra = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+$env:GUARD_MOTION = '1'
+foreach ($pass in @('complete','loop-start')) {
+    $dir = if ($pass -eq 'complete') { $extra } else { (New-Item -ItemType Directory -Path (Join-Path $extra 'loop')).FullName }
+    $env:GUARD_REVIEW_DIR = $dir
+    $env:APPDATA = $dir
+    $env:LOCALAPPDATA = $dir
+    $env:GUARD_END = if ($pass -eq 'complete') { '52' } else { '8' }
+    godot @game --poses "--$pass"
+    blender -b --factory-startup --python-exit-code 1 --python tools/art/render_y_guard.py
+}
+godot --headless --script tools/art/pack_cycles_review.gd -- $motion $extra
+godot @game --test-cycles
+```
+
 ## Live Y and Cycles C in motion
 
 [Loop or step through the actions](guard-motion.html) | [Gameplay video](guard-motion-play.mp4) | [Close-up video](guard-motion-close.mp4)
