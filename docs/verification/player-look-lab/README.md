@@ -1,5 +1,35 @@
 # Demo 2.0 player motion study
 
+## Same illustrated treatment, live and exported
+
+[Switch comparisons in place](proof.html) | [Gameplay video](proof-play.mp4) | [Close-up video](proof-close.mp4) | [Lossless run](proof-close-run.png)
+
+The 4.8 capture exports Y's transparent 1600 by 1800 viewport with the Shuttle mask, reloads each PNG as a sprite and composites it through the same in-game lighting, outer ink and sword trails. Live Y and lossless playback produced byte-identical screen captures on all 204 frames at each zoom. The timing logs match across all four views. The MP4s use lossy encoding. Use the stills for fine detail.
+
+The 75% playback combines a 1200 by 1350 Lanczos resize with alpha edge repair and BC7 compression. The in-game display footprint stays fixed. C is an independent Blender lighting and illustration reference from the previous comparison. Its visual differences include the lighting and ink changes. The capture replays a fixed sequence and does not test arbitrary transitions, layer ordering across outfits or streaming performance. Gameplay zoom captures again reported four leaked instances and two resources in use at exit after all frames were written.
+
+### Development recommendation
+
+Keep the live rig and editable Blender assets during development. Keep the camera, ground pivot, weapon sockets and per-clip time mapping reproducible. Before committing to a large bake, test one contrasting weapon, mixed gear and a different mask through attacks, turns, interrupts and a traversal move. Check occlusion, contact timing, frame cost, loading and memory on target hardware. Reserve the full export for content lock if the offline treatment still wins. Allow time for integration and QA before release. This study does not change the playable renderer.
+
+### Reproduction
+
+Use the existing Cycles sequence described below for `$motion`. Set `$game` as in the motion instructions. Use a fresh scratch folder and the same graphical Godot 4.8 environment.
+
+```powershell
+$motion = $env:GUARD_REVIEW_DIR
+$env:GUARD_REVIEW_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+$env:APPDATA = $env:GUARD_REVIEW_DIR
+$env:LOCALAPPDATA = $env:GUARD_REVIEW_DIR
+godot @game --export-y --close
+godot @game
+godot @game --replay-y --close
+godot @game --replay-y
+godot @game --y75 --close
+godot @game --y75
+python tools/art/package_y_proof.py $env:GUARD_REVIEW_DIR $motion
+```
+
 ## Playable Cycles C preview
 
 Start **New Journey** from the integrated Godot 4.8 editor with starter gear. Press **Ctrl + ]** to compare **Z  Cycles C** with **Y  Inked storybook**. The original C slot is an earlier shader. Both sides of this shortcut wear Shuttle. Z fixes the mask to the one in the bake. The usual wheel zoom and outline controls still apply.

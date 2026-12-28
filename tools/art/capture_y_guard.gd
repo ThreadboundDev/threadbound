@@ -321,9 +321,21 @@ func _motion(ui, player):
 		quit(7)
 		return
 	var capture = "--poses" in args
-	var baked = "--sprites" in args
+	var export_y = "--export-y" in args
+	var replay_y = "--replay-y" in args
+	var small_y = "--y75" in args
+	var baked = "--sprites" in args or replay_y or small_y
+	if (export_y or replay_y or small_y) and (capture or "--sprites" in args or (export_y and baked) or (small_y and replay_y)):
+		push_error("Use a single Y proof mode.")
+		quit(10)
+		return
 	var close = "--close" in args
 	var label = "poses" if capture else ("cycles" if baked else "live") + ("-close" if close else "-play")
+	if replay_y or small_y:
+		label = ("y75" if small_y else "png") + ("-close" if close else "-play")
+	var exports = folder.path_join("y-frames")
+	if export_y:
+		DirAccess.make_dir_recursive_absolute(exports)
 	var target = folder.path_join(label)
 	DirAccess.make_dir_recursive_absolute(target)
 	var display = visual._display
@@ -343,6 +355,16 @@ func _motion(ui, player):
 		_collect_inks(pens, outlines)
 		_set_dye(pens, outlines)
 	await _frames(10)
+	# Reuse the native canvas footprint for the smaller texture. This keeps
+	# the ground registration, outline in screen pixels and lighting constant.
+	var native_material = display.material
+	if small_y:
+		var shader := Shader.new()
+		var source: String = native_material.shader.code
+		shader.code = source.replace("return texture(live_image, uv);", "return texture(review_atlas, uv);")
+		assert(shader.code != source)
+		display.material = native_material.duplicate()
+		display.material.shader = shader
 	var sprite: ImageTexture
 	var saved := 0
 	for i in (8 if loop_start else (270 if extra else MOTION_FRAMES)):
@@ -365,16 +387,26 @@ func _motion(ui, player):
 				if not extra:
 					Input.action_release("aim_right")
 		if baked:
-			var frame = Image.load_from_file(folder + "/prints/%04d.png" % i)
+			var frames_dir = exports if replay_y or small_y else folder.path_join("prints")
+			var frame = Image.load_from_file(frames_dir.path_join("%04d.png" % i))
 			if not frame or frame.get_size() != visual._viewport.size:
 				push_error("Missing full-resolution frame %d" % i)
 				quit(4)
 				return
+			if small_y:
+				frame.resize(1200, 1350, Image.INTERPOLATE_LANCZOS)
+				frame.fix_alpha_edges()
+				if frame.compress(Image.COMPRESS_BPTC, Image.COMPRESS_SOURCE_SRGB) != OK:
+					quit(11)
+					return
 			if sprite:
 				sprite.update(frame)
 			else:
 				sprite = ImageTexture.create_from_image(frame)
-				display.texture = sprite
+				if small_y:
+					display.material.set_shader_parameter("review_atlas", sprite)
+				else:
+					display.texture = sprite
 		await RenderingServer.frame_post_draw
 		if extra and i >= 27 and visual._logical_animation != &"Ground_Strike_2":
 			if saved > 27:
@@ -397,6 +429,11 @@ func _motion(ui, player):
 			var center = display.get_global_transform_with_canvas().origin
 			var size = Vector2i(1120, 840) if close else Vector2i(480, 320)
 			var origin = Vector2i(roundi(center.x) - size.x/2, roundi(center.y) - (666 if close else 242))
+			if export_y:
+				var raw = visual._viewport.get_texture().get_image()
+				if raw.save_png(exports.path_join("%04d.png" % i)) != OK:
+					quit(9)
+					return
 			var image = root.get_texture().get_image()
 			var rect = Rect2i(origin, size)
 			if not Rect2i(Vector2i.ZERO, image.get_size()).encloses(rect):
@@ -407,6 +444,7 @@ func _motion(ui, player):
 		if i % 30 == 0:
 			print(label, " ", i, " ", visual._logical_animation, " ", player.global_position)
 	output.close()
+	display.material = native_material
 	display.texture = live
 	if capture:
 		_restore_ink(pens, outlines)

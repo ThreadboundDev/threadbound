@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Threadbound | Live model and rendered frames</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#131217;color:#fff1db;font:16px/1.45 "Segoe UI",sans-serif;color-scheme:dark}
+main{max-width:2000px;margin:auto;padding:clamp(14px,3vw,36px)}
+h1{font:normal clamp(25px,4vw,40px) Georgia,serif;margin:6px 0}
+small,a{color:#e9ae60}small{letter-spacing:2px}
+.row,nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.row{justify-content:space-between;margin:12px 0}
+button{background:#201e24;color:inherit;font:600 14px "Segoe UI",sans-serif;padding:9px 13px;border-radius:5px;border:1px solid #655847;cursor:pointer}
+button:hover,button:focus-visible{border-color:#ffe3b3}
+button[aria-pressed=true],#motion{background:#e9ae60;color:#17161c;border-color:#e9ae60}
+.stage{position:relative;display:grid;place-items:center;background:#19171e;margin:16px 0}
+canvas{width:100%;height:auto;max-height:60vh;object-fit:contain;display:block}
+input{flex:1;accent-color:#e9ae60;cursor:pointer}
+output{font-variant-numeric:tabular-nums;min-width:92px}
+p,footer{color:#d3c4ad;font-size:14px}
+footer{border-top:1px solid #51483c;padding:14px 0;margin-top:20px}
+@media(max-width:640px){button{padding:8px}.stage{margin:10px -14px}}
+</style>
+<main>
+<header class="row"><small>THREADBOUND &nbsp; / &nbsp; PLAYER STUDIES</small><a href="index.html">All studies</a></header>
+<h1>Live model and rendered frames</h1>
+<p>Live Y stays on the left. Choose the right side to compare the same lighting at two export sizes or inspect the separate Cycles treatment.</p>
+<div class="row">
+<nav id="zooms" aria-label="Camera"><button>Gameplay</button><button>3.15× close-up</button></nav>
+<nav id="looks" aria-label="Right side"><button>Y · PNG 100%</button><button>Y · BC7 75%</button><button>C · Blender</button></nav>
+</div>
+<div class="stage"><canvas width="1920" height="758" aria-label="Live Y and chosen playback side by side"></canvas></div>
+<div class="row"><button id="motion">Pause</button><button id="prev" aria-label="Previous frame">←</button><input type="range" id="scrub" min="0" max="203" value="0" aria-label="Frame"><button id="next" aria-label="Next frame">→</button><output id="count">001 / 204</output></div>
+<div class="row">
+<nav id="poses" aria-label="Lossless snapshots"><span>Lossless stills</span><button>Idle</button><button>Run</button><button>Strike</button></nav>
+<nav id="speed" aria-label="Playback speed"><button>0.25×</button><button>0.5×</button><button>1×</button></nav>
+</div>
+<p>The full-size PNG replay matched live Y in every source frame. MP4 encoding can introduce small differences. Select a lossless still for pixel comparisons. The 75% test combines downsampling and BC7 compression. C changes the lighting and interior line work.</p>
+<footer class="row"><a href="proof-play.mp4">All four at gameplay zoom</a><a href="proof-close.mp4">All four close up</a><a id="full" href="proof-close-run.png">Full-size lossless run</a></footer>
+<video hidden muted playsinline loop preload="auto" src="proof-play.mp4"></video>
+<video hidden muted playsinline loop preload="auto" src="proof-close.mp4"></video>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const clips=[...document.querySelectorAll('video')]
+const view=document.querySelector('canvas'), ctx=view.getContext('2d')
+const names=['idle','run','strike'], numbers=[18,96,154]
+let zoom=1, right=2, pose=-1, rate=1, frame=0, still=null
+const movie=()=>clips[zoom]
+function active(id,index){
+  const group=[...$(id).querySelectorAll('button')]
+  group.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+}
+function setFrame(f){
+  frame=Math.max(0,Math.min(f,203))
+  $('count').textContent=String(frame+1).padStart(3,'0')+' / 204'
+  $('scrub').value=frame
+}
+function draw(){
+  const source=pose<0?movie():still
+  if(pose<0?source.readyState<2:!source?.naturalWidth)return
+  const w=(zoom?960:360), h=(zoom?758:272)
+  if(view.width!==w*2){
+    view.width=w*2; view.height=h; view.style.maxWidth=view.width+'px'
+  }
+  ctx.drawImage(source,0,0,w,h,0,0,w,h)
+  ctx.drawImage(source,right%2*w,Math.floor(right/2)*h,w,h,w,0,w,h)
+}
+function update(){
+  active('zooms',zoom); active('looks',right-1); active('poses',pose)
+  active('speed',[.25,.5,1].indexOf(rate))
+  $('motion').textContent=movie().paused?'Play':'Pause'
+  const name=names[pose]||'run'
+  $('full').href='proof-'+(zoom?'close':'play')+'-'+name+'.png'
+  $('full').textContent='Full-size lossless '+name
+  draw()
+}
+function go(f,resume=false){
+  pose=-1
+  const v=movie()
+  setFrame(f)
+  v.currentTime=(frame+.1)/60
+  v.playbackRate=rate
+  if(resume)v.play().catch(update)
+  else v.pause()
+  update()
+}
+function snapshot(i){
+  movie().pause(); pose=i; setFrame(numbers[i])
+  still=new Image();still.onload=draw
+  still.src='proof-'+(zoom?'close':'play')+'-'+names[i]+'.png'
+  update()
+}
+function bind(group,fn){
+  $(group).querySelectorAll('button').forEach((b,i)=>b.onclick=()=>fn(i))
+}
+bind('zooms',i=>{
+  const resume=!movie().paused
+  movie().pause();zoom=i
+  if(pose>=0)snapshot(pose)
+  else go(frame,resume)
+})
+bind('looks',i=>{right=i+1; update()})
+bind('poses',snapshot)
+bind('speed',i=>{rate=[.25,.5,1][i];movie().playbackRate=rate;update()})
+$('motion').onclick=()=>{if(movie().paused)go(frame,true);else movie().pause()}
+view.onclick=$('motion').onclick
+$('prev').onclick=()=>go(frame-1)
+$('next').onclick=()=>go(frame+1)
+$('scrub').oninput=e=>go(Number(e.target.value))
+for(const v of clips)v.onplay=v.onpause=v.onseeked=v.onloadeddata=update
+function tick(){
+  const v=movie()
+  if(pose<0&&!v.paused&&!v.seeking){setFrame(Math.floor(v.currentTime*60));draw()}
+  requestAnimationFrame(tick)
+}
+update();movie().play().catch(update);tick()
+</script>
+</html>
