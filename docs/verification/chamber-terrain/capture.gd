@@ -31,12 +31,17 @@ func _guard(_ui, run, player):
 	kit.z_index = painted.z_index
 	kit.transform = framing.affine_inverse()
 	current_scene.add_child(kit)
-	for style in ["current", "original"] + ANCHORS.keys():
+	var styles := ["current", "original"] + ANCHORS.keys()
+	if "--mended" in OS.get_cmdline_user_args():
+		styles = ["masonry", "mended", "ruins", "fit"]
+	for style in styles:
 		painted.visible = style == "current"
 		for child in kit.get_children():
 			child.free()
 		if style == "original":
 			_original(kit)
+		elif style in ["mended", "fit"]:
+			_mended(kit, painted.get_parent(), framing, style == "fit")
 		elif ANCHORS.has(style):
 			_illustration(kit, style)
 		for mode in SCALES:
@@ -122,10 +127,90 @@ func _original(parent):
 		row = bottom
 
 
-func _boundary(edge, y):
+func _boundary(edge, y) -> float:
 	for i in range(1, edge.size()):
 		var a = edge[i-1]
 		var b = edge[i]
 		if b.y >= y:
 			return lerpf(a.x, b.x, inverse_lerp(a.y, b.y, y))
 	return edge[-1].x
+
+
+# A proof for the Upper Chamber only. Read the scene's actual solids in
+# camera coordinates. The kit is an isolated foreground, in gameplay pixels.
+func _mended(kit, layout, framing: Transform2D, guides: bool):
+	var img := Image.load_from_file(LAB + "art/mended.png")
+	var tex := ImageTexture.create_from_image(img)
+	var contour = layout.get_node("TerrainCollision/RoomContour1")
+	var edge := PackedVector2Array()
+	for v in contour.polygon:
+		var p: Vector2 = framing * contour.to_global(v)
+		if p.x > 0 and p.x < 490 and p.y > -100 and p.y < 1160:
+			assert(edge.is_empty() or edge[-1].y < p.y)
+			edge.append(p)
+	assert(edge[0].y <= 0 and edge[-1].y >= 1080)
+	var wall := Polygon2D.new()
+	var points := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var faces := []
+	# The main cliff is monotonic in Y. Match its trim to the contour
+	# with a UV strip, including the exact bends between sampled rows.
+	# Measure the seam under the fasteners, so projecting the panel
+	# doesn't bend the pillars around each protruding brass clasp.
+	var seam := PackedVector2Array([Vector2(311,60), Vector2(305,135), Vector2(298,180),
+		Vector2(282,260), Vector2(263,300), Vector2(244,320), Vector2(216,340),
+		Vector2(196,360), Vector2(184,380), Vector2(174,420), Vector2(162,500),
+		Vector2(125,640), Vector2(116,700), Vector2(112,924)])
+	var rows := range(0, 1081, 12)
+	for p in edge:
+		if p.y > 0 and p.y < 1080 and not rows.has(p.y):
+			rows.append(p.y)
+	rows.sort()
+	for y in rows:
+		var sy := lerpf(60., 924., y / 1080.)
+		var sx := _boundary(seam, sy)
+		var x := _boundary(edge, y)
+		var n := points.size()
+		var inset := lerpf(sx - x / 1.25, 36., smoothstep(165., 270., float(y)))
+		points.append(Vector2(-1, y))
+		points.append(Vector2(x + 16, y))
+		uv.append(Vector2(maxf(inset, 33.), sy))
+		uv.append(Vector2(sx + 12., sy))
+		if n > 0:
+			faces.append(PackedInt32Array([n-2, n-1, n+1, n]))
+	wall.texture = tex
+	wall.polygon = points
+	wall.uv = uv
+	wall.polygons = faces
+	kit.add_child(wall)
+	if guides:
+		_trace(kit, edge)
+	# The long shelf continues out of frame. Preserve the size of its
+	# details and crop at the camera edge. The short island fits end to end.
+	for key in ["Ledge16", "Ledge20"]:
+		var ledge = layout.get_node("PlatformCollision/" + key)
+		var left: Vector2 = framing * ledge.to_global(ledge.polygon[0])
+		var right: Vector2 = framing * ledge.to_global(ledge.polygon[1])
+		assert(is_equal_approx(left.y, right.y) and right.x > left.x)
+		if key == "Ledge16":
+			assert(right.x > 1920)
+			var scale_xy := Vector2((1928. - left.x) / (1668 - 758), 1080. / img.get_height())
+			# Flowers behind the foot, stone lip in front, as in the base scene.
+			_piece(kit, tex, Rect2(700,380,971,41), left - Vector2(58,41)*scale_xy, scale_xy)
+			kit.get_child(-1).z_index = -12
+			_piece(kit, tex, Rect2(700,421,971,199), left - Vector2(58,0)*scale_xy, scale_xy)
+		else:
+			var s := (right.x - left.x) / 240.
+			_piece(kit, tex, Rect2(250,710,320,215), left - Vector2(30,63)*s, Vector2.ONE*s)
+		if guides:
+			_trace(kit, PackedVector2Array([left, right]))
+		print("FIT ", key, " ", left, " to ", right)
+
+
+func _trace(kit, path):
+	var line := Line2D.new()
+	line.points = path
+	line.width = 2.0
+	line.default_color = Color("5dfce6")
+	line.antialiased = true
+	kit.add_child(line)

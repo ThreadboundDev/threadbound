@@ -17,7 +17,10 @@ h1{font:normal 2.05em/1.03 Georgia,serif;margin:.14em 0 0;letter-spacing:-.02em}
 .meta span{color:#d1c4b2;font-weight:400}
 .meta b{font-weight:600;padding:.46em .9em;border:1px solid #977243}
 .bar{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:1.2em}
-nav{gap:6px}
+nav{gap:6px;flex-wrap:wrap}
+#guide[aria-pressed=true]{background:#71e4d2}
+[data-hybrid] .n{color:#ffcb78}
+[data-hybrid]{box-shadow:0 0 0 2px #b48642}
 button,select{font:600 15px "Segoe UI",sans-serif;padding:9px 15px;border:1px solid #605040;background:#222126;border-radius:4px;cursor:pointer;color:var(--type)}
 button:hover,select:hover,button:focus-visible,select:focus-visible{border-color:#f4d2a0}
 button[aria-pressed=true]{background:var(--brass);color:#191616}
@@ -26,7 +29,7 @@ figure{margin:0;width:31.5vw;background:#201f21;box-shadow:0 0 0 1px var(--line)
 figure a{display:block}
 figure a:hover{outline:2px solid var(--brass)}
 figcaption{padding:.48em .7em .54em;gap:.72em;font-size:1.05em;font-weight:500;line-height:1.25}
-.n{width:1.7em;text-align:center;letter-spacing:.05em;border-right:1px solid #6b5642;padding-right:.6em}
+.n{min-width:1.7em;white-space:nowrap;text-align:center;letter-spacing:.05em;border-right:1px solid #6b5642;padding-right:.6em}
 small{margin-left:auto;color:#bba98e;font-size:.65em}
 img{display:block;width:100%;height:auto;aspect-ratio:16/9}
 #gallery.duo figure{width:47.6vw;max-width:1830px}
@@ -50,11 +53,12 @@ p{color:#bcaf9c;font-size:max(14px,.84em);text-align:center;margin:1.35em 0 .25e
 </header>
 <div class="bar">
 <nav id="scales" aria-label="Camera"><button data-z="play">Gameplay</button><button data-z="close">2.5&times; detail</button></nav>
-<nav id="modes" aria-label="Comparison"><button data-m="all">All five</button><button data-m="duo">Compare two</button><button data-m="focus">Full size</button></nav>
+<nav id="modes" aria-label="Comparison"><button data-m="trio">B / B+C / C</button><button data-m="all">Original five</button><button data-m="duo">Compare two</button><button data-m="focus">Full size</button></nav>
+<button id="guide" aria-pressed="false">B+C collision lines</button>
 <div class="pair" id="choose" hidden><select id="a" aria-label="First terrain"></select><span id="versus">and</span><select id="b" aria-label="Second terrain"></select><button id="swap">Swap</button></div>
 </div>
 <section id="gallery" aria-label="Matched game captures"></section>
-<p>Choose any image to open the 1920 &times; 1080 capture. In full size, press Space to switch between the two selected treatments. Press Z to change zoom.</p>
+<p>Click a view for the original PNG. G shows the collision edges on B+C. In full size, press Space to switch between the two selected treatments. Press Z to change zoom.</p>
 </main>
 <script>
 const variants = [
@@ -62,29 +66,34 @@ const variants = [
  ['02','Original tileset','original','Legacy atlas'],
  ['A','Remastered tileset','remaster','Brass & foliage'],
  ['B','Hand-drawn masonry','masonry','Stone & roots'],
- ['C','Ancient woven ruins','ruins','Stone & thread']
+ ['C','Ancient woven ruins','ruins','Stone & thread'],
+ ['B+C','Mended masonry','mended','Roots & repairs']
 ]
 const $=id=>document.getElementById(id)
 const q=new URLSearchParams(location.search)
-let z=q.has('close')?'close':'play', mode=q.has('duo')?'duo':'all'
+let z=q.has('close')?'close':'play', mode=q.has('duo')?'duo':q.has('original')?'all':'trio', guide=false
 if(q.has('print')) document.body.classList.add('print')
 for(const el of [$('a'),$('b')]) variants.forEach(([key,name],i)=>el.add(new Option(key+' / '+name,i)))
-$('a').value=3
-$('b').value=4
+$('a').value=5
+$('b').value=3
 function paint(){
   $('zoom').textContent=z==='close'?'2.5\u00d7 detail':'Gameplay zoom'
   for(const btn of document.querySelectorAll('[data-z]'))btn.setAttribute('aria-pressed',btn.dataset.z===z)
   for(const btn of document.querySelectorAll('[data-m]'))btn.setAttribute('aria-pressed',btn.dataset.m===mode)
-  $('choose').hidden=mode==='all'
-  const list=mode==='all'?variants:[$('a'),$('b')].slice(0,mode==='focus'?1:2).map(sel=>variants[sel.value])
+  $('choose').hidden=mode==='all'||mode==='trio'
+  const list=mode==='trio'?[variants[3],variants[5],variants[4]]:mode==='all'?variants.slice(0,5):[$('a'),$('b')].slice(0,mode==='focus'?1:2).map(sel=>variants[sel.value])
+  $('guide').hidden=!list.includes(variants[5])
+  $('guide').setAttribute('aria-pressed',guide)
   const gallery=$('gallery')
   gallery.className=mode
   gallery.replaceChildren()
   for(const [key,name,file,material] of list){
     const frame=document.createElement('figure')
     if(mode==='focus') frame.style.cssText='width:min(96vw,1920px);max-width:1920px'
-    const src=file+'-'+z+'.png'
-    frame.innerHTML='<figcaption><span class="n">'+key+'</span>'+name+'<small>'+material+'</small></figcaption><a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="'+name+' with AB and the Threadling"></a>'
+    const fitted=file==='mended'&&guide
+    if(file==='mended')frame.dataset.hybrid=''
+    const src=(fitted?'fit':file)+'-'+z+'.png'
+    frame.innerHTML='<figcaption><span class="n">'+key+'</span>'+name+'<small>'+(fitted?'Collision':material)+'</small></figcaption><a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="'+name+' with AB and the Threadling"></a>'
     gallery.append(frame)
   }
 }
@@ -92,9 +101,11 @@ for(const btn of document.querySelectorAll('[data-z]'))btn.onclick=()=>{z=btn.da
 for(const btn of document.querySelectorAll('[data-m]'))btn.onclick=()=>{mode=btn.dataset.m;paint()}
 $('a').onchange=$('b').onchange=paint
 $('swap').onclick=()=>{const first=$('a').value;$('a').value=$('b').value;$('b').value=first;paint()}
+$('guide').onclick=()=>{guide=!guide;paint()}
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT'||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.code==='Space'&&mode==='focus'){e.preventDefault();$('swap').click()}
+  if(e.code==='KeyG'&&!$('guide').hidden)$('guide').click()
   if(e.code==='KeyZ'){z=z==='play'?'close':'play';paint()}
 })
 paint()
