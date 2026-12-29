@@ -8,7 +8,7 @@ const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Il
 	"N  Graphite + Loomed", "O  Graphite + fitted blank", "P  Inset Loomed",
 	"Q  Leather stitching", "R  Strapped Loomed", "S  Live graphite",
 	"T  Carved", "U  Open joints", "V  Story ink",
-	"W  Illustrated ink", "X  Painterly cel", "Y  Inked storybook", "Z  Cycles C"]
+	"W  Illustrated ink", "X  Painterly cel", "Y  Inked storybook", "Z  Cycles C", "AA  Live wash"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
 	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite",
 	15: "ivory", 16: "porcelain", 17: "saddle", 18: "strap"}
@@ -60,6 +60,95 @@ var _cycles_origins: Array[Vector2] = []
 var _cycles_index := -1
 var _last_action := &""
 var _blend_left := 0.0
+
+
+const LIVE_WASH := 27
+var _wash_shader: Shader
+var _contact: ImageTexture
+var _contact_offsets: Dictionary
+var _study_cloth: ShaderMaterial
+var _study_mask: ShaderMaterial
+
+
+func compare_wash() -> void:
+	_paint = 1
+	select(INKED_STORYBOOK if mode == LIVE_WASH else LIVE_WASH)
+
+
+func _load_wash() -> bool:
+	if _wash_shader and _contact:
+		return true
+	var code := FileAccess.get_file_as_string(LAB + "live-wash.shader.txt")
+	var data := FileAccess.open(LAB + "live-wash.bin", FileAccess.READ)
+	if code.is_empty() or not data:
+		return false
+	var offsets = JSON.parse_string(data.get_line())
+	if not offsets is Dictionary:
+		return false
+	_contact_offsets = offsets
+	var values := data.get_buffer(data.get_length() - data.get_position())
+	if values.is_empty():
+		return false
+	var rows := ceili(values.size() / 512.)
+	values.resize(rows * 512)
+	_contact = ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_R8, values))
+	_wash_shader = Shader.new()
+	_wash_shader.code = code
+	return true
+
+
+func _apply_wash() -> void:
+	_study_cloth = _cut.material_override
+	_study_mask = _porcelain.material_override
+	for node in visual._viewport.find_children("*", "MeshInstance3D", true, false):
+		if not node.is_visible_in_tree() or not node.mesh or node.get_meta("outline_only", false):
+			continue
+		var name := String(node.name)
+		var layer := 1
+		if node == _cut:
+			layer = 0
+		elif node == _open:
+			name = "OpenDoll"
+		elif node == _porcelain:
+			name = "Porcelain"
+			layer = 5
+		elif node == visual._sword_mesh:
+			layer = 3
+		elif name == "Shield_Original_Front":
+			layer = 4
+		elif name.begins_with("Shield_"):
+			layer = 6
+		elif name.begins_with("Base_") or name.begins_with("Grapple_"):
+			layer = 2
+		elif not name.begins_with("Doll_Covered_"):
+			continue
+		for i in node.mesh.get_surface_count():
+			var source := node.get_active_material(i) as ShaderMaterial
+			if not source:
+				continue
+			var mat := ShaderMaterial.new()
+			mat.shader = _wash_shader
+			for key in ["albedo_tex", "tint", "use_tex"]:
+				mat.set_shader_parameter(key, source.get_shader_parameter(key))
+			mat.set_shader_parameter("layer", layer)
+			mat.set_shader_parameter("contact_map", _contact)
+			var id := "%s/%d/%d" % [name, node.mesh.surface_get_array_len(i), node.mesh.surface_get_array_index_len(i)]
+			var offset := int(_contact_offsets.get(id, -1))
+			if offset + node.mesh.surface_get_array_len(i) > _contact.get_width() * _contact.get_height():
+				offset = -1
+			mat.set_shader_parameter("contact_offset", offset)
+			var board := int(_contact_offsets.get(id + ":uv", -1))
+			var count: int = node.mesh.surface_get_array_len(i)
+			if board >= 0 and board + 2 * count <= _contact.get_width() * _contact.get_height():
+				mat.set_shader_parameter("board_offset", Vector2i(board, board + count))
+			if node == _porcelain:
+				mat.set_shader_parameter("paint", _designs[_paint])
+				node.material_override = mat
+			elif node == _cut:
+				mat.set_shader_parameter("fold_map", _folds)
+				node.material_override = mat
+			else:
+				node.set_surface_override_material(i, mat)
 
 
 func compare_cycles() -> void:
@@ -381,6 +470,11 @@ func _attach_live(rig: Skeleton3D, cloth: MeshInstance3D, shell: MeshInstance3D,
 
 
 func _hide_live() -> void:
+	if _study_cloth and is_instance_valid(_cut):
+		_cut.material_override = _study_cloth
+		_porcelain.material_override = _study_mask
+	_study_cloth = null
+	_study_mask = null
 	if _grip:
 		_grip.restore()
 	if is_instance_valid(_cut):
@@ -456,6 +550,11 @@ func select(index: int) -> void:
 	# Exported debug builds may omit the editor-only comparison files.
 	if not FileAccess.file_exists(LAB + "illustrated.shader.txt"):
 		next = 2 if mode == 0 else 0
+	if next == LIVE_WASH:
+		_paint = 1
+		if not _load_wash():
+			push_warning("Missing live wash materials. Showing Y.")
+			next = INKED_STORYBOOK
 	if next == CYCLES_C:
 		if _load_cycles():
 			_paint = 1
@@ -513,7 +612,9 @@ func select(index: int) -> void:
 	mode = next
 	if mode >= CARVED:
 		_style_study()
-	visual._display.set_instance_shader_parameter("review_pen", mode in [ILLUSTRATED_INK, INKED_STORYBOOK, CYCLES_C])
+	if mode == LIVE_WASH:
+		_apply_wash()
+	visual._display.set_instance_shader_parameter("review_pen", mode in [ILLUSTRATED_INK, INKED_STORYBOOK, CYCLES_C, LIVE_WASH])
 	_sheet = sheet
 	var mat := visual._display.material as ShaderMaterial
 	mat.set_shader_parameter("review_atlas", _sheet)

@@ -1,0 +1,192 @@
+shader_type spatial;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled, fog_disabled;
+
+// AA keeps the camera, Shuttle paint, geometric folds and rig of Y.
+// Local contact is attached to the vertices. The existing warm key casts
+// the moving shadows. Fill and reflected light follow the camera-space pose.
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool use_tex = true;
+uniform vec4 tint : source_color = vec4(1.);
+uniform int layer = 0;
+uniform sampler2D contact_map : filter_nearest, repeat_disable;
+uniform int contact_offset = -1;
+uniform sampler2D fold_map : filter_nearest, repeat_disable;
+uniform ivec2 board_offset = ivec2(-1);
+varying vec2 board;
+varying vec3 folds;
+varying float cavity;
+varying float shadow_weight;
+
+void vertex() {
+    folds = vec3(0.);
+    if (layer == 0) {
+        folds = texelFetch(fold_map, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rgb;
+    }
+    board = vec2(0.);
+    if (board_offset.x >= 0) {
+        ivec2 pos = board_offset + ivec2(VERTEX_ID);
+        board.x = texelFetch(contact_map,ivec2(pos.x%512,pos.x/512),0).r;
+        board.y = texelFetch(contact_map,ivec2(pos.y%512,pos.y/512),0).r;
+    }
+    int v = VERTEX_ID + contact_offset;
+    cavity = contact_offset < 0 ? 0. : texelFetch(contact_map, ivec2(v % 512, v / 512), 0).r;
+}
+
+float band(float a, float b) {
+    float w = clamp(fwidth(a)*.65, .022, .105);
+    return smoothstep(b-w,b+w,a);
+}
+
+float pigment_noise(vec2 p) {
+    vec3 q = fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
+    q += dot(q,q.yzx+19.19);
+    return fract((q.x+q.y)*q.z);
+}
+
+float stroke(vec2 p) {
+    vec2 a = floor(p);
+    vec2 t = fract(p);
+    t = t*t*(3.-2.*t);
+    float k = mix(mix(pigment_noise(a),pigment_noise(a+vec2(1,0)),t.x),
+                  mix(pigment_noise(a+vec2(0,1)),pigment_noise(a+vec2(1)),t.x),t.y);
+    return (k-.5)*(1.-smoothstep(.42,1.1,length(fwidth(p))));
+}
+
+float diffuse(vec3 n, vec3 l) {
+    return max(0., dot(n,normalize(l))*.86+.14);
+}
+
+void fragment() {
+    vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+    vec3 texel = tint.rgb;
+    if (use_tex) {
+        texel *= texture(albedo_tex, UV).rgb;
+    }
+    float l = dot(texel,vec3(.213,.715,.072));
+    vec3 base = texel;
+    float weave = 0.;
+    float enamel = 0.;
+    float metal = 0.;
+    float wood = 0.;
+    if (layer == 0) {
+        float y = 1.-UV2.y;
+        float x = fract(UV2.x)-.5;
+        float d = length(vec2(max(abs(x)-.20,0.),y-.17*x));
+        float stitch = 1.-band(d,.132);
+        if (y > -7.) {
+            float trim = band(COLOR.r,.45);
+            float linen = band(COLOR.r,.5);
+            float cloth = .046+.034*band(l,.074);
+            base = mix(cloth*vec3(1.13,1.14,1.06),vec3(.30,.136,.048),stitch);
+            base = mix(base,vec3(.02,.011,.01),trim);
+            base = mix(base,vec3(.55,.465,.365),linen);
+            weave = (1.-stitch)*(1.-trim);
+        } else if (y > -8.5) {
+            base = vec3(.24,.097,.039)*clamp(.95+1.2*l,.91,1.06);
+        } else {
+            base = y > -9.5 ? vec3(.029,.027,.033) : (y > -10.5 ? vec3(.28,.118,.04) : vec3(.011,.007,.009));
+        }
+    } else if (layer == 1) {
+        wood = smoothstep(.035,.155,l);
+        base = mix(vec3(.040,.019,.012),vec3(.725,.532,.282),wood);
+        base *= clamp(.86+.32*l,.86,1.1);
+    } else if (layer == 2) {
+        base = vec3(.196,.084,.043)*clamp(.53+3.25*l,.59,1.18);
+    } else if (layer == 3) {
+        metal = smoothstep(.24,.77,l);
+        base = mix(texel,vec3(.95,.946,.91),metal);
+    } else if (layer == 4) {
+        base *= 1.06;
+    } else if (layer == 5) {
+        if (UV.y > .05) {
+            base = texture(paint,UV).rgb + vec3(.026,.028,.036);
+            enamel = 1.;
+        } else {
+            base *= vec3(.58,.58,.61);
+        }
+    } else {
+        base = base*vec3(1.28,1.29,1.40)+vec3(.029,.025,.020);
+    }
+
+    // Model the four large sources from the Cycles study. The orthographic
+    // view-space position keeps the key stronger near the head than the feet.
+    vec3 k = vec3(-1.85,2.8,-4.65)-VERTEX;
+    vec3 f = vec3(2.30,.50,-5.40)-VERTEX;
+    vec3 r = vec3(1.22,1.70,-8.10)-VERTEX;
+    vec3 bounce = vec3(-.65,-2.50,-5.55)-VERTEX;
+    float key = diffuse(n,k)*15.5/max(dot(k,k),5.);
+    float fill = diffuse(n,f)*4.3/max(dot(f,f),4.);
+    float edge = diffuse(n,r)*4.1/max(dot(r,r),2.);
+    float floor_light = diffuse(n,bounce)*1.58/max(dot(bounce,bounce),2.);
+    vec3 light = vec3(.145,.141,.165) + vec3(1.,.96,.90)*key
+            + vec3(.77,.90,1.08)*fill + vec3(.75,.92,1.12)*edge
+            + vec3(1.,.76,.58)*floor_light;
+    float ao = clamp(cavity*1.1+.13*folds.r,0.,1.);
+    // Back boards sit nearly flush against the shield face.
+    // Their short rays see that panel even when the rim is fully lit.
+    if (layer == 6) { ao = min(.28, ao*.24); }
+    if (layer == 4) { ao *= .63; }
+    if (layer == 2) { ao *= .66; }
+    if (layer == 1) { ao = min(1., ao*1.17); }
+    if (layer == 0) { ao = min(1., ao*1.24); }
+    float visibility = (1.-.82*ao)*(1.-.66*ao);
+    light = light*mix(1.,1.18,weave);
+    vec3 rgb = base*light*visibility;
+    if (layer == 6) {
+        rgb = mix(rgb,base*(.45+.25*n.y),.55);
+    }
+    if (layer == 1) { rgb += vec3(.021,.021,.026)*wood*visibility; }
+    if (layer == 2) { rgb += vec3(.010,.005,.003)*visibility; }
+    float glint = max(0.,dot(n,normalize(normalize(k)+vec3(0.,0.,1.))));
+    rgb += (vec3(.047,.044,.043)*wood*pow(glint,10.) +
+            vec3(.33,.32,.30)*enamel*pow(glint,27.))*visibility;
+    rgb = mix(rgb,rgb*.76+vec3(.24,.27,.32),metal);
+
+    // Brush direction is locked to the UVs, with less line pressure on the blade.
+    vec2 uv = mat2(vec2(.82,.57),vec2(-.57,.82))*UV;
+    uv *= layer == 0 ? 1. : (layer == 1 ? .69 : .36);
+    float bristle = stroke(uv*vec2(39.,309.));
+    float marks = .92*bristle+.62*stroke(uv*vec2(113.,861.))+.35*stroke(uv*vec2(30.,125.));
+    float lum = max(dot(rgb,vec3(.213,.715,.072)),.0001);
+    float value = sqrt(lum);
+    float tone = value+marks*.037;
+    float wash = .026+.129*smoothstep(.08,.16,tone)+.115*smoothstep(.20,.29,tone)
+        +.14*smoothstep(.30,.39,tone)+.17*smoothstep(.43,.53,tone)
+        +.185*smoothstep(.58,.72,tone)+.23*smoothstep(.77,.95,tone);
+    float density = mix(value,wash,.46-.34*enamel);
+    rgb *= clamp(density*density/lum,.39,1.50);
+    rgb *= mix(vec3(.66,.75,.94),vec3(1.045,1.045,1.06),smoothstep(.14,.64,tone));
+    rgb *= 1.+marks*.31;
+    rgb += smoothstep(.27,.50,marks)*smoothstep(.29,.7,tone)*.084;
+    if (layer == 3) { rgb *= mix(vec3(.81,.88,.90),vec3(.94,.98,1.04),metal); }
+    // Keep the porcelain and doll pale against a cooler ink edge.
+    float rim = 1.-smoothstep(.05,.68,abs(n.z));
+    rgb += vec3(.049,.062,.09)*rim*rim*max(0.,n.x+.4*n.y)*visibility;
+    if (board_offset.x >= 0) {
+        vec2 p = board-.5;
+        float strap = smoothstep(.015,.20,length(vec2(max(abs(p.x+.05)-.19,0.),p.y+.06)));
+        float hatch = stroke(board*vec2(28.,142.))+.55*stroke(board*vec2(15.,60.));
+        float strip = abs(fract(p.x*11.15+.5)-.5);
+        vec3 plank = vec3(.060,.045,.038)*(.93-.45*p.y+.44*p.x);
+        plank *= (.41+.59*strap)*(1.+.62*hatch);
+        plank *= 1.-.67*smoothstep(.405,.49,strip);
+        rgb = mix(rgb,plank,.77);
+    }
+    float grazing = 1.-smoothstep(.09,.38,abs(n.z)-marks*.08);
+    float cut = smoothstep(.19,.72,length(fwidth(n)));
+    float crease = smoothstep(.47,.83,ao+.16*folds.g);
+    float pressure = clamp(.85-.22*n.y+.13*n.x+.2*bristle,.36,1.);
+    float line = max(max(grazing*.87,cut*.94)*pressure,crease*.77);
+    line *= 1.-.16*metal;
+    rgb = mix(rgb,vec3(.006,.003,.006),line);
+    shadow_weight = clamp(.68*key/(.22+key+fill+edge+floor_light),0.,.67)*(1.-.72*metal);
+    ALBEDO = rgb;
+}
+
+void light() {
+    // Only the warm key owns a shadow map in the character viewport.
+    if (LIGHT_COLOR.r > LIGHT_COLOR.b) {
+        DIFFUSE_LIGHT += vec3(1.-shadow_weight*(1.-ATTENUATION));
+    }
+}

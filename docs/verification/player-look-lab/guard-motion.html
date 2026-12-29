@@ -28,7 +28,7 @@ footer{border-top:1px solid #443a35;margin-top:22px;padding-top:14px}
 @media(max-width:650px){button{padding:9px 11px}.stage{margin:12px -12px}}
 </style>
 <main>
-<header><small>THREADBOUND &nbsp; / &nbsp; MOTION STUDY</small><a href="guard.html">Still comparison</a></header>
+<header><small>THREADBOUND &nbsp; / &nbsp; MOTION STUDY</small><nav><a id="other" href="?wash">Add AA live wash</a> &middot; <a href="guard.html">Still comparison</a></nav></header>
 <h1>Live Y and Cycles C</h1>
 <div class="switches">
 <nav id="scales" aria-label="Camera zoom">
@@ -64,6 +64,19 @@ footer{border-top:1px solid #443a35;margin-top:22px;padding-top:14px}
 </main>
 <script>
 const $ = id => document.getElementById(id)
+if (new URLSearchParams(location.search).has('wash')) {
+  document.title = 'Threadbound | Y, AA and Cycles C'
+  document.querySelector('h1').textContent = 'Live Y, live AA and Blender C'
+  $('other').href = 'guard-motion.html'
+  $('other').textContent = 'Compare Y and C only'
+  $('game').style.maxWidth = '1080px'
+  document.querySelector('main').style.maxWidth = '2964px'
+  for (const el of document.querySelectorAll('video,footer a[href$=".mp4"]')) {
+    const attr = el.tagName === 'VIDEO' ? 'src' : 'href'
+    el.setAttribute(attr, el.getAttribute(attr).replace('guard-motion-', 'wash-'))
+    if (el.tagName === 'VIDEO') el.setAttribute('aria-label', el.getAttribute('aria-label').replace('live Y', 'live Y, live AA'))
+  }
+}
 const ranges = [[0,204],[0,72],[96,130],[140,204]]
 let vid = $('close'), limits = ranges[0], frame = 0, rate = 1
 function mark(group,button){

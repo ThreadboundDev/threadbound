@@ -1,5 +1,34 @@
 # Demo 2.0 player motion study
 
+## Live wash and Cycles C
+
+[Loop all three](guard-motion.html?wash) | [Gameplay video](wash-play.mp4) | [3.15x video](wash-close.mp4) | [Run still](wash-play.png) | [Idle still](wash-close.png)
+
+In the integrated Godot 4.8 editor, start New Journey with starter gear. **Ctrl + [** switches between AA (live wash) and Y (inked storybook). **Ctrl + ]** switches to Z (Blender Cycles C) and back to Y. Both shortcuts select Shuttle. AA is an optional live study. The original default, Y, enemy art and Cycles assets are unchanged.
+
+AA uses the same rig, glove pose, cloth, mask, weapon ink and camera as Y. Four approximate lights, the existing key shadow, soft color bands and brush marks run in the spatial shader. Blender estimates persistent contact shading from 24 rays per vertex at three poses. The 172,500-byte lookup also gives the shield planks coordinates for grain and the shadow beneath the straps. Rebuild it if the mesh or vertex ordering changes. The lighting assumes this review camera. Moving contacts, particularly where the hand crosses the shield, still differ from Cycles. AA does not sample animation frames.
+
+The columns use the original Y capture, a fresh AA capture and the original full-resolution Blender C sequence played back in Godot. C in the videos covers the entire sequence. Playable Z uses the smaller preview pack and falls back to Y for some moves. Both videos show 204 frames at 60 Hz followed by the same frames at half speed. This is a fixed-step capture, not a performance benchmark.
+
+The action, phase, right hand, position and facing logs matched at both zooms. Summing absolute RGB channel differences over the same lossless crops against C gave 37.71% less error than Y at gameplay zoom and 37.75% less at 3.15x. This measures color agreement only. The shortcut test passed Y to AA to Z to AA to Y. Returning to Y reproduced all pose logs with at most eight changed pixels per 1120 by 840 frame. Verbose shutdown logs identified outstanding audio playback resources after capture.
+
+### Reproduce the three-way comparison
+
+Start with the completed guard motion study below, keeping its original `$game` and `$env:GUARD_REVIEW_DIR`. The Blender step reads its saved poses. Use a separate disposable profile for the new captures.
+
+```powershell
+$motion = $env:GUARD_REVIEW_DIR
+blender -b --factory-startup --python-exit-code 1 --python tools/art/bake_live_wash.py
+$env:GUARD_REVIEW_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+$env:APPDATA = $env:GUARD_REVIEW_DIR
+$env:LOCALAPPDATA = $env:GUARD_REVIEW_DIR
+godot @game --wash --close
+godot @game --wash
+godot @game --return-y --close
+godot @game --test-wash
+python tools/art/package_live_wash.py $env:GUARD_REVIEW_DIR $motion
+```
+
 ## Same illustrated treatment, live and exported
 
 [Switch comparisons in place](proof.html) | [Gameplay video](proof-play.mp4) | [Close-up video](proof-close.mp4) | [Lossless run](proof-close-run.png)

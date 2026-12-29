@@ -54,15 +54,43 @@ func _run():
 		visual._animation_player.pause()
 	ui.canvas_layer.hide()
 	run.hud.hide()
-	review.select(review.INKED_STORYBOOK)
-	review.cycle_mask()
+	var wash := "--wash" in OS.get_cmdline_user_args()
+	if wash or "--return-y" in OS.get_cmdline_user_args():
+		var key := InputEventKey.new()
+		key.keycode = KEY_BRACKETLEFT
+		key.ctrl_pressed = true
+		key.pressed = true
+		ui._unhandled_input(key)
+		if review.mode != review.LIVE_WASH or review._cut.material_override.shader != review._wash_shader:
+			push_error("Ctrl+[ did not activate live wash.")
+			quit(13)
+			return
+		if not wash:
+			ui._unhandled_input(key)
+	else:
+		review.select(review.INKED_STORYBOOK)
+		review.cycle_mask()
 	await _frames(15)
-	if review.mode != review.INKED_STORYBOOK or visual._current_action != &"idle_4":
-		push_error("Expected live Y and idle_4.")
+	if review.mode != (review.LIVE_WASH if wash else review.INKED_STORYBOOK) or visual._current_action != &"idle_4":
+		push_error("Expected selected live look and idle_4.")
 		quit(3)
 		return
 	print("GUARD ", review.caption(), " ", visual.get_current_action_position(), " ", visual._camera.size)
-	if test:
+	if "--test-wash" in OS.get_cmdline_user_args():
+		for target in [review.LIVE_WASH, review.CYCLES_C, review.LIVE_WASH, review.INKED_STORYBOOK]:
+			var shortcut := InputEventKey.new()
+			shortcut.keycode = KEY_BRACKETRIGHT if target == review.CYCLES_C else KEY_BRACKETLEFT
+			shortcut.ctrl_pressed = true
+			shortcut.pressed = true
+			ui._unhandled_input(shortcut)
+			await _frames(8)
+			if review.mode != target or not _valid_wash_switch(target):
+				push_error("Shading switch failed at " + review.caption())
+				quit(14)
+				return
+			print("SWITCH ", review.caption())
+		print("WASH PASS")
+	elif test:
 		if not await _check_cycles(ui, player):
 			push_error("Cycles replay checks failed")
 			quit(8)
@@ -88,6 +116,16 @@ func _toggle_cycles():
 	var release = key.duplicate()
 	release.pressed = false
 	Input.parse_input_event(release)
+
+
+func _valid_wash_switch(target):
+	var wash = target == review.LIVE_WASH
+	for mesh in [review._cut, review._porcelain]:
+		if (mesh.material_override.shader == review._wash_shader) != wash:
+			return false
+	if target == review.CYCLES_C:
+		return review._cycles_frames.size() == review.CYCLES_COUNT
+	return review._cycles_frames.is_empty() and visual._viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
 
 
 func _check_cycles(ui, player):
@@ -333,6 +371,11 @@ func _motion(ui, player):
 	var label = "poses" if capture else ("cycles" if baked else "live") + ("-close" if close else "-play")
 	if replay_y or small_y:
 		label = ("y75" if small_y else "png") + ("-close" if close else "-play")
+	if "--wash" in args:
+		if capture or baked or export_y:
+			quit(12)
+			return
+		label = "wash-close" if close else "wash-play"
 	var exports = folder.path_join("y-frames")
 	if export_y:
 		DirAccess.make_dir_recursive_absolute(exports)
