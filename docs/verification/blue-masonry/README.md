@@ -1,0 +1,57 @@
+# Blue Wing - Mended masonry
+
+Run [Play Blue.cmd](Play%20Blue.cmd) in the integrated 4.8 checkout on Windows. It targets the adjacent Godot48Evaluation Mono install. The launcher starts New Journey under a new temporary profile, skips the tutorial, and places live AB on the high bridge inside the actual Demo 2.0 Blue Wing. The window title shows the active style and stop. The launcher disables the feedback overlay. The ordinary game retains its art, progression and feedback controls.
+
+| Control | Purpose |
+| --- | --- |
+| F5 | Alternate between the B+C kit and the original painting. Both have solid platforms. Move clear if swapping would embed the player. |
+| Page Down | Move between the high bridge, eastern arches, lower button, blossom approach and middle shelf. |
+| Mouse wheel | Zoom. Backslash restores gameplay zoom. |
+| P | Toggle new enemy spawns. Existing enemies remain. |
+| R | Retry the trial at the selected stop. |
+
+[High bridge](review/bridge.png) / [Original painting](review/original.png) / [Bridge detail](review/detail.png) / [Eastern wall](review/east.png) / [Roamer](review/roamer.png)
+
+## Construction
+
+The [trial script](../../../tools/environment/blue_masonry_trial.gd) uses the painted chunks' alpha for the walls. A continuous rock texture uses world coordinates. The brass trim follows the Blue branch of RoomContour1. The 13 authored ledges supply each platform's end points and walkable height. Small and medium islands have their own plates. Long spans join sections from a common atlas. All walking caps use 0.60 world units per source pixel vertically, roughly two source pixels per display pixel at 0.83 gameplay zoom. Horizontal fits vary slightly with span. The 2.5x view exceeds source density. Mipmaps reduce flicker as the camera pulls back.
+
+Only four of the thirteen ledges use visible repairs. Three ceiling accents hang from silk. These, fern tips and suspended pebbles are decoration. The structural stone is solid. B+C bottoms use measured samples from the kit. Switching to the painting restores its own fitted solid shapes. The kit uses individual hand-placed accents. The wall selection and bridge cuts are specific to this revision of Blue. Recheck placements after layout changes. This editor-side trial loads review files from disk and is outside normal export builds.
+
+## Collision and verification
+
+The shared [layout](../../../Src/Environment/World/painted_chamber_layout.tscn) preserves all 82 top spans. Bottoms were traced at 4 world-unit horizontal intervals from the first continuous painted alpha run above threshold 100, median filtered and simplified to an 8-unit vertical tolerance. Small visual irregularities can extend outside the collider. A scan of free capsule centers on 4-unit rows found one connected region in each of three room contours before and after adding the solids. This measures clearance only. The full timed route and all wing traversals still need a real playthrough.
+
+- [Solid ledge test](../../../tools/environment/verify_solid_ledges.gd) ran 492 player-capsule sweeps in Godot 4.8 with zero failures. Each platform received a top, two side and three underside probes.
+- The existing painted demo verifier passed 130 checks. The headless engine also logged a shader compiler diagnostic in the player viewport and resource cleanup warnings.
+- Run `Play Blue.cmd --capture` from a console for automated testing with a temporary profile. It prints the capture directory. Inspect trial.log there. The test uses direct placement to check button clearances and individual stops. Enemies pause during the stills and resume for the roaming check.
+
+- The Windows launcher completed a Godot 4.8 Vulkan capture with live AB. After two physics frames for scene synchronization, all 39 underside rays hit. All five review stops grounded the player in Blue. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly.
+
+## Atlas sources
+
+Built-in ImageGen generated the kit. The final prompts are reproduced below. See the [B+C study](../chamber-terrain/README.md) for the source composition.
+
+### [bridges.png](art/bridges.png)
+
+References were Mended masonry and woven ruins.
+
+Paint a 16:9 wide production 2D game modular platform sprite atlas. Reference 1 is the exact graphic ink style to match, 2 is the occasional hanging silk and thread direction. THREE DISCONNECTED HORIZONTAL LEDGE SPRITES stacked like three shelves, each occupying 92% of the canvas width, transparent background and clear space around every sprite. Flat side elevation. Each ledge has the EXACT SAME SCALE: very thin uninterrupted perfectly level ivory stone walking cap with a crisp ink black outline across the whole length, 6 square aged brass fasteners at intervals including little brass corner caps at both ends, walking cap height 3% of the canvas height. Below the cap thick rough angular near-black broken slate stones with pale edge highlights, illustrated cel shaded graphic dark brush strokes. Overall each shelf about 6:1 width to height. Top shelf: intact, quiet, irregular rocky lower edge with tufts of dusty muted sage and moss on underside only and one small gothic recessed pointed stone arch, no stitches. Middle shelf: the hanging by a thread bridge. One broken gap under the continuous straight ivory capstone in the middle, visible transparent space between sections of dark masonry, a single pair of clearly visible gold silk X stitches across the fracture through brass eyelets, short loop of thin draping gold silk holding a small detached rock in the gap. No hanging weapon or spindle. Bottom shelf: more gothic dark slate, two shallow arched corbels, tiny muted dusty sage fern under the edge, no thread. Colors dark neutral graphite stone, bronze, olive grey. Restrain the greens. No visible top planes, no isometric view, no text or borders. Do not include the left cliff from the reference. Only the three floating shelves on transparent alpha with even gaps. Make every detail crisp for close zoom.
+
+### [rock.png](art/rock.png)
+
+References were Bridges and mended masonry.
+
+Design a seamless tileable square high-resolution texture for the game's foreground cliff interiors. Use the dark slate in the underside of the first reference bridge and the left wall of the second. Fill the entire square to ALL edges with a continuous mass of closely fitted DARK charcoal graphite slate, irregular large chiseled broken stones. Exactly flat vertical side elevation with a subtle diagonal stacked slant. Individual layered slabs should each be about 15-23% of the image width. Inked fantasy graphic novel illustration with varied very dark ink linework, hand brushed dry hatching, dramatic cel shaded shapes, deep near-black crevices, quiet and dark slightly cool graphite highlights on a few upper lips, barely visible desaturated dark moss in a few gaps. Deep low contrast, darker than the reference. This is an uninterrupted seamless repeat texture for the base rock, no outer border, no platform edges, no trim, no gold or metal, no hero objects, no arches, no voids, no text, no floating sprite, no white highlights, no background. One completely opaque square seamless continuous repeating texture.
+
+### [details.png](art/details.png)
+
+References were Bridges and mended masonry.
+
+Create a 16:9 transparent game decal sheet of FIVE isolated hand inked small props to be placed on the dark slate walls in a 2D platform game. EXACT graphic novel fantasy style of reference images, same scale for every stone and leaf, strong varied dark ink, beautiful cel-shading. REFERENCE 1 for style and scale, reference 2 for eyelets and wall arch. No platforms, no backing slabs, no UI, lettering, or scene. Keep AIR between every item with transparent alpha holes and space around all objects, dark outlines. Arrange FIVE items in two rows. Upper row: LEFT a weathered tall recessed blind stone pointed cathedral window with two narrow pillars, recessed black stone interior, with dusty desaturated sage ferns and a few tiny ivory flowers growing around outer stone trim. MIDDLE an entirely separate isolated ragged vertical BLACK CRACK like a lightning bolt going through a wall, mended with three chunky gold stitches through small brass eyelets bridging the crack. Only the dark crack and brass threads with transparent background. RIGHT a small clump of muted olive-grey fern leaves, twisting dark root and tiny pale flowers. Bottom row: LEFT a luxuriant hanging spray of long desaturated dark sage vines with small leaves and roots hanging down from a mossy rock crevice. RIGHT a very fine decorative gold thread garland sagging loosely between 2 small brass eyelets, holding up three broken fragments of black slate dangling on gold string in midair, like tiny ancient floating ruins suspended on silk. Transparent background, detailed and clean. Absolutely separate five decorative game sprites.
+
+### [islands.png](art/islands.png)
+
+References were Bridges and details.
+
+Create a 16:9 landscape high resolution transparent PNG sprite atlas of EXACTLY EIGHT isolated floating rock platforms for the same 2D side scrolling illustrated game, drawn at exact same scale as reference 1, same chiseled detail, same capstone colors, same brass edge caps and crisp outlines as reference 1. Reference 2 for additional vegetation style only. Layout THREE ROWS with generous transparent gutters. All ledges have perfectly flat horizontal walkable pale ivory stone tops that are about 36 pixels thick with aged brass square riveted blocks at each end. Keep that thickness consistent across the sheet. STRICT side elevation without top planes. Top row and middle row EACH contain THREE separate SHORT stubby 3:1 islands of width 27% and height 15% of the sheet, i.e. six short islands total. Each has irregular chiseled layered dark slate underside with a gently pointed bottom, dark ink, slight visual variations such as a few dusty muted sage ivy leaves on some of these rock clusters, two little pale daisies on another, tiny bronze eyelet repair on just ONE. Very little foliage. Bottom row contains TWO medium 5:1 broad islands each spanning 43% of the atlas width and 17% of sheet height. First has a small inset stone pointed gothic arch at center with muted fern beside it, second has a nice asymmetric chunky stone bottom and a single golden X stitch across a crack. Clear transparent air on all sides, no touching, no other props, no labels, no background. Exactly 3 then 3 then 2 platforms arranged in rows, straight level walking surfaces. Premium detailed ink and brush shading, indigo charcoal and stone with antiqued gold.
