@@ -2,9 +2,13 @@
 
 Choose [Start at Gate.cmd](Start%20at%20Gate.cmd) for a run from the entrance or [Play Blue.cmd](Play%20Blue.cmd) for the upper bridge. Both share the same 4.8 trial and create a fresh disposable profile. F5 restores the original painting, including its narrower ascent.
 
-[Gate](review/gate.png) / [Blue garden](review/garden.png) / [Boot contact](review/garden-detail.png) / [Threadling](review/garden-live.png) / [East](review/east-garden.png) / [Basin](review/basin.png)
+[Approach](review/approach.jpg) / [Open arch](review/through.jpg) / [Blue garden](review/garden.png) / [Boot contact](review/garden-detail.png) / [Threadling](review/garden-live.png) / [East](review/east-garden.png) / [Basin](review/basin.png)
 
 The garden uses a blue mountain backdrop, distant silhouettes on ruined pillars, cobalt bonsai, pale cherry blossoms, windblown petals and wisteria. The three porcelain knots set in slate mark the button pockets. Background plants sit behind the player. Shorter foreground tufts bend as the boots pass. Neither layer has a collider. See [garden assets and prompts](garden-art.md).
+
+## Walking through the gate
+
+Start at Gate opens on the hub side. Walk right and use Interact twice, first to read and then to open. The existing door animation plays before the blocker releases. Continue right under the arch. The near pillar and door leaf fade locally around the character as they pass. Walk back before the drop to try the reverse direction. F5 comparison is available outside the opening animation. The arch and timing changes are confined to the garden trial.
 
 ## Controls
 
@@ -13,7 +17,7 @@ Run [Play Blue.cmd](Play%20Blue.cmd) in the integrated 4.8 checkout on Windows. 
 | Control | Purpose |
 | --- | --- |
 | F5 | Alternate between the B+C kit and the original painting. Both have solid platforms. Move clear if swapping would embed the player. |
-| Page Down | Cycle through the bridge, eastern arches, basin shelf, blossom approach, gate, east button, basin floor and middle shelf. |
+| Page Down | Cycle through the bridge, eastern arches, basin shelf, blossom approach, gate, east button, basin floor, hub approach and middle shelf. |
 | Mouse wheel | Zoom. Backslash restores gameplay zoom. |
 | P | Toggle new enemy spawns. Existing enemies remain. |
 | R | Retry the trial at the selected stop. |
@@ -34,7 +38,7 @@ The shared [layout](../../../Src/Environment/World/painted_chamber_layout.tscn) 
 - The existing painted demo verifier passed 130 checks. The headless engine also logged a shader compiler diagnostic in the player viewport and resource cleanup warnings.
 - Run `Play Blue.cmd --capture` from a console for automated testing with a temporary profile. It prints the capture directory. Inspect trial.log there. The test uses direct placement to check button clearances and individual stops. Enemies pause during the stills and resume for the roaming check.
 
-- The Windows launcher completed a Godot 4.8 Vulkan capture with live AB. After two physics frames for scene synchronization, all 39 underside rays hit. All eight review stops grounded the player in Blue. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly.
+- The Windows launcher completed a Godot 4.8 Vulkan capture with live AB. After two physics frames for scene synchronization, all 39 underside rays hit. Eight stops grounded the player in Blue and the ninth in the hub. From that ninth stop the test walked into the blocker, used both prompts, verified collision during the charge, crossed in both directions and checked player depth restoration. Reloading the scene restored both open leaves and cleared the blocker. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly.
 
 ## Atlas sources
 

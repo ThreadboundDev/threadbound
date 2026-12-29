@@ -4,7 +4,7 @@ const DEMO := "res://Src/Environment/World/Chamber Of The First Weave - Demo 2.0
 const ART := "res://docs/verification/blue-masonry/art/"
 const STOPS := [Vector2(4050,-2350), Vector2(4240,-3620), Vector2(6810,-1060),
 	Vector2(4740,-545), Vector2(3440,-555), Vector2(2770,-625),
-	Vector2(7130,-300), Vector2(4590,-42)]
+	Vector2(7130,-300), Vector2(4590,-42), Vector2(1780,-802)]
 const SPANS := {
 	# Atlas row and native horizontal cuts. Preserve stone density and cap both ends.
 	8: [1, [55,1335], [1016,1620]],
@@ -45,7 +45,7 @@ var original := {}
 var replacement := {}
 var active := true
 var retried := false
-var stop := 5 if "--gate" in OS.get_cmdline_user_args() else 1
+var stop := 8 if "--gate" in OS.get_cmdline_user_args() else 1
 var folder := OS.get_environment("BLUE_TRIAL_DIR").replace("\\","/").trim_suffix("/")
 var automated := "--capture" in OS.get_cmdline_user_args()
 var armed := false
@@ -126,7 +126,7 @@ func _process(_dt):
 	if armed and not automated and not paused and is_instance_valid(kit):
 		var toggle := Input.is_key_pressed(KEY_F5)
 		var next := Input.is_key_pressed(KEY_PAGEDOWN)
-		if toggle and not last_toggle:
+		if toggle and not last_toggle and not current_scene.get_node(GATE_PATH)._is_opening:
 			active = not active
 			_show_style()
 			# A different underside could engulf a jumping player.
@@ -157,6 +157,7 @@ func _title():
 
 func _show_style():
 	kit.visible = active
+	_gate_style()
 	for name in ["BlueUpperLongLedge","BlueMiddleLongLedge"]:
 		layout.get_node(name).visible = not active
 	for part in painted.get_children():
@@ -217,6 +218,7 @@ void fragment() {
 	_wall()
 	_dress()
 	_garden()
+	_arch()
 
 
 func _shelf(ledge, id: int, at: Vector2, width: float):
@@ -471,6 +473,7 @@ func _breeze():
 	var player = current_scene.get_node_or_null("Player") if current_scene else null
 	if not player:
 		return
+	gate_cutaway.set_shader_parameter("hero", player.global_position)
 	var feet: Vector2 = player.global_position + Vector2(0,69)
 	var speed := clampf(player.velocity.x / 410., -1., 1.)
 	var t := Time.get_ticks_msec() * .0016
@@ -620,11 +623,126 @@ func _petals():
 	_drift(Vector2(4950,-4010),Color(1,.76,.75,.88))
 
 
+# Trial-only entrance. Keep the authored animation, prompts, and save flag.
+# The near jamb stays in front of the player on the way out. The rear jamb
+# and left leaf are behind the player, including on the return trip.
+const GATE_PATH := "WorldArt/Rooms/BlueWing/Doors/BlueWingDoor"
+const OPEN_SCALE := .81
+var gate_cutaway: ShaderMaterial
+var door_material: Material
+
+
+func _arch():
+	var gate = current_scene.get_node(GATE_PATH)
+	var arch = _texture("arch")
+	var origin: Vector2 = layout.to_local(gate.global_position)
+	var size := Vector2(.565,.56)
+	var crown := origin + Vector2(-600*size.x,352 - 1303*size.y)
+	# Fill the gap between the pointed outer arch and the round inner door
+	# with recessed slate, following the stone rings on both sides.
+	var inset := Polygon2D.new()
+	inset.position = origin + Vector2(0,352)
+	inset.polygon = PackedVector2Array([Vector2(-239,-346),Vector2(-192,-486),
+		Vector2(-113,-562),Vector2(0,-634),Vector2(113,-562),Vector2(192,-486),
+		Vector2(239,-346),Vector2(152,-335),Vector2(121,-404),Vector2(85,-451),
+		Vector2(41,-479),Vector2(0,-493),Vector2(-41,-479),Vector2(-85,-451),
+		Vector2(-121,-404),Vector2(-152,-335)])
+	inset.texture = stone
+	inset.texture_scale = Vector2(2.,2.)
+	inset.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	inset.modulate = Color(.63,.74,.96)
+	inset.z_index = -11
+	kit.add_child(inset)
+	# The keystone bridges the break in the upper brass rim.
+	_sprite(arch,Rect2(0,0,1199,410),crown,size,4)
+	_sprite(arch,Rect2(0,410,600,902),crown + Vector2(0,410)*size,size,-10)
+	var jamb := _sprite(arch,Rect2(600,410,599,902),crown + Vector2(600,410)*size,size,1)
+	# Leave a translucent edge over the player. The rest of the column stays
+	# opaque, even with a roamer in contact or while retreating.
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+uniform vec2 hero = vec2(-99999.);
+varying vec2 world;
+void vertex(){
+	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
+}
+void fragment(){
+	float radius = length((world-hero) / vec2(112.,143.));
+	COLOR.a *= mix(.22,1.,smoothstep(.52,1.15,radius));
+}
+"""
+	gate_cutaway = ShaderMaterial.new()
+	gate_cutaway.shader = shader
+	jamb.material = gate_cutaway
+	door_material = gate.opened_high_sprite.material
+	var anim: AnimatedSprite2D = gate.door_sprite
+	anim.animation_changed.connect(_gate_passage.bind(gate, false))
+	anim.animation_finished.connect(_gate_passage.bind(gate, true))
+
+
+func _gate_passage(gate, clear: bool):
+	# DemoDoor normally releases the blocker immediately. Keep the existing
+	# shape in place through the charge-up, until the two leaves separate.
+	if not active or gate.closed:
+		return
+	gate.blocker_shape.set_deferred("disabled", clear)
+
+
+func _gate_style():
+	var gate = current_scene.get_node(GATE_PATH)
+	gate.get_node("GateWall").visible = not active
+	gate.get_node("GateFooting").visible = not active
+	gate.show_opened_leaves = active
+	gate.opened_high_sprite.material = gate_cutaway if active else door_material
+	var anim: AnimatedSprite2D = gate.door_sprite
+	anim.scale = Vector2.ONE * (OPEN_SCALE if active else .98)
+	anim.position.y = 352 * (1. - OPEN_SCALE) if active else 0.
+	# Each open texture is a 335 x 735 crop from the final 1024px frame.
+	for wing in [gate.opened_low_sprite, gate.opened_high_sprite]:
+		var near: bool = wing == gate.opened_high_sprite
+		wing.scale = Vector2.ONE * OPEN_SCALE
+		wing.position = anim.position + Vector2(167.5 if near else -167.5,2.5)*OPEN_SCALE
+		wing.z_index = 13 if near else 2
+	if not gate.closed and not gate._is_opening:
+		gate._set_opened_split_visible(active)
+
+
 func _snap(key):
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var frame := root.get_texture().get_image()
 	assert(frame.save_png(folder.path_join(key+".png")) == OK)
+
+
+func _test_gate(player) -> bool:
+	# The last review stop is on the hub side. Walk into the existing blocker,
+	# use the normal two prompts, then cross back before the drop.
+	var gate = current_scene.get_node(GATE_PATH)
+	var normal_z: int = player.z_index
+	Input.action_press("move_right")
+	await _frames(93)
+	var blocked: bool = gate.closed and not gate.blocker_shape.disabled and absf(player.global_position.x - gate.global_position.x + 46) < 5
+	for i in 2:
+		Input.action_press("interact")
+		await _frames(3)
+		Input.action_release("interact")
+		await _frames(12)
+	await _frames(80)
+	var charging: bool = gate._is_opening and not gate.blocker_shape.disabled and player.global_position.x < gate.global_position.x
+	for i in 145:
+		await physics_frame
+		if player.global_position.x >= gate.global_position.x + 306:
+			break
+	Input.action_release("move_right")
+	print("ARCH crossing x=",player.global_position.x," open=",not gate.closed," clear=",gate.blocker_shape.disabled)
+	var through: bool = gate.blocker_shape.disabled and gate.opened_low_sprite.visible and gate.opened_high_sprite.visible and player.global_position.x > gate.global_position.x + 265
+	Input.action_press("move_left")
+	await _frames(98)
+	Input.action_release("move_left")
+	var back: bool = player.global_position.x < gate.global_position.x - 315 and player.z_index == normal_z
+	print("ARCH blocked=",blocked," charge=",charging," through=",through," back=",back)
+	return blocked and charging and through and back
 
 
 func _test(scene, run, ui):
@@ -633,6 +751,8 @@ func _test(scene, run, ui):
 	if retried:
 		await _frames(48)
 		var ok: bool = player.is_on_floor() and run._room == run.Room.BLUE and original.size() == 13
+		var gate = scene.get_node(GATE_PATH)
+		ok = ok and not gate.closed and gate.blocker_shape.disabled and gate.opened_high_sprite.visible and gate.opened_low_sprite.visible
 		print("BLUE RETRY ",ok)
 		quit(0 if ok else 1)
 		return
@@ -657,7 +777,8 @@ func _test(scene, run, ui):
 		stop = i
 		_go()
 		await _frames(70)
-		if not player.is_on_floor() or run._room != run.Room.BLUE or player.global_position.distance_to(STOPS[i]) > 80:
+		var room = run.Room.CHAMBER if i == 8 else run.Room.BLUE
+		if not player.is_on_floor() or run._room != room or player.global_position.distance_to(STOPS[i]) > 80:
 			failed = true
 		print("STOP ",i," at ",player.global_position," floor=",player.is_on_floor()," room=",run._room)
 		paused = true
@@ -676,6 +797,8 @@ func _test(scene, run, ui):
 			active = true
 			_show_style()
 		paused = false
+	if not await _test_gate(player):
+		failed = true
 	# Exercise live movement across the stitched bridge and bump the lower shelf.
 	stop = 1
 	_go()
