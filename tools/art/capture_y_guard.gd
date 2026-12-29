@@ -55,7 +55,21 @@ func _run():
 	ui.canvas_layer.hide()
 	run.hud.hide()
 	var wash := "--wash" in OS.get_cmdline_user_args()
-	if wash or "--return-y" in OS.get_cmdline_user_args():
+	var deep := "--deep" in OS.get_cmdline_user_args()
+	if deep or "--return-aa" in OS.get_cmdline_user_args():
+		var key := InputEventKey.new()
+		key.keycode = KEY_APOSTROPHE
+		key.ctrl_pressed = true
+		key.pressed = true
+		ui._unhandled_input(key)
+		if review.mode != review.DEEP_INK or not _valid_wash_switch(review.DEEP_INK):
+			push_error("Deep ink shortcut failed.")
+			quit(15)
+			return
+		if not deep:
+			ui._unhandled_input(key)
+			wash = true
+	elif wash or "--return-y" in OS.get_cmdline_user_args():
 		var key := InputEventKey.new()
 		key.keycode = KEY_BRACKETLEFT
 		key.ctrl_pressed = true
@@ -71,15 +85,19 @@ func _run():
 		review.select(review.INKED_STORYBOOK)
 		review.cycle_mask()
 	await _frames(15)
-	if review.mode != (review.LIVE_WASH if wash else review.INKED_STORYBOOK) or visual._current_action != &"idle_4":
+	var expected = review.LIVE_WASH if wash else review.INKED_STORYBOOK
+	if review.mode != (review.DEEP_INK if deep else expected) or visual._current_action != &"idle_4":
 		push_error("Expected selected live look and idle_4.")
 		quit(3)
 		return
 	print("GUARD ", review.caption(), " ", visual.get_current_action_position(), " ", visual._camera.size)
 	if "--test-wash" in OS.get_cmdline_user_args():
-		for target in [review.LIVE_WASH, review.CYCLES_C, review.LIVE_WASH, review.INKED_STORYBOOK]:
+		for target in [review.LIVE_WASH, review.CYCLES_C, review.LIVE_WASH, review.INKED_STORYBOOK,
+				review.DEEP_INK, review.CYCLES_C, review.DEEP_INK, review.LIVE_WASH]:
 			var shortcut := InputEventKey.new()
 			shortcut.keycode = KEY_BRACKETRIGHT if target == review.CYCLES_C else KEY_BRACKETLEFT
+			if target == review.DEEP_INK or review.mode == review.DEEP_INK and target == review.LIVE_WASH:
+				shortcut.keycode = KEY_APOSTROPHE
 			shortcut.ctrl_pressed = true
 			shortcut.pressed = true
 			ui._unhandled_input(shortcut)
@@ -122,6 +140,10 @@ func _valid_wash_switch(target):
 	var wash = target == review.LIVE_WASH
 	for mesh in [review._cut, review._porcelain]:
 		if (mesh.material_override.shader == review._wash_shader) != wash:
+			return false
+		if (mesh.material_override.shader == review._deep_shader) != (target == review.DEEP_INK):
+			return false
+		if (mesh.material_override.next_pass != null) != (target == review.DEEP_INK):
 			return false
 	if target == review.CYCLES_C:
 		return review._cycles_frames.size() == review.CYCLES_COUNT
@@ -371,11 +393,11 @@ func _motion(ui, player):
 	var label = "poses" if capture else ("cycles" if baked else "live") + ("-close" if close else "-play")
 	if replay_y or small_y:
 		label = ("y75" if small_y else "png") + ("-close" if close else "-play")
-	if "--wash" in args:
+	if "--wash" in args or "--deep" in args or "--return-aa" in args:
 		if capture or baked or export_y:
 			quit(12)
 			return
-		label = "wash-close" if close else "wash-play"
+		label = ("deep" if "--deep" in args else "wash") + ("-close" if close else "-play")
 	var exports = folder.path_join("y-frames")
 	if export_y:
 		DirAccess.make_dir_recursive_absolute(exports)

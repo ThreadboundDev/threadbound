@@ -52,7 +52,7 @@ func _ready():
 	look_button.offset_bottom = 44.0
 	look_button.focus_mode = Control.FOCUS_NONE
 	look_button.visible = false
-	look_button.tooltip_text = "Ctrl + [ compares AA (live wash) and Y. Ctrl + ] compares Z (Cycles C) and Y. Click or ] for next, [ for previous. Shift + [ compares current cel and live graphite. Shift + ] changes masks on T through Y and AA. Right-click or apostrophe for outline. (live) means this move uses the live rig."
+	look_button.tooltip_text = "Ctrl + apostrophe compares AB (deep ink) and AA. Ctrl + [ compares AA (live wash) and Y. Ctrl + ] compares Z (Cycles C) and Y. Click or ] for next, [ for previous. Shift + [ compares current cel and live graphite. Shift + ] changes masks on T through Y, AA and AB. Right-click or apostrophe for outline. (live) means this move uses the live rig."
 	look_button.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
 	look_button.button_down.connect(_toggle_player_look)
 	canvas_layer.add_child(look_button)
@@ -104,7 +104,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if look_button.visible and event.keycode in [KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_APOSTROPHE]:
-		if event.keycode == KEY_APOSTROPHE:
+		if event.ctrl_pressed and event.keycode == KEY_APOSTROPHE:
+			_review.compare_deep_ink()
+		elif event.keycode == KEY_APOSTROPHE:
 			_review.cycle_ink()
 		elif event.ctrl_pressed and event.keycode == KEY_BRACKETLEFT:
 			_review.compare_wash()

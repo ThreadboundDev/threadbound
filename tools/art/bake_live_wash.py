@@ -5,6 +5,7 @@ Read posed geometry only. No camera images or animation data go into the lookup.
 """
 import json
 import os
+import sys
 from pathlib import Path
 
 from mathutils.bvhtree import BVHTree
@@ -62,6 +63,45 @@ def sample(frame):
         values = (.65*values + .35*np.bincount(i, values[j], minlength=len(xyz))/np.maximum(1, degree))
     print(frame, len(values), np.percentile(values,[10,50,90]), flush=True)
     return values, offsets
+
+
+
+def overhead(frame):
+    """Estimate light blocked by other folds, the waistband and pouch."""
+    xyz, n, faces, offsets = geometry(frame)
+    key, = [k for k in offsets if k.startswith("ReviewCuffs/")]
+    start, count = offsets[key], int(key.split("/")[1])
+    cloth = slice(start, start+count)
+    # Exclude other meshes so crossing the sword or hands leaves no imprint.
+    faces = faces[(faces[:, 0] >= start) & (faces[:, 0] < start+count)]-start
+    p, normals = xyz[cloth], n[cloth]
+    tree = BVHTree.FromPolygons(p.tolist(), faces.tolist(), all_triangles=True)
+    origin = (p+.0015*normals).tolist()
+    shade = np.zeros(count)
+    # Rays span overhead and the sides. Count short hits more heavily.
+    total = 32
+    for k in range(total):
+        angle = 2.399963*k
+        r = np.sqrt((k+.5)/total)
+        ray = np.array([np.cos(angle)*r, np.sqrt(1-r*r), np.sin(angle)*r])
+        d = np.fromiter((tree.ray_cast(pt, ray, .145)[3] or .145 for pt in origin), float, count)
+        # Reduce back-facing self-intersections on vertical and downward folds.
+        weight = np.clip((normals@ray+.30)*2., 0., 1.)
+        shade += weight*(1.-d/.145)
+    return shade/total
+
+
+def bake_overhead():
+    layers = np.stack([overhead(frame) for frame in (18, 96, 115, 154, 174)])
+    # Keep a common soft shadow and leave temporary overlaps to live depth.
+    shaded = np.median(layers, axis=0)*.72 + np.min(layers, axis=0)*.28
+    print("Overhead contact", len(shaded), np.percentile(shaded, [10, 25, 50, 75, 90]))
+    output.with_name("deep-ink.bin").write_bytes(np.rint(255*shaded).astype("u1").tobytes())
+
+
+if "--deep" in sys.argv:
+    bake_overhead()
+    sys.exit(0)
 
 
 passes = [sample(i) for i in (18, 96, 174)]

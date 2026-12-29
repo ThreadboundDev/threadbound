@@ -1,5 +1,35 @@
 # Demo 2.0 player motion study
 
+## Deep ink compared with AA and Blender C
+
+[Loop all three](guard-motion.html?deep) | [Gameplay video](deep-play.mp4) | [3.15x video](deep-close.mp4) | [Pants detail](deep-hem.png) | [Gameplay still](deep-play.png) | [Idle still](deep-close.png)
+
+Use **Ctrl + apostrophe** in an editor New Journey with starter gear to alternate AB and AA. **Ctrl + ]** jumps to Z (Cycles C) from either. Use **Ctrl + apostrophe** again to return to AB. **Ctrl + [** still compares AA with Y. The default player look is unchanged.
+
+AB shades the live 3D rig. A 15,352-byte lookup stores light blocked from overhead by the cloth, belt and pouches, sampled in Blender across five poses. The contact pass samples the character viewport depth around each visible surface to shade moving overlaps. Diagonal paint strokes soften broad cloth planes. The leather uses fewer highlights and a flatter saddle brown. I also adjusted light on the doll joints, shield and sword guard to balance the darker cloth. These changes are confined to the optional AB look. The added shader pass has a GPU cost that these fixed-step videos do not benchmark.
+
+The videos reuse the original AA and full Cycles C captures with the same Shuttle mask, lighting composite, framing and bold outline. The in-game Z preview still falls back to Y outside its supported moves. Both videos include a half-speed replay. The pants still enlarges the same idle crop 2x in all three columns.
+
+Action, time, sword hand, facing and position logs matched across all 204 frames at both scales. Against C, summed absolute RGB differences in lossless captures fell 8.94% at gameplay zoom and 9.00% at 3.15x compared with AA. In the idle pants region (467, 424) to (653, 498) over the first 72 close frames, the reduction was 12.96%. This measures color differences only. The switch test passed Y, AA, Z, AA, Y, AB, Z, AB and AA. A fresh AA replay matched all 204 original close-up PNGs byte for byte. After toggling AB back to AA, the poses still matched with up to 88 different pixels per 1120 by 840 frame. The independent AA replay reported four instances and two resources in use at exit after saving all frames. Both final AB captures exited cleanly.
+
+### Reproduce deep ink
+
+Start with the AA comparison below. Keep its original `$game`, `$motion` and AA capture folder. The new Blender bake reads the saved poses without opening or saving an artist's working file.
+
+```powershell
+$wash = $env:GUARD_REVIEW_DIR
+$env:GUARD_REVIEW_DIR = $motion
+blender -b --factory-startup --python-exit-code 1 --python tools/art/bake_live_wash.py -- --deep
+$env:GUARD_REVIEW_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+$env:APPDATA = $env:GUARD_REVIEW_DIR
+$env:LOCALAPPDATA = $env:GUARD_REVIEW_DIR
+godot @game --deep
+godot @game --deep --close
+godot @game --return-aa --close
+godot @game --test-wash
+python tools/art/package_live_wash.py $wash $motion --deep $env:GUARD_REVIEW_DIR
+```
+
 ## Live wash and Cycles C
 
 [Loop all three](guard-motion.html?wash) | [Gameplay video](wash-play.mp4) | [3.15x video](wash-close.mp4) | [Run still](wash-play.png) | [Idle still](wash-close.png)

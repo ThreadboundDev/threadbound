@@ -8,7 +8,7 @@ const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Il
 	"N  Graphite + Loomed", "O  Graphite + fitted blank", "P  Inset Loomed",
 	"Q  Leather stitching", "R  Strapped Loomed", "S  Live graphite",
 	"T  Carved", "U  Open joints", "V  Story ink",
-	"W  Illustrated ink", "X  Painterly cel", "Y  Inked storybook", "Z  Cycles C", "AA  Live wash"]
+	"W  Illustrated ink", "X  Painterly cel", "Y  Inked storybook", "Z  Cycles C", "AA  Live wash", "AB  Deep ink"]
 const SHEETS := {1: "a", 4: "d", 6: "indigo", 7: "charcoal",
 	8: "older", 9: "plain", 10: "wrap", 11: "reference", 12: "cobalt", 13: "midnight", 14: "graphite",
 	15: "ivory", 16: "porcelain", 17: "saddle", 18: "strap"}
@@ -63,6 +63,10 @@ var _blend_left := 0.0
 
 
 const LIVE_WASH := 27
+const DEEP_INK := 28
+var _deep_shader: Shader
+var _overhead: ImageTexture
+var _contact_pass: ShaderMaterial
 var _wash_shader: Shader
 var _contact: ImageTexture
 var _contact_offsets: Dictionary
@@ -73,6 +77,11 @@ var _study_mask: ShaderMaterial
 func compare_wash() -> void:
 	_paint = 1
 	select(INKED_STORYBOOK if mode == LIVE_WASH else LIVE_WASH)
+
+
+func compare_deep_ink() -> void:
+	_paint = 1
+	select(LIVE_WASH if mode == DEEP_INK else DEEP_INK)
 
 
 func _load_wash() -> bool:
@@ -94,6 +103,24 @@ func _load_wash() -> bool:
 	_contact = ImageTexture.create_from_image(Image.create_from_data(512, rows, false, Image.FORMAT_R8, values))
 	_wash_shader = Shader.new()
 	_wash_shader.code = code
+	return true
+
+
+func _load_deep_ink() -> bool:
+	if _deep_shader and _contact_pass:
+		return true
+	var code := FileAccess.get_file_as_string(LAB + "contact-ink.shader.txt")
+	var values := FileAccess.get_file_as_bytes(LAB + "deep-ink.bin")
+	if code.is_empty() or values.is_empty() or values.size() * 4 != FileAccess.get_file_as_bytes(LAB + "jointed-folds.bin").size():
+		return false
+	var rows := ceili(values.size() / 256.)
+	values.resize(rows * 256)
+	_overhead = ImageTexture.create_from_image(Image.create_from_data(256, rows, false, Image.FORMAT_R8, values))
+	_deep_shader = Shader.new()
+	_deep_shader.code = "#define DEEP_INK\n" + _wash_shader.code
+	_contact_pass = ShaderMaterial.new()
+	_contact_pass.shader = Shader.new()
+	_contact_pass.shader.code = code
 	return true
 
 
@@ -127,7 +154,9 @@ func _apply_wash() -> void:
 			if not source:
 				continue
 			var mat := ShaderMaterial.new()
-			mat.shader = _wash_shader
+			mat.shader = _deep_shader if mode == DEEP_INK else _wash_shader
+			if mode == DEEP_INK:
+				mat.next_pass = _contact_pass
 			for key in ["albedo_tex", "tint", "use_tex"]:
 				mat.set_shader_parameter(key, source.get_shader_parameter(key))
 			mat.set_shader_parameter("layer", layer)
@@ -146,6 +175,8 @@ func _apply_wash() -> void:
 				node.material_override = mat
 			elif node == _cut:
 				mat.set_shader_parameter("fold_map", _folds)
+				if mode == DEEP_INK:
+					mat.set_shader_parameter("overhead_map", _overhead)
 				node.material_override = mat
 			else:
 				node.set_surface_override_material(i, mat)
@@ -550,11 +581,14 @@ func select(index: int) -> void:
 	# Exported debug builds may omit the editor-only comparison files.
 	if not FileAccess.file_exists(LAB + "illustrated.shader.txt"):
 		next = 2 if mode == 0 else 0
-	if next == LIVE_WASH:
+	if next in [LIVE_WASH, DEEP_INK]:
 		_paint = 1
 		if not _load_wash():
 			push_warning("Missing live wash materials. Showing Y.")
 			next = INKED_STORYBOOK
+		elif next == DEEP_INK and not _load_deep_ink():
+			push_warning("Missing contact ink. Showing AA.")
+			next = LIVE_WASH
 	if next == CYCLES_C:
 		if _load_cycles():
 			_paint = 1
@@ -612,9 +646,9 @@ func select(index: int) -> void:
 	mode = next
 	if mode >= CARVED:
 		_style_study()
-	if mode == LIVE_WASH:
+	if mode in [LIVE_WASH, DEEP_INK]:
 		_apply_wash()
-	visual._display.set_instance_shader_parameter("review_pen", mode in [ILLUSTRATED_INK, INKED_STORYBOOK, CYCLES_C, LIVE_WASH])
+	visual._display.set_instance_shader_parameter("review_pen", mode in [ILLUSTRATED_INK, INKED_STORYBOOK, CYCLES_C, LIVE_WASH, DEEP_INK])
 	_sheet = sheet
 	var mat := visual._display.material as ShaderMaterial
 	mat.set_shader_parameter("review_atlas", _sheet)

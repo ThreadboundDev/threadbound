@@ -17,9 +17,19 @@ varying vec2 board;
 varying vec3 folds;
 varying float cavity;
 varying float shadow_weight;
+#ifdef DEEP_INK
+uniform sampler2D overhead_map : filter_nearest, repeat_disable;
+varying float overhead;
+#endif
 
 void vertex() {
     folds = vec3(0.);
+#ifdef DEEP_INK
+    overhead = 0.;
+    if (layer == 0) {
+        overhead = texelFetch(overhead_map, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).r;
+    }
+#endif
     if (layer == 0) {
         folds = texelFetch(fold_map, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rgb;
     }
@@ -130,6 +140,15 @@ void fragment() {
     if (layer == 2) { ao *= .66; }
     if (layer == 1) { ao = min(1., ao*1.17); }
     if (layer == 0) { ao = min(1., ao*1.24); }
+#ifdef DEEP_INK
+    // Hold a dark core in occluded cloth without dulling the upper planes.
+    float leather = layer == 2 ? 1. : 0.;
+    if (layer == 0) {
+        float y = 1.-UV2.y;
+        leather = float(y <= -7. && y > -8.5);
+        ao = mix(ao,clamp(.55*cavity+.14*folds.r,0.,1.),weave);
+    }
+#endif
     float visibility = (1.-.82*ao)*(1.-.66*ao);
     light = light*mix(1.,1.18,weave);
     vec3 rgb = base*light*visibility;
@@ -138,6 +157,25 @@ void fragment() {
     }
     if (layer == 1) { rgb += vec3(.021,.021,.026)*wood*visibility; }
     if (layer == 2) { rgb += vec3(.010,.005,.003)*visibility; }
+#ifdef DEEP_INK
+    float half_light = smoothstep(-.23,.65,n.y+.30*n.z-.18*n.x);
+    float core = smoothstep(.15,.45,ao+.07*(1.-half_light));
+    float tucked = smoothstep(.095,.40,overhead+.12*ao);
+    // Keep a broad lit face and reserve ink black for the seams and undersides.
+    vec3 diffuse_cloth = vec3(.061,.064,.062)*(.38+light*.68)*visibility;
+    rgb = mix(rgb, mix(rgb,diffuse_cloth,.66)*vec3(.950,.935,.908)
+                     *mix(.85,.981,half_light)*(1.-.42*core)*(1.-.77*tucked),weave);
+    vec3 saddle = layer == 2 ? vec3(.159,.067,.029) : vec3(.188,.067,.022);
+    rgb = mix(rgb,mix(rgb,saddle*(.44+.57*light)*visibility,.75),leather);
+    if (layer == 0) {
+        // Keep the pouch face flat. The flap, belt and hems carry the detail.
+        rgb = mix(rgb,vec3(.155,.056,.019)*(.77+.32*light),leather*.43);
+        rgb *= 1.-.16*tucked*leather;
+    }
+    if (layer == 6) { rgb *= vec3(.78,.74,.64); }
+    if (layer == 4) { rgb *= vec3(1.41,1.39,1.27); }
+    if (layer == 1) { rgb *= mix(vec3(1.07,1.01,.91),vec3(1.0,1.022,.926),wood); }
+#endif
     float glint = max(0.,dot(n,normalize(normalize(k)+vec3(0.,0.,1.))));
     rgb += (vec3(.047,.044,.043)*wood*pow(glint,10.) +
             vec3(.33,.32,.30)*enamel*pow(glint,27.))*visibility;
@@ -148,6 +186,17 @@ void fragment() {
     uv *= layer == 0 ? 1. : (layer == 1 ? .69 : .36);
     float bristle = stroke(uv*vec2(39.,309.));
     float marks = .92*bristle+.62*stroke(uv*vec2(113.,861.))+.35*stroke(uv*vec2(30.,125.));
+#ifdef DEEP_INK
+    // Match the diagonal brush sizes in the 1600 x 1800 print. The dry
+    // strokes share the camera plane, the broader underpainting follows UVs.
+    vec2 paper = vec2(FRAGCOORD.x,-FRAGCOORD.y);
+    vec2 pen = paper+vec2(.43,-.43)*paper.yx;
+    float dry = .74*stroke(pen/vec2(18.,2.4))+.62*stroke(pen/vec2(6.,1.2))
+                +.38*stroke((paper+vec2(-.31,.31)*paper.yx)/vec2(28.,8.));
+    marks = mix(marks,dry,.77*weave+.47*leather+.45*wood);
+    marks *= 1.+.09*weave-.58*leather;
+    rgb += vec3(.023,.016,.009)*leather*pow(glint,14.)*visibility;
+#endif
     float lum = max(dot(rgb,vec3(.213,.715,.072)),.0001);
     float value = sqrt(lum);
     float tone = value+marks*.037;
@@ -180,7 +229,26 @@ void fragment() {
     float line = max(max(grazing*.87,cut*.94)*pressure,crease*.77);
     line *= 1.-.16*metal;
     rgb = mix(rgb,vec3(.006,.003,.006),line);
+#ifdef DEEP_INK
+    rgb *= 1.-.48*weave*smoothstep(.19,.56,tucked)*smoothstep(.11,.34,ao);
+    if (layer == 1) {
+        // Give the brass joint pins a little reflected light on their dark side.
+        rgb += vec3(.014,.009,.007)*(1.-wood)*visibility;
+    }
+    if (layer == 0 && !FRONT_FACING) { rgb *= .16; }
+    // A broken dark welt on the leather wraps and a thin edge on the seams.
+    float turned = 1.-smoothstep(.09,.46,abs(n.z)+marks*.10);
+    float seam = smoothstep(.28,.67,ao+.14*folds.g);
+    float outline = max(turned*.64,seam*.84)*max(weave,leather);
+    rgb = mix(rgb,vec3(.0018,.001,.003),outline);
+    if (layer == 0) {rgb *= mix(1.,1.34,1.-max(leather,weave));}
+    if (board_offset.x >= 0) {rgb *= vec3(.655,.66,.705);}
+    if (layer == 3) {rgb = mix(rgb,rgb*vec3(1.21,1.10,.79),1.-metal);}
+#endif
     shadow_weight = clamp(.68*key/(.22+key+fill+edge+floor_light),0.,.67)*(1.-.72*metal);
+#ifdef DEEP_INK
+    shadow_weight *= 1.-.66*weave-.62*leather;
+#endif
     ALBEDO = rgb;
 }
 

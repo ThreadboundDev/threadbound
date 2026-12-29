@@ -1,0 +1,41 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
+
+// AB only. The orthographic doll viewport already contains the posed depth.
+// Ink the rear surface of a crossing, so fingers retain their full width.
+uniform sampler2D scene_z : hint_depth_texture, filter_nearest, repeat_disable;
+const vec2 rays[8] = {vec2(1,0), vec2(.707,.707), vec2(0,1), vec2(-.707,.707),
+                      vec2(-1,0), vec2(-.707,-.707), vec2(0,-1), vec2(.707,-.707)};
+
+void fragment() {
+    float depth = textureLod(scene_z,SCREEN_UV,0.).r;
+    float units = abs(INV_PROJECTION_MATRIX[2].z);
+    // Subtract the tilt of the current surface. A sloping thigh is not
+    // an occluder until a second surface actually stands in front of it.
+    vec2 slope = vec2(dFdx(VERTEX.z),dFdy(VERTEX.z));
+    float line = 0.;
+    float edge = 0.;
+    float contact = 0.;
+    float cast = 0.;
+    for (int i = 0; i < 8; i++) {
+        vec2 step_uv = rays[i]/VIEWPORT_SIZE;
+        float near_z = (textureLod(scene_z,SCREEN_UV+step_uv*1.6,0.).r-depth)*units;
+        float mid_z = (textureLod(scene_z,SCREEN_UV+step_uv*5.2,0.).r-depth)*units;
+        float far_z = (textureLod(scene_z,SCREEN_UV+step_uv*12.,0.).r-depth)*units;
+        float incline = clamp(dot(slope,rays[i]),0.,.006);
+        near_z -= clamp(dot(slope,rays[i]),-.006,.006)*1.6;
+        mid_z -= incline*5.2;
+        far_z -= incline*12.;
+        // A fine line on the raised lip of the flap. Skip the background.
+        float rim = smoothstep(.014,.053,-near_z)*(1.-smoothstep(.13,.44,-near_z));
+        edge = max(edge,rim);
+        line = max(line,smoothstep(.012,.034,near_z));
+        float mid = smoothstep(.009,.027,mid_z)*(1.-smoothstep(.145,.44,mid_z));
+        float wide = smoothstep(.024,.064,far_z)*(1.-smoothstep(.14,.35,far_z));
+        contact += mid*.63+wide*.37;
+        cast += wide*max(0.,dot(rays[i],vec2(-.55,-.83)));
+    }
+    float shade = clamp(contact*.18+cast*.106,0.,.74);
+    ALBEDO = vec3(.0022,.001,.003);
+    ALPHA = max(.32*edge,max(.75*line,shade));
+}
