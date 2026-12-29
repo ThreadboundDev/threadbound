@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threadbound | Upper Chamber terrain studies</title>
+<style>
+:root{color-scheme:dark;--brass:#e5b46f;--type:#f1e8d8;--line:#4d4137;--s:clamp(13px,1.02vw,34px)}
+*{box-sizing:border-box}
+body{margin:0;background:#121317;color:var(--type);font:var(--s)/1.3 "Segoe UI",sans-serif}
+main{padding:1.75vw 2vw 1.25vw;margin:auto;max-width:3900px}
+header,nav,.pair,.bar,figcaption,.meta{display:flex;align-items:center}
+header{gap:1.05em;margin-bottom:1.3em;border-bottom:1px solid var(--line);padding-bottom:1em}
+svg{height:3.32em;width:3.32em;stroke:var(--brass);fill:none;stroke-width:1.75}
+h1{font:normal 2.05em/1.03 Georgia,serif;margin:.14em 0 0;letter-spacing:-.02em}
+.eyebrow,.meta,.n{font-size:.75em;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:var(--brass)}
+.meta{margin-left:auto;gap:1.3em;letter-spacing:.1em}
+.meta span{color:#d1c4b2;font-weight:400}
+.meta b{font-weight:600;padding:.46em .9em;border:1px solid #977243}
+.bar{justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:1.2em}
+nav{gap:6px}
+button,select{font:600 15px "Segoe UI",sans-serif;padding:9px 15px;border:1px solid #605040;background:#222126;border-radius:4px;cursor:pointer;color:var(--type)}
+button:hover,select:hover,button:focus-visible,select:focus-visible{border-color:#f4d2a0}
+button[aria-pressed=true]{background:var(--brass);color:#191616}
+#gallery{display:flex;flex-wrap:wrap;gap:1.7vw .75vw;justify-content:center}
+figure{margin:0;width:31.5vw;background:#201f21;box-shadow:0 0 0 1px var(--line);max-width:1220px}
+figure a{display:block}
+figure a:hover{outline:2px solid var(--brass)}
+figcaption{padding:.48em .7em .54em;gap:.72em;font-size:1.05em;font-weight:500;line-height:1.25}
+.n{width:1.7em;text-align:center;letter-spacing:.05em;border-right:1px solid #6b5642;padding-right:.6em}
+small{margin-left:auto;color:#bba98e;font-size:.65em}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#gallery.duo figure{width:47.6vw;max-width:1830px}
+.pair{gap:.5em;flex-wrap:wrap}
+p{color:#bcaf9c;font-size:max(14px,.84em);text-align:center;margin:1.35em 0 .25em}
+[hidden],.print .bar,.print p{display:none}
+.print main{width:3200px;max-width:3200px;padding:48px 64px 0}
+.print header{height:126px;padding-bottom:35px;margin-bottom:36px}
+.print #gallery{gap:36px 24px}
+.print figure{width:1008px}
+.print figcaption{height:76px}
+.print{--s:32px}
+@media(max-width:1050px){body:not(.print) figure{width:47.5vw} .meta span{display:none}}
+@media(max-width:680px){body:not(.print) figure,body:not(.print) #gallery.duo figure{width:96vw}header{gap:8px}.eyebrow{letter-spacing:.08em}h1{font-size:1.6em}svg{display:none}button,select{font-size:13px;padding:8px 10px}.meta{font-size:.68em}#gallery{gap:18px}}
+</style>
+<main>
+<header>
+<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M36 3 69 36 36 69 3 36Z M36 14 58 36 36 58 14 36Z M17 22 50 55M22 17 55 50M17 50 50 17M22 55 55 22"/><path fill="#121317" d="m36 23 13 13-13 13-13-13Z"/><path d="m36 31 5 5-5 5-5-5Z" fill="#e5b46f"/></svg>
+<div><div class="eyebrow">Threadbound &nbsp; / &nbsp; Chamber of the First Weave</div><h1>Upper Chamber &nbsp;&middot;&nbsp; Terrain studies</h1></div>
+<div class="meta"><span>AB &nbsp; / &nbsp; Deep ink &nbsp; + &nbsp; Threadling</span><b id="zoom"></b></div>
+</header>
+<div class="bar">
+<nav id="scales" aria-label="Camera"><button data-z="play">Gameplay</button><button data-z="close">2.5&times; detail</button></nav>
+<nav id="modes" aria-label="Comparison"><button data-m="all">All five</button><button data-m="duo">Compare two</button><button data-m="focus">Full size</button></nav>
+<div class="pair" id="choose" hidden><select id="a" aria-label="First terrain"></select><span id="versus">and</span><select id="b" aria-label="Second terrain"></select><button id="swap">Swap</button></div>
+</div>
+<section id="gallery" aria-label="Matched game captures"></section>
+<p>Choose any image to open the 1920 &times; 1080 capture. In full size, press Space to switch between the two selected treatments. Press Z to change zoom.</p>
+</main>
+<script>
+const variants = [
+ ['01','Current painting','current','Demo 2.0'],
+ ['02','Original tileset','original','Legacy atlas'],
+ ['A','Remastered tileset','remaster','Brass & foliage'],
+ ['B','Hand-drawn masonry','masonry','Stone & roots'],
+ ['C','Ancient woven ruins','ruins','Stone & thread']
+]
+const $=id=>document.getElementById(id)
+const q=new URLSearchParams(location.search)
+let z=q.has('close')?'close':'play', mode=q.has('duo')?'duo':'all'
+if(q.has('print')) document.body.classList.add('print')
+for(const el of [$('a'),$('b')]) variants.forEach(([key,name],i)=>el.add(new Option(key+' / '+name,i)))
+$('a').value=3
+$('b').value=4
+function paint(){
+  $('zoom').textContent=z==='close'?'2.5\u00d7 detail':'Gameplay zoom'
+  for(const btn of document.querySelectorAll('[data-z]'))btn.setAttribute('aria-pressed',btn.dataset.z===z)
+  for(const btn of document.querySelectorAll('[data-m]'))btn.setAttribute('aria-pressed',btn.dataset.m===mode)
+  $('choose').hidden=mode==='all'
+  const list=mode==='all'?variants:[$('a'),$('b')].slice(0,mode==='focus'?1:2).map(sel=>variants[sel.value])
+  const gallery=$('gallery')
+  gallery.className=mode
+  gallery.replaceChildren()
+  for(const [key,name,file,material] of list){
+    const frame=document.createElement('figure')
+    if(mode==='focus') frame.style.cssText='width:min(96vw,1920px);max-width:1920px'
+    const src=file+'-'+z+'.png'
+    frame.innerHTML='<figcaption><span class="n">'+key+'</span>'+name+'<small>'+material+'</small></figcaption><a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="'+name+' with AB and the Threadling"></a>'
+    gallery.append(frame)
+  }
+}
+for(const btn of document.querySelectorAll('[data-z]'))btn.onclick=()=>{z=btn.dataset.z;paint()}
+for(const btn of document.querySelectorAll('[data-m]'))btn.onclick=()=>{mode=btn.dataset.m;paint()}
+$('a').onchange=$('b').onchange=paint
+$('swap').onclick=()=>{const first=$('a').value;$('a').value=$('b').value;$('b').value=first;paint()}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||e.ctrlKey||e.altKey||e.metaKey)return
+  if(e.code==='Space'&&mode==='focus'){e.preventDefault();$('swap').click()}
+  if(e.code==='KeyZ'){z=z==='play'?'close':'play';paint()}
+})
+paint()
+</script>
+</html>
