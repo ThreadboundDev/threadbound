@@ -18,6 +18,8 @@ if /i "%~1"=="--capture" (
   findstr /c:"BLUE RETRY true" "%BLUE_TRIAL_DIR%\trial.log" >nul || exit /b 1
   exit /b 0
 )
-start "Threadbound Blue" "%ENGINE%" --path "%CD%" --windowed --script res://tools/environment/blue_masonry_trial.gd -- --no-debug-feedback
+set "STOP="
+if /i "%~1"=="--gate" set "STOP=--gate"
+start "Threadbound Blue" "%ENGINE%" --path "%CD%" --windowed --script res://tools/environment/blue_masonry_trial.gd -- --no-debug-feedback %STOP%
 popd
 endlocal

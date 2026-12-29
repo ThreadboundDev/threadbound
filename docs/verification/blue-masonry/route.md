@@ -16,7 +16,15 @@ Tested the integrated Godot 4.8 Mono working tree at 030f099a with AB, normal en
 3. Drop right, drift back left between shelves and air jump onto the small landing to the east. Cross the ridge and run down to the east wall. Use Interact.
 4. Double back left, rising slash and air jump to mantle the shelf near the east wall. Jump and rising slash left over the crest. Roll left and jump out past the low floating island. Drop beside it and turn right to Interact at the basin.
 
-## Findings
+## Garden retest
+
+The garden and the original painting both passed the headless replay at the times above. The rendered garden run also finished at 100 HP with no out-of-bounds ticks. The 60 fps garden video uses a separate local frame writer. The timings and recording details below describe the earlier baseline.
+
+- The garden shortens only the left end of the high bridge by 44 units. Releasing right at tick 729 now works. Holding it until 739 also works. Release earlier on the next jump at tick 833 to compensate for the new mantle position. The replay handles the difference between versions.
+- Fix 510ec54d makes the button acknowledge a grapple hit. A separate live hook run on the original B+C bridge hit the ceiling button at tick 865, started the timer and entered retraction with no invalid bool call.
+- Eight capture stops grounded the player in Blue. All 39 underside rays, movement, button clearance, roaming and reload checks passed.
+
+## Baseline findings before the garden
 
 - The timed portion took 17.38 s. Keep the 45 s for now. Starting low would put the hardest ascent on the clock.
 - The left end of the upper bridge is unforgiving. On B+C, ending right input at tick 728 caught the edge. At 729 (four ticks later than the recorded route), the player hit the underside and fell back to the middle ledge, roughly 1,276 units below the intended landing. This is specific to this jump path. Try moving only the left end of the bridge 35 to 50 units right and retest the approach.

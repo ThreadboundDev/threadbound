@@ -3,7 +3,8 @@ extends SceneTree
 const DEMO := "res://Src/Environment/World/Chamber Of The First Weave - Demo 2.0.tscn"
 const ART := "res://docs/verification/blue-masonry/art/"
 const STOPS := [Vector2(4050,-2350), Vector2(4240,-3620), Vector2(6810,-1060),
-	Vector2(4740,-545), Vector2(3440,-555)]
+	Vector2(4740,-545), Vector2(3440,-555), Vector2(2770,-625),
+	Vector2(7130,-300), Vector2(4590,-42)]
 const SPANS := {
 	# Atlas row and native horizontal cuts. Preserve stone density and cap both ends.
 	8: [1, [55,1335], [1016,1620]],
@@ -44,7 +45,7 @@ var original := {}
 var replacement := {}
 var active := true
 var retried := false
-var stop := 1
+var stop := 5 if "--gate" in OS.get_cmdline_user_args() else 1
 var folder := OS.get_environment("BLUE_TRIAL_DIR").replace("\\","/").trim_suffix("/")
 var automated := "--capture" in OS.get_cmdline_user_args()
 var armed := false
@@ -151,7 +152,7 @@ func _go():
 
 func _title():
 	root.title = "Threadbound   |   Blue   %d / %d   |   %s   |   F5 compare    PgDn next    R retry" % [
-		stop+1, STOPS.size(), "Mended masonry" if active else "Original painting"]
+		stop+1, STOPS.size(), "Blue garden" if active else "Original painting"]
 
 
 func _show_style():
@@ -186,7 +187,6 @@ func _build():
 	kit.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	kit.z_index = painted.z_index
 	layout.add_child(kit)
-	var masks := PackedVector4Array()
 	for ledge in layout.get_node("PlatformCollision").get_children():
 		var a: Vector2 = ledge.to_global(ledge.polygon[0])
 		var b: Vector2 = ledge.to_global(ledge.polygon[1])
@@ -194,45 +194,29 @@ func _build():
 			continue
 		original[ledge] = ledge.polygon
 		var width := b.x - a.x
-		var depth := 0.
-		for pt in ledge.polygon:
-			depth = maxf(depth, pt.y - ledge.polygon[0].y)
-		masks.append(Vector4(a.x-13, a.y-14, b.x+13, a.y+depth+17))
 		_shelf(ledge, int(str(ledge.name).trim_prefix("Ledge")), a, width)
-	assert(masks.size() == 13)
-	# Preserve the actual painted alpha, including the irregular silhouettes
-	# outside the contour. Only hide the old free-standing platform sprites.
+	assert(replacement.size() == 13)
+	# The original paint and the traced collision edge diverge in places. Hide
+	# the wing's fill and draw one slate polygon up to the brass centerline.
 	var shader := Shader.new()
 	shader.code = """
 shader_type canvas_item;
-uniform sampler2D slate : source_color, filter_linear_mipmap, repeat_enable;
-uniform vec4 holes[13];
 varying vec2 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
 }
 void fragment() {
-	if (world.x > 1980.0 && world.y < 470.0) {
-		for (int i=0;i<13;i++){
-			vec4 h = holes[i];
-			if(world.x>h.x && world.y>h.y && world.x<h.z && world.y<h.w) discard;
-		}
-		vec2 uv = world / 760.0;
-		vec3 rock = texture(slate, uv).rgb * vec3(.86, .94, 1.10);
-		float edge = min(world.x - 1980., 470. - world.y);
-		COLOR.rgb = mix(COLOR.rgb, rock, smoothstep(0.,160.,edge));
-	}
+	if (world.x >= 2380. && world.x <= 9000. && world.y >= -5600. && world.y <= 810.) discard;
 }
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("slate", stone)
-	mat.set_shader_parameter("holes", masks)
 	for part in painted.get_children():
-		if part is Sprite2D and part.position.x + part.region_rect.size.x * part.scale.x > 1980 and part.position.y < 470:
+		if part is Sprite2D and part.position.x + part.region_rect.size.x * part.scale.x > 1980 and part.position.y < 810:
 			part.set_meta("trial_material", mat)
 	_wall()
 	_dress()
+	_garden()
 
 
 func _shelf(ledge, id: int, at: Vector2, width: float):
@@ -244,7 +228,7 @@ func _shelf(ledge, id: int, at: Vector2, width: float):
 		var depths: Array = ISLAND_DEPTHS[slot]
 		rect.position.y -= 11
 		rect.size.y += 11
-		var tile := _sprite(islands, rect, at - Vector2(0,6.6), Vector2(x_scale,.6))
+		var tile := _sprite(islands, rect, at - Vector2(0,9.6), Vector2(x_scale,.6))
 		tile.flip_h = flipped
 		var top: Vector2 = ledge.polygon[0]
 		var shape := PackedVector2Array([top, top + Vector2(width,0)])
@@ -252,6 +236,10 @@ func _shelf(ledge, id: int, at: Vector2, width: float):
 			shape.append(top + Vector2(width*i/12., depths[12-i if flipped else i]*.6))
 		replacement[ledge] = shape
 		return
+	# Widen the ascent without moving the far landing or touching the painting.
+	var inset := 44.0 if id == 8 else 0.0
+	at.x += inset
+	width -= inset
 	var pieces: Array = SPANS[id]
 	var row: int = pieces[0]
 	var native := 0.
@@ -259,11 +247,11 @@ func _shelf(ledge, id: int, at: Vector2, width: float):
 		native += cut[1] - cut[0]
 	var sx := width / native
 	var dx := 0.
-	var base: Vector2 = ledge.polygon[0]
+	var base: Vector2 = ledge.polygon[0] + Vector2(inset, 0)
 	var underside := PackedVector2Array()
 	for cut in pieces.slice(1):
 		var length: int = cut[1] - cut[0]
-		_sprite(bridges, Rect2(cut[0], TOPS[row]-9, length, 245), at + Vector2(dx, -5.4), Vector2(sx,.6))
+		_sprite(bridges, Rect2(cut[0], TOPS[row]-9, length, 245), at + Vector2(dx, -8.4), Vector2(sx,.6))
 		# Sample the structural profile from the same modular cuts as the artwork.
 		for u in range(cut[0], cut[1], 32):
 			var t := (u-55.) * 20. / 1565.
@@ -306,6 +294,35 @@ func _wall():
 	for i in path.size():
 		var v := (path[mini(i+1,path.size()-1)] - path[maxi(i-1,0)]).normalized()
 		center.append(path[i]+Vector2(-v.y,v.x)*10.)
+	var border := center.duplicate()
+	border[0].x = 1982
+	border[-1].x = 1982
+	border.append_array(PackedVector2Array([Vector2(1982,-5600), Vector2(9000,-5600),
+		Vector2(9000,1040), Vector2(1982,1040)]))
+	var rock := Polygon2D.new()
+	rock.polygon = border
+	rock.texture = stone
+	rock.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	rock.texture_scale = stone.get_size() / 760.0
+	rock.modulate = Color(.82, .91, 1.08)
+	# Blend into the hub underneath the door. Never cover the adjacent
+	# passage that flares out below the threshold.
+	var seam := Shader.new()
+	seam.code = """
+shader_type canvas_item;
+varying vec2 world;
+void vertex(){
+	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
+}
+void fragment(){
+	float gate = mix(1982.,2318.,smoothstep(-440.,170.,world.y));
+	COLOR.a *= smoothstep(gate,2380.,world.x)*(1.-smoothstep(810.,1040.,world.y));
+}
+"""
+	var blend := ShaderMaterial.new()
+	blend.shader = seam
+	rock.material = blend
+	kit.add_child(rock)
 	var backing := Line2D.new()
 	backing.points = center
 	backing.width = 26
@@ -373,6 +390,234 @@ func _dress():
 	_decal(4, 3730, -4076)
 	_decal(4, 6500, -2200)
 	_decal(4, 6050, -1028)
+
+
+# Sky and vegetation belong to the trial. All z offsets below are relative
+# to the terrain (11). The player is at 10 and the objective buttons at 9.
+const PLANTS := [
+	Rect2(2,70,507,272), Rect2(526,76,501,266), Rect2(1048,2,485,339),
+	Rect2(2,353,511,637), Rect2(535,352,472,667), Rect2(1015,345,518,675),
+]
+const TREES := [Rect2(0,0,1054,724), Rect2(1063,96,1109,628)]
+var leaves: ImageTexture
+var blossoms: ImageTexture
+var spire: ImageTexture
+var pier_ink: ShaderMaterial
+var silhouette: ShaderMaterial
+var petal: GradientTexture2D
+var front_plants := []
+
+
+func _sky():
+	# Sample the plate with a small world offset for distant parallax. Anchor
+	# the transition in world space at the gate so the hub keeps its own sky.
+	var plate = _texture("mist")
+	var sky := _sprite(plate, Rect2(Vector2.ZERO,plate.get_size()), Vector2(1982,-5600),
+		Vector2(7018,6070) / plate.get_size(), -35)
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+varying vec2 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
+}
+void fragment() {
+	vec2 uv = .5 + (SCREEN_UV - .5) * vec2(.80,.78) + (world - vec2(4760.,-2130.)) * vec2(.000024,.000034);
+	vec3 haze = texture(TEXTURE,clamp(uv,.001,.999)).rgb;
+	float height = smoothstep(-3900., 150., world.y);
+	haze *= mix(vec3(.96,.97,1.), vec3(.58,.71,.87), height);
+	haze = mix(haze,vec3(.09,.15,.29),.16 + .36*dot(SCREEN_UV-.5,SCREEN_UV-.5));
+	COLOR = vec4(haze, smoothstep(1982.,2600.,world.x) * (1.-smoothstep(100.,470.,world.y)));
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	sky.material = mat
+
+
+func _tree(kind: int, foot: Vector2, size: float, flip := false, distant := false):
+	var rect: Rect2 = TREES[kind]
+	var root_x := .32 if kind == 0 else .77
+	var offset := Vector2(rect.size.x * (1.-root_x if flip else root_x), rect.size.y - 28)
+	var tree := _sprite(blossoms, rect, foot - offset * size, Vector2.ONE * size, -18 if distant else -7)
+	tree.flip_h = flip
+	if distant:
+		# Read as distant silhouettes, even when the canopy is pale.
+		tree.material = silhouette
+		var col := _sprite(spire, Rect2(Vector2.ZERO,spire.get_size()),
+			foot - Vector2(438,84)*size, Vector2(.86,1.42)*size,-19)
+		col.material = pier_ink
+	else:
+		tree.modulate = Color(.85,.87,.97)
+
+
+func _plant(kind: int, at: Vector2, width: float, flip := false, front := false, angle := 0.):
+	var rect: Rect2 = PLANTS[kind]
+	var factor := width / rect.size.x
+	var hanging := kind == 3 or kind == 4
+	var depth := 4 if front else (-4 if kind < 3 else 1)
+	var blade := _sprite(leaves, rect, at, Vector2.ONE * factor, depth)
+	blade.offset = -Vector2(rect.size.x * .5, rect.size.y * (.15 if hanging else (.5 if kind == 5 else .91)))
+	blade.flip_h = flip
+	blade.rotation = angle
+	blade.modulate = Color(.79,.85,.89) if kind != 1 and kind != 4 else Color(.79,.78,.81)
+	if front:
+		front_plants.append(blade)
+
+
+func _breeze():
+	if not is_instance_valid(kit) or not kit.visible or paused:
+		return
+	var player = current_scene.get_node_or_null("Player") if current_scene else null
+	if not player:
+		return
+	var feet: Vector2 = player.global_position + Vector2(0,69)
+	var speed := clampf(player.velocity.x / 410., -1., 1.)
+	var t := Time.get_ticks_msec() * .0016
+	for blade in front_plants:
+		var p: Vector2 = blade.position
+		if absf(feet.x-p.x) > 1500 or absf(feet.y-p.y) > 1000:
+			continue
+		var brush := 1. - smoothstep(18., 86., feet.distance_to(p))
+		var wind := sin(t + p.x*.024) * .055 + sin(t*2.1 + p.y*.05) * .028
+		blade.skew = lerp_angle(blade.skew, wind + speed * brush * .68, 1. - exp(-kit.get_process_delta_time()*10.))
+
+
+func _garden():
+	_sky()
+	front_plants.clear()
+	leaves = _texture("plants")
+	blossoms = _texture("grove")
+	silhouette = ShaderMaterial.new()
+	var ink := Shader.new()
+	ink.code = """
+shader_type canvas_item;
+void fragment(){
+	vec4 leaf = texture(TEXTURE, UV);
+	COLOR = vec4(vec3(.105,.205,.31) + leaf.rgb*.09, leaf.a*.39);
+}
+"""
+	silhouette.shader = ink
+	spire = _texture("spire")
+	pier_ink = ShaderMaterial.new()
+	var fade := Shader.new()
+	fade.code = """
+shader_type canvas_item;
+void fragment(){
+	vec4 col = texture(TEXTURE, UV);
+	COLOR = vec4(vec3(.075,.14,.20) + col.rgb*.6, col.a*.46*(1.-smoothstep(.28,.97,UV.y)));
+}
+"""
+	pier_ink.shader = fade
+	_petals()
+	# Distant trees frame the climb. Save the warmer blooms for the basin.
+	_tree(0,Vector2(2770,-470),1.07,false,true)
+	_tree(1,Vector2(4440,-1890),1.02,false,true)
+	_tree(0,Vector2(5330,-3010),1.08,true,true)
+	_tree(1,Vector2(7280,-840),1.08,false,true)
+	_tree(0,Vector2(5250,278),1.28,true,true)
+	_tree(0,Vector2(2870,-464),.42)
+	_tree(0,Vector2(3480,-1992),.37)
+	_tree(1,Vector2(5180,-3852),.32)
+	_tree(0,Vector2(3810,-3528),.45)
+	_tree(0,Vector2(6100,-1486),.52,true)
+	_tree(0,Vector2(6770,-210),.46)
+	_tree(1,Vector2(5205,52),.43)
+	# Keep the center of the bridge and the three approaches open.
+	for ledge in replacement:
+		var shape: PackedVector2Array = replacement[ledge]
+		var left: Vector2 = ledge.to_global(shape[0])
+		var width: float = shape[1].x - shape[0].x
+		var id := int(str(ledge.name).trim_prefix("Ledge"))
+		var side := .24 if id in [4,8,13,19,26,29,33] else .76
+		var spot := left + Vector2(width*side, 2)
+		_plant(id%3, spot, minf(width*.36,138.), id%2 == 1)
+		_plant(1 if id%2 else 0, spot + Vector2(36,2), 61, true, true)
+		if width > 400.:
+			_plant(2 if id%2 else 0, left + Vector2(width*(1.-side), 2), 103, true)
+			_plant(1, left + Vector2(width*(1.-side)-38, 3), 56, false, true)
+		if id in [4,8,15,17,25,29,36,40]:
+			_plant(3 if id in [4,8,25,36] else 4, left+Vector2(width*(.70 if id == 8 else .34),48), 109 if id!=8 else 143, id%2 == 0)
+
+	for root_point in [Vector2(2530,-712),Vector2(2996,-464),Vector2(3660,-462),
+			Vector2(4092,-1215),Vector2(4440,48),Vector2(5210,54),Vector2(5110,-1222),
+			Vector2(5620,-1489),Vector2(6150,-1486),Vector2(6770,-210),Vector2(7200,-210)]:
+		_plant(0,root_point,163)
+		_plant(2,root_point+Vector2(58,0),105,true)
+		_plant(1,root_point+Vector2(-42,5),74,true,true)
+		_plant(0,root_point+Vector2(20,4),55,false,true)
+
+	# Hanging flowers pick out the overhangs. Embedded knot mosaics surround
+	# the objective pockets, one for each button.
+	for p in [Vector2(2860,-1540),Vector2(3270,-2876),Vector2(3900,-4142),
+			Vector2(4910,-4148),Vector2(5460,-3298),Vector2(5260,-2854),
+			Vector2(5870,-2128),Vector2(6780,-2278),Vector2(7100,-1555),
+			Vector2(6230,-1072),Vector2(5290,-812)]:
+		_plant(3,p,155,int(p.x)%4==0)
+		_plant(4,p+Vector2(87,-8),97,true)
+	for p in [Vector2(4360,-4594),Vector2(7720,-365),Vector2(4790,265)]:
+		_plant(5,p,202)
+	for p in [Vector2(2680,-1760),Vector2(3220,-2980),Vector2(3120,-3250),
+			Vector2(4790,-4280),Vector2(5460,-3110),Vector2(5240,-1090),
+			Vector2(6550,-2350),Vector2(7090,-1710),Vector2(7080,-32),
+			Vector2(4530,340),Vector2(3710,-275),Vector2(5920,-1300)]:
+		_plant(0,p,164,true,false,-.25)
+		_plant(4,p+Vector2(-26,-20),117)
+	# Short foreground patches at resting spots let the boots pass behind leaves.
+	_plant(0,Vector2(4174,-3528),96,true)
+	_plant(1,Vector2(4196,-3523),54,false,true)
+	_plant(2,Vector2(4132,-3525),63,true,true)
+	_plant(1,Vector2(3384,-458),67,false,true)
+	_plant(2,Vector2(3430,-461),78,true)
+	_plant(0,Vector2(3992,-2248),52,false,true)
+	_plant(2,Vector2(6847,-967),56,true,true)
+	if not process_frame.is_connected(_breeze):
+		process_frame.connect(_breeze)
+
+
+# Small windblown petals sit behind actors. Keep them off the collision layer.
+func _drift(at: Vector2, tint: Color):
+	var drift := CPUParticles2D.new()
+	drift.position = at
+	drift.z_index = -6
+	drift.amount = 15
+	drift.lifetime = 5.0
+	drift.preprocess = 5.0
+	drift.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	drift.emission_rect_extents = Vector2(132,47)
+	drift.direction = Vector2(.85,.6)
+	drift.gravity = Vector2(0,10)
+	drift.spread = 39
+	drift.initial_velocity_min = 18
+	drift.initial_velocity_max = 62
+	drift.angular_velocity_min = -155
+	drift.angular_velocity_max = 145
+	drift.scale_amount_min = .35
+	drift.scale_amount_max = .85
+	drift.texture = petal
+	drift.color = tint
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0., .15, .72, 1.])
+	ramp.colors = PackedColorArray([Color(1,1,1,0),Color.WHITE,Color.WHITE,Color(1,1,1,0)])
+	drift.color_ramp = ramp
+	kit.add_child(drift)
+
+
+func _petals():
+	petal = GradientTexture2D.new()
+	petal.width = 14
+	petal.height = 7
+	petal.fill = GradientTexture2D.FILL_RADIAL
+	petal.fill_from = Vector2(.5,.5)
+	petal.fill_to = Vector2(1.,.5)
+	petal.gradient = Gradient.new()
+	petal.gradient.offsets = PackedFloat32Array([0.,.55,1.])
+	petal.gradient.colors = PackedColorArray([Color.WHITE,Color(.96,.97,1,.92),Color(.7,.84,1,0)])
+	for p in [Vector2(3100,-690),Vector2(3560,-2194),Vector2(3920,-3750),
+			Vector2(6110,-1742),Vector2(6880,-413)]:
+		_drift(p,Color(.75,.91,1,.85))
+	_drift(Vector2(4900,-190),Color(1,.72,.74,.86))
+	_drift(Vector2(4950,-4010),Color(1,.76,.75,.88))
 
 
 func _snap(key):

@@ -83,6 +83,12 @@ func _play(level, progress):
 	if not active:
 		commands[648] = commands[646]
 		commands.erase(646)
+	else:
+		# With the wider approach, keep steering through the jump. The new
+		# mantle ends farther right, so release earlier on the next jump.
+		commands.erase(725)
+		commands[833] = commands[838]
+		commands.erase(838)
 	var previous = player.global_position
 	var held := ""
 	for frame in range(2050):

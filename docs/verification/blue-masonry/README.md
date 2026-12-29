@@ -1,20 +1,28 @@
-# Blue Wing - Mended masonry
+# Blue Wing garden trial
+
+Choose [Start at Gate.cmd](Start%20at%20Gate.cmd) for a run from the entrance or [Play Blue.cmd](Play%20Blue.cmd) for the upper bridge. Both share the same 4.8 trial and create a fresh disposable profile. F5 restores the original painting, including its narrower ascent.
+
+[Gate](review/gate.png) / [Blue garden](review/garden.png) / [Boot contact](review/garden-detail.png) / [Threadling](review/garden-live.png) / [East](review/east-garden.png) / [Basin](review/basin.png)
+
+The garden uses a blue mountain backdrop, distant silhouettes on ruined pillars, cobalt bonsai, pale cherry blossoms, windblown petals and wisteria. The three porcelain knots set in slate mark the button pockets. Background plants sit behind the player. Shorter foreground tufts bend as the boots pass. Neither layer has a collider. See [garden assets and prompts](garden-art.md).
+
+## Controls
 
 Run [Play Blue.cmd](Play%20Blue.cmd) in the integrated 4.8 checkout on Windows. It targets the adjacent Godot48Evaluation Mono install. The launcher starts New Journey under a new temporary profile, skips the tutorial, and places live AB on the high bridge inside the actual Demo 2.0 Blue Wing. The window title shows the active style and stop. The launcher disables the feedback overlay. The ordinary game retains its art, progression and feedback controls.
 
 | Control | Purpose |
 | --- | --- |
 | F5 | Alternate between the B+C kit and the original painting. Both have solid platforms. Move clear if swapping would embed the player. |
-| Page Down | Move between the high bridge, eastern arches, lower button, blossom approach and middle shelf. |
+| Page Down | Cycle through the bridge, eastern arches, basin shelf, blossom approach, gate, east button, basin floor and middle shelf. |
 | Mouse wheel | Zoom. Backslash restores gameplay zoom. |
 | P | Toggle new enemy spawns. Existing enemies remain. |
 | R | Retry the trial at the selected stop. |
 
-[High bridge](review/bridge.png) / [Original painting](review/original.png) / [Bridge detail](review/detail.png) / [Eastern wall](review/east.png) / [Roamer](review/roamer.png)
+Earlier masonry captures — [High bridge](review/bridge.png) / [Original painting](review/original.png) / [Bridge detail](review/detail.png) / [Eastern wall](review/east.png) / [Roamer](review/roamer.png)
 
 ## Construction
 
-The [trial script](../../../tools/environment/blue_masonry_trial.gd) uses the painted chunks' alpha for the walls. A continuous rock texture uses world coordinates. The brass trim follows the Blue branch of RoomContour1. The 13 authored ledges supply each platform's end points and walkable height. Small and medium islands have their own plates. Long spans join sections from a common atlas. All walking caps use 0.60 world units per source pixel vertically, roughly two source pixels per display pixel at 0.83 gameplay zoom. Horizontal fits vary slightly with span. The 2.5x view exceeds source density. Mipmaps reduce flicker as the camera pulls back.
+The [trial script](../../../tools/environment/blue_masonry_trial.gd) traces the Blue branch of RoomContour1. The wall fill terminates inside the brass centerline so slate cannot stick past the trim. A gradient blends the slate into the painting under the gate. The 13 authored ledges supply the platform spans and walkable heights. The garden moves the upper bridge's left end 44 units right. Its right end stays fixed. All shelf caps cover the bottom 3 world units of the boot soles without moving the floor. Small and medium islands have their own plates. Long spans join sections from a common atlas. All walking caps use 0.60 world units per source pixel vertically, roughly two source pixels per display pixel at 0.83 gameplay zoom. Horizontal fits vary slightly with span. The 2.5x view exceeds source density. Mipmaps reduce flicker as the camera pulls back.
 
 Only four of the thirteen ledges use visible repairs. Three ceiling accents hang from silk. These, fern tips and suspended pebbles are decoration. The structural stone is solid. B+C bottoms use measured samples from the kit. Switching to the painting restores its own fitted solid shapes. The kit uses individual hand-placed accents. The wall selection and bridge cuts are specific to this revision of Blue. Recheck placements after layout changes. This editor-side trial loads review files from disk and is outside normal export builds.
 
@@ -26,7 +34,7 @@ The shared [layout](../../../Src/Environment/World/painted_chamber_layout.tscn) 
 - The existing painted demo verifier passed 130 checks. The headless engine also logged a shader compiler diagnostic in the player viewport and resource cleanup warnings.
 - Run `Play Blue.cmd --capture` from a console for automated testing with a temporary profile. It prints the capture directory. Inspect trial.log there. The test uses direct placement to check button clearances and individual stops. Enemies pause during the stills and resume for the roaming check.
 
-- The Windows launcher completed a Godot 4.8 Vulkan capture with live AB. After two physics frames for scene synchronization, all 39 underside rays hit. All five review stops grounded the player in Blue. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly.
+- The Windows launcher completed a Godot 4.8 Vulkan capture with live AB. After two physics frames for scene synchronization, all 39 underside rays hit. All eight review stops grounded the player in Blue. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly.
 
 ## Atlas sources
 
