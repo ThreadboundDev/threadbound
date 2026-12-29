@@ -42,8 +42,10 @@ func interact(interacting_player: Node) -> void:
 
 	activate(interacting_player)
 
-func activate_from_grapple(source: Node = null) -> void:
+func activate_from_grapple(source: Node = null) -> bool:
 	activate(source)
+	# Consume the hit so the hook retracts instead of pulling into the button.
+	return true
 
 func activate(activator: Node = null) -> void:
 	if is_active:
