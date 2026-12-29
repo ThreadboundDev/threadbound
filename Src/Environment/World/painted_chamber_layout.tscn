@@ -603,414 +603,250 @@ build_mode = 1
 polygon = PackedVector2Array(4346, 6134, 4290, 6226, 4302, 6358, 4286, 6390, 4286, 6574, 4298, 6650, 4422, 6650, 4426, 6690, 4410, 6730, 4342, 6774, 4322, 6814, 4322, 6866, 4302, 6934, 4302, 7106, 4326, 7198, 5390, 7202, 5426, 7098, 5430, 7026, 5402, 6978, 5330, 6938, 5330, 6922, 5302, 6902, 5286, 6862, 5298, 6842, 5426, 6842, 5410, 6806, 5410, 6710, 5426, 6582, 5442, 6554, 5430, 6490, 5442, 6414, 5426, 6370, 5422, 6278, 5390, 6242, 5386, 6218, 5334, 6194, 5294, 6150, 5222, 6126, 5126, 6134, 5086, 6118, 5062, 6146, 5022, 6154, 4994, 6134, 4922, 6138, 4870, 6110, 4854, 6122, 4722, 6110, 4710, 6142, 4666, 6174, 4590, 6142, 4542, 6166, 4502, 6134, 4438, 6154)
 
 [node name="Ledge01" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(9636, 1088, 10392, 1088, 10392, 1104, 9636, 1104)
+polygon = PackedVector2Array(9636, 1088, 10392, 1088, 10392, 1112, 10354, 1150, 10286, 1174, 10214, 1156, 10166, 1196, 10094, 1232, 10014, 1184, 9934, 1182, 9842, 1150, 9790, 1174, 9710, 1188, 9690, 1164, 9658, 1152, 9636, 1114)
 
 [node name="Ledge02" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(9404, 1596, 9652, 1596, 9652, 1612, 9404, 1612)
+polygon = PackedVector2Array(9404, 1596, 9652, 1596, 9652, 1620, 9634, 1644, 9586, 1646, 9546, 1676, 9498, 1652, 9430, 1650, 9404, 1622)
 
 [node name="Ledge03" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10156, 1596, 10592, 1596, 10592, 1612, 10156, 1612)
+polygon = PackedVector2Array(10156, 1596, 10592, 1596, 10592, 1618, 10530, 1666, 10498, 1676, 10470, 1660, 10422, 1662, 10370, 1644, 10326, 1650, 10250, 1694, 10190, 1670, 10156, 1632)
 
 [node name="Ledge04" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13268, 1728, 13512, 1728, 13512, 1744, 13268, 1744)
+polygon = PackedVector2Array(13268, 1728, 13512, 1728, 13512, 1756, 13470, 1782, 13438, 1786, 13414, 1808, 13390, 1790, 13310, 1786, 13268, 1758)
 
 [node name="Ledge05" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(15024, 1780, 15272, 1780, 15272, 1796, 15024, 1796)
+polygon = PackedVector2Array(15024, 1780, 15272, 1780, 15272, 1806, 15230, 1832, 15198, 1836, 15174, 1860, 15150, 1842, 15066, 1838, 15024, 1808)
 
 [node name="Ledge06" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(1856, 1848, 3488, 1848, 3488, 1864, 1856, 1864)
+polygon = PackedVector2Array(1856, 1848, 3488, 1848, 3488, 1884, 3430, 1950, 3406, 1964, 3302, 1964, 3266, 1976, 3246, 2006, 3170, 2036, 3094, 1996, 3054, 1990, 3018, 1964, 2978, 1968, 2918, 1948, 2814, 1988, 2754, 1952, 2670, 1954, 2630, 1922, 2590, 1918, 2578, 1938, 2554, 1950, 2474, 1948, 2438, 1960, 2422, 1984, 2350, 2010, 2230, 1950, 2198, 1954, 2134, 1936, 2054, 1970, 2006, 1940, 1930, 1940, 1914, 1922, 1856, 1902)
 
 [node name="Ledge07" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(6424, 2100, 7184, 2100, 7184, 2116, 6424, 2116)
+polygon = PackedVector2Array(6424, 2100, 7184, 2100, 7184, 2134, 7134, 2188, 7114, 2198, 7030, 2198, 6998, 2210, 6982, 2234, 6922, 2258, 6794, 2200, 6706, 2184, 6630, 2218, 6562, 2186, 6502, 2190, 6470, 2164, 6446, 2164, 6430, 2152, 6424, 2136)
 
 [node name="Ledge08" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13628, 2104, 14824, 2104, 14824, 2120, 13628, 2120)
+polygon = PackedVector2Array(13628, 2104, 14824, 2104, 14824, 2130, 14778, 2172, 14710, 2178, 14566, 2252, 14466, 2188, 14394, 2196, 14346, 2172, 14242, 2222, 14206, 2210, 14130, 2254, 14030, 2190, 13958, 2198, 13914, 2174, 13890, 2176, 13862, 2204, 13806, 2224, 13730, 2208, 13694, 2196, 13628, 2134)
 
 [node name="Ledge09" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(2648, 2364, 3416, 2364, 3416, 2380, 2648, 2380)
+polygon = PackedVector2Array(2648, 2364, 3416, 2364, 3416, 2398, 3350, 2462, 3266, 2460, 3234, 2470, 3214, 2496, 3150, 2522, 3022, 2462, 2986, 2464, 2954, 2450, 2926, 2448, 2850, 2482, 2786, 2448, 2726, 2452, 2694, 2426, 2666, 2424, 2648, 2404)
 
 [node name="Ledge10" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(5732, 2360, 6280, 2360, 6280, 2376, 5732, 2376)
+polygon = PackedVector2Array(5732, 2360, 6280, 2360, 6280, 2392, 6266, 2406, 6182, 2428, 6126, 2462, 6090, 2436, 6002, 2414, 5954, 2446, 5906, 2454, 5866, 2480, 5802, 2456, 5778, 2424, 5754, 2420, 5732, 2396)
 
 [node name="Ledge11" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(5180, 2612, 5572, 2612, 5572, 2628, 5180, 2628)
+polygon = PackedVector2Array(5180, 2612, 5572, 2612, 5572, 2654, 5506, 2704, 5462, 2696, 5410, 2736, 5326, 2688, 5262, 2706, 5198, 2678, 5180, 2656)
 
 [node name="Ledge12" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(6956, 2908, 7348, 2908, 7348, 2924, 6956, 2924)
+polygon = PackedVector2Array(6956, 2908, 7348, 2908, 7348, 2948, 7282, 2998, 7238, 2990, 7186, 3030, 7102, 2982, 7038, 3000, 6974, 2972, 6956, 2950)
 
 [node name="Ledge13" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13276, 2952, 13524, 2952, 13524, 2968, 13276, 2968)
+polygon = PackedVector2Array(13276, 2952, 13524, 2952, 13524, 2978, 13478, 3006, 13454, 3006, 13426, 3032, 13350, 3004, 13318, 3010, 13276, 2980)
 
 [node name="Ledge14" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(1596, 2976, 1984, 2976, 1984, 2992, 1596, 2992)
+polygon = PackedVector2Array(1596, 2976, 1984, 2976, 1984, 3020, 1922, 3066, 1878, 3058, 1822, 3100, 1746, 3052, 1682, 3070, 1614, 3042, 1596, 3020)
 
 [node name="Ledge15" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(14820, 3032, 15068, 3032, 15068, 3048, 14820, 3048)
+polygon = PackedVector2Array(14820, 3032, 15068, 3032, 15068, 3058, 15026, 3084, 14994, 3088, 14970, 3112, 14946, 3094, 14862, 3090, 14820, 3060)
 
 [node name="Ledge16" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(9308, 3380, 10772, 3380, 10772, 3396, 9308, 3396)
+polygon = PackedVector2Array(9308, 3380, 10772, 3380, 10772, 3404, 10730, 3446, 10666, 3468, 10594, 3450, 10546, 3490, 10470, 3526, 10386, 3476, 10322, 3478, 10234, 3446, 10094, 3484, 10066, 3456, 10034, 3442, 9954, 3470, 9886, 3452, 9838, 3492, 9754, 3526, 9682, 3478, 9610, 3478, 9522, 3446, 9386, 3484, 9362, 3458, 9334, 3448, 9308, 3408)
 
 [node name="Ledge17" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13832, 3380, 14588, 3380, 14588, 3396, 13832, 3396)
+polygon = PackedVector2Array(13832, 3380, 14588, 3380, 14588, 3408, 14546, 3448, 14470, 3456, 14334, 3528, 14218, 3460, 14158, 3472, 14126, 3450, 14102, 3448, 14066, 3476, 14010, 3498, 13906, 3476, 13832, 3410)
 
 [node name="Ledge18" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(1928, 3540, 2320, 3540, 2320, 3556, 1928, 3556)
+polygon = PackedVector2Array(1928, 3540, 2320, 3540, 2320, 3580, 2298, 3606, 2254, 3630, 2210, 3622, 2158, 3664, 2082, 3616, 2058, 3614, 2018, 3634, 1978, 3622, 1928, 3582)
 
 [node name="Ledge19" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13356, 3640, 13796, 3640, 13796, 3656, 13356, 3656)
+polygon = PackedVector2Array(13356, 3640, 13796, 3640, 13796, 3666, 13774, 3688, 13710, 3704, 13682, 3726, 13658, 3730, 13618, 3694, 13570, 3688, 13510, 3724, 13466, 3736, 13406, 3718, 13356, 3664)
 
 [node name="Ledge20" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8652, 3872, 8952, 3872, 8952, 3888, 8652, 3888)
+polygon = PackedVector2Array(8652, 3872, 8952, 3872, 8952, 3902, 8930, 3932, 8874, 3934, 8826, 3970, 8766, 3942, 8686, 3940, 8652, 3904)
 
 [node name="Ledge21" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10884, 3884, 11184, 3884, 11184, 3900, 10884, 3900)
+polygon = PackedVector2Array(10884, 3884, 11184, 3884, 11184, 3912, 11158, 3944, 11110, 3942, 11058, 3978, 10998, 3952, 10910, 3946, 10884, 3914)
 
 [node name="Ledge22" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(6212, 3892, 6604, 3892, 6604, 3908, 6212, 3908)
+polygon = PackedVector2Array(6212, 3892, 6604, 3892, 6604, 3932, 6538, 3982, 6494, 3974, 6442, 4014, 6358, 3966, 6294, 3984, 6230, 3956, 6212, 3934)
 
 [node name="Ledge23" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(2652, 3900, 4272, 3900, 4272, 3916, 2652, 3916)
+polygon = PackedVector2Array(2652, 3900, 4272, 3900, 4272, 3934, 4206, 3998, 4118, 3998, 4086, 4010, 4070, 4034, 4006, 4060, 3878, 4000, 3782, 3986, 3706, 4020, 3650, 3988, 3578, 3990, 3566, 3974, 3538, 3964, 3514, 3972, 3494, 4000, 3470, 4014, 3370, 4014, 3334, 4026, 3310, 4058, 3238, 4086, 3190, 4068, 3166, 4046, 3126, 4040, 3090, 4014, 3050, 4018, 2982, 3998, 2890, 4038, 2810, 3998, 2742, 4004, 2726, 3984, 2662, 3962, 2652, 3938)
 
 [node name="Ledge24" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4700, 3904, 5248, 3904, 5248, 3920, 4700, 3920)
+polygon = PackedVector2Array(4700, 3904, 5248, 3904, 5248, 3936, 5094, 4008, 5066, 3984, 4974, 3958, 4834, 4024, 4770, 4002, 4750, 3972, 4722, 3964, 4700, 3940)
 
 [node name="Ledge25" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(14620, 3904, 15060, 3904, 15060, 3920, 14620, 3920)
+polygon = PackedVector2Array(14620, 3904, 15060, 3904, 15060, 3930, 15038, 3952, 14974, 3968, 14946, 3990, 14922, 3994, 14882, 3958, 14834, 3952, 14774, 3988, 14730, 4000, 14670, 3982, 14620, 3928)
 
 [node name="Ledge26" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(16540, 4112, 16788, 4112, 16788, 4128, 16540, 4128)
+polygon = PackedVector2Array(16540, 4112, 16788, 4112, 16788, 4140, 16746, 4166, 16714, 4170, 16690, 4192, 16622, 4166, 16586, 4172, 16540, 4140)
 
 [node name="Ledge27" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(5432, 4140, 5824, 4140, 5824, 4156, 5432, 4156)
+polygon = PackedVector2Array(5432, 4140, 5824, 4140, 5824, 4180, 5802, 4206, 5758, 4230, 5714, 4222, 5662, 4264, 5586, 4216, 5562, 4214, 5522, 4234, 5482, 4222, 5432, 4182)
 
 [node name="Ledge28" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(1856, 4156, 2404, 4156, 2404, 4172, 1856, 4172)
+polygon = PackedVector2Array(1856, 4156, 2404, 4156, 2404, 4188, 2250, 4260, 2222, 4236, 2130, 4210, 1990, 4276, 1926, 4254, 1906, 4224, 1878, 4216, 1856, 4192)
 
 [node name="Ledge29" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13080, 4156, 13520, 4156, 13520, 4172, 13080, 4172)
+polygon = PackedVector2Array(13080, 4156, 13520, 4156, 13520, 4184, 13498, 4204, 13434, 4222, 13406, 4244, 13382, 4248, 13342, 4212, 13294, 4206, 13198, 4254, 13130, 4236, 13080, 4184)
 
 [node name="Ledge30" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(3908, 4412, 4296, 4412, 4296, 4428, 3908, 4428)
+polygon = PackedVector2Array(3908, 4412, 4296, 4412, 4296, 4452, 4230, 4502, 4190, 4492, 4134, 4534, 4058, 4486, 4034, 4484, 3990, 4504, 3922, 4474, 3908, 4456)
 
 [node name="Ledge31" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8768, 4412, 11128, 4412, 11128, 4428, 8768, 4428)
+polygon = PackedVector2Array(8768, 4412, 11128, 4412, 11128, 4432, 11082, 4476, 11026, 4494, 10942, 4480, 10898, 4520, 10826, 4554, 10742, 4504, 10678, 4506, 10574, 4472, 10458, 4512, 10414, 4482, 10370, 4498, 10310, 4480, 10262, 4520, 10190, 4556, 10110, 4508, 10030, 4506, 9938, 4474, 9814, 4514, 9786, 4488, 9754, 4476, 9750, 4464, 9670, 4498, 9598, 4480, 9550, 4520, 9474, 4556, 9390, 4506, 9314, 4506, 9214, 4554, 9146, 4506, 9102, 4514, 8986, 4474, 8850, 4512, 8826, 4488, 8794, 4476, 8768, 4434)
 
 [node name="Ledge32" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(6004, 4416, 6552, 4416, 6552, 4432, 6004, 4432)
+polygon = PackedVector2Array(6004, 4416, 6552, 4416, 6552, 4450, 6402, 4520, 6374, 4498, 6274, 4472, 6226, 4504, 6174, 4514, 6142, 4536, 6078, 4516, 6054, 4484, 6026, 4478, 6004, 4450)
 
 [node name="Ledge33" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(14488, 4512, 14736, 4512, 14736, 4528, 14488, 4528)
+polygon = PackedVector2Array(14488, 4512, 14736, 4512, 14736, 4542, 14694, 4568, 14662, 4572, 14638, 4594, 14570, 4568, 14534, 4574, 14488, 4542)
 
 [node name="Ledge34" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(2360, 4664, 2752, 4664, 2752, 4680, 2360, 4680)
+polygon = PackedVector2Array(2360, 4664, 2752, 4664, 2752, 4706, 2686, 4756, 2642, 4748, 2590, 4788, 2506, 4740, 2442, 4758, 2378, 4730, 2360, 4708)
 
 [node name="Ledge35" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4464, 4668, 5016, 4668, 5016, 4684, 4464, 4684)
+polygon = PackedVector2Array(4464, 4668, 5016, 4668, 5016, 4696, 4998, 4714, 4914, 4736, 4862, 4770, 4838, 4748, 4738, 4720, 4690, 4752, 4638, 4762, 4602, 4786, 4538, 4764, 4518, 4736, 4486, 4726, 4464, 4698)
 
 [node name="Ledge36" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(16664, 4660, 17104, 4660, 17104, 4676, 16664, 4676)
+polygon = PackedVector2Array(16664, 4660, 17104, 4660, 17104, 4688, 17082, 4710, 17018, 4726, 16990, 4748, 16966, 4752, 16926, 4716, 16878, 4710, 16818, 4746, 16774, 4758, 16714, 4740, 16664, 4686)
 
 [node name="Ledge37" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8484, 4920, 8924, 4920, 8924, 4936, 8484, 4936)
+polygon = PackedVector2Array(8484, 4920, 8924, 4920, 8924, 4942, 8898, 4968, 8830, 5002, 8786, 4984, 8754, 4990, 8694, 4972, 8654, 4978, 8578, 5020, 8518, 4996, 8484, 4958)
 
 [node name="Ledge38" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(9372, 5000, 9668, 5000, 9668, 5016, 9372, 5016)
+polygon = PackedVector2Array(9372, 5000, 9668, 5000, 9668, 5032, 9646, 5060, 9586, 5064, 9542, 5098, 9482, 5070, 9398, 5066, 9372, 5036)
 
 [node name="Ledge39" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10048, 5172, 11224, 5172, 11224, 5188, 10048, 5188)
+polygon = PackedVector2Array(10048, 5172, 11224, 5172, 11224, 5198, 11186, 5236, 11126, 5258, 11042, 5244, 11002, 5280, 10926, 5318, 10846, 5270, 10778, 5270, 10722, 5252, 10686, 5260, 10658, 5244, 10602, 5260, 10578, 5284, 10506, 5318, 10422, 5268, 10358, 5270, 10258, 5236, 10130, 5276, 10106, 5252, 10074, 5240, 10048, 5198)
 
 [node name="Ledge40" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(14644, 5176, 15080, 5176, 15080, 5192, 14644, 5192)
+polygon = PackedVector2Array(14644, 5176, 15080, 5176, 15080, 5206, 15062, 5224, 14998, 5242, 14966, 5264, 14942, 5266, 14906, 5232, 14854, 5226, 14758, 5274, 14694, 5258, 14644, 5206)
 
 [node name="Ledge41" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8520, 5688, 9648, 5688, 9648, 5704, 8520, 5704)
+polygon = PackedVector2Array(8520, 5688, 9648, 5688, 9648, 5712, 9602, 5756, 9550, 5772, 9466, 5758, 9422, 5798, 9390, 5804, 9350, 5832, 9290, 5806, 9262, 5782, 9210, 5786, 9098, 5760, 9054, 5798, 8974, 5836, 8894, 5786, 8822, 5786, 8730, 5754, 8598, 5792, 8574, 5766, 8546, 5758, 8520, 5716)
 
 [node name="Ledge42" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10636, 5688, 11396, 5688, 11396, 5704, 10636, 5704)
+polygon = PackedVector2Array(10636, 5688, 11396, 5688, 11396, 5712, 11350, 5756, 11294, 5774, 11210, 5760, 11166, 5800, 11094, 5834, 11010, 5784, 10946, 5786, 10846, 5752, 10718, 5792, 10694, 5768, 10662, 5756, 10636, 5714)
 
 [node name="Ledge43" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(9280, 6200, 10756, 6200, 10756, 6216, 9280, 6216)
+polygon = PackedVector2Array(9280, 6200, 10756, 6200, 10756, 6224, 10718, 6262, 10658, 6284, 10574, 6270, 10534, 6306, 10458, 6344, 10378, 6296, 10298, 6294, 10206, 6262, 10082, 6302, 10010, 6252, 9930, 6288, 9858, 6270, 9810, 6312, 9782, 6316, 9734, 6346, 9654, 6296, 9582, 6296, 9490, 6264, 9358, 6302, 9334, 6276, 9306, 6266, 9280, 6226)
 
 [node name="Ledge44" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10812, 6364, 11108, 6364, 11108, 6380, 10812, 6380)
+polygon = PackedVector2Array(10812, 6364, 11108, 6364, 11108, 6394, 11086, 6422, 11026, 6426, 10982, 6460, 10922, 6432, 10838, 6428, 10812, 6398)
 
 [node name="Ledge45" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(2076, 6456, 3676, 6456, 3676, 6472, 2076, 6472)
+polygon = PackedVector2Array(2076, 6456, 3676, 6456, 3676, 6490, 3610, 6528, 3550, 6530, 3510, 6564, 3406, 6614, 3322, 6570, 3266, 6572, 3218, 6546, 3166, 6556, 3126, 6534, 3090, 6530, 3042, 6556, 2994, 6558, 2902, 6512, 2854, 6534, 2786, 6536, 2746, 6572, 2718, 6576, 2638, 6624, 2546, 6578, 2486, 6580, 2442, 6554, 2382, 6564, 2318, 6534, 2254, 6562, 2202, 6566, 2114, 6528, 2076, 6492)
 
 [node name="Ledge46" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4668, 6460, 5056, 6460, 5056, 6476, 4668, 6476)
+polygon = PackedVector2Array(4668, 6460, 5056, 6460, 5056, 6502, 5034, 6528, 4950, 6558, 4938, 6578, 4894, 6600, 4858, 6576, 4818, 6570, 4794, 6548, 4726, 6548, 4686, 6534, 4668, 6510)
 
 [node name="Ledge47" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(11240, 6456, 11764, 6456, 11764, 6472, 11240, 6472)
+polygon = PackedVector2Array(11240, 6456, 11764, 6456, 11764, 6480, 11738, 6508, 11654, 6550, 11606, 6530, 11566, 6536, 11494, 6514, 11446, 6520, 11354, 6572, 11326, 6570, 11278, 6542, 11240, 6496)
 
 [node name="Ledge48" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8760, 6488, 9060, 6488, 9060, 6504, 8760, 6504)
+polygon = PackedVector2Array(8760, 6488, 9060, 6488, 9060, 6516, 9034, 6548, 8986, 6546, 8934, 6582, 8874, 6556, 8786, 6550, 8760, 6518)
 
 [node name="Ledge49" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(6256, 6708, 6808, 6708, 6808, 6724, 6256, 6724)
+polygon = PackedVector2Array(6256, 6708, 6808, 6708, 6808, 6738, 6754, 6774, 6730, 6778, 6710, 6802, 6654, 6824, 6530, 6776, 6486, 6788, 6466, 6772, 6430, 6774, 6362, 6802, 6306, 6780, 6290, 6758, 6256, 6740)
 
 [node name="Ledge50" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(7976, 6708, 8504, 6708, 8504, 6724, 7976, 6724)
+polygon = PackedVector2Array(7976, 6708, 8504, 6708, 8504, 6730, 8474, 6762, 8394, 6802, 8346, 6782, 8302, 6788, 8234, 6766, 8178, 6774, 8146, 6802, 8122, 6804, 8094, 6824, 8066, 6822, 8018, 6794, 7982, 6750, 7976, 6730)
 
 [node name="Ledge51" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(11724, 6896, 12024, 6896, 12024, 6912, 11724, 6912)
+polygon = PackedVector2Array(11724, 6896, 12024, 6896, 12024, 6924, 11998, 6956, 11950, 6954, 11898, 6990, 11838, 6964, 11750, 6958, 11724, 6926)
 
 [node name="Ledge52" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8488, 7220, 9248, 7220, 9248, 7236, 8488, 7236)
+polygon = PackedVector2Array(8488, 7220, 9248, 7220, 9248, 7244, 9206, 7286, 9150, 7306, 9066, 7292, 9022, 7330, 8950, 7366, 8934, 7366, 8866, 7318, 8794, 7318, 8702, 7286, 8566, 7324, 8546, 7300, 8514, 7288, 8488, 7246)
 
 [node name="Ledge53" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10752, 7224, 11508, 7224, 11508, 7240, 10752, 7240)
+polygon = PackedVector2Array(10752, 7224, 11508, 7224, 11508, 7250, 11470, 7288, 11402, 7312, 11330, 7294, 11282, 7334, 11210, 7370, 11130, 7322, 11050, 7320, 10958, 7288, 10906, 7312, 10826, 7326, 10806, 7302, 10774, 7290, 10752, 7252)
 
 [node name="Ledge54" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8160, 7564, 8616, 7564, 8616, 7580, 8160, 7580)
+polygon = PackedVector2Array(8160, 7564, 8616, 7564, 8616, 7592, 8554, 7638, 8518, 7650, 8482, 7632, 8438, 7636, 8378, 7618, 8330, 7626, 8258, 7668, 8194, 7644, 8160, 7604)
 
 [node name="Ledge55" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8568, 7868, 8864, 7868, 8864, 7884, 8568, 7884)
+polygon = PackedVector2Array(8568, 7868, 8864, 7868, 8864, 7900, 8842, 7928, 8782, 7932, 8738, 7966, 8678, 7938, 8594, 7934, 8568, 7904)
 
 [node name="Ledge56" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4896, 8000, 5336, 8000, 5336, 8016, 4896, 8016)
+polygon = PackedVector2Array(4896, 8000, 5336, 8000, 5336, 8024, 5214, 8092, 5138, 8060, 5102, 8054, 5082, 8064, 5062, 8050, 4978, 8074, 4896, 8026)
 
 [node name="Ledge57" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(11264, 7996, 11792, 7996, 11792, 8012, 11264, 8012)
+polygon = PackedVector2Array(11264, 7996, 11792, 7996, 11792, 8020, 11762, 8052, 11682, 8092, 11634, 8072, 11590, 8078, 11522, 8056, 11466, 8064, 11434, 8092, 11410, 8094, 11382, 8114, 11354, 8112, 11306, 8084, 11270, 8040, 11264, 8020)
 
 [node name="Ledge58" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(7996, 8216, 8292, 8216, 8292, 8232, 7996, 8232)
+polygon = PackedVector2Array(7996, 8216, 8292, 8216, 8292, 8250, 8270, 8278, 8218, 8278, 8166, 8314, 8106, 8286, 8030, 8284, 7996, 8250)
 
 [node name="Ledge59" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(2284, 8248, 3044, 8248, 3044, 8264, 2284, 8264)
+polygon = PackedVector2Array(2284, 8248, 3044, 8248, 3044, 8276, 3018, 8300, 2978, 8316, 2914, 8320, 2886, 8348, 2786, 8396, 2706, 8356, 2650, 8358, 2610, 8334, 2558, 8342, 2510, 8318, 2478, 8320, 2442, 8342, 2394, 8344, 2318, 8310, 2284, 8278)
 
 [node name="Ledge60" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(14420, 8252, 15024, 8252, 15024, 8268, 14420, 8268)
+polygon = PackedVector2Array(14420, 8252, 15024, 8252, 15024, 8276, 15010, 8296, 14958, 8324, 14938, 8346, 14890, 8362, 14846, 8338, 14794, 8344, 14718, 8318, 14658, 8326, 14614, 8360, 14582, 8364, 14550, 8386, 14466, 8350, 14458, 8332, 14438, 8318, 14420, 8278)
 
 [node name="Ledge61" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(16456, 8248, 17056, 8248, 17056, 8264, 16456, 8264)
+polygon = PackedVector2Array(16456, 8248, 17056, 8248, 17056, 8276, 17022, 8312, 16930, 8358, 16878, 8336, 16826, 8342, 16750, 8316, 16686, 8326, 16650, 8356, 16622, 8360, 16586, 8384, 16554, 8380, 16502, 8350, 16462, 8300, 16456, 8278)
 
 [node name="Ledge62" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(5948, 8504, 6336, 8504, 6336, 8520, 5948, 8520)
+polygon = PackedVector2Array(5948, 8504, 6336, 8504, 6336, 8544, 6314, 8570, 6230, 8600, 6218, 8620, 6174, 8642, 6138, 8618, 6098, 8612, 6074, 8590, 6006, 8590, 5966, 8576, 5948, 8552)
 
 [node name="Ledge63" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4872, 8500, 5632, 8500, 5632, 8516, 4872, 8516)
+polygon = PackedVector2Array(4872, 8500, 5632, 8500, 5632, 8528, 5606, 8552, 5566, 8568, 5502, 8572, 5474, 8600, 5374, 8648, 5294, 8608, 5238, 8610, 5198, 8586, 5146, 8594, 5098, 8570, 5066, 8572, 5030, 8594, 4982, 8596, 4906, 8562, 4872, 8530)
 
 [node name="Ledge64" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(15816, 8508, 16212, 8508, 16212, 8524, 15816, 8524)
+polygon = PackedVector2Array(15816, 8508, 16212, 8508, 16212, 8550, 16182, 8590, 16110, 8590, 16042, 8638, 15962, 8600, 15914, 8606, 15890, 8590, 15846, 8592, 15816, 8552)
 
 [node name="Ledge65" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8216, 8508, 8676, 8508, 8676, 8524, 8216, 8524)
+polygon = PackedVector2Array(8216, 8508, 8676, 8508, 8676, 8528, 8654, 8552, 8578, 8592, 8538, 8574, 8502, 8580, 8438, 8560, 8394, 8566, 8314, 8612, 8254, 8588, 8216, 8544)
 
 [node name="Ledge66" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(11284, 8504, 11812, 8504, 11812, 8520, 11284, 8520)
+polygon = PackedVector2Array(11284, 8504, 11812, 8504, 11812, 8526, 11782, 8558, 11698, 8600, 11658, 8580, 11606, 8584, 11542, 8562, 11482, 8572, 11454, 8598, 11430, 8600, 11398, 8622, 11322, 8590, 11284, 8544)
 
 [node name="Ledge67" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13624, 8756, 14532, 8756, 14532, 8772, 13624, 8772)
+polygon = PackedVector2Array(13624, 8756, 14532, 8756, 14532, 8782, 14514, 8810, 14482, 8832, 14442, 8838, 14414, 8856, 14390, 8860, 14342, 8838, 14306, 8842, 14258, 8888, 14234, 8890, 14174, 8928, 14102, 8896, 14074, 8870, 13990, 8870, 13882, 8832, 13854, 8834, 13810, 8860, 13714, 8876, 13686, 8844, 13654, 8834, 13624, 8784)
 
 [node name="Ledge68" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(3640, 9016, 4028, 9016, 4028, 9032, 3640, 9032)
+polygon = PackedVector2Array(3640, 9016, 4028, 9016, 4028, 9058, 4006, 9084, 3922, 9114, 3910, 9134, 3866, 9156, 3830, 9132, 3790, 9126, 3766, 9104, 3698, 9104, 3658, 9090, 3640, 9066)
 
 [node name="Ledge69" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4672, 9016, 5060, 9016, 5060, 9032, 4672, 9032)
+polygon = PackedVector2Array(4672, 9016, 5060, 9016, 5060, 9060, 5038, 9084, 4958, 9112, 4942, 9134, 4898, 9156, 4794, 9102, 4734, 9104, 4690, 9090, 4672, 9064)
 
 [node name="Ledge70" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8192, 9016, 8948, 9016, 8948, 9032, 8192, 9032)
+polygon = PackedVector2Array(8192, 9016, 8948, 9016, 8948, 9042, 8906, 9082, 8838, 9104, 8770, 9086, 8722, 9126, 8654, 9160, 8590, 9134, 8566, 9112, 8494, 9112, 8406, 9080, 8270, 9118, 8246, 9092, 8218, 9082, 8192, 9042)
 
 [node name="Ledge71" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10984, 9016, 11744, 9016, 11744, 9032, 10984, 9032)
+polygon = PackedVector2Array(10984, 9016, 11744, 9016, 11744, 9038, 11702, 9080, 11646, 9100, 11562, 9086, 11518, 9124, 11446, 9160, 11430, 9160, 11362, 9112, 11290, 9112, 11198, 9080, 11062, 9118, 11042, 9094, 11010, 9082, 10984, 9040)
 
 [node name="Ledge72" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(15928, 9020, 16836, 9020, 16836, 9036, 15928, 9036)
+polygon = PackedVector2Array(15928, 9020, 16836, 9020, 16836, 9046, 16818, 9074, 16786, 9096, 16746, 9102, 16718, 9120, 16694, 9124, 16646, 9102, 16610, 9106, 16562, 9152, 16538, 9154, 16478, 9192, 16406, 9160, 16378, 9134, 16294, 9134, 16186, 9096, 16158, 9098, 16114, 9124, 16018, 9140, 15990, 9108, 15958, 9098, 15928, 9048)
 
 [node name="Ledge73" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(15304, 9064, 15704, 9064, 15704, 9080, 15304, 9080)
+polygon = PackedVector2Array(15304, 9064, 15704, 9064, 15704, 9102, 15674, 9142, 15650, 9152, 15594, 9146, 15534, 9192, 15454, 9154, 15402, 9160, 15370, 9142, 15346, 9150, 15330, 9142, 15304, 9104)
 
 [node name="Ledge74" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(9256, 9224, 10728, 9224, 10728, 9240, 9256, 9240)
+polygon = PackedVector2Array(9256, 9224, 10728, 9224, 10728, 9248, 10690, 9286, 10622, 9310, 10550, 9292, 10502, 9332, 10430, 9368, 10350, 9320, 10270, 9318, 10178, 9286, 10054, 9326, 9986, 9276, 9902, 9312, 9834, 9294, 9786, 9334, 9710, 9370, 9630, 9320, 9566, 9322, 9466, 9288, 9334, 9326, 9314, 9304, 9282, 9292, 9256, 9250)
 
 [node name="Ledge75" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(14680, 9260, 15080, 9260, 15080, 9276, 14680, 9276)
+polygon = PackedVector2Array(14680, 9260, 15080, 9260, 15080, 9298, 15050, 9338, 15026, 9348, 14970, 9342, 14910, 9388, 14830, 9350, 14778, 9356, 14746, 9338, 14722, 9346, 14706, 9338, 14680, 9300)
 
 [node name="Ledge76" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13316, 9272, 13712, 9272, 13712, 9288, 13316, 9288)
+polygon = PackedVector2Array(13316, 9272, 13712, 9272, 13712, 9312, 13682, 9352, 13610, 9352, 13542, 9400, 13462, 9362, 13414, 9368, 13390, 9352, 13346, 9354, 13316, 9314)
 
 [node name="Ledge77" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(5748, 9276, 6300, 9276, 6300, 9292, 5748, 9292)
+polygon = PackedVector2Array(5748, 9276, 6300, 9276, 6300, 9306, 6246, 9342, 6222, 9346, 6202, 9370, 6146, 9392, 6022, 9344, 5978, 9356, 5958, 9340, 5922, 9342, 5854, 9370, 5798, 9348, 5782, 9326, 5748, 9308)
 
 [node name="Ledge78" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(10884, 9368, 11180, 9368, 11180, 9384, 10884, 9384)
+polygon = PackedVector2Array(10884, 9368, 11180, 9368, 11180, 9400, 11158, 9428, 11098, 9432, 11054, 9466, 10994, 9438, 10910, 9434, 10884, 9404)
 
 [node name="Ledge79" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(8756, 9416, 9052, 9416, 9052, 9432, 8756, 9432)
+polygon = PackedVector2Array(8756, 9416, 9052, 9416, 9052, 9446, 9030, 9474, 8974, 9476, 8926, 9512, 8870, 9484, 8786, 9480, 8756, 9448)
 
 [node name="Ledge80" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(4420, 9528, 4808, 9528, 4808, 9544, 4420, 9544)
+polygon = PackedVector2Array(4420, 9528, 4808, 9528, 4808, 9570, 4786, 9596, 4702, 9626, 4690, 9646, 4646, 9668, 4610, 9644, 4570, 9638, 4546, 9616, 4478, 9616, 4438, 9602, 4420, 9578)
 
 [node name="Ledge81" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(13796, 9528, 14596, 9528, 14596, 9544, 13796, 9544)
+polygon = PackedVector2Array(13796, 9528, 14596, 9528, 14596, 9554, 14550, 9598, 14478, 9620, 14430, 9600, 14402, 9602, 14358, 9642, 14282, 9680, 14266, 9680, 14190, 9628, 14114, 9628, 14018, 9594, 13958, 9620, 13874, 9634, 13854, 9610, 13822, 9598, 13796, 9556)
 
 [node name="Ledge82" type="CollisionPolygon2D" parent="PlatformCollision"]
-one_way_collision = true
-one_way_collision_margin = 12.0
-polygon = PackedVector2Array(16428, 9528, 17120, 9528, 17120, 9544, 16428, 9544)
+polygon = PackedVector2Array(16428, 9528, 17120, 9528, 17120, 9552, 17082, 9590, 17018, 9610, 16958, 9592, 16914, 9630, 16846, 9662, 16774, 9618, 16710, 9618, 16626, 9588, 16498, 9622, 16450, 9590, 16428, 9558)
 
 [node name="WayfarersLoomIsland" parent="." instance=ExtResource("2_loom")]
 position = Vector2(0, 2880)
