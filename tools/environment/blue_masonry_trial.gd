@@ -147,6 +147,7 @@ func _process(_dt):
 
 func _go():
 	current_scene._place_player(STOPS[stop])
+	_reset_view()
 	var camera := root.get_camera_2d()
 	camera.resume_player_follow()
 	camera.reset_smoothing()
@@ -280,8 +281,8 @@ func _shelf(ledge, id: int, at: Vector2, width: float):
 	replacement[ledge] = outline
 
 
-func _stud(at: Vector2, angle: float):
-	var item := _sprite(bridges, Rect2(52,107,46,49), at, Vector2.ONE*.63, 3)
+func _stud(at: Vector2, angle: float, depth: int):
+	var item := _sprite(bridges, Rect2(52,107,46,49), at, Vector2.ONE*.63, depth)
 	item.centered = true
 	item.rotation = angle
 
@@ -344,40 +345,29 @@ void fragment(){
 	blend.shader = seam
 	rock.material = blend
 
-	# Route the metal along the two outside faces. The horizontal run stops
-	# at the jamb instead of crossing the gate and isolating it on a shelf.
-	var approach := center.slice(0, floor_cut)
-	approach.append(Vector2(1930,-706))
-	var hub := PackedVector2Array([Vector2(2020,-954),Vector2(2004,-982),
-		Vector2(2004,-1186),Vector2(1986,-1224),Vector2(1986,-1296)])
-	var hub_seam := hub.size()
-	hub.append_array(center.slice(ceiling_cut))
+	# Keep the playing edge continuous from the hall to the garden. Draw
+	# the jambs separately, starting at the upper edge of that brass strip.
+	var threshold := center.slice(0,floor_cut+1)
 	var wing := center.slice(floor_cut,ceiling_cut)
+	var hub := center.slice(ceiling_cut)
+	hub[0] = Vector2(2040,-1322)
+	hub.insert(0,Vector2(2040,-708))
 	var outer_end := wing.size() - 1
-	wing.append_array(PackedVector2Array([Vector2(2725,-1276),Vector2(2747,-1236),
-		Vector2(2747,-1070),Vector2(2722,-1022),Vector2(2700,-972)]))
-
-	# Close both spandrels and jambs with slate. The only cutout follows
-	# the inside of the arch, with the actor walking in front of this layer.
-	var fill := PackedVector2Array([approach[-1],Vector2(1986,-732),Vector2(2020,-764)])
-	fill.append_array(hub.slice(0,hub_seam+1))
-	fill.append_array(PackedVector2Array([Vector2(1990,-1380),Vector2(2710,-1380)]))
-	fill.append_array(wing.slice(outer_end))
-	fill.append_array(PackedVector2Array([Vector2(2700,-764),wing[0]]))
-	fill.append_array(PackedVector2Array([Vector2(2538,-698),Vector2(2538,-1070),
+	wing.append(Vector2(2711,-1342))
+	wing.append(Vector2(2711,-708))
+	var fill := PackedVector2Array([hub[0],hub[1],Vector2(2040,-1390),Vector2(2711,-1390),
+		wing[-2],wing[-1],Vector2(2538,-708),Vector2(2538,-1070),
 		Vector2(2460,-1160),Vector2(2374,-1198),Vector2(2288,-1160),
-		Vector2(2210,-1070),Vector2(2210,-698)]))
+		Vector2(2210,-1070),Vector2(2210,-708)])
 	_slate(fill,-12)
 	var strip := bridges.get_image().get_region(Rect2i(99,114,266,37))
 	strip.generate_mipmaps()
 	var rim := ImageTexture.create_from_image(strip)
-	# Dark, recessed side mouldings run behind the actor. Bright metal on
-	# the walk line remains the visual cue for a standable surface.
-	_reveal(PackedVector2Array([hub[0],fill[2],fill[1],fill[0]]),rim)
-	_reveal(PackedVector2Array([wing[-1],Vector2(2700,-764),wing[0]]),rim)
-	_rim(approach,rim)
-	_rim(wing,rim)
-	_rim(hub,rim)
+	_rim(threshold,rim,5)
+	_rim(wing.slice(0,outer_end+1),rim)
+	_rim(hub.slice(1),rim)
+	_rim(wing.slice(outer_end),rim,-11)
+	_rim(hub.slice(0,2),rim,-11)
 	# The two western openings and the boss entrance stay clear.
 	_hall_bank(contour,57,73,[Vector2(-2430,951),Vector2(-2430,-460)],rim)
 	_hall_bank(contour,241,274,[Vector2(2410,4162),Vector2(2410,5250),
@@ -410,27 +400,14 @@ void fragment(){
 	_rim(edge,rim)
 
 
-func _reveal(points: PackedVector2Array, rim: Texture2D):
-	var bevel := Line2D.new()
-	bevel.points = points
-	bevel.texture = rim
-	bevel.texture_mode = Line2D.LINE_TEXTURE_TILE
-	bevel.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	bevel.modulate = Color(.46,.43,.44)
-	bevel.joint_mode = Line2D.LINE_JOINT_ROUND
-	bevel.width = 15
-	bevel.z_index = -11
-	kit.add_child(bevel)
-
-
-func _rim(center: PackedVector2Array, rim: Texture2D):
+func _rim(center: PackedVector2Array, rim: Texture2D, depth := 1):
 	var backing := Line2D.new()
 	backing.points = center
 	backing.width = 26
 	backing.default_color = Color("19141b")
 	backing.joint_mode = Line2D.LINE_JOINT_ROUND
 	backing.antialiased = true
-	backing.z_index = 1
+	backing.z_index = depth
 	kit.add_child(backing)
 	var trim := Line2D.new()
 	trim.points = center
@@ -440,7 +417,7 @@ func _rim(center: PackedVector2Array, rim: Texture2D):
 	trim.texture = rim
 	trim.texture_mode = Line2D.LINE_TEXTURE_TILE
 	trim.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	trim.z_index = 2
+	trim.z_index = depth+1
 	kit.add_child(trim)
 	var spacing := 0.
 	for i in range(1,center.size()):
@@ -449,7 +426,7 @@ func _rim(center: PackedVector2Array, rim: Texture2D):
 		if length < 1.:
 			continue
 		while spacing <= length:
-			_stud(center[i-1] + delta.normalized()*spacing, delta.angle())
+			_stud(center[i-1] + delta.normalized()*spacing, delta.angle(), depth+2)
 			spacing += 202.
 		spacing -= length
 
@@ -565,11 +542,12 @@ func _plant(kind: int, at: Vector2, width: float, flip := false, front := false,
 
 
 func _breeze():
-	if not is_instance_valid(kit) or not kit.visible or paused:
+	if not is_instance_valid(kit) or not kit.visible or paused or not armed:
 		return
 	var player = current_scene.get_node_or_null("Player") if current_scene else null
 	if not player:
 		return
+	_unweave(player)
 	gate_cutaway.set_shader_parameter("hero", player.global_position)
 	var feet: Vector2 = player.global_position + Vector2(0,69)
 	var speed := clampf(player.velocity.x / 410., -1., 1.)
@@ -730,8 +708,7 @@ var door_material: Material
 
 
 func _foundation(origin: Vector2):
-	# Continue the column axes into the lower cliff. A narrow inset sill
-	# connects the two base courses at the walkable height.
+	# Align the two corbels under the unbroken brass floor.
 	var support: ImageTexture = _texture("corbel")
 	var block := Rect2(Vector2.ZERO, support.get_size())
 	var threshold := origin + Vector2(0,352)
@@ -740,11 +717,6 @@ func _foundation(origin: Vector2):
 		var base := _sprite(support,block,axis-Vector2(93,6),Vector2(.173,.245),3)
 		base.modulate = Color(.88,.91,.98)
 		base.flip_h = side == 1
-	for i in 2:
-		_sprite(support, Rect2(10,8,1060,166),threshold+Vector2(-171+171*i,-3),Vector2(.162,.17),2)
-	# Carry the walk line to the portal without a vertical rail over the player.
-	_sprite(support, Rect2(16,10,662,166),threshold+Vector2(-450,-2),Vector2(.18,.17),2)
-	_sprite(support, Rect2(20,10,226,166),threshold+Vector2(332,-4),Vector2(.15,.17),2)
 	# Weathering follows the edge of the hub wall into the sill.
 	_plant(1,Vector2(1848,-713),134)
 	_plant(0,Vector2(1914,-713),97,true)
@@ -927,11 +899,65 @@ func _trim_hall():
 		_silk(4,at+Vector2(78,0),72,true)
 
 
+# The veil is a foreground layer only. Its clock starts when a player
+# actually crosses the released gate, independently of the animation signal.
+const UNWEAVE_SECONDS := 1.55
+var veil: Sprite2D
+var weave: ShaderMaterial
+var unweaving := false
+var reveal := 0.
+
+
+func _facade(origin: Vector2):
+	var cloth: ImageTexture = _texture("veil")
+	veil = _sprite(cloth,Rect2(Vector2.ZERO,cloth.get_size()),origin+Vector2(303,-942),
+		Vector2(1700,1560)/cloth.get_size(),8)
+	weave = ShaderMaterial.new()
+	weave.shader = Shader.new()
+	weave.shader.code = FileAccess.get_file_as_string(ART + "unweave.gdshader")
+	veil.material = weave
+	unweaving = false
+	reveal = 0.
+
+
+func _reset_view():
+	# Direct review stops skip the entrance. Already-open gates on a retry
+	# stay uncovered, including when entering from the garden side.
+	var gate = current_scene.get_node(GATE_PATH)
+	unweaving = false
+	reveal = 1. if not gate.closed or STOPS[stop].x > gate.global_position.x else 0.
+	veil.visible = reveal == 0.
+	weave.set_shader_parameter("progress",reveal)
+
+
+func _unweave(player: Node2D):
+	if not veil.visible:
+		return
+	var gate = current_scene.get_node(GATE_PATH)
+	var pos := player.global_position
+	weave.set_shader_parameter("hero",pos)
+	if pos.x >= gate.global_position.x and (absf(pos.y-gate.global_position.y) < 420. or pos.x > gate.global_position.x+315.):
+		if gate.closed:
+			# A debug placement inside Blue bypassed the gate.
+			veil.visible = false
+			return
+		if gate.blocker_shape.disabled and not gate._is_opening:
+			unweaving = true
+	if not unweaving:
+		return
+	reveal = minf(1.,reveal + kit.get_process_delta_time()/UNWEAVE_SECONDS)
+	weave.set_shader_parameter("progress",reveal)
+	if reveal >= 1.:
+		veil.visible = false
+		unweaving = false
+
+
 func _arch():
 	var gate = current_scene.get_node(GATE_PATH)
 	var arch = _texture("arch")
 	var origin: Vector2 = layout.to_local(gate.global_position)
 	_foundation(origin)
+	_facade(origin)
 	var size := Vector2(.565,.56)
 	var crown := origin + Vector2(-600*size.x,352 - 1303*size.y)
 	# Fill the gap between the pointed outer arch and the round inner door
@@ -1016,6 +1042,7 @@ func _test_gate(player) -> bool:
 	# use the normal two prompts, then cross back before the drop.
 	var gate = current_scene.get_node(GATE_PATH)
 	var normal_z: int = player.z_index
+	var covered := veil.visible and reveal == 0.
 	Input.action_press("move_right")
 	for i in 240:
 		if player.global_position.x >= 1110.:
@@ -1038,19 +1065,26 @@ func _test_gate(player) -> bool:
 		await _frames(12)
 	await _frames(80)
 	var charging: bool = gate._is_opening and not gate.blocker_shape.disabled and player.global_position.x < gate.global_position.x
+	Input.action_release("move_right")
+	await _frames(108)
+	var held: bool = gate.blocker_shape.disabled and veil.visible and reveal == 0.
+	Input.action_press("move_right")
 	for i in 145:
 		await physics_frame
 		if player.global_position.x >= gate.global_position.x + 306:
 			break
 	Input.action_release("move_right")
 	print("ARCH crossing x=",player.global_position.x," open=",not gate.closed," clear=",gate.blocker_shape.disabled)
+	var lifting := veil.visible and reveal > 0. and reveal < 1.
 	var through: bool = gate.blocker_shape.disabled and gate.opened_low_sprite.visible and gate.opened_high_sprite.visible and player.global_position.x > gate.global_position.x + 265
 	Input.action_press("move_left")
 	await _frames(98)
 	Input.action_release("move_left")
 	var back: bool = player.global_position.x < gate.global_position.x - 315 and player.z_index == normal_z
 	print("ARCH blocked=",blocked," charge=",charging," through=",through," back=",back)
-	return landed and blocked and charging and through and back
+	var clear := not veil.visible and reveal == 1.
+	print("ARCH facade closed=",covered," held=",held," lifting=",lifting," cleared=",clear)
+	return landed and blocked and charging and through and back and covered and held and lifting and clear
 
 
 func _test(scene, run, ui):
@@ -1060,7 +1094,7 @@ func _test(scene, run, ui):
 		await _frames(48)
 		var ok: bool = player.is_on_floor() and run._room == run.Room.BLUE and original.size() == 13
 		var gate = scene.get_node(GATE_PATH)
-		ok = ok and not gate.closed and gate.blocker_shape.disabled and gate.opened_high_sprite.visible and gate.opened_low_sprite.visible
+		ok = ok and not veil.visible and not gate.closed and gate.blocker_shape.disabled and gate.opened_high_sprite.visible and gate.opened_low_sprite.visible
 		print("BLUE RETRY ",ok)
 		quit(0 if ok else 1)
 		return
