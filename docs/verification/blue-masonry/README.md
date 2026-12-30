@@ -1,4 +1,21 @@
-# Central chamber and Blue Wing trial
+# Chamber of the First Weave · full level art trial
+
+Choose an entrance in the integrated Godot 4.8 checkout. Walk left for Red or Yellow, right for Blue or Triune. Interact to read and again to open. The cloth holds until you cross the arch, then unravels from the hem. The background moves more slowly than the stone. All launchers use disposable profiles.
+
+| Start | What to look for |
+| --- | --- |
+| [Play Red.cmd](Play%20Red.cmd) | [Monarch's domain](review/dominion.png) · strained iron chains suspend the high walks above a ruined castle. Look for crown standards, braziers and torn red silk. |
+| [Play Yellow.cmd](Play%20Yellow.cmd) | [Sage's libraries](review/archives.png) · suspended staircases, candlelight, gilded shelves and astronomical instruments. The detached portal rooms share the same architecture, including the [Essence room](review/essence-room.png). |
+| [Play Triune.cmd](Play%20Triune.cmd) | The seal requires the three fragments. For an art preview press Page Down once to jump into the [Proto-Weaver arena](review/cradle.png). Combat can start there. |
+| [Start at Gate.cmd](Start%20at%20Gate.cmd) | [Blue garden](review/garden.png) · the original bonsai facade and blossom ascent. |
+
+The [world notes](../../upload_versions/05_narrative_world_and_story_master.md) and [faction guide](../../design/enemy_factions_and_world_context.md) describe collapsing authority in Red and shifting reality in Yellow. For the [boss encounter](../../gameplay/boss_mechanics.md), the giant loom sits in violet haze to keep the foreground attacks readable. See the [art sources](garden-art.md#outer-rooms).
+
+The trial covers all 82 ledges including 17 in Red, 11 in Yellow and 10 in the arena. The 38 new spans use the existing collisions. Room trims trace the current three contours. Recheck the point indices in `_outer_rooms` and the prop anchors if you redraw walls. Arch fits use the final frame of each door animation. Decorations have no collision. The veils are sized for gameplay zoom and their edges can be seen at extreme zoom out.
+
+Run `"Play Blue.cmd" --wing-test` in this folder to check the three new entrances. In Godot 4.8 all 25 checks passed, including a blocked Triune door, delayed reveals, all ten Yellow endpoints, hidden shortcut and Essence. The test places the player at approaches and portal endpoints, uses movement and Interact at the gates, and grants the three threads to film or verify the unlocked boss entrance. Spawns pause during this test. This covers the transitions, not a continuous run through the full level. The separate camera pass grounded the player at all 11 added stops. Some capture runs reported four leaked instances and two resources at shutdown.
+
+## Starting at the loom
 
 [Play Chamber.cmd](Play%20Chamber.cmd) starts beside the turning loom. Run right to the blue flowers at the end of the main span. Take off close to the brass end cap and jump again in the air. Walk up to the door, use Interact to read, then use it again to open the gate. An early jump can drop you to the shelves below.
 
@@ -8,7 +25,7 @@
 
 The upper room has pale embroidered pennants. A slowly turning brass loom marks the main crossing. Silk threads lead down towards the shop as the light shifts from ivory to muted copper. The last flowers change from poppies to blue, and the cool mountain sky first shows through the arch. The wheel, warp, lamps and flowers are decorative. The original painted scene and save slots are untouched.
 
-The 31 chamber ledges use their original collision polygons. Art spans match their tops with about three units of overlap at the soles. The underside silhouettes are approximate, especially under hanging ornaments. The two western entrances and the boss entrance still meet their original painted wings. The contour sections and decorations are specific to this layout revision.
+The 31 chamber ledges use their original collision polygons. Art spans match their tops with about three units of overlap at the soles. The underside silhouettes are approximate, especially under hanging ornaments. The contour sections and decorations are specific to this layout revision.
 
 ## Blue garden
 
@@ -33,7 +50,7 @@ Run [Play Blue.cmd](Play%20Blue.cmd) in the integrated 4.8 checkout on Windows. 
 | Control | Purpose |
 | --- | --- |
 | F5 | Alternate between the B+C kit and the original painting. Both have solid platforms. Move clear if swapping would embed the player. |
-| Page Down | Cycle through the bridge, eastern arches, basin shelf, blossom approach, gate, east button, basin floor, hub approach, six chamber views and middle shelf. |
+| Page Down | Cycle through the bridge, eastern arches, basin shelf, blossom approach, gate, east button, basin floor, hub approach, six chamber views and middle shelf, then four Red stops, four Yellow stops, Triune, the arena and the Essence room. |
 | Mouse wheel | Zoom. Backslash restores gameplay zoom. |
 | P | Toggle new enemy spawns. Existing enemies remain. |
 | R | Retry the trial at the selected stop. |
@@ -42,7 +59,7 @@ Earlier masonry captures — [High bridge](review/bridge.png) / [Original painti
 
 ## Construction
 
-The [trial script](../../../tools/environment/blue_masonry_trial.gd) traces the chamber and Blue sections of RoomContour1. The wall fill terminates inside the brass centerline so slate cannot stick past the trim. A gradient blends the slate into the painting under the gate. The 13 authored Blue ledges supply the platform spans and walkable heights. The garden moves the upper bridge's left end 44 units right. Its right end stays fixed. All shelf caps cover the bottom 3 world units of the boot soles without moving the floor. Small and medium islands have their own plates. Long spans join sections from a common atlas. Blue walking caps use 0.60 world units per source pixel vertically, roughly two source pixels per display pixel at 0.83 gameplay zoom. Horizontal fits vary slightly with span. The 2.5x view exceeds source density. Mipmaps reduce flicker as the camera pulls back.
+The [trial script](../../../tools/environment/blue_masonry_trial.gd) traces the four branches of RoomContour1 and both detached Yellow rooms. The wall fill terminates inside the brass centerline so slate cannot stick past the trim. A gradient blends the stone colors under the gates. The 13 authored Blue ledges supply the platform spans and walkable heights. The garden moves the upper bridge's left end 44 units right. Its right end stays fixed. All shelf caps cover the bottom 3 world units of the boot soles without moving the floor. Small and medium islands have their own plates. Long spans join sections from a common atlas. Blue walking caps use 0.60 world units per source pixel vertically, roughly two source pixels per display pixel at 0.83 gameplay zoom. Horizontal fits vary slightly with span. The 2.5x view exceeds source density. Mipmaps reduce flicker as the camera pulls back.
 
 Only four of the thirteen ledges use visible repairs. Three ceiling accents hang from silk. These, fern tips and suspended pebbles are decoration. The structural stone is solid. B+C bottoms use measured samples from the kit. Switching to the painting restores its own fitted solid shapes. The kit uses individual hand-placed accents. The wall selection and bridge cuts are specific to this revision of Blue. Recheck placements after layout changes. This editor-side trial loads review files from disk and is outside normal export builds.
 
@@ -54,7 +71,7 @@ The shared [layout](../../../Src/Environment/World/painted_chamber_layout.tscn) 
 - The existing painted demo verifier passed 130 checks. The headless engine also logged a shader compiler diagnostic in the player viewport and resource cleanup warnings.
 - Run `Play Blue.cmd --capture` from a console for automated testing with a temporary profile. It prints the capture directory. Inspect trial.log there. The test uses direct placement to check button clearances and individual stops. Enemies pause during the stills and resume for the roaming check.
 
-- The Godot 4.8 Vulkan capture with live AB grounded all 15 stops, eight in Blue and seven in the chamber. All 39 Blue underside rays hit. From the loom the test ran right, double jumped to the gate landing, walked into the blocker, used both prompts, verified collision during the charge, waited with the door open and the tapestry still, verified the lift and its completion, crossed in both directions and checked player depth restoration. Reloading the scene restored both open leaves and cleared the blocker. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly. The crossing uses movement and interaction inputs after placement at the loom. The timed Blue replay earned Balance on both styles with 27.6 seconds left. The earlier chamber capture reported six leaked instances and three resources still in use on shutdown. The final facade capture completed without that diagnostic. The headless replay also reported the existing player viewport shader diagnostic.
+- The Godot 4.8 Vulkan capture with live AB grounded the original 15 stops, eight in Blue and seven in the chamber. All 39 Blue underside rays hit. From the loom the test ran right, double jumped to the gate landing, walked into the blocker, used both prompts, verified collision during the charge, waited with the door open and the tapestry still, verified the lift and its completion, crossed in both directions and checked player depth restoration. Reloading the scene restored both open leaves and cleared the blocker. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly. The crossing uses movement and interaction inputs after placement at the loom. The timed Blue replay earned Balance on both styles with 27.6 seconds left. The earlier chamber capture reported six leaked instances and three resources still in use on shutdown. The final facade capture completed without that diagnostic. The headless replay also reported the existing player viewport shader diagnostic.
 
 ## Atlas sources
 

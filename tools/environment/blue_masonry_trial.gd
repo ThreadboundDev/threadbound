@@ -38,6 +38,7 @@ const ROCK_BOTTOM := [
 ]
 var kit: Node2D
 var islands: ImageTexture
+var border_trim: Texture2D
 var bridges: ImageTexture
 var details: ImageTexture
 var stone: ImageTexture
@@ -48,7 +49,13 @@ var replacement := {}
 var active := true
 var retried := false
 const HALL_START := 9
-var stop := HALL_START if "--hall" in OS.get_cmdline_user_args() else 8 if "--gate" in OS.get_cmdline_user_args() else 1
+# Additional stops are review placements only. Boss access still uses
+# all three fragments in normal play.
+const TOUR := STOPS + [
+	Vector2(-2270,-549), Vector2(-7860,-3874), Vector2(-3060,-3622), Vector2(-6290,-1822),
+	Vector2(-2130,1499), Vector2(-7550,736), Vector2(-4860,2278), Vector2(-5490,3806),
+	Vector2(1760,4072), Vector2(4750,2530), Vector2(-5340,1480)]
+var stop := 15 if "--red" in OS.get_cmdline_user_args() else 19 if "--yellow" in OS.get_cmdline_user_args() else 23 if "--triune" in OS.get_cmdline_user_args() else HALL_START if "--hall" in OS.get_cmdline_user_args() else 8 if "--gate" in OS.get_cmdline_user_args() else 1
 var folder := OS.get_environment("BLUE_TRIAL_DIR").replace("\\","/").trim_suffix("/")
 var automated := "--capture" in OS.get_cmdline_user_args()
 var armed := false
@@ -129,7 +136,7 @@ func _process(_dt):
 	if armed and not automated and not paused and is_instance_valid(kit):
 		var toggle := Input.is_key_pressed(KEY_F5)
 		var next := Input.is_key_pressed(KEY_PAGEDOWN)
-		if toggle and not last_toggle and not current_scene.get_node(GATE_PATH)._is_opening:
+		if toggle and not last_toggle and not current_scene.get_node(GATE_PATH)._is_opening and not _passage_busy():
 			active = not active
 			_show_style()
 			# A different underside could engulf a jumping player.
@@ -138,7 +145,7 @@ func _process(_dt):
 				_show_style()
 				root.title = "Blue   |   Move clear of the ledge and press F5 again"
 		if next and not last_next:
-			stop = (stop + 1) % STOPS.size()
+			stop = (stop + 1) % TOUR.size()
 			_go()
 		last_toggle = toggle
 		last_next = next
@@ -146,8 +153,9 @@ func _process(_dt):
 
 
 func _go():
-	current_scene._place_player(STOPS[stop])
+	current_scene._place_player(TOUR[stop])
 	_reset_view()
+	_reset_passages()
 	var camera := root.get_camera_2d()
 	camera.resume_player_follow()
 	camera.reset_smoothing()
@@ -155,8 +163,8 @@ func _go():
 
 
 func _title():
-	root.title = "Threadbound   |   Chamber + Blue   %d / %d   |   %s   |   F5 compare    PgDn next    R retry" % [
-		stop+1, STOPS.size(), "Loom hall + Blue garden" if active else "Original painting"]
+	root.title = "Threadbound   |   Chamber of the First Weave   %d / %d   |   %s   |   F5 compare    PgDn next    R retry" % [
+		stop+1, TOUR.size(), "Woven chamber" if active else "Original painting"]
 
 
 func _show_style():
@@ -164,9 +172,8 @@ func _show_style():
 	_gate_style()
 	for name in ["BlueUpperLongLedge","BlueMiddleLongLedge"]:
 		layout.get_node(name).visible = not active
-	for part in painted.get_children():
-		if part.has_meta("trial_material"):
-			part.material = part.get_meta("trial_material") if active else null
+	painted.visible = not active
+	_style_passages()
 	for shape in original:
 		shape.polygon = replacement[shape] if active else original[shape]
 	_title()
@@ -201,31 +208,12 @@ func _build():
 		var width := b.x - a.x
 		_shelf(ledge, int(str(ledge.name).trim_prefix("Ledge")), a, width)
 	assert(replacement.size() == 13)
-	# The original paint and the traced collision edge diverge in places. Hide
-	# the wing's fill and draw one slate polygon up to the brass centerline.
-	var shader := Shader.new()
-	shader.code = """
-shader_type canvas_item;
-varying vec2 world;
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
-}
-void fragment() {
-	if (world.x >= -2060. && world.x < 2380. && world.y >= -5500. && world.y < -1550.) discard;
-	if (world.x >= -2240. && world.x < 2380. && world.y >= -1550. && world.y <= 5050.) discard;
-	if (world.x >= 2380. && world.x <= 9000. && world.y >= -5600. && world.y <= 810.) discard;
-}
-"""
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	for part in painted.get_children():
-		if part is Sprite2D and part.position.x + part.region_rect.size.x * part.scale.x > -2240 and part.position.y < 5050:
-			part.set_meta("trial_material", mat)
 	_wall()
 	_dress()
 	_garden()
 	_arch()
 	_hall()
+	_outer_rooms()
 
 
 func _shelf(ledge, id: int, at: Vector2, width: float):
@@ -363,6 +351,7 @@ void fragment(){
 	var strip := bridges.get_image().get_region(Rect2i(99,114,266,37))
 	strip.generate_mipmaps()
 	var rim := ImageTexture.create_from_image(strip)
+	border_trim = rim
 	_rim(threshold,rim,5)
 	_rim(wing.slice(0,outer_end+1),rim)
 	_rim(hub.slice(1),rim)
@@ -393,7 +382,10 @@ void vertex(){
 	x = (MODEL_MATRIX * vec4(VERTEX,0.,1.)).x;
 }
 void fragment(){
-	COLOR.a *= smoothstep(-2400.,-2240.,x)*(1.-smoothstep(2100.,2410.,x));
+	// Blend the dyes on solid slate. Fading the whole floor exposes sky
+	// through a seam directly below the Triune seal.
+	COLOR.rgb *= mix(vec3(1.), vec3(.922,.882,1.192), smoothstep(1840.,2390.,x));
+	COLOR.a *= smoothstep(-2400.,-2240.,x);
 }
 """
 	masonry.material = mat
@@ -548,6 +540,7 @@ func _breeze():
 	if not player:
 		return
 	_unweave(player)
+	_reveal_passages(player)
 	gate_cutaway.set_shader_parameter("hero", player.global_position)
 	var feet: Vector2 = player.global_position + Vector2(0,69)
 	var speed := clampf(player.velocity.x / 410., -1., 1.)
@@ -742,8 +735,12 @@ const SILKS := [
 var silks: ImageTexture
 
 
+var hall_plate: Texture2D
+
+
 func _hall_sky():
-	var plate = _texture("hall")
+	hall_plate = _texture("hall")
+	var plate = hall_plate
 	var sky := _sprite(plate, Rect2(Vector2.ZERO,plate.get_size()), Vector2(-3050,-5550),
 		Vector2(5930,10600) / plate.get_size(), -36)
 	var shader := Shader.new()
@@ -809,6 +806,8 @@ func _hall_span(id: int, at: Vector2, width: float):
 		var slot := id % 6 if width < 500 else 6 + id % 2
 		var rect: Rect2 = ISLAND_RECTS[slot]
 		var sy := .64 if width < 600 else .8
+		if at.x < -2100 or at.x >= 2000:
+			sy = .81 if slot < 6 else .77
 		rect.position.y -= 11
 		rect.size.y += 11
 		var island := _sprite(islands,rect,at-Vector2(0,11*sy+3),Vector2(width/rect.size.x,sy))
@@ -819,6 +818,8 @@ func _hall_span(id: int, at: Vector2, width: float):
 		for i in count:
 			var row := 0 if id == 43 else (id+i)%3
 			_sprite(bridges,Rect2(55,TOPS[row]-9,1565,245),at+Vector2(i*span,-10.2),Vector2(span/1565.,.8))
+	if at.x < -2100 or at.x >= 2000:
+		return
 	# Keep both ends clear of tall props, and leave several quiet landings.
 	if id % 3 != 0:
 		var foot := at + Vector2(width*(.23 if id%2 else .79),3)
@@ -925,7 +926,7 @@ func _reset_view():
 	# stay uncovered, including when entering from the garden side.
 	var gate = current_scene.get_node(GATE_PATH)
 	unweaving = false
-	reveal = 1. if not gate.closed or STOPS[stop].x > gate.global_position.x else 0.
+	reveal = 1. if not gate.closed or stop < 8 else 0.
 	veil.visible = reveal == 0.
 	weave.set_shader_parameter("progress",reveal)
 
@@ -1200,3 +1201,329 @@ func _test(scene, run, ui):
 		return
 	retried = true
 	run._queue_retry()
+
+
+# The west wings and Triune arena share the same brass cap, but each has
+# its own sky, cutout and woven seal. Their original physics stay intact.
+const PASSAGES := ["RedWing/Doors/RedWingDoor", "YellowWing/Doors/YellowWingDoor",
+	"BossArena/Doors/TriThreadDoor"]
+const INKS := [Color(1.2,.74,.70), Color(1.18,1.,.71), Color(.94,.82,1.12)]
+var entrances := []
+var relics: ImageTexture
+
+
+func _outer_rooms():
+	entrances.clear()
+	relics = _texture("relics")
+	var atlas := Image.load_from_file(ART+"heraldry.png")
+	var arch: ImageTexture = _texture("arch")
+	var corbel: ImageTexture = _texture("corbel")
+	for i in PASSAGES.size():
+		_passage(i,atlas,arch,corbel)
+	var main := _trace(1)
+	var red := main.slice(741)
+	red.append_array(main.slice(0,58))
+	var library: Texture2D = _texture("archives")
+	var west := _slate(PackedVector2Array([Vector2(-10500,-5600),Vector2(-2070,-5600),
+		Vector2(-2070,-1540),Vector2(-2280,-1314),Vector2(-2208,-458),Vector2(-2268,914),
+		Vector2(-2040,1586),Vector2(-2230,2170),Vector2(-2230,5300),Vector2(-10500,5300)]),-34)
+	west.modulate = Color.WHITE
+	var dye := Shader.new()
+	dye.code = """
+shader_type canvas_item;
+varying float y;
+void vertex() { y = (MODEL_MATRIX*vec4(VERTEX,0.,1.)).y; }
+void fragment() { COLOR.rgb *= mix(vec3(1.22,.66,.71),vec3(1.15,.96,.67),smoothstep(-435.,197.,y)); }
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = dye
+	west.material = mat
+	_slate(PackedVector2Array([Vector2(2360,925),Vector2(9000,925),Vector2(9000,5300),
+		Vector2(2290,5300),Vector2(2300,4162),Vector2(2230,3018)]),-34).modulate = INKS[2]
+	_room_cut(red,0,_texture("dominion"))
+	_room_cut(main.slice(73,242),1,library)
+	for i in [2,3]:
+		_room_cut(_trace(i),1,library,true)
+	_room_cut(main.slice(274,363),2,_texture("cradle"))
+	var count := 0
+	for ledge in layout.get_node("PlatformCollision").get_children():
+		var at: Vector2 = ledge.to_global(ledge.polygon[0])
+		if at.x >= -2100 and (at.x < 2000 or at.y < 250):
+			continue
+		var width: float = ledge.to_global(ledge.polygon[1]).x-at.x
+		var id := int(str(ledge.name).trim_prefix("Ledge"))
+		var zone := 2 if at.x > 0 else (0 if at.y < 0 else 1)
+		var first := kit.get_child_count()
+		_hall_span(id,at,width)
+		for j in range(first,kit.get_child_count()):
+			kit.get_child(j).modulate = INKS[zone]
+		_dress_span(id,at,width,zone)
+		count += 1
+	assert(count == 38)
+	_dress_wings()
+	_suspend()
+
+
+func _trace(index: int) -> PackedVector2Array:
+	var contour := layout.get_node("TerrainCollision/RoomContour%d" % index) as CollisionPolygon2D
+	return contour.global_transform * contour.polygon
+
+
+func _room_cut(path: PackedVector2Array, zone: int, plate: Texture2D, island := false):
+	# Close each sky behind its doorway. Only the traced edges receive trim.
+	var edge := PackedVector2Array()
+	for i in path.size():
+		var v := (path[mini(i+1,path.size()-1)]-path[maxi(i-1,0)]).normalized()
+		edge.append(path[i]+Vector2(-v.y,v.x)*9.)
+	var view := Polygon2D.new()
+	view.polygon = edge
+	view.texture = plate
+	view.z_index = -32
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = FileAccess.get_file_as_string(ART+"wing_sky.gdshader")
+	mat.set_shader_parameter("region",zone)
+	mat.set_shader_parameter("hall",hall_plate)
+	view.material = mat
+	kit.add_child(view)
+	if island:
+		edge.append(edge[0])
+	# Run the upper brass into the arch shoulders. A straight segment
+	# across a lintel would bisect the keystone and read as another ledge.
+	if island:
+		_rim(edge,border_trim)
+	elif zone == 0:
+		var shoulder := edge.slice(0,3)
+		shoulder.append(Vector2(-2450,-1082))
+		_rim(shoulder,border_trim)
+		_rim(edge.slice(9),border_trim)
+	elif zone == 1:
+		_rim(PackedVector2Array([edge[0],Vector2(-2321,966)]),border_trim)
+		_rim(edge.slice(4),border_trim)
+	else:
+		var lip := edge.slice(0,-1)
+		lip.append(Vector2(3020,3006))
+		_rim(lip,border_trim)
+
+
+func _relic(which: int, at: Vector2, size: float, depth := -5, flip := false):
+	var rect := Rect2((which%3)*512,512 if which>2 else 0,512,512)
+	var item := _sprite(relics,rect,at,Vector2.ONE*size/512.,depth)
+	item.offset = Vector2(-256,-40 if which in [1,5] else -484)
+	item.modulate = Color(.89,.84,.83)
+	item.flip_h = flip
+	return item
+
+
+func _dress_span(id: int, at: Vector2, width: float, zone: int):
+	var edge := at + Vector2(width*(.18 if id%2 else .82),2)
+	if zone == 0:
+		if id in [6,7,9,23,35]:
+			_relic(1,at+Vector2(width*.5,67),221)
+		if id in [6,10,14,23,27,32]:
+			_relic(0,edge,142)
+			_drift(edge-Vector2(50,226),Color(1.,.37,.12,.9))
+		if id in [9,12,18,24,28,34]:
+			_relic(2,edge,99,-6,id%2 == 0)
+		if id in [7,11,20,23,28,32]:
+			_silk(5,at+Vector2(60,2),67)
+	elif zone == 1:
+		if id in [45,49,59,63,77]:
+			_relic(5,at+Vector2(width*.5,76),157)
+		if id in [45,46,56,59,62,68,77]:
+			_relic(4,edge,96)
+		if id in [45,59,63]:
+			_relic(3,at+Vector2(130,2),217)
+		if id in [49,55,68,69,80]:
+			_silk(4,at+Vector2(42,2),71)
+	elif id in [60,61,67,72,81]:
+		_silk(3,at+Vector2(width*.5,91),41)
+
+
+func _dress_wings():
+	for at in [Vector2(-7800,-455),Vector2(-7040,-456),Vector2(-5220,-456),Vector2(-3570,-457)]:
+		_relic(0,at,169)
+		_relic(2,at+Vector2(86,4),105)
+		_drift(at-Vector2(35,266),Color(1.,.47,.17,.78))
+	for at in [Vector2(-7890,-4380),Vector2(-4290,-3850),Vector2(-5100,-2130),
+			Vector2(-6810,-2120),Vector2(-3490,-2150)]:
+		_relic(1,at,268,4)
+	for at in [Vector2(-8120,1837),Vector2(-7470,3143),Vector2(-4030,4406),
+			Vector2(-3470,4406),Vector2(-4870,4406),Vector2(-5250,4406),Vector2(-6910,3642),
+			Vector2(-5500,1572),Vector2(-4790,1572),Vector2(-6630,1355)]:
+		_relic(3,at,318)
+		_relic(4,at+Vector2(110,0),123)
+		_drift(at-Vector2(0,450),Color(1.,.89,.46,.95))
+	for at in [Vector2(-3750,722),Vector2(-5290,490),Vector2(-7500,213),Vector2(-4510,1945)]:
+		_relic(5,at,211)
+	for at in [Vector2(-8690,-2710),Vector2(-5350,-3500),Vector2(-3440,-2290),
+			Vector2(-8350,2300),Vector2(-2850,3100),Vector2(3930,4610),Vector2(6540,4610)]:
+		_decal(1,at.x,at.y)
+	for at in [Vector2(4000,2285),Vector2(5330,2286),Vector2(6780,2345)]:
+		_silk(3,at,64)
+		_drift(at+Vector2(0,80),Color(.84,.78,1.,.62))
+
+
+func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
+	var gate = current_scene.get_node("WorldArt/Rooms/"+PASSAGES[i])
+	var pos: Vector2 = gate.global_position
+	var side := 1 if i == 2 else -1
+	var scale := 1.65 if i == 2 else 1.
+	var foot := Vector2(pos.x,[-460.,1588.,4162.][i])
+	var span := 385.*scale if i < 2 else 536.
+	# Solid spandrels carry the weight of the ceiling to the columns.
+	var cap := PackedVector2Array([Vector2(-364,-866),Vector2(364,-866),
+		Vector2(364,-315),Vector2(246,-407),Vector2(160,-493),
+		Vector2(0,-567),Vector2(-160,-493),Vector2(-246,-407),Vector2(-364,-315)])
+	if i == 0:
+		cap[0] = Vector2(-364,-1080)
+	if i == 2:
+		for k in cap.size():
+			cap[k].x *= .87
+	var socket := _slate(Transform2D(0.,Vector2.ONE*scale,0.,foot)*cap,-12)
+	socket.modulate = INKS[i]
+	var upright := foot - Vector2(side*(319. if i == 2 else 366.),0.)*scale
+	_rim(PackedVector2Array([upright, upright - Vector2(0,680 if i == 2 else 622)*scale]),border_trim,-11)
+	var piece := _sprite(arch,Rect2(Vector2.ZERO,arch.get_size()),foot-Vector2(span,726*scale),
+		Vector2(span/600.,.557*scale),-10)
+	piece.modulate = INKS[i]
+	piece.flip_h = side < 0
+	for dir in [-1,1]:
+		var support := _sprite(corbel,Rect2(Vector2.ZERO,corbel.get_size()),
+			foot+Vector2(dir*(224 if i == 2 else 290)-78,7)*scale,Vector2(.144,.20)*scale,-9)
+		support.modulate = INKS[i]
+	var section := atlas.get_region([Rect2i(0,0,591,887),Rect2i(591,0,592,887),Rect2i(1183,0,591,887)][i])
+	section.generate_mipmaps()
+	var art := ImageTexture.create_from_image(section)
+	var size := Vector2(1700.*(1.12 if i == 2 else 1.),1560.*(1.1 if i == 2 else 1.))
+	var drop := 264. if i == 1 else 0.
+	var start := foot + Vector2(side*324.,186. if i == 2 else 265.)*scale - Vector2(0,size.y)
+	if side < 0:
+		start.x -= size.x
+	start.y += drop
+	var curtain := _sprite(art,Rect2(Vector2.ZERO,art.get_size()),start,size/art.get_size(),8)
+	curtain.flip_h = side < 0
+	var mat := ShaderMaterial.new()
+	mat.shader = weave.shader
+	mat.set_shader_parameter("drop",drop)
+	mat.set_shader_parameter("masonry",true)
+	mat.set_shader_parameter("silk_ink",[Vector3(.72,.09,.14),Vector3(.89,.57,.13),Vector3(.64,.52,.79)][i])
+	curtain.material = mat
+	var cut := ShaderMaterial.new()
+	cut.shader = gate_cutaway.shader
+	entrances.append({"gate":gate,"panel":curtain,"paint":mat,"side":side,"cut":cut,
+			"original":gate.opened_high_sprite.material,"time":0.,"lifting":false,
+			"base_scale":gate.door_sprite.scale, "base_y":gate.door_sprite.position.y,
+			"low":gate.opened_low_sprite.position, "high":gate.opened_high_sprite.position, "zone":i})
+
+
+func _style_passages():
+	for entry in entrances:
+		var gate = entry.gate
+		gate.fog_panel.visible = not active and gate.fog_panel_enabled and gate.closed
+		gate.opened_high_sprite.material = entry.cut if active else entry.original
+		# Each pair is cropped from its own final 1024-square animation frame.
+		# Scale only the art so the release and the split layers stay registered.
+		var i: int = entry.zone
+		var fit: Vector2 = [Vector2(.80,.85),Vector2(.86,.89),Vector2(.82,.86)][i]
+		var shift: float = [8.,21.,34.][i]
+		var anim: AnimatedSprite2D = gate.door_sprite
+		anim.scale = fit if active else entry.base_scale
+		anim.position.y = shift if active else entry.base_y
+		for half in [gate.opened_low_sprite,gate.opened_high_sprite]:
+			var high: bool = half == gate.opened_high_sprite
+			var x: float = [-255.,-229.5,220.5][i] if high else [257.,197.5,-162.5][i]
+			var y: float = [-6.5,-7.,13.][i]
+			half.scale = fit if active else Vector2.ONE
+			half.position = anim.position+fit*Vector2(x,y) if active else (entry.high if high else entry.low)
+
+
+func _passage_busy() -> bool:
+	for entry in entrances:
+		if entry.gate._is_opening:
+			return true
+	return false
+
+
+func _reset_passages():
+	for entry in entrances:
+		var gate = entry.gate
+		var at: Vector2 = TOUR[stop]
+		var inside: bool = (at.x-gate.global_position.x)*entry.side > 0. and (at.y<0.) == (gate.global_position.y<0.)
+		entry.panel.visible = gate.closed and not inside
+		entry.lifting = false
+		entry.time = 0.
+		entry.paint.set_shader_parameter("progress",0.)
+
+
+func _reveal_passages(player: Node2D):
+	var at := player.global_position
+	for entry in entrances:
+		var gate = entry.gate
+		entry.cut.set_shader_parameter("hero",at)
+		if not entry.panel.visible:
+			continue
+		entry.paint.set_shader_parameter("hero",at)
+		var delta: Vector2 = at-gate.global_position
+		if not gate.closed and delta.x*entry.side >= 0 and absf(delta.y)<720.:
+			entry.lifting = true
+		if entry.lifting:
+			entry.time = minf(1.,entry.time+kit.get_process_delta_time()/UNWEAVE_SECONDS)
+			entry.paint.set_shader_parameter("progress",entry.time)
+			if entry.time >= 1.:
+				entry.panel.visible = false
+
+
+func _sling(a: Vector2, b: Vector2):
+	# The side chains on the crown standard share a link pitch. Join
+	# full sections to support the platforms without adding colliders.
+	var n := ceili(a.distance_to(b)/155.)
+	var angle := (b-a).angle()-PI*.5
+	for j in n:
+		var link := _sprite(relics,Rect2(620,64,35,158),a.lerp(b,float(j)/n),
+			Vector2(1.,a.distance_to(b)/n/155.),-7)
+		link.offset = Vector2(-17,0)
+		link.rotation = angle
+		link.modulate = Color(.8,.65,.64)
+	_stud(a,0.,3)
+
+
+func _suspend():
+	for ends in [[Vector2(-7740,-4392),Vector2(-7970,-3784)],
+			[Vector2(-6770,-4378),Vector2(-6590,-3784)],
+			[Vector2(-3640,-3850),Vector2(-3460,-3532)],
+			[Vector2(-2830,-3870),Vector2(-2890,-3532)],
+			[Vector2(-7050,-2050),Vector2(-7220,-1732)],
+			[Vector2(-5980,-2080),Vector2(-5840,-1732)]]:
+		_sling(ends[0],ends[1])
+	# Hanging needlework and the spines of the archive have a lighter rhythm.
+	for p in [Vector2(-7820,824),Vector2(-6420,824),Vector2(-7560,2616),
+			Vector2(-7070,2616),Vector2(-4950,2868),Vector2(-4460,2868)]:
+		var line := Line2D.new()
+		line.points = PackedVector2Array([p-Vector2(0,590 if p.y<1000 else (420 if p.y<2700 else 884)),p])
+		line.width = 3.
+		line.default_color = Color(.82,.57,.25,.85)
+		line.z_index = -8
+		kit.add_child(line)
+		_silk(2,p+Vector2(0,50),34)
+	for p in [Vector2(-6280,-2520),Vector2(-4590,-2512),Vector2(-3850,-2510)]:
+		_relic(2,p,136)
+		_silk(5,p+Vector2(79,3),86)
+	for p in [Vector2(-4440,-730),Vector2(-4100,-730),Vector2(-7910,-455),
+			Vector2(-6960,-455),Vector2(-5320,-456),Vector2(-3500,-457)]:
+		_silk(5,p,117)
+		_silk(4,p+Vector2(53,3),56,true)
+	for p in [Vector2(-3750,-2318),Vector2(-5610,-2306),Vector2(-6700,-2311),
+			Vector2(-8720,-1520),Vector2(-5360,-3150)]:
+		_decal(0,p.x,p.y)
+	for p in [Vector2(-8430,967),Vector2(-6220,2126),Vector2(-5840,1180),
+			Vector2(-4290,1263),Vector2(-2850,3778),Vector2(-6950,4115)]:
+		_relic(3,p,264,1)
+	for p in [Vector2(-6340,4400),Vector2(-5610,4400),Vector2(-4480,4400),
+			Vector2(-7190,1843),Vector2(-4130,4400)]:
+		_silk(4,p,128)
+		_silk(4,p+Vector2(61,5),51,true)
+	for p in [Vector2(3520,2310),Vector2(4470,2252),Vector2(6050,2273),Vector2(7190,2273)]:
+		var col := _sprite(spire,Rect2(Vector2.ZERO,spire.get_size()),p,Vector2(.39,1.06),-25)
+		col.offset = Vector2(-spire.get_width()*.5,-58)
+		col.modulate = Color(.58,.40,.61,.36)

@@ -5,6 +5,9 @@ render_mode unshaded;
 // lower landing. Sample one embroidered bay, then repeat just the masonry.
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 hero;
+uniform bool masonry = false;
+uniform float drop = 0.;
+uniform vec3 silk_ink = vec3(.095,.24,.57);
 varying vec2 world;
 
 void vertex() {
@@ -19,7 +22,7 @@ void fragment() {
 	vec2 p = UV * vec2(1700., 1560.);
 	float x = p.x;
 	float h = 1560. - p.y;
-	vec2 cloth = vec2(x / 674., (p.y - 549.) / 1011.);
+	vec2 cloth = vec2(x / 674., (p.y - 549. + drop) / 1011.);
 	float distance_to_door = clamp(x / 1220., 0., 1.);
 	float t = max(0., progress * 1.31 - distance_to_door * .26);
 	float pull = 1490.*t + 560.*pow(t,4.) - 35.;
@@ -46,14 +49,17 @@ void fragment() {
 	cloth.y += .038 * tension * smoothstep(-96., 90., tail);
 	if (cloth.x > 1.) {
 		float bay = mod(x - 674., 326.);
-		cloth.x = .225 - abs(163. - bay)*.00092;
+		cloth.x = masonry ? .198 - abs(163. - bay)*.00086 : .225 - abs(163. - bay)*.00092;
 	}
 	if (cloth.y < 0.) {
-		cloth.y = .79 + mod(-cloth.y,.10);
+		cloth.y = masonry ? .824 + mod(-cloth.y,.049) : .79 + mod(-cloth.y,.10);
+	}
+	if (cloth.y>1. && masonry) {
+		cloth.y = .821 + mod(cloth.y-1.,.06);
 	}
 	vec3 dye = textureLod(TEXTURE, cloth, .7).rgb * vec3(.86,.86,.96);
 	dye *= 1. - .34*smoothstep(615., 1110., x);
-	vec3 silk = mix(vec3(.095,.24,.57),vec3(1.,.76,.34),gilt);
+	vec3 silk = mix(silk_ink,vec3(1.,.76,.34),gilt);
 	float glint = 1.-smoothstep(0., 9., abs(tail - tip + 9.));
 	float yarn = smoothstep(-57., 34., tail);
 	vec3 rgb = mix(dye, silk*(.63+.65*fibre), yarn);

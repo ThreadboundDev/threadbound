@@ -1,0 +1,76 @@
+extends "res://tools/environment/blue_masonry_trial.gd"
+## Run with --wing-test on the isolated launcher. Stops are direct placements.
+## Only the approach and passage under each arch use movement inputs.
+
+var failed := false
+
+
+func _check(ok: bool, label: String):
+	print("WING ",label," ",ok)
+	if not ok:
+		failed = true
+
+
+func _entered():
+	await super._entered()
+	if not armed:
+		return
+	var run = current_scene.get_node("Run")
+	run.spawns_paused = true
+	var p = run.player
+	var progress = root.get_node("DemoProgress")
+	for i in 3:
+		stop = [15,19,23][i]
+		_go()
+		await _frames(54)
+		var entry: Dictionary = entrances[i]
+		var gate = entry.gate
+		var dir := "move_left" if i < 2 else "move_right"
+		_check(p.is_on_floor() and gate.closed and entry.panel.visible, "approach "+str(i))
+		if i == 2:
+			gate.interact(p)
+			_check(gate.closed and not gate.blocker_shape.disabled,"boss blocked")
+			for key in [&"power",&"essence",&"balance"]:
+				progress.claim_thread(key)
+		Input.action_press(dir)
+		await _frames(97)
+		Input.action_release(dir)
+		for press in 2:
+			Input.action_press("interact")
+			await _frames(4)
+			Input.action_release("interact")
+			await _frames(36)
+		await _frames(148)
+		_check(not gate.closed and gate.blocker_shape.disabled and entry.time == 0. and entry.panel.visible,"open and held "+str(i))
+		Input.action_press(dir)
+		await _frames(44)
+		_check(entry.time > 0. and entry.time < 1., "unravel "+str(i))
+		await _frames(94)
+		Input.action_release(dir)
+		await _frames(12)
+		_check(not entry.panel.visible and entry.time == 1. and run._room == [run.Room.RED,run.Room.YELLOW,run.Room.BOSS][i],"inside "+str(i))
+		if i == 1:
+			await _portals(p,progress)
+	quit(1 if failed else 0)
+
+
+func _portals(p: Node2D, progress: Node):
+	var yellow := current_scene.get_node("WorldArt/Rooms/YellowWing")
+	var portals := yellow.get_node("Portals")
+	_check(not portals.get_node("YellowPortal3A").visible and not portals.get_node("YellowPortal3B").visible,"shortcut hidden")
+	for suffix in ["1A","1B","2A","2B","4A","4B","5A","5B","3A","3B"]:
+		if suffix == "3A":
+			current_scene._place_player(yellow.get_node("Pickups/ThreadOfEssence").global_position)
+			await _frames(15)
+			_check(progress.has_thread(&"essence"),"Essence")
+		var source = portals.get_node("YellowPortal"+suffix)
+		var target = source._find_destination_portal()
+		current_scene._place_player(Vector2(-3707,3900))
+		await _frames(3)
+		source._teleport_locks.erase(p.get_instance_id())
+		current_scene._place_player(source.global_position+source.exit_normal*92.)
+		await _frames(4)
+		if source.overlaps_body(p):
+			source.interact(p)
+		await _frames(14)
+		_check(source.visible and p.global_position.distance_to(target.global_position)<400. and current_scene.fits_connected_route(p.global_position),"exit "+suffix)
