@@ -1,4 +1,16 @@
-# Blue Wing garden trial
+# Central chamber and Blue Wing trial
+
+[Play Chamber.cmd](Play%20Chamber.cmd) starts beside the turning loom. Run right to the blue flowers at the end of the main span. Take off close to the brass end cap and jump again in the air. Walk up to the door, use Interact to read, then use it again to open the gate. An early jump can drop you to the shelves below.
+
+[Original view](review/hall-before.png) / [Loom hall](review/hall.png) / [Open threshold](review/hall-gate.jpg) / [Upper room](review/hall-summit.png)
+
+## Inside the chamber
+
+The upper room has pale embroidered pennants. A slowly turning brass loom marks the main crossing. Silk threads lead down towards the shop as the light shifts from ivory to muted copper. The last flowers change from poppies to blue, and the cool mountain sky first shows through the arch. The wheel, warp, lamps and flowers are decorative. The original painted scene and save slots are untouched.
+
+The 31 chamber ledges use their original collision polygons. Art spans match their tops with about three units of overlap at the soles. The underside silhouettes are approximate, especially under hanging ornaments. The two western entrances and the boss entrance still meet their original painted wings. The contour sections and decorations are specific to this layout revision.
+
+## Blue garden
 
 Choose [Start at Gate.cmd](Start%20at%20Gate.cmd) for a run from the entrance or [Play Blue.cmd](Play%20Blue.cmd) for the upper bridge. Both share the same 4.8 trial and create a fresh disposable profile. F5 restores the original painting, including its narrower ascent.
 
@@ -8,7 +20,7 @@ The garden uses a blue mountain backdrop, distant silhouettes on ruined pillars,
 
 ## Walking through the gate
 
-The wall now runs from the upper cliff into the two sides of the arch and down into the lower cliff. The same slate texture covers the entire entrance. The brass follows the outside edges and the pillars sit on carved stone supports. Only the area of the central chamber adjoining the gate uses the new finish. See the earlier [approach](review/approach.jpg) and [open arch](review/through.jpg) for comparison.
+The wall now runs from the upper cliff into the two sides of the arch and down into the lower cliff. The same slate texture covers the entire entrance. The brass follows the outside edges and the pillars sit on carved stone supports. See the earlier [approach](review/approach.jpg) and [open arch](review/through.jpg) for comparison.
 
 Start at Gate opens on the hub side. Walk right and use Interact twice, first to read and then to open. The existing door animation plays before the blocker releases. Continue right under the arch. The near pillar and door leaf fade locally around the character as they pass. Walk back before the drop to try the reverse direction. F5 comparison is available outside the opening animation. The arch and timing changes are confined to the garden trial.
 
@@ -19,7 +31,7 @@ Run [Play Blue.cmd](Play%20Blue.cmd) in the integrated 4.8 checkout on Windows. 
 | Control | Purpose |
 | --- | --- |
 | F5 | Alternate between the B+C kit and the original painting. Both have solid platforms. Move clear if swapping would embed the player. |
-| Page Down | Cycle through the bridge, eastern arches, basin shelf, blossom approach, gate, east button, basin floor, hub approach and middle shelf. |
+| Page Down | Cycle through the bridge, eastern arches, basin shelf, blossom approach, gate, east button, basin floor, hub approach, six chamber views and middle shelf. |
 | Mouse wheel | Zoom. Backslash restores gameplay zoom. |
 | P | Toggle new enemy spawns. Existing enemies remain. |
 | R | Retry the trial at the selected stop. |
@@ -28,7 +40,7 @@ Earlier masonry captures — [High bridge](review/bridge.png) / [Original painti
 
 ## Construction
 
-The [trial script](../../../tools/environment/blue_masonry_trial.gd) traces the Blue branch of RoomContour1. The wall fill terminates inside the brass centerline so slate cannot stick past the trim. A gradient blends the slate into the painting under the gate. The 13 authored ledges supply the platform spans and walkable heights. The garden moves the upper bridge's left end 44 units right. Its right end stays fixed. All shelf caps cover the bottom 3 world units of the boot soles without moving the floor. Small and medium islands have their own plates. Long spans join sections from a common atlas. All walking caps use 0.60 world units per source pixel vertically, roughly two source pixels per display pixel at 0.83 gameplay zoom. Horizontal fits vary slightly with span. The 2.5x view exceeds source density. Mipmaps reduce flicker as the camera pulls back.
+The [trial script](../../../tools/environment/blue_masonry_trial.gd) traces the chamber and Blue sections of RoomContour1. The wall fill terminates inside the brass centerline so slate cannot stick past the trim. A gradient blends the slate into the painting under the gate. The 13 authored Blue ledges supply the platform spans and walkable heights. The garden moves the upper bridge's left end 44 units right. Its right end stays fixed. All shelf caps cover the bottom 3 world units of the boot soles without moving the floor. Small and medium islands have their own plates. Long spans join sections from a common atlas. Blue walking caps use 0.60 world units per source pixel vertically, roughly two source pixels per display pixel at 0.83 gameplay zoom. Horizontal fits vary slightly with span. The 2.5x view exceeds source density. Mipmaps reduce flicker as the camera pulls back.
 
 Only four of the thirteen ledges use visible repairs. Three ceiling accents hang from silk. These, fern tips and suspended pebbles are decoration. The structural stone is solid. B+C bottoms use measured samples from the kit. Switching to the painting restores its own fitted solid shapes. The kit uses individual hand-placed accents. The wall selection and bridge cuts are specific to this revision of Blue. Recheck placements after layout changes. This editor-side trial loads review files from disk and is outside normal export builds.
 
@@ -40,7 +52,7 @@ The shared [layout](../../../Src/Environment/World/painted_chamber_layout.tscn) 
 - The existing painted demo verifier passed 130 checks. The headless engine also logged a shader compiler diagnostic in the player viewport and resource cleanup warnings.
 - Run `Play Blue.cmd --capture` from a console for automated testing with a temporary profile. It prints the capture directory. Inspect trial.log there. The test uses direct placement to check button clearances and individual stops. Enemies pause during the stills and resume for the roaming check.
 
-- The Windows launcher completed a Godot 4.8 Vulkan capture with live AB. After two physics frames for scene synchronization, all 39 underside rays hit. Eight stops grounded the player in Blue and the ninth in the hub. From that ninth stop the test walked into the blocker, used both prompts, verified collision during the charge, crossed in both directions and checked player depth restoration. Reloading the scene restored both open leaves and cleared the blocker. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly.
+- The Godot 4.8 Vulkan capture with live AB grounded all 15 stops, eight in Blue and seven in the chamber. All 39 Blue underside rays hit. From the loom the test ran right, double jumped to the gate landing, walked into the blocker, used both prompts, verified collision during the charge, crossed in both directions and checked player depth restoration. Reloading the scene restored both open leaves and cleared the blocker. Live input moved AB about 139 units horizontally and 182 up, then a separate jump contacted the underside of the lower shelf. All three objective buttons overlapped the player at their approach positions without a solid overlap. A roamer appeared and a scene reload returned to Blue. The test invokes the style and viewpoint functions directly. The crossing uses movement and interaction inputs after placement at the loom. The timed Blue replay earned Balance on both styles with 27.6 seconds left. Vulkan reported six leaked instances and three resources still in use on shutdown. The headless replay also reported the existing player viewport shader diagnostic.
 
 ## Atlas sources
 

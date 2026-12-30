@@ -4,7 +4,9 @@ const DEMO := "res://Src/Environment/World/Chamber Of The First Weave - Demo 2.0
 const ART := "res://docs/verification/blue-masonry/art/"
 const STOPS := [Vector2(4050,-2350), Vector2(4240,-3620), Vector2(6810,-1060),
 	Vector2(4740,-545), Vector2(3440,-555), Vector2(2770,-625),
-	Vector2(7130,-300), Vector2(4590,-42), Vector2(1780,-802)]
+	Vector2(7130,-300), Vector2(4590,-42), Vector2(1780,-802),
+	Vector2(-500,-1310), Vector2(0,-2342), Vector2(0,478),
+	Vector2(0,3502), Vector2(-1500,2786), Vector2(170,-4634)]
 const SPANS := {
 	# Atlas row and native horizontal cuts. Preserve stone density and cap both ends.
 	8: [1, [55,1335], [1016,1620]],
@@ -45,7 +47,8 @@ var original := {}
 var replacement := {}
 var active := true
 var retried := false
-var stop := 8 if "--gate" in OS.get_cmdline_user_args() else 1
+const HALL_START := 9
+var stop := HALL_START if "--hall" in OS.get_cmdline_user_args() else 8 if "--gate" in OS.get_cmdline_user_args() else 1
 var folder := OS.get_environment("BLUE_TRIAL_DIR").replace("\\","/").trim_suffix("/")
 var automated := "--capture" in OS.get_cmdline_user_args()
 var armed := false
@@ -151,8 +154,8 @@ func _go():
 
 
 func _title():
-	root.title = "Threadbound   |   Blue   %d / %d   |   %s   |   F5 compare    PgDn next    R retry" % [
-		stop+1, STOPS.size(), "Blue garden" if active else "Original painting"]
+	root.title = "Threadbound   |   Chamber + Blue   %d / %d   |   %s   |   F5 compare    PgDn next    R retry" % [
+		stop+1, STOPS.size(), "Loom hall + Blue garden" if active else "Original painting"]
 
 
 func _show_style():
@@ -207,19 +210,21 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
 }
 void fragment() {
-	if (world.x >= 1490. && world.x < 2380. && world.y >= -2110. && world.y <= 665.) discard;
+	if (world.x >= -2060. && world.x < 2380. && world.y >= -5500. && world.y < -1550.) discard;
+	if (world.x >= -2240. && world.x < 2380. && world.y >= -1550. && world.y <= 5050.) discard;
 	if (world.x >= 2380. && world.x <= 9000. && world.y >= -5600. && world.y <= 810.) discard;
 }
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	for part in painted.get_children():
-		if part is Sprite2D and part.position.x + part.region_rect.size.x * part.scale.x > 1490 and part.position.y < 810:
+		if part is Sprite2D and part.position.x + part.region_rect.size.x * part.scale.x > -2240 and part.position.y < 5050:
 			part.set_meta("trial_material", mat)
 	_wall()
 	_dress()
 	_garden()
 	_arch()
+	_hall()
 
 
 func _shelf(ledge, id: int, at: Vector2, width: float):
@@ -300,11 +305,10 @@ func _wall():
 	var floor_cut := -1
 	var ceiling_cut := -1
 	var gate_x: float = current_scene.get_node(GATE_PATH).global_position.x
-	for point in contour.polygon:
+	# Follow the uninterrupted eastern wall, Blue, and the bell tower to
+	# the western lintel. Keep the wing crossings in the same contour.
+	for point in contour.polygon.slice(362,742):
 		var p := contour.to_global(point)
-		# Include the entire shoulder on the hub side of the door.
-		if p.x < 1500 or p.y > 900 or (p.x < 1982 and p.y < -2340):
-			continue
 		if not path.is_empty():
 			if path[-1].x < gate_x and p.x > gate_x:
 				floor_cut = path.size()
@@ -317,10 +321,11 @@ func _wall():
 		var v := (path[mini(i+1,path.size()-1)] - path[maxi(i-1,0)]).normalized()
 		center.append(path[i]+Vector2(-v.y,v.x)*10.)
 	var border := center.duplicate()
-	border.append_array(PackedVector2Array([Vector2(center[-1].x,-5600), Vector2(9000,-5600),
-		Vector2(9000,1040), Vector2(center[0].x,1040)]))
+	border.append_array(PackedVector2Array([Vector2(-2270,-1560), Vector2(-2090,-1730),
+		Vector2(-2090,-5600),Vector2(9000,-5600),Vector2(9000,1040),
+		Vector2(2950,1040),Vector2(2950,3018)]))
 	var rock := _slate(border)
-	# Only blend back to the painting beyond the two shoulders.
+	# Carry the hub's warmer rock into the cold slate at the doorway.
 	var seam := Shader.new()
 	seam.code = """
 shader_type canvas_item;
@@ -329,8 +334,10 @@ void vertex(){
 	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
 }
 void fragment(){
-	float hub = smoothstep(-2330.,-2110.,world.y) * (1.-smoothstep(665.,860.,world.y));
-	COLOR.a *= max(hub,smoothstep(2030.,2375.,world.x))*(1.-smoothstep(810.,1040.,world.y));
+	float blue = smoothstep(1450.,2380.,world.x);
+	COLOR.rgb *= mix(vec3(1.25,1.02,.87),vec3(1.),blue);
+	COLOR.a *= 1.-smoothstep(810.,1040.,world.y)*smoothstep(2520.,2950.,world.x);
+	COLOR.a *= smoothstep(-2260.,-2080.,world.x);
 }
 """
 	var blend := ShaderMaterial.new()
@@ -371,6 +378,36 @@ void fragment(){
 	_rim(approach,rim)
 	_rim(wing,rim)
 	_rim(hub,rim)
+	# The two western openings and the boss entrance stay clear.
+	_hall_bank(contour,57,73,[Vector2(-2430,951),Vector2(-2430,-460)],rim)
+	_hall_bank(contour,241,274,[Vector2(2410,4162),Vector2(2410,5250),
+		Vector2(-2400,5250),Vector2(-2400,1587)],rim)
+
+
+func _hall_bank(contour: CollisionPolygon2D, first: int, last: int, back: Array, rim: Texture2D):
+	var path := contour.polygon.slice(first,last+1)
+	var edge := PackedVector2Array()
+	for i in path.size():
+		var v := (path[mini(i+1,path.size()-1)] - path[maxi(i-1,0)]).normalized()
+		edge.append(contour.to_global(path[i])+Vector2(-v.y,v.x)*10.)
+	var bank := edge.duplicate()
+	bank.append_array(PackedVector2Array(back))
+	var masonry := _slate(bank)
+	masonry.modulate = Color(1.02,.93,.94)
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = """
+shader_type canvas_item;
+varying float x;
+void vertex(){
+	x = (MODEL_MATRIX * vec4(VERTEX,0.,1.)).x;
+}
+void fragment(){
+	COLOR.a *= smoothstep(-2400.,-2240.,x)*(1.-smoothstep(2100.,2410.,x));
+}
+"""
+	masonry.material = mat
+	_rim(edge,rim)
 
 
 func _reveal(points: PackedVector2Array, rim: Texture2D):
@@ -724,6 +761,172 @@ func _foundation(origin: Vector2):
 	_plant(0,Vector2(2174,-1347),122)
 
 
+# Sunlit loom hall. All dimensions are in the painting's world space.
+const SILKS := [
+	Rect2(68,29,411,557), Rect2(1042,30,420,552),
+	Rect2(610,4,130,447), Rect2(755,4,150,577),
+	Rect2(21,616,430,390), Rect2(499,624,467,373), Rect2(1025,610,469,399),
+]
+var silks: ImageTexture
+
+
+func _hall_sky():
+	var plate = _texture("hall")
+	var sky := _sprite(plate, Rect2(Vector2.ZERO,plate.get_size()), Vector2(-3050,-5550),
+		Vector2(5930,10600) / plate.get_size(), -36)
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+varying vec2 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
+}
+void fragment() {
+	vec2 uv = .5 + (SCREEN_UV-.5)*vec2(.87,.72) + world*vec2(.000036,.000027);
+	vec3 haze = texture(TEXTURE,clamp(uv,.001,.999)).rgb;
+	float foot = smoothstep(-3050.,4460.,world.y);
+	float gate = smoothstep(1050.,2510.,world.x);
+	haze *= mix(vec3(1.,.99,.97),vec3(.57,.51,.58),foot);
+	haze = mix(haze,vec3(.31,.17,.22),.08+.37*dot(SCREEN_UV-.5,SCREEN_UV-.5));
+	haze = mix(haze,vec3(.22,.32,.47),gate*.64);
+	float edge = smoothstep(-3000.,-2220.,world.x)*(1.-smoothstep(2270.,2860.,world.x));
+	COLOR = vec4(haze, edge);
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	sky.material = mat
+
+
+func _warp():
+	# The wheel hangs behind the central span. Fine warp threads continue
+	# above and below it to orient the descent even when it's off screen.
+	var wheel = _texture("wheel")
+	var center := Vector2(-32,-1502)
+	for side in [-1,1]:
+		for d in [55,87,202,211,220,307,368,376]:
+			var line := Line2D.new()
+			var x: float = center.x + side*d
+			var outer: float = x + side*104
+			line.points = PackedVector2Array([Vector2(outer,-3200),Vector2(x,-1800),
+				Vector2(x,-1310),Vector2(outer,600),Vector2(outer,2700)])
+			line.width = 2. if d != 307 else 5.
+			line.default_color = Color(1.,.85,.55,.56)
+			line.z_index = -28
+			line.antialiased = true
+			kit.add_child(line)
+	var halo := _sprite(wheel,Rect2(Vector2.ZERO,wheel.get_size()),center,Vector2.ONE*.625,-26)
+	halo.centered = true
+	halo.modulate = Color(.93,.77,.66,.57)
+	halo.create_tween().set_loops().tween_property(halo,"rotation",TAU,160.).from(0.)
+
+
+func _silk(kind: int, at: Vector2, width: float, front := false):
+	var rect: Rect2 = SILKS[kind]
+	var item := _sprite(silks,rect,at,Vector2.ONE*width/rect.size.x,4 if front else -5)
+	item.offset = -rect.size * Vector2(.5,.95 if kind >= 4 else .08)
+	if kind < 4:
+		item.modulate = Color(.90,.79,.76,.94)
+	if front:
+		front_plants.append(item)
+
+
+func _hall_span(id: int, at: Vector2, width: float):
+	# Fit the visible lip to each existing solid. The dressing has no physics.
+	if width < 850:
+		var slot := id % 6 if width < 500 else 6 + id % 2
+		var rect: Rect2 = ISLAND_RECTS[slot]
+		var sy := .64 if width < 600 else .8
+		rect.position.y -= 11
+		rect.size.y += 11
+		var island := _sprite(islands,rect,at-Vector2(0,11*sy+3),Vector2(width/rect.size.x,sy))
+		island.flip_h = id % 3 == 1
+	else:
+		var count := 2 if width > 2000 else 1
+		var span := width/count
+		for i in count:
+			var row := 0 if id == 43 else (id+i)%3
+			_sprite(bridges,Rect2(55,TOPS[row]-9,1565,245),at+Vector2(i*span,-10.2),Vector2(span/1565.,.8))
+	# Keep both ends clear of tall props, and leave several quiet landings.
+	if id % 3 != 0:
+		var foot := at + Vector2(width*(.23 if id%2 else .79),3)
+		_silk(4+id%2,foot,76+id%31)
+		_silk(5-id%2,foot+Vector2(-39,2),41,true)
+	if id in [3,21,37,42,52,71,79]:
+		_silk(2+id%2,at+Vector2(width*.5,72),40)
+	if id in [16,31,74]:
+		for side in [-1,1]:
+			_silk(0 if id in [16,43] else 1,at+Vector2(width*(.5+side*.39),45),156)
+			_silk(3,at+Vector2(width*(.5+side*.29),66),44)
+
+
+func _hall():
+	silks = _texture("silk")
+	_hall_sky()
+	_warp()
+	var count := 0
+	for ledge in layout.get_node("PlatformCollision").get_children():
+		var at: Vector2 = ledge.to_global(ledge.polygon[0])
+		if at.x <= -2100 or at.x >= 2000:
+			continue
+		var width: float = ledge.to_global(ledge.polygon[1]).x-at.x
+		count += 1
+		_hall_span(int(str(ledge.name).trim_prefix("Ledge")),at,width)
+	assert(count == 31)
+	for at in [Vector2(-215,-4540),Vector2(-786,-1216),
+			Vector2(1080,60),Vector2(953,1596),Vector2(1398,3387)]:
+		_silk(6,at,139)
+		_silk(4,at+Vector2(72,0),76)
+	_silk(5,Vector2(-515,571),165)
+	_silk(4,Vector2(-617,572),90)
+	_silk(3,Vector2(31,676),62)
+	_silk(5,Vector2(-581,-2249),125)
+	for at in [Vector2(-490,-2250),Vector2(287,-1990),Vector2(-890,-1730),
+			Vector2(510,-1160),Vector2(-819,131),Vector2(362,1576),Vector2(-850,3245)]:
+		_drift(at,Color(1.,.74,.32,.8))
+	# Ochre flowers give way to cool blue clusters on the last jump.
+	_silk(4,Vector2(572,-1217),111)
+	_plant(1,Vector2(645,-1218),110)
+	_plant(2,Vector2(1064,-1218),144)
+	_plant(0,Vector2(1101,-1216),62,false,true)
+	_silk(4,Vector2(1740,-710),73)
+	_plant(2,Vector2(1789,-710),112)
+	_plant(0,Vector2(1840,-710),68,false,true)
+	_trim_hall()
+	for at in [Vector2(-1108,4411),Vector2(728,4400)]:
+		_silk(4,at,175)
+		_silk(5,at+Vector2(72,0),115)
+		_silk(4,at+Vector2(-107,3),60,true)
+
+
+func _trim_hall():
+	# Mark the descent with paired ivory pennants. Larger textile pieces
+	# are attached to the rock itself, clear of the route between landings.
+	for at in [Vector2(-571,-4925),Vector2(561,-4914),Vector2(-863,-3115),
+			Vector2(826,-3078),Vector2(-2022,-1315),Vector2(1891,-1501)]:
+		_silk(0,at,220)
+	for at in [Vector2(-322,-4907),Vector2(313,-4907),Vector2(-557,-3121),
+			Vector2(548,-3076),Vector2(-1760,-1324),Vector2(1714,-1625)]:
+		_silk(3,at,59)
+	for at in [Vector2(-1050,-4440),Vector2(1040,-4440),Vector2(-1470,-2970),
+			Vector2(1515,-3073),Vector2(-1840,-1980),Vector2(1853,-2220),
+			Vector2(1881,-421),Vector2(2380,1630),Vector2(2380,2070),
+			Vector2(-2087,1840),Vector2(-1852,4350),Vector2(1810,4340)]:
+		_decal(0,at.x,at.y)
+	for at in [Vector2(-563,-3365),Vector2(557,-3342),Vector2(-1082,-3860),
+			Vector2(1039,-3876),Vector2(-2228,254),Vector2(2479,809),
+			Vector2(-2257,3146),Vector2(2301,2656),Vector2(-716,4597),Vector2(815,4629)]:
+		_decal(1,at.x,at.y)
+	for at in [Vector2(-1140,-3112),Vector2(1220,-2896),Vector2(-1626,-2450),
+			Vector2(-1869,-1350),Vector2(1835,-46),Vector2(2289,1341),
+			Vector2(-2048,2141),Vector2(2358,2986),Vector2(-520,4390)]:
+		_decal(3,at.x,at.y)
+	for at in [Vector2(-676,-3542),Vector2(487,-3529),Vector2(-2225,-448),
+			Vector2(-2140,1590),Vector2(-1825,4154),Vector2(1725,4167)]:
+		_silk(5,at,146)
+		_silk(4,at+Vector2(78,0),72,true)
+
+
 func _arch():
 	var gate = current_scene.get_node(GATE_PATH)
 	var arch = _texture("arch")
@@ -809,12 +1012,24 @@ func _snap(key):
 
 
 func _test_gate(player) -> bool:
-	# The last review stop is on the hub side. Walk into the existing blocker,
+	# Run from the wheel to the flowers, double jump to the gate,
 	# use the normal two prompts, then cross back before the drop.
 	var gate = current_scene.get_node(GATE_PATH)
 	var normal_z: int = player.z_index
 	Input.action_press("move_right")
-	await _frames(93)
+	for i in 240:
+		if player.global_position.x >= 1110.:
+			break
+		await physics_frame
+	for i in 2:
+		Input.action_press("Jump")
+		await _frames(33)
+		Input.action_release("Jump")
+		await _frames(8)
+	await _frames(34)
+	var landed: bool = player.is_on_floor() and player.global_position.distance_to(STOPS[8]) < 200.
+	print("ARCH jump from hall=",landed," at ",player.global_position)
+	await _frames(78)
 	var blocked: bool = gate.closed and not gate.blocker_shape.disabled and absf(player.global_position.x - gate.global_position.x + 46) < 5
 	for i in 2:
 		Input.action_press("interact")
@@ -835,7 +1050,7 @@ func _test_gate(player) -> bool:
 	Input.action_release("move_left")
 	var back: bool = player.global_position.x < gate.global_position.x - 315 and player.z_index == normal_z
 	print("ARCH blocked=",blocked," charge=",charging," through=",through," back=",back)
-	return blocked and charging and through and back
+	return landed and blocked and charging and through and back
 
 
 func _test(scene, run, ui):
@@ -870,7 +1085,7 @@ func _test(scene, run, ui):
 		stop = i
 		_go()
 		await _frames(70)
-		var room = run.Room.CHAMBER if i == 8 else run.Room.BLUE
+		var room = run.Room.CHAMBER if i >= 8 else run.Room.BLUE
 		if not player.is_on_floor() or run._room != room or player.global_position.distance_to(STOPS[i]) > 80:
 			failed = true
 		print("STOP ",i," at ",player.global_position," floor=",player.is_on_floor()," room=",run._room)
@@ -883,13 +1098,16 @@ func _test(scene, run, ui):
 			root.canvas_transform = Transform2D(0.,Vector2.ONE*2.5,0.,center-focus*2.5)*framing
 			await _snap("close%d" % i)
 			root.canvas_transform = framing
-		if i == 1:
+		if i in [1,HALL_START]:
 			active = false
 			_show_style()
-			await _snap("before")
+			await _snap("before" if i == 1 else "hall-before")
 			active = true
 			_show_style()
 		paused = false
+	stop = HALL_START
+	_go()
+	await _frames(50)
 	if not await _test_gate(player):
 		failed = true
 	# Exercise live movement across the stitched bridge and bump the lower shelf.

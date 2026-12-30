@@ -14,11 +14,12 @@ set "APPDATA=%BLUE_TRIAL_DIR%"
 set "LOCALAPPDATA=%BLUE_TRIAL_DIR%"
 if /i "%~1"=="--capture" (
   echo %BLUE_TRIAL_DIR%
-  start "Blue smoke test" /wait "%ENGINE%" --path "%CD%" --windowed --audio-driver Dummy --disable-vsync --fixed-fps 60 --quit-after 1600 --log-file "%BLUE_TRIAL_DIR%\trial.log" --script res://tools/environment/blue_masonry_trial.gd -- --no-debug-feedback --capture
+  start "Blue smoke test" /wait "%ENGINE%" --path "%CD%" --windowed --audio-driver Dummy --disable-vsync --fixed-fps 60 --quit-after 2850 --log-file "%BLUE_TRIAL_DIR%\trial.log" --script res://tools/environment/blue_masonry_trial.gd -- --no-debug-feedback --capture
   findstr /c:"BLUE RETRY true" "%BLUE_TRIAL_DIR%\trial.log" >nul || exit /b 1
   exit /b 0
 )
 set "STOP="
+if /i "%~1"=="--hall" set "STOP=--hall"
 if /i "%~1"=="--gate" set "STOP=--gate"
 start "Threadbound Blue" "%ENGINE%" --path "%CD%" --windowed --script res://tools/environment/blue_masonry_trial.gd -- --no-debug-feedback %STOP%
 popd
