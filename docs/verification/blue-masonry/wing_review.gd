@@ -20,6 +20,13 @@ func _entered():
 	var p = run.player
 	var progress = root.get_node("DemoProgress")
 	var normal_z: int = p.z_index
+	_check(mounts.size() == 10 and switches.size() == 3, "fixture count")
+	active = false
+	_show_style()
+	_check(_fixtures_match(false), "original mounts")
+	active = true
+	_show_style()
+	_check(_fixtures_match(true), "recessed mounts and locked shortcut")
 	for i in 3:
 		stop = [15,19,23][i]
 		_go()
@@ -68,6 +75,24 @@ func _entered():
 	quit(1 if failed else 0)
 
 
+func _fixtures_match(woven: bool) -> bool:
+	for mount in mounts:
+		var portal = mount.portal
+		var lit: bool = woven and portal.visible
+		if mount.ring.is_visible_in_tree() != lit or mount.shine.is_visible_in_tree() != lit:
+			return false
+		if portal.portal_sprite.visible == woven or portal.get_node("WallGlow").visible == woven:
+			return false
+		if mount.shine.global_transform.x.normalized().dot(portal.exit_normal) < .95:
+			return false
+	for record in switches:
+		if record.shine.is_visible_in_tree() != woven:
+			return false
+		if (record.sprite.z_index == record.depth) == woven:
+			return false
+	return true
+
+
 func _portals(p: Node2D, progress: Node):
 	var yellow := current_scene.get_node("WorldArt/Rooms/YellowWing")
 	var portals := yellow.get_node("Portals")
@@ -77,6 +102,7 @@ func _portals(p: Node2D, progress: Node):
 			current_scene._place_player(yellow.get_node("Pickups/ThreadOfEssence").global_position)
 			await _frames(15)
 			_check(progress.has_thread(&"essence"),"Essence")
+			_check(_fixtures_match(true), "shortcut light restored")
 		var source = portals.get_node("YellowPortal"+suffix)
 		var target = source._find_destination_portal()
 		current_scene._place_player(Vector2(-3707,3900))

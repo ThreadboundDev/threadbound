@@ -6,18 +6,26 @@ Choose an entrance in the integrated Godot 4.8 checkout. Walk left for Red or Ye
 | --- | --- |
 | [Play Red.cmd](Play%20Red.cmd) | [Monarch's domain](review/dominion.png) · strained iron chains suspend the high walks above a ruined castle. Look for crown standards, braziers and torn red silk. |
 | [Play Yellow.cmd](Play%20Yellow.cmd) | [Sage's libraries](review/archives.png) · suspended staircases, candlelight, gilded shelves and astronomical instruments. The detached portal rooms share the same architecture, including the [Essence room](review/essence-room.png). |
-| [Play Triune.cmd](Play%20Triune.cmd) | The [Triune seal](review/triune-sill.png) requires the three fragments. For an art preview press Page Down once to jump into the [Proto-Weaver arena](review/cradle.png). Combat can start there. |
+| [Play Triune.cmd](Play%20Triune.cmd) | The [Triune seal](review/triune-fit.png) requires the three fragments. For an art preview press Page Down once to jump into the [Proto-Weaver arena](review/cradle.png). Combat can start there. |
 | [Start at Gate.cmd](Start%20at%20Gate.cmd) | [Blue garden](review/garden.png) · the original bonsai facade and blossom ascent. |
 
 The [world notes](../../upload_versions/05_narrative_world_and_story_master.md) and [faction guide](../../design/enemy_factions_and_world_context.md) describe collapsing authority in Red and shifting reality in Yellow. For the [boss encounter](../../gameplay/boss_mechanics.md), the giant loom sits in violet haze to keep the foreground attacks readable. See the [art sources](garden-art.md#outer-rooms).
 
 The trial covers all 82 ledges including 17 in Red, 11 in Yellow and 10 in the arena. The 38 new spans use the existing collisions. Room trims trace the current three contours. Recheck the point indices in `_outer_rooms` and the prop anchors if you redraw walls. Arch fits use the final frame of each door animation. Decorations have no collision. The veils are sized for gameplay zoom and their edges can be seen at extreme zoom out.
 
-Run `"Play Blue.cmd" --wing-test` in this folder to check the three new entrances. In Godot 4.8 all 31 checks passed, including moving and open leaf depth, a blocked Triune door, delayed reveals, all ten Yellow endpoints, hidden shortcut and Essence. The test places the player at approaches and portal endpoints, uses movement and Interact at the gates, and grants the three threads to film or verify the unlocked boss entrance. Spawns pause during this test. This covers the transitions, not a continuous run through the full level. The separate camera pass grounded the player at all 11 added stops. Some capture runs reported four leaked instances and two resources at shutdown.
+Run `"Play Blue.cmd" --wing-test` in this folder to check the three new entrances. In Godot 4.8 all 35 checks passed, including moving and open leaf depth, a blocked Triune door, delayed reveals, all ten Yellow endpoints, hidden shortcut and Essence. The test places the player at approaches and portal endpoints, uses movement and Interact at the gates, and grants the three threads to film or verify the unlocked boss entrance. Spawns pause during this test. This covers the transitions, not a continuous run through the full level. The separate camera pass grounded the player at all 11 added stops. Some capture runs reported four leaked instances and two resources at shutdown.
+
+## Fitting the portals and buttons
+
+[Wall pair](review/portal-wall.png) / [Ceiling](review/portal-ceiling.png) / [Floor](review/portal-floor.png) / [Blue switch](review/garden-switch.png) / [Active](review/garden-switch-lit.png)
+
+The ten Yellow mounts use the original portal engraving at a shallow angle. Their [brass surrounds](art/aperture.gdshader) join the room trim. The [pulsing light](art/spill.gdshader) follows each exit normal into the playable space. The two shortcut mounts, including their light, stay hidden until Essence. The test checks both F5 styles, light direction, visibility before and after Essence, and the ten exits. Each seat in `SEATS` is fitted to the current wall. Recheck the local adjustments if the room or trigger moves.
+
+Blue’s three carved switches sit across the trim with brass fasteners and small flower patches. Their blue light brightens on activation. The buttons, grapple targets and physical collision stay in their authored positions. The continuous input replay earned Balance on both styles with 27.6 seconds left.
 
 ## Door and platform depth
 
-The wing side of each open doorway covers AB and the weapons. This is the left leaf in Red and Yellow and the right leaf in Blue and Triune. The moving leaves in the western wings and Triune also cover a runner who starts crossing during the animation. On Triune, only the right column comes forward. The light in the middle stays behind AB. The closed and open artwork both sit 12 local units lower to meet the brass sill. The blocker and interaction area stay in place.
+The wing side of each open doorway covers AB and the weapons. This is the left leaf in Red and Yellow and the right leaf in Blue and Triune. The moving leaves in the western wings and Triune also cover a runner who starts crossing during the animation. On Triune, only the right column comes forward. The light in the middle stays behind AB. The closed and open artwork both sit 12 local units lower to meet the brass sill. The arch, animated door and both open leaves move 48 world units left so the outer edge fits the landing. The tapestry overlaps the arch to close the gap. The blocker and interaction area stay in place.
 
 The stone lips of all 82 ledges now draw over the soles and colored outlines of spawned enemies. See the [Red Tensioner](review/dominion.png). This only affects drawing order in the trial.
 

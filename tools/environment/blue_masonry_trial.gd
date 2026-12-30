@@ -174,6 +174,7 @@ func _show_style():
 		layout.get_node(name).visible = not active
 	painted.visible = not active
 	_style_passages()
+	_fixture_style()
 	for shape in original:
 		shape.polygon = replacement[shape] if active else original[shape]
 	_title()
@@ -214,6 +215,7 @@ func _build():
 	_arch()
 	_hall()
 	_outer_rooms()
+	_fixtures()
 
 
 func _shelf(ledge, id: int, at: Vector2, width: float):
@@ -519,7 +521,7 @@ func _tree(kind: int, foot: Vector2, size: float, flip := false, distant := fals
 		tree.modulate = Color(.85,.87,.97)
 
 
-func _plant(kind: int, at: Vector2, width: float, flip := false, front := false, angle := 0.):
+func _plant(kind: int, at: Vector2, width: float, flip := false, front := false, angle := 0.) -> Sprite2D:
 	var rect: Rect2 = PLANTS[kind]
 	var factor := width / rect.size.x
 	var hanging := kind == 3 or kind == 4
@@ -531,6 +533,7 @@ func _plant(kind: int, at: Vector2, width: float, flip := false, front := false,
 	blade.modulate = Color(.79,.85,.89) if kind != 1 and kind != 4 else Color(.79,.78,.81)
 	if front:
 		front_plants.append(blade)
+	return blade
 
 
 func _breeze():
@@ -1191,6 +1194,7 @@ func _test(scene, run, ui):
 
 # The west wings and Triune arena share the same brass cap, but each has
 # its own sky, cutout and woven seal. Their original physics stay intact.
+const TRIUNE_SHIFT := -48.
 const PASSAGES := ["RedWing/Doors/RedWingDoor", "YellowWing/Doors/YellowWingDoor",
 	"BossArena/Doors/TriThreadDoor"]
 const INKS := [Color(1.2,.74,.70), Color(1.18,1.,.71), Color(.94,.82,1.12)]
@@ -1261,6 +1265,13 @@ func _room_cut(path: PackedVector2Array, zone: int, plate: Texture2D, island := 
 	for i in path.size():
 		var v := (path[mini(i+1,path.size()-1)]-path[maxi(i-1,0)]).normalized()
 		edge.append(path[i]+Vector2(-v.y,v.x)*9.)
+	# The little dogleg at 4A would put a loop of brass in front of the
+	# light. Run the painted edge under the socket between its anchors.
+	# The source contour and the trigger are unchanged.
+	if zone == 1:
+		var bend := path.find(Vector2(-5678,2402))
+		if bend > 0 and bend+1 < edge.size():
+			edge[bend] = edge[bend-1].lerp(edge[bend+1],.46)
 	var view := Polygon2D.new()
 	view.polygon = edge
 	view.texture = plate
@@ -1288,7 +1299,7 @@ func _room_cut(path: PackedVector2Array, zone: int, plate: Texture2D, island := 
 		_rim(edge.slice(4),border_trim)
 	else:
 		var lip := edge.slice(0,-1)
-		lip.append(Vector2(3020,3006))
+		lip.append(Vector2(3020+TRIUNE_SHIFT,3006))
 		_rim(lip,border_trim)
 
 
@@ -1340,7 +1351,7 @@ func _dress_wings():
 		_relic(3,at,318)
 		_relic(4,at+Vector2(110,0),123)
 		_drift(at-Vector2(0,450),Color(1.,.89,.46,.95))
-	for at in [Vector2(-3750,722),Vector2(-5290,490),Vector2(-7500,213),Vector2(-4510,1945)]:
+	for at in [Vector2(-3750,722),Vector2(-5290,490),Vector2(-7625,225),Vector2(-4510,1945)]:
 		_relic(5,at,211)
 	for at in [Vector2(-8690,-2710),Vector2(-5350,-3500),Vector2(-3440,-2290),
 			Vector2(-8350,2300),Vector2(-2850,3100),Vector2(3930,4610),Vector2(6540,4610)]:
@@ -1356,6 +1367,8 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 	var side := 1 if i == 2 else -1
 	var scale := 1.65 if i == 2 else 1.
 	var foot := Vector2(pos.x,[-460.,1588.,4162.][i])
+	if i == 2:
+		foot.x += TRIUNE_SHIFT
 	var span := 385.*scale if i < 2 else 536.
 	# Solid spandrels carry the weight of the ceiling to the columns.
 	var cap := PackedVector2Array([Vector2(-364,-866),Vector2(364,-866),
@@ -1369,7 +1382,11 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 	var socket := _slate(Transform2D(0.,Vector2.ONE*scale,0.,foot)*cap,-12)
 	socket.modulate = INKS[i]
 	var upright := foot - Vector2(side*(319. if i == 2 else 366.),0.)*scale
-	_rim(PackedVector2Array([upright, upright - Vector2(0,680 if i == 2 else 622)*scale]),border_trim,-11)
+	var reveal_edge := PackedVector2Array([upright,upright-Vector2(0,680 if i == 2 else 622)*scale])
+	if i == 2:
+		reveal_edge[1].y = 3006
+		reveal_edge.append(Vector2(2205,3012))
+	_rim(reveal_edge,border_trim,-11)
 	var piece := _sprite(arch,Rect2(Vector2.ZERO,arch.get_size()),foot-Vector2(span,726*scale),
 		Vector2(span/600.,.557*scale),-10)
 	piece.modulate = INKS[i]
@@ -1383,7 +1400,7 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 	var art := ImageTexture.create_from_image(section)
 	var size := Vector2(1700.*(1.12 if i == 2 else 1.),1560.*(1.1 if i == 2 else 1.))
 	var drop := 264. if i == 1 else 0.
-	var start := foot + Vector2(side*324.,186. if i == 2 else 265.)*scale - Vector2(0,size.y)
+	var start := foot + Vector2(282. if i == 2 else side*324.,186. if i == 2 else 265.)*scale - Vector2(0,size.y)
 	if side < 0:
 		start.x -= size.x
 	start.y += drop
@@ -1410,7 +1427,7 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 	entrances.append({"gate":gate,"panel":curtain,"paint":mat,"side":side,"leaf":leaf,
 			"animation_z":gate.door_sprite.z_index,
 			"time":0.,"lifting":false,
-			"base_scale":gate.door_sprite.scale, "base_y":gate.door_sprite.position.y,
+			"base_scale":gate.door_sprite.scale, "base_position":gate.door_sprite.position,
 			"low":gate.opened_low_sprite.position, "high":gate.opened_high_sprite.position, "zone":i})
 
 
@@ -1446,7 +1463,11 @@ func _style_passages():
 		var shift: float = [8.,21.,46.][i]
 		var anim: AnimatedSprite2D = gate.door_sprite
 		anim.scale = fit if active else entry.base_scale
-		anim.position.y = shift if active else entry.base_y
+		anim.position = entry.base_position
+		if active:
+			anim.position.y = shift
+			if i == 2:
+				anim.position.x += TRIUNE_SHIFT/gate.global_scale.x
 		for half in [gate.opened_low_sprite,gate.opened_high_sprite]:
 			var high: bool = half == gate.opened_high_sprite
 			var x: float = [-255.,-229.5,220.5][i] if high else [257.,197.5,-162.5][i]
@@ -1544,3 +1565,102 @@ func _suspend():
 		var col := _sprite(spire,Rect2(Vector2.ZERO,spire.get_size()),p,Vector2(.39,1.06),-25)
 		col.offset = Vector2(-spire.get_width()*.5,-58)
 		col.modulate = Color(.58,.40,.61,.36)
+
+
+# Offsets from the authored triggers to the local seats in the brass rim.
+# XY follows the painted wall, Z is the half-length and W the local tilt.
+const SEATS := {
+	"1A": Vector4(-6,15,138,.056), "1B": Vector4(12,10,139,0),
+	"2A": Vector4(-7,-6,134,-.014), "2B": Vector4(-23,0,136,-.115),
+	"3A": Vector4(-10,-14,89,.012), "3B": Vector4(-19,-19,118,.222),
+	"4A": Vector4(-7,-28,119,.166), "4B": Vector4(0,23,134,.013),
+	"5A": Vector4(-12,-3,137,-.018), "5B": Vector4(0,-25,137,.098)
+}
+var mounts := []
+var switches := []
+var spill: Shader
+
+
+func _fixtures():
+	mounts.clear()
+	switches.clear()
+	spill = Shader.new()
+	spill.code = FileAccess.get_file_as_string(ART+"spill.gdshader")
+	var bronze := Shader.new()
+	bronze.code = FileAccess.get_file_as_string(ART+"aperture.gdshader")
+	var sockets = current_scene.get_node("WorldArt/Rooms/YellowWing/Portals")
+	for key in SEATS:
+		var portal = sockets.get_node("YellowPortal"+key)
+		var fit: Vector4 = SEATS[key]
+		var center: Vector2 = portal.global_position+Vector2(fit.x,fit.y)
+		var angle: float = portal.exit_normal.angle()+fit.w
+		var stamp: Texture2D = portal.get_node("WallGlow").texture
+		var ring := _fixture_quad(stamp,center,angle,Vector2(180,400),Vector2(90,200),bronze,5)
+		var art: AtlasTexture = portal.portal_sprite.sprite_frames.get_frame_texture(&"idle",0)
+		ring.material.set_shader_parameter("carving",art.atlas)
+		ring.material.set_shader_parameter("trim",border_trim)
+		var shine := _spill(stamp,center,angle)
+		for item in [ring,shine]:
+			item.material.set_shader_parameter("radius",fit.z)
+			item.material.set_shader_parameter("phase",portal.portal_id*.63)
+		# Both parts of the shortcut must stay hidden until Essence.
+		portal.visibility_changed.connect(_follow_portal.bind(portal,ring,shine))
+		_follow_portal(portal,ring,shine)
+		mounts.append({"portal":portal,"ring":ring,"shine":shine})
+	var objective = current_scene.get_node("WorldArt/Rooms/BlueWing/Objective/BlueWingObjective")
+	for i in 3:
+		_switch(objective.get_node("BlueButton%d"%(i+1)),i)
+
+
+func _follow_portal(portal, ring: Sprite2D, shine: Sprite2D):
+	if is_instance_valid(ring) and is_instance_valid(shine):
+		ring.visible = portal.visible
+		shine.visible = portal.visible
+
+
+func _fixture_quad(tex: Texture2D, center: Vector2, angle: float, extent: Vector2,
+		pivot: Vector2, shader: Shader, depth: int) -> Sprite2D:
+	var quad := _sprite(tex,Rect2(Vector2.ZERO,tex.get_size()),center-pivot.rotated(angle),extent/tex.get_size(),depth)
+	quad.rotation = angle
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	quad.material = mat
+	return quad
+
+
+func _spill(tex: Texture2D, center: Vector2, angle: float) -> Sprite2D:
+	return _fixture_quad(tex,center,angle,Vector2(480,520),Vector2(130,260),spill,7)
+
+
+func _switch(button, index: int):
+	var center: Vector2 = button.global_position
+	var angle: float = button.global_rotation
+	var frame := Transform2D(angle,center)
+	# The foot of the drum extends into the rock. Two brass studs
+	# pin its shoulders to the trim, leaving the active face unobstructed.
+	for side in [-1,1]:
+		var depth: float = [10.,-side*7.,10.][index]
+		_stud(frame*Vector2(69*side,depth),angle,6)
+		var fern := _plant(0,frame*Vector2(56*side,68),99,side<0,false,angle+side*.47)
+		fern.z_index = 4
+		var sprig := _plant(2,frame*Vector2(43*side,71),68,side>0,true,angle+side*.62)
+		sprig.z_index = 6
+	var shine := _spill(border_trim,center,angle-PI*.5)
+	shine.material.set_shader_parameter("garden",true)
+	shine.material.set_shader_parameter("phase",float(index))
+	button.active_changed.connect(_switch_light.bind(shine))
+	_switch_light(button,button.is_active,null,shine)
+	switches.append({"sprite":button.button_sprite,"depth":button.button_sprite.z_index,"shine":shine})
+
+
+func _switch_light(_button, on: bool, _actor, shine: Sprite2D):
+	shine.material.set_shader_parameter("power",1. if on else 0.)
+
+
+func _fixture_style():
+	for mount in mounts:
+		var portal = mount.portal
+		portal.portal_sprite.visible = not active
+		portal.get_node("WallGlow").visible = not active
+	for record in switches:
+		record.sprite.z_index = kit.z_index + 5 - record.sprite.get_parent().z_index if active else record.depth
