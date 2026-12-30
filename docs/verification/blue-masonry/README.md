@@ -2,11 +2,13 @@
 
 Choose [Start at Gate.cmd](Start%20at%20Gate.cmd) for a run from the entrance or [Play Blue.cmd](Play%20Blue.cmd) for the upper bridge. Both share the same 4.8 trial and create a fresh disposable profile. F5 restores the original painting, including its narrower ascent.
 
-[Approach](review/approach.jpg) / [Open arch](review/through.jpg) / [Blue garden](review/garden.png) / [Boot contact](review/garden-detail.png) / [Threadling](review/garden-live.png) / [East](review/east-garden.png) / [Basin](review/basin.png)
+[Gatehouse](review/gatehouse.png) / [Open gate](review/gatehouse-open.png) / [Blue garden](review/garden.png) / [Boot contact](review/garden-detail.png) / [Threadling](review/garden-live.png) / [East](review/east-garden.png) / [Basin](review/basin.png)
 
 The garden uses a blue mountain backdrop, distant silhouettes on ruined pillars, cobalt bonsai, pale cherry blossoms, windblown petals and wisteria. The three porcelain knots set in slate mark the button pockets. Background plants sit behind the player. Shorter foreground tufts bend as the boots pass. Neither layer has a collider. See [garden assets and prompts](garden-art.md).
 
 ## Walking through the gate
+
+The wall now runs from the upper cliff into the two sides of the arch and down into the lower cliff. The same slate texture covers the entire entrance. The brass follows the outside edges and the pillars sit on carved stone supports. Only the area of the central chamber adjoining the gate uses the new finish. See the earlier [approach](review/approach.jpg) and [open arch](review/through.jpg) for comparison.
 
 Start at Gate opens on the hub side. Walk right and use Interact twice, first to read and then to open. The existing door animation plays before the blocker releases. Continue right under the arch. The near pillar and door leaf fade locally around the character as they pass. Walk back before the drop to try the reverse direction. F5 comparison is available outside the opening animation. The arch and timing changes are confined to the garden trial.
 

@@ -207,13 +207,14 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
 }
 void fragment() {
+	if (world.x >= 1490. && world.x < 2380. && world.y >= -2110. && world.y <= 665.) discard;
 	if (world.x >= 2380. && world.x <= 9000. && world.y >= -5600. && world.y <= 810.) discard;
 }
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	for part in painted.get_children():
-		if part is Sprite2D and part.position.x + part.region_rect.size.x * part.scale.x > 1980 and part.position.y < 810:
+		if part is Sprite2D and part.position.x + part.region_rect.size.x * part.scale.x > 1490 and part.position.y < 810:
 			part.set_meta("trial_material", mat)
 	_wall()
 	_dress()
@@ -280,35 +281,46 @@ func _stud(at: Vector2, angle: float):
 	item.rotation = angle
 
 
+func _slate(points: PackedVector2Array, depth := 0) -> Polygon2D:
+	# Both the cliff and the door surround sample the same continuous rock face.
+	var rock := Polygon2D.new()
+	rock.polygon = points
+	rock.texture = stone
+	rock.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	rock.texture_scale = stone.get_size() / 760.0
+	rock.modulate = Color(.82, .91, 1.08)
+	rock.z_index = depth
+	kit.add_child(rock)
+	return rock
+
+
 func _wall():
 	var contour := layout.get_node("TerrainCollision/RoomContour1") as CollisionPolygon2D
 	var path := PackedVector2Array()
+	var floor_cut := -1
+	var ceiling_cut := -1
+	var gate_x: float = current_scene.get_node(GATE_PATH).global_position.x
 	for point in contour.polygon:
 		var p := contour.to_global(point)
-		if p.x > 1960 and p.y < 150:
-			path.append(p)
-	assert(path.size() > 210 and path[0].y > -500)
-	# Exclude the lower approach on the hub side of the fork.
-	while path[0].y > -500:
-		path.remove_at(0)
-	path.insert(0, Vector2(1982, -715))
+		# Include the entire shoulder on the hub side of the door.
+		if p.x < 1500 or p.y > 900 or (p.x < 1982 and p.y < -2340):
+			continue
+		if not path.is_empty():
+			if path[-1].x < gate_x and p.x > gate_x:
+				floor_cut = path.size()
+			elif p.x < gate_x and path[-1].x > gate_x:
+				ceiling_cut = path.size()
+		path.append(p)
+	assert(path.size() > 210 and floor_cut > 0 and ceiling_cut > floor_cut)
 	var center := PackedVector2Array()
 	for i in path.size():
 		var v := (path[mini(i+1,path.size()-1)] - path[maxi(i-1,0)]).normalized()
 		center.append(path[i]+Vector2(-v.y,v.x)*10.)
 	var border := center.duplicate()
-	border[0].x = 1982
-	border[-1].x = 1982
-	border.append_array(PackedVector2Array([Vector2(1982,-5600), Vector2(9000,-5600),
-		Vector2(9000,1040), Vector2(1982,1040)]))
-	var rock := Polygon2D.new()
-	rock.polygon = border
-	rock.texture = stone
-	rock.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	rock.texture_scale = stone.get_size() / 760.0
-	rock.modulate = Color(.82, .91, 1.08)
-	# Blend into the hub underneath the door. Never cover the adjacent
-	# passage that flares out below the threshold.
+	border.append_array(PackedVector2Array([Vector2(center[-1].x,-5600), Vector2(9000,-5600),
+		Vector2(9000,1040), Vector2(center[0].x,1040)]))
+	var rock := _slate(border)
+	# Only blend back to the painting beyond the two shoulders.
 	var seam := Shader.new()
 	seam.code = """
 shader_type canvas_item;
@@ -317,14 +329,64 @@ void vertex(){
 	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
 }
 void fragment(){
-	float gate = mix(1982.,2318.,smoothstep(-440.,170.,world.y));
-	COLOR.a *= smoothstep(gate,2380.,world.x)*(1.-smoothstep(810.,1040.,world.y));
+	float hub = smoothstep(-2330.,-2110.,world.y) * (1.-smoothstep(665.,860.,world.y));
+	COLOR.a *= max(hub,smoothstep(2030.,2375.,world.x))*(1.-smoothstep(810.,1040.,world.y));
 }
 """
 	var blend := ShaderMaterial.new()
 	blend.shader = seam
 	rock.material = blend
-	kit.add_child(rock)
+
+	# Route the metal along the two outside faces. The horizontal run stops
+	# at the jamb instead of crossing the gate and isolating it on a shelf.
+	var approach := center.slice(0, floor_cut)
+	approach.append(Vector2(1930,-706))
+	var hub := PackedVector2Array([Vector2(2020,-954),Vector2(2004,-982),
+		Vector2(2004,-1186),Vector2(1986,-1224),Vector2(1986,-1296)])
+	var hub_seam := hub.size()
+	hub.append_array(center.slice(ceiling_cut))
+	var wing := center.slice(floor_cut,ceiling_cut)
+	var outer_end := wing.size() - 1
+	wing.append_array(PackedVector2Array([Vector2(2725,-1276),Vector2(2747,-1236),
+		Vector2(2747,-1070),Vector2(2722,-1022),Vector2(2700,-972)]))
+
+	# Close both spandrels and jambs with slate. The only cutout follows
+	# the inside of the arch, with the actor walking in front of this layer.
+	var fill := PackedVector2Array([approach[-1],Vector2(1986,-732),Vector2(2020,-764)])
+	fill.append_array(hub.slice(0,hub_seam+1))
+	fill.append_array(PackedVector2Array([Vector2(1990,-1380),Vector2(2710,-1380)]))
+	fill.append_array(wing.slice(outer_end))
+	fill.append_array(PackedVector2Array([Vector2(2700,-764),wing[0]]))
+	fill.append_array(PackedVector2Array([Vector2(2538,-698),Vector2(2538,-1070),
+		Vector2(2460,-1160),Vector2(2374,-1198),Vector2(2288,-1160),
+		Vector2(2210,-1070),Vector2(2210,-698)]))
+	_slate(fill,-12)
+	var strip := bridges.get_image().get_region(Rect2i(99,114,266,37))
+	strip.generate_mipmaps()
+	var rim := ImageTexture.create_from_image(strip)
+	# Dark, recessed side mouldings run behind the actor. Bright metal on
+	# the walk line remains the visual cue for a standable surface.
+	_reveal(PackedVector2Array([hub[0],fill[2],fill[1],fill[0]]),rim)
+	_reveal(PackedVector2Array([wing[-1],Vector2(2700,-764),wing[0]]),rim)
+	_rim(approach,rim)
+	_rim(wing,rim)
+	_rim(hub,rim)
+
+
+func _reveal(points: PackedVector2Array, rim: Texture2D):
+	var bevel := Line2D.new()
+	bevel.points = points
+	bevel.texture = rim
+	bevel.texture_mode = Line2D.LINE_TEXTURE_TILE
+	bevel.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	bevel.modulate = Color(.46,.43,.44)
+	bevel.joint_mode = Line2D.LINE_JOINT_ROUND
+	bevel.width = 15
+	bevel.z_index = -11
+	kit.add_child(bevel)
+
+
+func _rim(center: PackedVector2Array, rim: Texture2D):
 	var backing := Line2D.new()
 	backing.points = center
 	backing.width = 26
@@ -333,14 +395,12 @@ void fragment(){
 	backing.antialiased = true
 	backing.z_index = 1
 	kit.add_child(backing)
-	var strip := bridges.get_image().get_region(Rect2i(99,114,266,37))
-	strip.generate_mipmaps()
 	var trim := Line2D.new()
 	trim.points = center
 	trim.width = 22
 	trim.modulate = Color(.91,.83,.7)
 	trim.joint_mode = Line2D.LINE_JOINT_ROUND
-	trim.texture = ImageTexture.create_from_image(strip)
+	trim.texture = rim
 	trim.texture_mode = Line2D.LINE_TEXTURE_TILE
 	trim.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	trim.z_index = 2
@@ -542,7 +602,7 @@ void fragment(){
 		if id in [4,8,15,17,25,29,36,40]:
 			_plant(3 if id in [4,8,25,36] else 4, left+Vector2(width*(.70 if id == 8 else .34),48), 109 if id!=8 else 143, id%2 == 0)
 
-	for root_point in [Vector2(2530,-712),Vector2(2996,-464),Vector2(3660,-462),
+	for root_point in [Vector2(2996,-464),Vector2(3660,-462),
 			Vector2(4092,-1215),Vector2(4440,48),Vector2(5210,54),Vector2(5110,-1222),
 			Vector2(5620,-1489),Vector2(6150,-1486),Vector2(6770,-210),Vector2(7200,-210)]:
 		_plant(0,root_point,163)
@@ -632,10 +692,43 @@ var gate_cutaway: ShaderMaterial
 var door_material: Material
 
 
+func _foundation(origin: Vector2):
+	# Continue the column axes into the lower cliff. A narrow inset sill
+	# connects the two base courses at the walkable height.
+	var support: ImageTexture = _texture("corbel")
+	var block := Rect2(Vector2.ZERO, support.get_size())
+	var threshold := origin + Vector2(0,352)
+	for side in [-1,1]:
+		var axis := threshold + Vector2(253*side,0)
+		var base := _sprite(support,block,axis-Vector2(93,6),Vector2(.173,.245),3)
+		base.modulate = Color(.88,.91,.98)
+		base.flip_h = side == 1
+	for i in 2:
+		_sprite(support, Rect2(10,8,1060,166),threshold+Vector2(-171+171*i,-3),Vector2(.162,.17),2)
+	# Carry the walk line to the portal without a vertical rail over the player.
+	_sprite(support, Rect2(16,10,662,166),threshold+Vector2(-450,-2),Vector2(.18,.17),2)
+	_sprite(support, Rect2(20,10,226,166),threshold+Vector2(332,-4),Vector2(.15,.17),2)
+	# Weathering follows the edge of the hub wall into the sill.
+	_plant(1,Vector2(1848,-713),134)
+	_plant(0,Vector2(1914,-713),97,true)
+	_plant(1,Vector2(1904,-709),58,true,true)
+	_plant(4,Vector2(1795,-679),135)
+	_plant(3,Vector2(2674,-677),121,true)
+	_plant(4,Vector2(2027,-663),96,true)
+	_decal(1,1874,-346)
+	_decal(1,2178,-1580,true)
+	_plant(3,Vector2(2284,-672),106)
+	_plant(4,Vector2(2450,-665),123,true)
+	_plant(2,Vector2(1897,-346),99,true)
+	_plant(4,Vector2(2090,-1344),132,true)
+	_plant(0,Vector2(2174,-1347),122)
+
+
 func _arch():
 	var gate = current_scene.get_node(GATE_PATH)
 	var arch = _texture("arch")
 	var origin: Vector2 = layout.to_local(gate.global_position)
+	_foundation(origin)
 	var size := Vector2(.565,.56)
 	var crown := origin + Vector2(-600*size.x,352 - 1303*size.y)
 	# Fill the gap between the pointed outer arch and the round inner door
