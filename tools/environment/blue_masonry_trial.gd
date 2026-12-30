@@ -225,7 +225,7 @@ func _shelf(ledge, id: int, at: Vector2, width: float):
 		var depths: Array = ISLAND_DEPTHS[slot]
 		rect.position.y -= 11
 		rect.size.y += 11
-		var tile := _sprite(islands, rect, at - Vector2(0,9.6), Vector2(x_scale,.6))
+		var tile := _sprite(islands, rect, at - Vector2(0,9.6), Vector2(x_scale,.6), LEDGE_DEPTH)
 		tile.flip_h = flipped
 		var top: Vector2 = ledge.polygon[0]
 		var shape := PackedVector2Array([top, top + Vector2(width,0)])
@@ -248,7 +248,7 @@ func _shelf(ledge, id: int, at: Vector2, width: float):
 	var underside := PackedVector2Array()
 	for cut in pieces.slice(1):
 		var length: int = cut[1] - cut[0]
-		_sprite(bridges, Rect2(cut[0], TOPS[row]-9, length, 245), at + Vector2(dx, -8.4), Vector2(sx,.6))
+		_sprite(bridges, Rect2(cut[0], TOPS[row]-9, length, 245), at + Vector2(dx, -8.4), Vector2(sx,.6), LEDGE_DEPTH)
 		# Sample the structural profile from the same modular cuts as the artwork.
 		for u in range(cut[0], cut[1], 32):
 			var t := (u-55.) * 20. / 1565.
@@ -392,7 +392,7 @@ void fragment(){
 	_rim(edge,rim)
 
 
-func _rim(center: PackedVector2Array, rim: Texture2D, depth := 1):
+func _rim(center: PackedVector2Array, rim: Texture2D, depth := LEDGE_DEPTH):
 	var backing := Line2D.new()
 	backing.points = center
 	backing.width = 26
@@ -523,7 +523,7 @@ func _plant(kind: int, at: Vector2, width: float, flip := false, front := false,
 	var rect: Rect2 = PLANTS[kind]
 	var factor := width / rect.size.x
 	var hanging := kind == 3 or kind == 4
-	var depth := 4 if front else (-4 if kind < 3 else 1)
+	var depth := 4 if front else (-4 if kind < 3 else LEDGE_DEPTH+1)
 	var blade := _sprite(leaves, rect, at, Vector2.ONE * factor, depth)
 	blade.offset = -Vector2(rect.size.x * .5, rect.size.y * (.15 if hanging else (.5 if kind == 5 else .91)))
 	blade.flip_h = flip
@@ -541,7 +541,6 @@ func _breeze():
 		return
 	_unweave(player)
 	_reveal_passages(player)
-	gate_cutaway.set_shader_parameter("hero", player.global_position)
 	var feet: Vector2 = player.global_position + Vector2(0,69)
 	var speed := clampf(player.velocity.x / 410., -1., 1.)
 	var t := Time.get_ticks_msec() * .0016
@@ -696,8 +695,10 @@ func _petals():
 # and left leaf are behind the player, including on the return trip.
 const GATE_PATH := "WorldArt/Rooms/BlueWing/Doors/BlueWingDoor"
 const OPEN_SCALE := .81
-var gate_cutaway: ShaderMaterial
-var door_material: Material
+# The painted kit is at 11, with the live player at 10 and roamers at 12.
+# Hide the bottom of each sole and its elite outline behind the stone lip.
+const LEDGE_DEPTH := 2
+const NEAR_LEAF_Z := 13
 
 
 func _foundation(origin: Vector2):
@@ -810,14 +811,14 @@ func _hall_span(id: int, at: Vector2, width: float):
 			sy = .81 if slot < 6 else .77
 		rect.position.y -= 11
 		rect.size.y += 11
-		var island := _sprite(islands,rect,at-Vector2(0,11*sy+3),Vector2(width/rect.size.x,sy))
+		var island := _sprite(islands,rect,at-Vector2(0,11*sy+3),Vector2(width/rect.size.x,sy),LEDGE_DEPTH)
 		island.flip_h = id % 3 == 1
 	else:
 		var count := 2 if width > 2000 else 1
 		var span := width/count
 		for i in count:
 			var row := 0 if id == 43 else (id+i)%3
-			_sprite(bridges,Rect2(55,TOPS[row]-9,1565,245),at+Vector2(i*span,-10.2),Vector2(span/1565.,.8))
+			_sprite(bridges,Rect2(55,TOPS[row]-9,1565,245),at+Vector2(i*span,-10.2),Vector2(span/1565.,.8),LEDGE_DEPTH)
 	if at.x < -2100 or at.x >= 2000:
 		return
 	# Keep both ends clear of tall props, and leave several quiet landings.
@@ -979,26 +980,7 @@ func _arch():
 	# The keystone bridges the break in the upper brass rim.
 	_sprite(arch,Rect2(0,0,1199,410),crown,size,4)
 	_sprite(arch,Rect2(0,410,600,902),crown + Vector2(0,410)*size,size,-10)
-	var jamb := _sprite(arch,Rect2(600,410,599,902),crown + Vector2(600,410)*size,size,1)
-	# Leave a translucent edge over the player. The rest of the column stays
-	# opaque, even with a roamer in contact or while retreating.
-	var shader := Shader.new()
-	shader.code = """
-shader_type canvas_item;
-uniform vec2 hero = vec2(-99999.);
-varying vec2 world;
-void vertex(){
-	world = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
-}
-void fragment(){
-	float radius = length((world-hero) / vec2(112.,143.));
-	COLOR.a *= mix(.22,1.,smoothstep(.52,1.15,radius));
-}
-"""
-	gate_cutaway = ShaderMaterial.new()
-	gate_cutaway.shader = shader
-	jamb.material = gate_cutaway
-	door_material = gate.opened_high_sprite.material
+	_sprite(arch,Rect2(600,410,599,902),crown + Vector2(600,410)*size,size,1)
 	var anim: AnimatedSprite2D = gate.door_sprite
 	anim.animation_changed.connect(_gate_passage.bind(gate, false))
 	anim.animation_finished.connect(_gate_passage.bind(gate, true))
@@ -1017,7 +999,6 @@ func _gate_style():
 	gate.get_node("GateWall").visible = not active
 	gate.get_node("GateFooting").visible = not active
 	gate.show_opened_leaves = active
-	gate.opened_high_sprite.material = gate_cutaway if active else door_material
 	var anim: AnimatedSprite2D = gate.door_sprite
 	anim.scale = Vector2.ONE * (OPEN_SCALE if active else .98)
 	anim.position.y = 352 * (1. - OPEN_SCALE) if active else 0.
@@ -1026,7 +1007,9 @@ func _gate_style():
 		var near: bool = wing == gate.opened_high_sprite
 		wing.scale = Vector2.ONE * OPEN_SCALE
 		wing.position = anim.position + Vector2(167.5 if near else -167.5,2.5)*OPEN_SCALE
-		wing.z_index = 13 if near else 2
+		wing.z_index = gate.opened_high_z_index if near else gate.opened_low_z_index
+		if active:
+			wing.z_index = NEAR_LEAF_Z if near else 2
 	if not gate.closed and not gate._is_opening:
 		gate._set_opened_split_visible(active)
 
@@ -1078,6 +1061,9 @@ func _test_gate(player) -> bool:
 	print("ARCH crossing x=",player.global_position.x," open=",not gate.closed," clear=",gate.blocker_shape.disabled)
 	var lifting := veil.visible and reveal > 0. and reveal < 1.
 	var through: bool = gate.blocker_shape.disabled and gate.opened_low_sprite.visible and gate.opened_high_sprite.visible and player.global_position.x > gate.global_position.x + 265
+	var near: Sprite2D = gate.opened_high_sprite
+	through = through and near.material == null and near.z_index > normal_z and near.position.x > 0.
+	through = through and gate.opened_low_sprite.z_index < player.z_index
 	Input.action_press("move_left")
 	await _frames(98)
 	Input.action_release("move_left")
@@ -1409,24 +1395,55 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 	mat.set_shader_parameter("masonry",true)
 	mat.set_shader_parameter("silk_ink",[Vector3(.72,.09,.14),Vector3(.89,.57,.13),Vector3(.64,.52,.79)][i])
 	curtain.material = mat
-	var cut := ShaderMaterial.new()
-	cut.shader = gate_cutaway.shader
-	entrances.append({"gate":gate,"panel":curtain,"paint":mat,"side":side,"cut":cut,
-			"original":gate.opened_high_sprite.material,"time":0.,"lifting":false,
+	# These three blockers release during the opening animation. Draw the
+	# moving near side over a runner even before the split leaves take over.
+	var leaf := Sprite2D.new()
+	leaf.centered = false
+	leaf.region_enabled = true
+	leaf.region_filter_clip_enabled = true
+	leaf.z_index = NEAR_LEAF_Z - kit.z_index
+	kit.add_child(leaf)
+	var sync := _sync_leaf.bind(gate,leaf,i)
+	gate.door_sprite.frame_changed.connect(sync)
+	gate.door_sprite.visibility_changed.connect(sync)
+	gate.opened_high_sprite.visibility_changed.connect(sync)
+	entrances.append({"gate":gate,"panel":curtain,"paint":mat,"side":side,"leaf":leaf,
+			"animation_z":gate.door_sprite.z_index,
+			"time":0.,"lifting":false,
 			"base_scale":gate.door_sprite.scale, "base_y":gate.door_sprite.position.y,
 			"low":gate.opened_low_sprite.position, "high":gate.opened_high_sprite.position, "zone":i})
+
+
+func _sync_leaf(gate, leaf: Sprite2D, i: int):
+	var anim: AnimatedSprite2D = gate.door_sprite
+	# The right Triune crop includes the bright opening. Leave that light
+	# behind the runner and cover them only from the inner pillar outwards.
+	var triune_open: bool = i == 2 and gate.opened_high_sprite.visible
+	leaf.visible = active and not gate.closed and (anim.visible or triune_open)
+	if not leaf.visible:
+		return
+	var frame := anim.sprite_frames.get_frame_texture(anim.animation,anim.frame) as AtlasTexture
+	var region := frame.region
+	var width: float = region.size.x * .5 - [169.,118.,148.][i]
+	var offset := Vector2(region.size.x-width if i == 2 else 0.,0.)
+	leaf.texture = frame.atlas
+	leaf.region_rect = Rect2(region.position+offset,Vector2(width,region.size.y))
+	leaf.global_transform = anim.global_transform.translated_local(offset-region.size*.5)
 
 
 func _style_passages():
 	for entry in entrances:
 		var gate = entry.gate
 		gate.fog_panel.visible = not active and gate.fog_panel_enabled and gate.closed
-		gate.opened_high_sprite.material = entry.cut if active else entry.original
 		# Each pair is cropped from its own final 1024-square animation frame.
 		# Scale only the art so the release and the split layers stay registered.
 		var i: int = entry.zone
+		gate.door_sprite.z_index = 2 if active else entry.animation_z
+		gate.opened_high_sprite.z_index = gate.opened_high_z_index
+		if active:
+			gate.opened_high_sprite.z_index = 2 if i == 2 else NEAR_LEAF_Z
 		var fit: Vector2 = [Vector2(.80,.85),Vector2(.86,.89),Vector2(.82,.86)][i]
-		var shift: float = [8.,21.,34.][i]
+		var shift: float = [8.,21.,46.][i]
 		var anim: AnimatedSprite2D = gate.door_sprite
 		anim.scale = fit if active else entry.base_scale
 		anim.position.y = shift if active else entry.base_y
@@ -1436,6 +1453,7 @@ func _style_passages():
 			var y: float = [-6.5,-7.,13.][i]
 			half.scale = fit if active else Vector2.ONE
 			half.position = anim.position+fit*Vector2(x,y) if active else (entry.high if high else entry.low)
+		_sync_leaf(gate,entry.leaf,i)
 
 
 func _passage_busy() -> bool:
@@ -1460,7 +1478,6 @@ func _reveal_passages(player: Node2D):
 	var at := player.global_position
 	for entry in entrances:
 		var gate = entry.gate
-		entry.cut.set_shader_parameter("hero",at)
 		if not entry.panel.visible:
 			continue
 		entry.paint.set_shader_parameter("hero",at)

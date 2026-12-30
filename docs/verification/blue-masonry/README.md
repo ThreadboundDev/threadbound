@@ -6,14 +6,20 @@ Choose an entrance in the integrated Godot 4.8 checkout. Walk left for Red or Ye
 | --- | --- |
 | [Play Red.cmd](Play%20Red.cmd) | [Monarch's domain](review/dominion.png) · strained iron chains suspend the high walks above a ruined castle. Look for crown standards, braziers and torn red silk. |
 | [Play Yellow.cmd](Play%20Yellow.cmd) | [Sage's libraries](review/archives.png) · suspended staircases, candlelight, gilded shelves and astronomical instruments. The detached portal rooms share the same architecture, including the [Essence room](review/essence-room.png). |
-| [Play Triune.cmd](Play%20Triune.cmd) | The seal requires the three fragments. For an art preview press Page Down once to jump into the [Proto-Weaver arena](review/cradle.png). Combat can start there. |
+| [Play Triune.cmd](Play%20Triune.cmd) | The [Triune seal](review/triune-sill.png) requires the three fragments. For an art preview press Page Down once to jump into the [Proto-Weaver arena](review/cradle.png). Combat can start there. |
 | [Start at Gate.cmd](Start%20at%20Gate.cmd) | [Blue garden](review/garden.png) · the original bonsai facade and blossom ascent. |
 
 The [world notes](../../upload_versions/05_narrative_world_and_story_master.md) and [faction guide](../../design/enemy_factions_and_world_context.md) describe collapsing authority in Red and shifting reality in Yellow. For the [boss encounter](../../gameplay/boss_mechanics.md), the giant loom sits in violet haze to keep the foreground attacks readable. See the [art sources](garden-art.md#outer-rooms).
 
 The trial covers all 82 ledges including 17 in Red, 11 in Yellow and 10 in the arena. The 38 new spans use the existing collisions. Room trims trace the current three contours. Recheck the point indices in `_outer_rooms` and the prop anchors if you redraw walls. Arch fits use the final frame of each door animation. Decorations have no collision. The veils are sized for gameplay zoom and their edges can be seen at extreme zoom out.
 
-Run `"Play Blue.cmd" --wing-test` in this folder to check the three new entrances. In Godot 4.8 all 25 checks passed, including a blocked Triune door, delayed reveals, all ten Yellow endpoints, hidden shortcut and Essence. The test places the player at approaches and portal endpoints, uses movement and Interact at the gates, and grants the three threads to film or verify the unlocked boss entrance. Spawns pause during this test. This covers the transitions, not a continuous run through the full level. The separate camera pass grounded the player at all 11 added stops. Some capture runs reported four leaked instances and two resources at shutdown.
+Run `"Play Blue.cmd" --wing-test` in this folder to check the three new entrances. In Godot 4.8 all 31 checks passed, including moving and open leaf depth, a blocked Triune door, delayed reveals, all ten Yellow endpoints, hidden shortcut and Essence. The test places the player at approaches and portal endpoints, uses movement and Interact at the gates, and grants the three threads to film or verify the unlocked boss entrance. Spawns pause during this test. This covers the transitions, not a continuous run through the full level. The separate camera pass grounded the player at all 11 added stops. Some capture runs reported four leaked instances and two resources at shutdown.
+
+## Door and platform depth
+
+The wing side of each open doorway covers AB and the weapons. This is the left leaf in Red and Yellow and the right leaf in Blue and Triune. The moving leaves in the western wings and Triune also cover a runner who starts crossing during the animation. On Triune, only the right column comes forward. The light in the middle stays behind AB. The closed and open artwork both sit 12 local units lower to meet the brass sill. The blocker and interaction area stay in place.
+
+The stone lips of all 82 ledges now draw over the soles and colored outlines of spawned enemies. See the [Red Tensioner](review/dominion.png). This only affects drawing order in the trial.
 
 ## Starting at the loom
 
@@ -39,7 +45,7 @@ The garden uses a blue mountain backdrop, distant silhouettes on ruined pillars,
 
 [Start at Gate.cmd](Start%20at%20Gate.cmd) opens on the chamber side. [Waiting at the open door](review/unweave-held.jpg) / [Unraveling](review/unweave-crossing.jpg)
 
-The B+C trial puts carved ribs and wisteria around an embroidered bonsai. A single brass cap runs across the sill. The stained stone jambs sit behind AB, with the near pillar fading locally. The facade covers the garden entrance at gameplay zoom. Zooming out far enough can reveal the edges of this panel.
+The B+C trial puts carved ribs and wisteria around an embroidered bonsai. A single brass cap runs across the sill. AB passes behind the opaque right leaf and pillar. The left leaf stays behind AB, including on the return trip. The facade covers the garden entrance at gameplay zoom. Zooming out far enough can reveal the edges of this panel.
 
 Walk right and use Interact twice, first to read and then to open. The door animation plays before the blocker releases. Wait at the threshold and the tapestry stays put. Cross the center of the arch to lift the facade in loose strands over 1.55 seconds. The [shader](art/unweave.gdshader) draws the reveal without changing collision or progression. Walk left before the drop to retrace the passage. The garden stays visible on return and after retrying an open gate. Relaunch Start at Gate to replay the effect. F5 comparison is available outside the door animation.
 

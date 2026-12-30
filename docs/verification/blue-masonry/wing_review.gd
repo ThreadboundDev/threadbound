@@ -19,6 +19,7 @@ func _entered():
 	run.spawns_paused = true
 	var p = run.player
 	var progress = root.get_node("DemoProgress")
+	var normal_z: int = p.z_index
 	for i in 3:
 		stop = [15,19,23][i]
 		_go()
@@ -40,11 +41,24 @@ func _entered():
 			await _frames(4)
 			Input.action_release("interact")
 			await _frames(36)
+		var near_side := -1 if i < 2 else 1
+		var leaf: Sprite2D = entry.leaf
+		var mid := leaf.to_global(leaf.region_rect.size*.5)
+		_check(gate._is_opening and leaf.is_visible_in_tree() and (mid.x-gate.global_position.x)*near_side > 0.
+				and kit.z_index+leaf.z_index > normal_z, "moving near leaf "+str(i))
 		await _frames(148)
 		_check(not gate.closed and gate.blocker_shape.disabled and entry.time == 0. and entry.panel.visible,"open and held "+str(i))
 		Input.action_press(dir)
 		await _frames(44)
 		_check(entry.time > 0. and entry.time < 1., "unravel "+str(i))
+		var near: Sprite2D = gate.opened_high_sprite
+		var far: Sprite2D = gate.opened_low_sprite
+		var cover := leaf if i == 2 else near
+		var cover_z := kit.z_index+leaf.z_index if i == 2 else near.z_index
+		_check(cover.is_visible_in_tree() and cover.material == null and cover_z > normal_z
+				and far.visible and far.z_index < p.z_index and near.position.x*near_side > 0.
+				and (i != 2 or (near.z_index < p.z_index and leaf.global_position.x > gate.global_position.x)),
+				"opaque near leaf "+str(i))
 		await _frames(94)
 		Input.action_release(dir)
 		await _frames(12)
