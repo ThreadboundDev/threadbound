@@ -108,6 +108,14 @@ func _portals(p: Node2D, progress: Node):
 		current_scene._place_player(Vector2(-3707,3900))
 		await _frames(3)
 		source._teleport_locks.erase(p.get_instance_id())
+		# Touch the recess without an inward run-up or an Interact fallback.
+		current_scene._place_player(source.global_position+source.exit_normal*42.)
+		p.velocity = Vector2.ZERO
+		await _frames(10)
+		_check(p.global_position.distance_to(target.global_position)<400.,"contact "+suffix)
+		current_scene._place_player(Vector2(-3707,3900))
+		await _frames(3)
+		source._teleport_locks.erase(p.get_instance_id())
 		current_scene._place_player(source.global_position+source.exit_normal*92.)
 		await _frames(4)
 		if source.overlaps_body(p):

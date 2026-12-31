@@ -103,6 +103,7 @@ var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
 var _land_display_offset := Vector2.ZERO
 var _sole_probes: Array[Dictionary] = []
+var _seat_turn := 0.0
 var _door_active := false
 var _door_entering := true
 var _door_progress := 0.0
@@ -205,6 +206,14 @@ func _process(delta: float) -> void:
 		display_offset = Vector2(0, -127.5 / display_scale.y)
 	elif _player.is_on_floor():
 		display_offset.y += ground_contact_inset / display_scale.y
+	# Sit faces across the game plane in the imported clip. Turn the
+	# rendered doll toward the camera without changing gameplay facing.
+	var resting := bool(_player.get("_save_point_sitting_down")) or bool(_player.get("_save_point_seated"))
+	if resting or _seat_turn > 0.0:
+		_seat_turn = move_toward(_seat_turn, 1.0 if resting else 0.0, delta * 3.0)
+		var turn := smoothstep(0.0, 1.0, _seat_turn)
+		_model_root.rotation.y = -PI * .5 * turn
+		display_offset.y += 42.0 * turn / display_scale.y
 	_display.offset = display_offset
 	_sync_special_medium()
 	if _air_slash_active and (not _player.is_attacking or not _player.current_attack_uses_air_double):

@@ -54,7 +54,11 @@ func _ready() -> void:
 	# The terrain covers the roots of the Blossoms where the art overlaps.
 	for path in SAVE_POINT_PATHS:
 		var blossom := get_node(path)
-		(blossom.get_node("SavePointSprite") as CanvasItem).z_index = terrain.z_index - 1
+		# Ignore the Blossom parent's foreground depth. The seated player
+		# must stay in front of the open petals.
+		var petals := blossom.get_node("SavePointSprite") as CanvasItem
+		petals.z_as_relative = false
+		petals.z_index = terrain.z_index - 3
 		(blossom.get_node("MeditationLight") as Light2D).enabled = false
 	$WorldArt/Rooms/BossArena/Doors/DemoEndingExit/Glow.enabled = false
 	_restore_checkpoint_on_painted_route.call_deferred()

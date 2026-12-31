@@ -301,6 +301,15 @@ func _covered_doll(rig: Skeleton3D, source: MeshInstance3D, hem := .475) -> Mesh
 	var mesh := ArrayMesh.new()
 	for surface in source.mesh.get_surface_count():
 		var arrays := source.mesh.surface_get_arrays(surface)
+		if hem > .7:
+			# Both shin surfaces share a jagged material boundary at 0.429 m,
+			# just above the 0.418 m boot. Ease that seam below the cuff on
+			# the review mesh only. Keep vertex IDs for the baked ink maps.
+			var shins: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for j in shins.size():
+				var y := shins[j].y
+				shins[j].y -= .057 * smoothstep(.28,.40,y) * (1. - smoothstep(.43,.52,y))
+			arrays[Mesh.ARRAY_VERTEX] = shins
 		if surface == 0:
 			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]

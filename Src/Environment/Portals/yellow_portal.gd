@@ -67,6 +67,19 @@ func _on_body_entered(body: Node) -> void:
 	if exit_normal != Vector2.ZERO and body is CharacterBody2D and body.velocity.dot(exit_normal) < -10.0:
 		interact.call_deferred(body)
 
+# A tangential approach can enter the trigger before pressing into the
+# recess. Recheck the inner band after any arrival lock has expired.
+func _physics_process(_delta: float) -> void:
+	if exit_normal == Vector2.ZERO or not is_instance_valid(_nearby_player):
+		return
+	var body := _nearby_player as CharacterBody2D
+	if not body or not overlaps_body(body) or _is_body_locked(body):
+		return
+	var normal := exit_normal.normalized()
+	var distance := (body.global_position - global_position).dot(normal)
+	if distance <= 66.0 + 32.0 * absf(normal.y):
+		interact(body)
+
 func _on_body_exited(body: Node) -> void:
 	if body != _nearby_player:
 		return
