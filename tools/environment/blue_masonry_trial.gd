@@ -211,6 +211,61 @@ func _ground_details():
 			pulse.tween_property(vein,"modulate:a",.82,1.8)
 
 
+# Concept C uses the existing BBCode label so rebinding and device changes
+# update the icon and the width together. Keep each interaction's own anchor.
+var prompt_tabs := []
+
+func _prepare_prompts():
+	prompt_tabs.clear()
+	var brass := StyleBoxFlat.new()
+	brass.bg_color = Color("19131eea")
+	brass.border_color = Color("b0884b")
+	brass.set_corner_radius_all(2)
+	brass.set_border_width_all(2)
+	brass.border_width_left = 7
+	brass.shadow_size = 6
+	brass.shadow_color = Color("09051098")
+	brass.content_margin_left = 17
+	brass.content_margin_right = 12
+	brass.content_margin_top = 6
+	brass.content_margin_bottom = 6
+	for label in current_scene.get_node("WorldArt/Rooms").find_children("PromptLabel","Label",true,false):
+		var content := label.get_node_or_null("InputGlyphContent") as RichTextLabel
+		if not content:
+			continue
+		prompt_tabs.append({"label":label, "content":content, "frame":label.get_node_or_null("Sprite2D"),
+			"style":brass, "position":label.position, "wrap":content.autowrap_mode,
+			"size":content.get_theme_font_size("normal_font_size"),
+			"ink":content.get_theme_color("default_color"), "outline":content.get_theme_constant("outline_size")})
+
+
+func _style_prompts():
+	for tab in prompt_tabs:
+		var label: Label = tab.label
+		var content: RichTextLabel = tab.content
+		if tab.frame:
+			tab.frame.visible = not active
+		label.position = tab.position
+		if active and label.get_parent().has_method("_set_opened_split_visible"):
+			label.position.y = 122. - label.size.y*.5
+		content.add_theme_font_size_override("normal_font_size",26 if active else tab.size)
+		content.add_theme_color_override("default_color",Color("fff0c9") if active else tab.ink)
+		content.add_theme_constant_override("outline_size",0 if active else tab.outline)
+		content.fit_content = active
+		content.autowrap_mode = TextServer.AUTOWRAP_OFF if active else tab.wrap
+		if active:
+			content.add_theme_stylebox_override("normal",tab.style)
+			content.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			content.grow_vertical = Control.GROW_DIRECTION_BOTH
+			content.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+			content.reset_size()
+		else:
+			content.grow_horizontal = Control.GROW_DIRECTION_END
+			content.grow_vertical = Control.GROW_DIRECTION_END
+			content.remove_theme_stylebox_override("normal")
+			content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
 var base_inset := 0.
 
 func _show_style():
@@ -226,6 +281,7 @@ func _show_style():
 	painted.visible = not active
 	_style_passages()
 	_fixture_style()
+	_style_prompts()
 	for shape in original:
 		shape.polygon = replacement[shape] if active else original[shape]
 	_title()
@@ -270,6 +326,7 @@ func _build():
 	_ground_details()
 	_prepare_highlights()
 	_prepare_sigil()
+	_prepare_prompts()
 
 
 func _shelf(ledge, id: int, at: Vector2, width: float):

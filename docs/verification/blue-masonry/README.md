@@ -14,7 +14,9 @@ Use the desktop **Threadbound - Play Chamber Trial** shortcut. A previously runn
 
 The 4.8 review used isolated profiles. The painted demo verifier passed 130 checks. The wing test passed 49 checks, including narrow and wide Tensioner placement, direct placements at all ten sockets without Interact, plus separate exit and doorway checks. Blue passed 39 underside rays, the input-driven gate crossing, return and reload. These focused tests do not constitute a complete run. The headless verifier still logs a custom-sampler diagnostic. One Blue test logged four instances and two resources on exit.
 
-**Open design questions.** Compare a compact prompt, parchment and brass tab before changing input UI (8). The first fragment now explains the Triune Door. A Red glove, Yellow boots and Blue chest reward remain proposals. Central pressure, cross-room pursuit, sanctuary rules and an interact-to-enter larger shop need a gameplay decision. The existing run still clears roaming actors between rooms.
+**8 · Interaction prompts.** The trial uses C, the compact brass tab. Check Read and Open at a gate, Talk and Save inside the workshop, Activate at a Blue switch and Teleport at a wall socket. F5 restores the original prompts along with the painting. The existing labels still supply the action and input icon.
+
+**Open design questions.** The first fragment now explains the Triune Door. A Red glove, Yellow boots and Blue chest reward remain proposals. Central pressure, cross-room pursuit, sanctuary rules and an interact-to-enter larger shop need a gameplay decision. The existing run still clears roaming actors between rooms.
 
 ## Entrances
 
