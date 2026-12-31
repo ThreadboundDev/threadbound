@@ -24,23 +24,23 @@ func _entered():
 	_check(current_scene.fits_connected_route(narrow) and not p._has_solid_overlap(narrow)
 			and not run._fits_tensioner(narrow), "reject narrow Blue shelf for Tensioner")
 	_check(run._fits_tensioner(Vector2(3300,-537)), "allow wide footing for Tensioner")
-	_check(not sigil.visible, "closed Triune spindle")
-	_check(mounts.size() == 10 and switches.size() == 3, "fixture count")
-	var archive: Node2D = entrances[1].gate
-	var ledge := layout.get_node("PlatformCollision/Ledge50") as CollisionPolygon2D
-	var contour := layout.get_node("TerrainCollision/RoomContour1") as CollisionPolygon2D
-	_check(near_banks.size() == 4 and veil.z_index < -11,"four foreground banks and tucked Blue veil")
-	for entry in entrances:
+	_check(not art.sigil.visible, "closed Triune spindle")
+	_check(art.mounts.size() == 10 and art.switches.size() == 3, "fixture count")
+	var archive: Node2D = art.entrances[1].gate
+	var ledge := art.layout.get_node("PlatformCollision/Ledge50") as CollisionPolygon2D
+	var contour := art.layout.get_node("TerrainCollision/RoomContour1") as CollisionPolygon2D
+	_check(art.near_banks.size() == 4 and art.veil.z_index < -11,"four foreground banks and tucked Blue veil")
+	for entry in art.entrances:
 		_check(entry.panel.z_index < -11, "tucked facade "+str(entry.zone))
 	active = false
 	_show_style()
-	_check(archive.global_position.x == archive_x and ledge.position.x == step_x
-			and contour.polygon == archive_route,"original archive restored")
+	_check(archive.global_position.x == art.archive_x and ledge.position.x == art.step_x
+			and contour.polygon == art.archive_route,"original archive restored")
 	_check(_fixtures_match(false), "original mounts")
 	active = true
 	_show_style()
-	_check(archive.global_position.x == ARCHIVE_X and ledge.position.x == step_x+UPPER_STEP
-			and contour.polygon == woven_route, "woven archive restored")
+	_check(archive.global_position.x == Woven.ARCHIVE_X and ledge.position.x == art.step_x+Woven.UPPER_STEP
+			and contour.polygon == art.woven_route, "woven archive restored")
 	await _frames(2)
 	# Test the exit past the brass, not just the walkable middle of the arch.
 	for x in [-2945.,-2870.,-2810.,-1908.]:
@@ -53,7 +53,7 @@ func _entered():
 		stop = [15,19,23][i]
 		_go()
 		await _frames(54)
-		var entry: Dictionary = entrances[i]
+		var entry: Dictionary = art.entrances[i]
 		var gate = entry.gate
 		var dir := "move_left" if i < 2 else "move_right"
 		_check(p.is_on_floor() and gate.closed and entry.panel.visible, "approach "+str(i))
@@ -74,20 +74,20 @@ func _entered():
 		var leaf: Sprite2D = entry.leaf
 		var mid := leaf.to_global(leaf.region_rect.size*.5)
 		_check(gate._is_opening and leaf.is_visible_in_tree() and (mid.x-gate.global_position.x)*near_side > 0.
-				and kit.z_index+leaf.z_index > normal_z, "moving near leaf "+str(i))
+				and art.kit.z_index+leaf.z_index > normal_z, "moving near leaf "+str(i))
 		await _frames(148)
 		_check(not gate.closed and gate.blocker_shape.disabled and entry.time == 0. and entry.panel.visible,"open and held "+str(i))
 		if i == 2:
-			_check(sigil.is_visible_in_tree() and sigil_time > 0., "open Triune spindle")
+			_check(art.sigil.is_visible_in_tree() and art.sigil_time > 0., "open Triune spindle")
 		Input.action_press(dir)
 		await _frames(44)
 		_check(entry.time > 0. and entry.time < 1., "unravel "+str(i))
 		var near: Sprite2D = gate.opened_high_sprite
 		var far: Sprite2D = gate.opened_low_sprite
 		var cover := leaf if i == 2 else near
-		var cover_z := kit.z_index+leaf.z_index if i == 2 else near.z_index
+		var cover_z := art.kit.z_index+leaf.z_index if i == 2 else near.z_index
 		_check(cover.is_visible_in_tree() and cover.material == null and cover_z > normal_z
-				and far.visible and far.z_index > kit.z_index-10 and far.z_index < p.z_index and near.position.x*near_side > 0.
+				and far.visible and far.z_index > art.kit.z_index-10 and far.z_index < p.z_index and near.position.x*near_side > 0.
 				and (i != 2 or (near.z_index < p.z_index and leaf.global_position.x > gate.global_position.x)),
 				"opaque near leaf "+str(i))
 		await _frames(94)
@@ -100,7 +100,7 @@ func _entered():
 
 
 func _fixtures_match(woven: bool) -> bool:
-	for mount in mounts:
+	for mount in art.mounts:
 		var portal = mount.portal
 		var lit: bool = woven and portal.visible
 		if mount.ring.is_visible_in_tree() != lit or mount.shine.is_visible_in_tree() != lit:
@@ -109,7 +109,7 @@ func _fixtures_match(woven: bool) -> bool:
 			return false
 		if mount.shine.global_transform.x.normalized().dot(portal.exit_normal) < .95:
 			return false
-	for record in switches:
+	for record in art.switches:
 		if record.shine.is_visible_in_tree() != woven:
 			return false
 		if (record.sprite.z_index == record.depth) == woven:

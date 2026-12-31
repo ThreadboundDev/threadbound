@@ -12,6 +12,16 @@ func _initialize() -> void:
 	_verify.call_deferred()
 
 
+func _check_default_art(stage: String) -> void:
+	var art = current_scene.get("woven")
+	_check(art != null and art.active and art.kit.is_visible_in_tree() and not art.painted.visible
+			and art.entrances.size() == 3 and art.near_banks.size() == 4,
+			stage+" uses the woven chamber and all four gates.")
+	_check(art != null and art.look.mode == art.look.DEEP_INK and art.look.ink == 1
+			and art.look._paint == 1 and is_instance_valid(art.look._cut) and art.look._cut.visible,
+			stage+" uses AB with Shuttle and the bold outline.")
+
+
 func _verify() -> void:
 	# This launches New Journey, which resets the profile passed to Godot.
 	if not OS.get_environment("THREADBOUND_ISOLATED_DEMO_TEST") == "1":
@@ -37,6 +47,7 @@ func _verify() -> void:
 		welcome.begin_button.pressed.emit()
 		await create_timer(0.4, true).timeout
 	await _frames(3)
+	_check_default_art("New Journey")
 	_check(run.pressure_time == 0.0, "Opening Chamber holds the combat clock at zero.")
 	_check(run.experience_to_next_weave() == 8, "The first Weave takes 8 EXP.")
 	_check(run._dev_weave_buttons.size() == Weaves.WEAVES.size() and run._dev_weave_buttons.has(Weaves.BLADE_WAVE),
@@ -172,6 +183,7 @@ func _verify() -> void:
 	await scene_changed
 	await _frames(3)
 	var retry = current_scene.get_node("Run")
+	_check_default_art("Retry")
 	_check(current_scene.scene_file_path == DEMO, "Retry reloads the painted scene.")
 	_check(retry.player.weave_ranks.is_empty() and retry.run_experience == 0 and retry.pressure_time == 0.0,
 		"Retry clears temporary Weave ranks, EXP and time.")
@@ -388,6 +400,7 @@ func _verify_continued_playtest() -> void:
 	await scene_changed
 	await _frames(4)
 	var run = current_scene.get_node("Run")
+	_check_default_art("Continue")
 	_check(run._general_count == 3 and run.generals.get_child_count() == 0, "Defeated generals stay gone on Continue.")
 	_check(run._room == run.Room.RED,
 		"Only an explicit Continue restores the test Red Wing checkpoint.")

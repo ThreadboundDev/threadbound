@@ -25,6 +25,8 @@ const OUTSIDE_GRACE := 0.15
 ]
 @onready var terrain: Node2D = $WorldArt/PaintedChamberLayout/PaintedTerrain
 
+const WovenChamber := preload("res://Src/Environment/World/woven_chamber.gd")
+var woven: WovenChamber
 var _opening_position: Vector2
 var _resume_checkpoint := false
 var _last_safe_position: Vector2
@@ -61,7 +63,20 @@ func _ready() -> void:
 		petals.z_index = terrain.z_index - 3
 		(blossom.get_node("MeditationLight") as Light2D).enabled = false
 	$WorldArt/Rooms/BossArena/Doors/DemoEndingExit/Glow.enabled = false
+	# Build the same chamber for scene play, New Journey, Continue and retries.
+	# The live visual updates at priority 100. Apply its ink and pose after that.
+	process_priority = 110
+	if FileAccess.file_exists(WovenChamber.ART + "rock.png"):
+		woven = WovenChamber.new()
+		woven.mount(self)
+	else:
+		push_warning("Missing woven chamber assets. Using the source painting.")
 	_restore_checkpoint_on_painted_route.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if woven:
+		woven.update(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -105,6 +120,8 @@ func _restore_checkpoint_on_painted_route() -> void:
 	if not _has_checkpoint_footing(arrival):
 		arrival = _checkpoint_arrival(0)
 	_place_player(arrival)
+	if woven:
+		woven.reset_entrances(arrival)
 	_last_safe_position = arrival
 
 

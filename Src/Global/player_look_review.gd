@@ -1,5 +1,5 @@
 extends RefCounted
-## Editor playtest only. The live rig continues to supply all gameplay sockets.
+## The chamber uses AB. Historical alternatives are for development comparisons.
 const LAB := "res://docs/verification/player-look-lab/"
 const LABELS := ["Original lighting", "A  Original 2D", "B  Current cel", "C  Illustrated",
 	"D  Blender bake", "E  Thread & ink", "F  Indigo", "G  Charcoal",
@@ -36,7 +36,7 @@ var _clock := 0.0
 var _fallback := false
 
 
-# Editor-only overlay. It never equips an item or drives the animation player.
+# Appearance overlay. It never equips an item or drives the animation player.
 var _cloth: MeshInstance3D
 var _mask_slot: BoneAttachment3D
 var _starter: MeshInstance3D
@@ -570,6 +570,12 @@ func bind(player_visual: PlayerLive3DVisual) -> void:
 	_fallback = false
 
 
+func use_default() -> void:
+	ink = 1
+	if not OS.get_cmdline_user_args().has("--original-player"):
+		select(DEEP_INK)
+
+
 func cycle_ink() -> void:
 	ink = (ink + 1) % WIDTHS.size()
 
@@ -588,7 +594,7 @@ func select(index: int) -> void:
 		return
 	var next := wrapi(index, 0, LABELS.size())
 	# Exported debug builds may omit the editor-only comparison files.
-	if not FileAccess.file_exists(LAB + "illustrated.shader.txt"):
+	if next != DEEP_INK and not FileAccess.file_exists(LAB + "illustrated.shader.txt"):
 		next = 2 if mode == 0 else 0
 	if next in [LIVE_WASH, DEEP_INK]:
 		_paint = 1

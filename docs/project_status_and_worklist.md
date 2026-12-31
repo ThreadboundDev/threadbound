@@ -1,9 +1,21 @@
 # Threadbound current TODO list
 
+## Local Demo 2.0 default
+
+Launch the integrated Godot 4.8 project normally. New Journey, Continue and
+retry use the woven Chamber and AB Deep Ink with the Shuttle mask and bold
+outline on the starter doll. Keep the menu, tutorial and checkpoint flow intact.
+The regular game hides the look picker. The [comparison launcher](verification/blue-masonry/README.md)
+retains the previous painting and character studies for devlogs.
+
+**Packaging remains open.** Godot ignores raw art in the docs and work
+directories during export. Verify the required art is bundled and smoke-test a
+Windows export before publishing. Keep the historical capture sheets out of it.
+
 ## December 25 painted Demo 2.0 playtest
 
 Open `LocalOnly/Demo20RogueliteIntegration/project.godot` in Godot 4.8 and
-choose **New Journey**. The painted demo is the active test level. Blue Shore
+choose **New Journey**. The woven art runs on the painted demo layout. Blue Shore
 remains available for historical regression checks.
 
 The candidate combines painted Chamber revision `68008f7f` and the run/combat

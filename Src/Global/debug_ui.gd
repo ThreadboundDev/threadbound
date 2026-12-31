@@ -63,6 +63,16 @@ func _process(_delta: float) -> void:
 		return
 	if not is_instance_valid(_look_visual):
 		_look_visual = _find_player_visual()
+	# Gameplay owns the live look, including in release builds. Keep the
+	# historical controls available in the comparison launcher only.
+	var scene := get_tree().current_scene
+	var chamber = scene.get("woven") if scene else null
+	if chamber:
+		_review = chamber.look
+		look_button.visible = is_instance_valid(_look_visual) and chamber.comparison
+		if look_button.visible:
+			look_button.text = _review.caption()
+		return
 	look_button.visible = is_instance_valid(_look_visual)
 	if look_button.visible:
 		if not is_instance_valid(_review.visual) or _review.visual != _look_visual:

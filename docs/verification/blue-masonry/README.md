@@ -1,6 +1,17 @@
-# Chamber of the First Weave · full level art trial
+# Chamber of the First Weave · art comparisons
 
-Choose an entrance in the integrated Godot 4.8 checkout. Walk left for Red or Yellow, right for Blue or Triune. Interact to read and again to open. The cloth holds until you cross the arch, then unravels from the hem. The background moves more slowly than the stone. All launchers use disposable profiles.
+For normal play, start the integrated Godot 4.8 project and choose **New Journey** or **Continue**.
+The chamber scene builds the woven level, and the starter character uses **AB Deep ink / Shuttle** with the bold outline.
+The player look picker and review stops are hidden during normal play.
+
+For a devlog, use **Play Chamber.cmd** from this folder. Press **F5** to compare terrain from the same spot.
+The character stays the same so changes to the surroundings are easy to see.
+Use **]** from AB to wrap to **Original lighting** or **[** from Original lighting to return to AB.
+Keep the camera fixed between captures. The old painting and shader studies remain available through these tools.
+
+## Isolated launchers
+
+Choose an entrance in the integrated Godot 4.8 checkout. Walk left for Red or Yellow, right for Blue or Triune. Interact to read and again to open. The cloth holds until you cross the arch, then unravels from the hem. The background moves more slowly than the stone. The comparison launchers in this folder use disposable profiles.
 
 ## Woven gates
 

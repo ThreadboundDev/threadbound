@@ -36,10 +36,6 @@ func _open():
 		quit(2)
 		return
 	active = "--painted" not in OS.get_cmdline_user_args()
-	islands = _texture("islands")
-	bridges = _texture("bridges")
-	details = _texture("details")
-	stone = _texture("rock")
 	var progress = root.get_node("DemoProgress")
 	progress.clear_run()
 	root.get_node("EquipManager").restore_loadout(progress.get_checkpoint_loadout())
