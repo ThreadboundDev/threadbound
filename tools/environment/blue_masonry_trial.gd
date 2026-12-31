@@ -115,6 +115,7 @@ func _entered():
 		run.spawns_paused = true
 	layout = scene.get_node("WorldArt/PaintedChamberLayout")
 	painted = layout.get_node("PaintedTerrain")
+	base_inset = run.player.live_3d_visual.ground_contact_inset
 	_build()
 	_show_style()
 	_go()
@@ -167,7 +168,57 @@ func _title():
 		stop+1, TOUR.size(), "Woven chamber" if active else "Original painting"]
 
 
+var seats := []
+var merchant: AnimatedSprite2D
+var merchant_y := 0.
+var workshop_seat: Node2D
+var exterior_x := 0.
+
+func _ground_details():
+	seats.clear()
+	merchant = current_scene.get_node("WorldArt/Rooms/MerchantRoom/Merchant/FollowerMerchant/FollowerSprite")
+	merchant_y = merchant.position.y
+	workshop_seat = current_scene.get_node(current_scene.SAVE_POINT_PATHS[4])
+	exterior_x = workshop_seat.position.x
+	for path in current_scene.SAVE_POINT_PATHS:
+		var blossom = current_scene.get_node(path)
+		var at: Vector2 = blossom.global_position
+		var ray := PhysicsRayQueryParameters2D.create(at-Vector2(0,60),at+Vector2(0,100),1,[current_scene.player.get_rid()])
+		var floor_hit := root.world_2d.direct_space_state.intersect_ray(ray)
+		if floor_hit.is_empty():
+			continue
+		var foot: Vector2 = floor_hit.position
+		var petals: AnimatedSprite2D = blossom.save_point_sprite
+		seats.append({"art":petals,"y":petals.position.y,"sink":foot.y-at.y+7.})
+		if "MerchantRoom" in str(path):
+			continue
+		# A quiet fork of gold follows the stone below the blossom.
+		for side in [-1,1]:
+			var root_pos := foot+Vector2(side*18,12)
+			var vein := Line2D.new()
+			vein.points = PackedVector2Array([root_pos,root_pos+Vector2(side*20,18),
+				root_pos+Vector2(side*40,22),root_pos+Vector2(side*65,47),root_pos+Vector2(side*123,63)])
+			vein.default_color = Color("ffcf77")
+			vein.width = 3.
+			vein.width_curve = Curve.new()
+			vein.width_curve.add_point(Vector2(0,1))
+			vein.width_curve.add_point(Vector2(1,0))
+			vein.antialiased = true
+			vein.z_index = 1
+			kit.add_child(vein)
+			var pulse := vein.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			pulse.tween_property(vein,"modulate:a",.32,1.8)
+			pulse.tween_property(vein,"modulate:a",.82,1.8)
+
+
+var base_inset := 0.
+
 func _show_style():
+	current_scene.get_node("Player").live_3d_visual.ground_contact_inset = base_inset * (.5 if active else 1.)
+	workshop_seat.position.x = -369. if active else exterior_x
+	merchant.position.y = merchant_y + (16. if active else 0.)
+	for seat in seats:
+		seat.art.position.y = seat.y + (seat.sink if active else 0.)
 	kit.visible = active
 	_gate_style()
 	for name in ["BlueUpperLongLedge","BlueMiddleLongLedge"]:
@@ -216,6 +267,9 @@ func _build():
 	_hall()
 	_outer_rooms()
 	_fixtures()
+	_ground_details()
+	_prepare_highlights()
+	_prepare_sigil()
 
 
 func _shelf(ledge, id: int, at: Vector2, width: float):
@@ -354,10 +408,14 @@ void fragment(){
 	strip.generate_mipmaps()
 	var rim := ImageTexture.create_from_image(strip)
 	border_trim = rim
-	_rim(threshold,rim,5)
+	_rim(threshold,rim,6)
 	_rim(wing.slice(0,outer_end+1),rim)
 	_rim(hub.slice(1),rim)
-	_rim(wing.slice(outer_end),rim,-11)
+	# Continue the foreground stone to the outside of the Blue jamb.
+	var jamb := _slate(PackedVector2Array([Vector2(2695,-1330),Vector2(2718,-1330),
+		Vector2(2718,-711),Vector2(2695,-711)]),2)
+	jamb.modulate = Color(.63,.74,.96)
+	_rim(wing.slice(outer_end),rim,3)
 	_rim(hub.slice(0,2),rim,-11)
 	# The two western openings and the boss entrance stay clear.
 	_hall_bank(contour,57,73,[Vector2(-2430,951),Vector2(-2430,-460)],rim)
@@ -531,9 +589,138 @@ func _plant(kind: int, at: Vector2, width: float, flip := false, front := false,
 	blade.flip_h = flip
 	blade.rotation = angle
 	blade.modulate = Color(.79,.85,.89) if kind != 1 and kind != 4 else Color(.79,.78,.81)
-	if front:
+	if front or hanging:
 		front_plants.append(blade)
 	return blade
+
+
+# Reuse rendered actor pixels, including the current animation frame.
+# Restrict the through-wall tint to the opaque part of each near sprite.
+var covers: Array[Sprite2D] = []
+var ghosts: Array[Sprite2D] = []
+var ghost_shader: Shader
+var used := 0
+
+var sigil: Sprite2D
+var sigil_time := 0.
+
+func _prepare_sigil():
+	var door = entrances[2].gate
+	var frames: SpriteFrames = door.door_sprite.sprite_frames
+	var clip: StringName = door.opening_animation
+	var frame := frames.get_frame_texture(clip,frames.get_frame_count(clip)-1) as AtlasTexture
+	# Spin only the three coloured strands of the final opening frame.
+	# The filigree, split shutters and bright center stay registered.
+	var center := frame.region.get_center()+Vector2(0,54)
+	var box := Rect2(center-Vector2(136,136),Vector2(272,272))
+	sigil = _sprite(frame.atlas,box,Vector2(2384,3721),Vector2(.82,.86)*door.global_scale,-4)
+	sigil.centered = true
+	sigil.hide()
+	sigil.region_filter_clip_enabled = false
+	var threads := Shader.new()
+	threads.code = FileAccess.get_file_as_string(ART+"triune.gdshader")
+	var glow := ShaderMaterial.new()
+	glow.shader = threads
+	sigil.material = glow
+	sigil.material.set_shader_parameter("pivot",center/frame.atlas.get_size())
+	sigil.material.set_shader_parameter("radius",Vector2(42,42)/frame.atlas.get_size())
+
+
+func _prepare_highlights():
+	ghosts.clear()
+	used = 0
+	covers.clear()
+	ghost_shader = Shader.new()
+	ghost_shader.code = FileAccess.get_file_as_string(ART+"occlusion.gdshader")
+	for child in kit.get_children():
+		if child is Sprite2D and is_zero_approx(child.rotation) and child.texture and not child.material:
+			var size: Vector2 = child.get_rect().size*child.scale.abs()
+			if size.y > 75 and size.x > 70 and child.z_index >= LEDGE_DEPTH:
+				covers.append(child)
+	for entry in entrances:
+		covers.append(entry.leaf)
+		if entry.zone != 2:
+			covers.append(entry.gate.opened_high_sprite)
+	covers.append(current_scene.get_node(GATE_PATH).opened_high_sprite)
+	covers.append(layout.get_node("WayfarersLoomIsland/Facade"))
+
+
+func _highlight_actors(player):
+	var last := used
+	used = 0
+	_highlight(player.live_3d_visual._display,true)
+	var threats := PackedVector2Array()
+	for enemy in get_nodes_in_group("enemies"):
+		if not enemy is Node2D or not enemy.is_visible_in_tree():
+			continue
+		var distance: float = enemy.global_position.distance_squared_to(player.global_position)
+		if distance > 2500000.:
+			continue
+		var sprite := enemy.get_node_or_null("Visuals/Sprite2D") as Sprite2D
+		_highlight(sprite,false)
+		if sprite and distance < 640000. and threats.size() < 12:
+			threats.append(sprite.global_position)
+	var count := threats.size()
+	threats.resize(12)
+	for cloth in [veil,entrances[0].panel,entrances[1].panel,entrances[2].panel]:
+		if cloth.visible:
+			cloth.material.set_shader_parameter("threat_count",count)
+			if count:
+				cloth.material.set_shader_parameter("threats",threats)
+	for j in range(used,mini(last,ghosts.size())):
+		ghosts[j].hide()
+		ghosts[j].texture = null
+
+
+func _highlight(actor: Sprite2D, hero: bool):
+	if not actor or not actor.texture or not actor.is_visible_in_tree():
+		return
+	var area := actor.global_transform*actor.get_rect()
+	for wall in covers:
+		if not wall.visible or not wall.texture or wall.modulate.a < .08:
+			continue
+		var zone := wall.get_rect()
+		if not area.intersects(wall.global_transform*zone):
+			continue
+		if used == ghosts.size():
+			var overlay := Sprite2D.new()
+			overlay.material = ShaderMaterial.new()
+			overlay.material.shader = ghost_shader
+			overlay.z_index = 10
+			kit.add_child(overlay)
+			ghosts.append(overlay)
+		var echo := ghosts[used]
+		used += 1
+		echo.show()
+		echo.texture = actor.texture
+		echo.centered = actor.centered
+		echo.offset = actor.offset
+		echo.global_transform = actor.global_transform
+		echo.flip_h = actor.flip_h
+		echo.flip_v = actor.flip_v
+		echo.hframes = actor.hframes
+		echo.vframes = actor.vframes
+		echo.frame = actor.frame
+		echo.region_enabled = actor.region_enabled
+		echo.region_rect = actor.region_rect
+		var tex := wall.texture
+		var rect := wall.region_rect if wall.region_enabled else Rect2(Vector2.ZERO,tex.get_size())
+		if tex is AtlasTexture:
+			rect.position += tex.region.position
+			tex = tex.atlas
+		var start := rect.position/tex.get_size()
+		var span := rect.size/tex.get_size()
+		if wall.flip_h:
+			start.x += span.x
+			span.x *= -1.
+		var mat := echo.material as ShaderMaterial
+		mat.set_shader_parameter("cover",tex)
+		mat.set_shader_parameter("strength",wall.modulate.a)
+		zone = wall.global_transform*zone
+		mat.set_shader_parameter("bounds",Vector4(zone.position.x,zone.position.y,zone.size.x,zone.size.y))
+		mat.set_shader_parameter("crop",Vector4(start.x,start.y,span.x,span.y))
+		mat.set_shader_parameter("step_uv",Vector2.ONE*2.8/actor.texture.get_size()/actor.global_scale.abs())
+		mat.set_shader_parameter("ink", Color("fff0b6") if hero else Color("ff694c"))
 
 
 func _breeze():
@@ -542,21 +729,52 @@ func _breeze():
 	var player = current_scene.get_node_or_null("Player") if current_scene else null
 	if not player:
 		return
+	_highlight_actors(player)
+	var gate = entrances[2].gate
+	sigil.visible = not gate.closed and gate.opened_high_sprite.visible
+	if sigil.visible:
+		sigil_time += kit.get_process_delta_time()
+		sigil.material.set_shader_parameter("seconds",sigil_time)
+	else:
+		sigil_time = 0.
 	_unweave(player)
 	_reveal_passages(player)
 	var feet: Vector2 = player.global_position + Vector2(0,69)
 	var speed := clampf(player.velocity.x / 410., -1., 1.)
 	var t := Time.get_ticks_msec() * .0016
+	for orb in orbs:
+		orb.rotation = sin(t*.91+orb.position.x)*.097
 	for blade in front_plants:
 		var p: Vector2 = blade.position
 		if absf(feet.x-p.x) > 1500 or absf(feet.y-p.y) > 1000:
 			continue
-		var brush := 1. - smoothstep(18., 86., feet.distance_to(p))
+		var bounds: Rect2 = blade.transform * blade.get_rect()
+		var contact: Vector2 = player.global_position.clamp(bounds.position,bounds.end)
+		var brush := 1. - smoothstep(18., 86., contact.distance_to(Vector2(feet.x,clampf(contact.y,feet.y-133.,feet.y))))
 		var wind := sin(t + p.x*.024) * .055 + sin(t*2.1 + p.y*.05) * .028
 		blade.skew = lerp_angle(blade.skew, wind + speed * brush * .68, 1. - exp(-kit.get_process_delta_time()*10.))
 
 
+# Only hang vines where their root actually meets an overhead rail.
+func _ceiling_vine(kind: int, at: Vector2, width: float, flip: bool):
+	var path := _trace(1)
+	var distance := 150.
+	var anchor := Vector2.ZERO
+	for i in path.size():
+		var a := path[i-1]
+		var b := path[i]
+		if a.x <= b.x or at.x < b.x or at.x > a.x:
+			continue
+		var point := a.lerp(b,(at.x-a.x)/(b.x-a.x))
+		if absf(point.y-at.y) < distance:
+			distance = absf(point.y-at.y)
+			anchor = point
+	if distance < 150.:
+		_plant(kind,anchor-Vector2(0,6),width,flip)
+
+
 func _garden():
+	orbs.clear()
 	_sky()
 	front_plants.clear()
 	leaves = _texture("plants")
@@ -626,8 +844,8 @@ void fragment(){
 			Vector2(4910,-4148),Vector2(5460,-3298),Vector2(5260,-2854),
 			Vector2(5870,-2128),Vector2(6780,-2278),Vector2(7100,-1555),
 			Vector2(6230,-1072),Vector2(5290,-812)]:
-		_plant(3,p,155,int(p.x)%4==0)
-		_plant(4,p+Vector2(87,-8),97,true)
+		_ceiling_vine(3,p,155,int(p.x)%4==0)
+		_ceiling_vine(4,p+Vector2(87,-8),97,true)
 	for p in [Vector2(4360,-4594),Vector2(7720,-365),Vector2(4790,265)]:
 		_plant(5,p,202)
 	for p in [Vector2(2680,-1760),Vector2(3220,-2980),Vector2(3120,-3250),
@@ -907,7 +1125,29 @@ func _trim_hall():
 # The veil is a foreground layer only. Its clock starts when a player
 # actually crosses the released gate, independently of the animation signal.
 const UNWEAVE_SECONDS := 1.55
-var veil: Sprite2D
+# Cut the cloth to navigable space, retaining its original UV registration.
+# Sub-bays separated by rock disappear with the same reveal as the main bay.
+func _tailor(tex: Texture2D, corner: Vector2, size: Vector2, flip: bool) -> Node2D:
+	var cloth := Node2D.new()
+	kit.add_child(cloth)
+	cloth.z_index = 1
+	var bay := PackedVector2Array([corner,corner+Vector2(size.x,0),corner+size,corner+Vector2(0,size.y)])
+	for patch in Geometry2D.intersect_polygons(bay,_trace(1)):
+		var piece := Polygon2D.new()
+		var uv := PackedVector2Array()
+		for point in patch:
+			var st: Vector2 = (point-corner)/size
+			if flip:
+				st.x = 1.-st.x
+			uv.append(st*tex.get_size())
+		piece.polygon = patch
+		piece.texture = tex
+		piece.uv = uv
+		piece.use_parent_material = true
+		cloth.add_child(piece)
+	return cloth
+
+var veil: Node2D
 var weave: ShaderMaterial
 var unweaving := false
 var reveal := 0.
@@ -915,8 +1155,7 @@ var reveal := 0.
 
 func _facade(origin: Vector2):
 	var cloth: ImageTexture = _texture("veil")
-	veil = _sprite(cloth,Rect2(Vector2.ZERO,cloth.get_size()),origin+Vector2(303,-942),
-		Vector2(1700,1560)/cloth.get_size(),8)
+	veil = _tailor(cloth,origin+Vector2(303,-942),Vector2(1700,1560),false)
 	weave = ShaderMaterial.new()
 	weave.shader = Shader.new()
 	weave.shader.code = FileAccess.get_file_as_string(ART + "unweave.gdshader")
@@ -983,7 +1222,7 @@ func _arch():
 	# The keystone bridges the break in the upper brass rim.
 	_sprite(arch,Rect2(0,0,1199,410),crown,size,4)
 	_sprite(arch,Rect2(0,410,600,902),crown + Vector2(0,410)*size,size,-10)
-	_sprite(arch,Rect2(600,410,599,902),crown + Vector2(600,410)*size,size,1)
+	_sprite(arch,Rect2(600,410,599,902),crown + Vector2(600,410)*size,size,2)
 	var anim: AnimatedSprite2D = gate.door_sprite
 	anim.animation_changed.connect(_gate_passage.bind(gate, false))
 	anim.animation_finished.connect(_gate_passage.bind(gate, true))
@@ -1200,6 +1439,7 @@ const PASSAGES := ["RedWing/Doors/RedWingDoor", "YellowWing/Doors/YellowWingDoor
 const INKS := [Color(1.2,.74,.70), Color(1.18,1.,.71), Color(.94,.82,1.12)]
 var entrances := []
 var relics: ImageTexture
+var orbs := []
 
 
 func _outer_rooms():
@@ -1259,6 +1499,36 @@ func _trace(index: int) -> PackedVector2Array:
 	return contour.global_transform * contour.polygon
 
 
+func _rock_lip(edge: PackedVector2Array, ink: Color):
+	var vertices := PackedVector2Array()
+	var coords := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for i in range(1,edge.size()):
+		var a := edge[i-1]
+		var b := edge[i]
+		var along := a.direction_to(b)
+		var into := Vector2(-along.y,along.x)*94.
+		var n := vertices.size()
+		for point in [a,b,b+into,a+into]:
+			vertices.append(point)
+			coords.append(point/760.)
+		indices.append_array(PackedInt32Array([n,n+1,n+2,n,n+2,n+3]))
+		if i > 1:
+			indices.append_array(PackedInt32Array([n,n-2,n+3]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = coords
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var lip := MeshInstance2D.new()
+	lip.mesh = ArrayMesh.new()
+	lip.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	lip.texture = stone
+	lip.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	lip.modulate = ink
+	kit.add_child(lip)
+
+
 func _room_cut(path: PackedVector2Array, zone: int, plate: Texture2D, island := false):
 	# Close each sky behind its doorway. Only the traced edges receive trim.
 	var edge := PackedVector2Array()
@@ -1285,6 +1555,9 @@ func _room_cut(path: PackedVector2Array, zone: int, plate: Texture2D, island := 
 	kit.add_child(view)
 	if island:
 		edge.append(edge[0])
+	# Sky and distant stone are behind actors. Repeat only the solid
+	# side of the wall in front to conceal hands and feet beyond its rim.
+	_rock_lip(edge, INKS[zone])
 	# Run the upper brass into the arch shoulders. A straight segment
 	# across a lintel would bisect the keystone and read as another ledge.
 	if island:
@@ -1297,9 +1570,10 @@ func _room_cut(path: PackedVector2Array, zone: int, plate: Texture2D, island := 
 	elif zone == 1:
 		_rim(PackedVector2Array([edge[0],Vector2(-2321,966)]),border_trim)
 		_rim(edge.slice(4),border_trim)
+		_rim(PackedVector2Array([edge[4],edge[3],edge[2],Vector2(-2860,962)]),border_trim,-11)
 	else:
 		var lip := edge.slice(0,-1)
-		lip.append(Vector2(3020+TRIUNE_SHIFT,3006))
+		lip.append(Vector2(2820,3006))
 		_rim(lip,border_trim)
 
 
@@ -1309,6 +1583,10 @@ func _relic(which: int, at: Vector2, size: float, depth := -5, flip := false):
 	item.offset = Vector2(-256,-40 if which in [1,5] else -484)
 	item.modulate = Color(.89,.84,.83)
 	item.flip_h = flip
+	if which == 5:
+		item.z_index = -18
+		item.modulate.a = .61
+		orbs.append(item)
 	return item
 
 
@@ -1375,8 +1653,15 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 		Vector2(364,-315),Vector2(246,-407),Vector2(160,-493),
 		Vector2(0,-567),Vector2(-160,-493),Vector2(-246,-407),Vector2(-364,-315)])
 	if i == 0:
-		cap[0] = Vector2(-364,-1080)
+		cap[0] = Vector2(-364,-590)
+		cap[1].y = -830
+	if i == 1:
+		cap[0] = Vector2(-299,-620)
+		cap[1].y = -620
+		cap[-1].x = -299
 	if i == 2:
+		cap[0].y = -700
+		cap[1].y = -700
 		for k in cap.size():
 			cap[k].x *= .87
 	var socket := _slate(Transform2D(0.,Vector2.ONE*scale,0.,foot)*cap,-12)
@@ -1387,13 +1672,35 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 		reveal_edge[1].y = 3006
 		reveal_edge.append(Vector2(2205,3012))
 	_rim(reveal_edge,border_trim,-11)
-	var piece := _sprite(arch,Rect2(Vector2.ZERO,arch.get_size()),foot-Vector2(span,726*scale),
-		Vector2(span/600.,.557*scale),-10)
-	piece.modulate = INKS[i]
-	piece.flip_h = side < 0
+	var outside := foot+Vector2(-299. if i == 1 else side*(span-18.),0)
+	var top := Vector2(outside.x,[ -1058.,962.,3006. ][i])
+	var seam := PackedVector2Array([outside,top])
+	if i == 0:
+		seam.append(Vector2(-2966,-1074))
+	elif i == 1:
+		seam.append(Vector2(-2840,962))
+	else:
+		seam.append(Vector2(3000,3006))
+	_rim(seam,border_trim,-11)
+	var crown := foot-Vector2(span,726*scale)
+	var fit := Vector2(span/600.,.557*scale)
+	# Draw the wing-side jamb with the near leaf. The hall-side jamb
+	# stays behind characters waiting to enter.
+	for half in 2:
+		var part := Rect2(600*half,0,600 if half == 0 else arch.get_width()-600,arch.get_height())
+		var x := 1-half if side < 0 else half
+		var corner := crown+Vector2(span*x,0)
+		var scale_to_edge := fit
+		if i == 1 and x == 0:
+			# Yellow's left pier ends at the archive drop, x = -2986.
+			corner.x = outside.x
+			scale_to_edge.x = (foot.x-outside.x)/part.size.x
+		var piece := _sprite(arch,part,corner,scale_to_edge,2 if half else -10)
+		piece.modulate = INKS[i]
+		piece.flip_h = side < 0
 	for dir in [-1,1]:
 		var support := _sprite(corbel,Rect2(Vector2.ZERO,corbel.get_size()),
-			foot+Vector2(dir*(224 if i == 2 else 290)-78,7)*scale,Vector2(.144,.20)*scale,-9)
+			foot+Vector2(dir*(224 if i == 2 else 246)-61,7)*scale,Vector2(.113,.141)*scale,-9)
 		support.modulate = INKS[i]
 	var section := atlas.get_region([Rect2i(0,0,591,887),Rect2i(591,0,592,887),Rect2i(1183,0,591,887)][i])
 	section.generate_mipmaps()
@@ -1404,8 +1711,7 @@ func _passage(i: int, atlas: Image, arch: Texture2D, corbel: Texture2D):
 	if side < 0:
 		start.x -= size.x
 	start.y += drop
-	var curtain := _sprite(art,Rect2(Vector2.ZERO,art.get_size()),start,size/art.get_size(),8)
-	curtain.flip_h = side < 0
+	var curtain := _tailor(art,start,size,side < 0)
 	var mat := ShaderMaterial.new()
 	mat.shader = weave.shader
 	mat.set_shader_parameter("drop",drop)
@@ -1561,10 +1867,14 @@ func _suspend():
 			Vector2(-7190,1843),Vector2(-4130,4400)]:
 		_silk(4,p,128)
 		_silk(4,p+Vector2(61,5),51,true)
+	var fade := ShaderMaterial.new()
+	fade.shader = Shader.new()
+	fade.shader.code = "shader_type canvas_item; void fragment(){ COLOR.a *= 1.-smoothstep(.27,.96,UV.y); }"
 	for p in [Vector2(3520,2310),Vector2(4470,2252),Vector2(6050,2273),Vector2(7190,2273)]:
 		var col := _sprite(spire,Rect2(Vector2.ZERO,spire.get_size()),p,Vector2(.39,1.06),-25)
 		col.offset = Vector2(-spire.get_width()*.5,-58)
-		col.modulate = Color(.58,.40,.61,.36)
+		col.modulate = Color(.58,.40,.61,.22)
+		col.material = fade
 
 
 # Offsets from the authored triggers to the local seats in the brass rim.
@@ -1599,6 +1909,16 @@ func _fixtures():
 		var art: AtlasTexture = portal.portal_sprite.sprite_frames.get_frame_texture(&"idle",0)
 		ring.material.set_shader_parameter("carving",art.atlas)
 		ring.material.set_shader_parameter("trim",border_trim)
+		# Use the same riveted brass end plates as the adjacent rail.
+		for side in [-1,1]:
+			var plate := Sprite2D.new()
+			plate.texture = bridges
+			plate.centered = true
+			plate.region_enabled = true
+			plate.region_rect = Rect2(52,107,46,49)
+			ring.add_child(plate)
+			plate.global_position = center+Vector2(-5,side*(fit.z-3.)).rotated(angle)
+			plate.global_scale = Vector2(.99,.65)
 		var shine := _spill(stamp,center,angle)
 		for item in [ring,shine]:
 			item.material.set_shader_parameter("radius",fit.z)

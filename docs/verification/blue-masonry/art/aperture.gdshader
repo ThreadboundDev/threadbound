@@ -30,7 +30,7 @@ void fragment() {
 	// and the fluted shadow between them give the aperture depth.
 	float rim = p.x + 6. + span;
 	vec3 rail = texture(trim,vec2(.5+.45*y,clamp((rim-4.)/16.,.0,1.))).rgb;
-	if (rim>4. && rim<18. && d < -4.) col = rail*vec3(.67,.49,.29);
+	if (rim>4. && rim<18. && d < -4.) col = rail*vec3(.95,.87,.76);
 	if (rim>18. && d < -9.) col = ink;
 	if (rim>20. && rim<23. && d < -10.) col = mix(metal,bright,light*.6);
 	if (abs(abs(p.y)-radius*.49)<4. && rim<33. && d < -1.) {
@@ -39,7 +39,13 @@ void fragment() {
 	// Compress the original face to a quarter-view. The dark recess and
 	// outer bevel stay steady while the light moves out into the library.
 	vec2 uv = (p-vec2(8.,0.))/vec2(114.,radius*2.93)+vec2(.496,.496);
-	vec4 gem = texture(carving,clamp(uv,.001,.999)/vec2(6.,2.));
+	float frame = mod(TIME*8. + phase,12.);
+	float next = mod(floor(frame)+1.,12.);
+	vec2 tile = vec2(mod(floor(frame),6.),floor(frame/6.));
+	vec2 other = vec2(mod(next,6.),floor(next/6.));
+	uv = clamp(uv,.005,.995);
+	vec4 gem = mix(texture(carving,(tile+uv)/vec2(6.,2.)),
+		texture(carving,(other+uv)/vec2(6.,2.)),smoothstep(.1,.9,fract(frame)));
 	float cut = smoothstep(-19.,-12.,p.x)*(1.-smoothstep(28.,33.,p.x))*(1.-smoothstep(.97,1.05,abs(y)));
 	float enamel = gem.a * cut;
 	col = mix(col,gem.rgb*vec3(.95,.77,.66),enamel);

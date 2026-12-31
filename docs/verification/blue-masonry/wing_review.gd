@@ -20,6 +20,11 @@ func _entered():
 	var p = run.player
 	var progress = root.get_node("DemoProgress")
 	var normal_z: int = p.z_index
+	var narrow := Vector2(3000, -2386)
+	_check(current_scene.fits_connected_route(narrow) and not p._has_solid_overlap(narrow)
+			and not run._fits_tensioner(narrow), "reject narrow Blue shelf for Tensioner")
+	_check(run._fits_tensioner(Vector2(3300,-537)), "allow wide footing for Tensioner")
+	_check(not sigil.visible, "closed Triune spindle")
 	_check(mounts.size() == 10 and switches.size() == 3, "fixture count")
 	active = false
 	_show_style()
@@ -55,6 +60,8 @@ func _entered():
 				and kit.z_index+leaf.z_index > normal_z, "moving near leaf "+str(i))
 		await _frames(148)
 		_check(not gate.closed and gate.blocker_shape.disabled and entry.time == 0. and entry.panel.visible,"open and held "+str(i))
+		if i == 2:
+			_check(sigil.is_visible_in_tree() and sigil_time > 0., "open Triune spindle")
 		Input.action_press(dir)
 		await _frames(44)
 		_check(entry.time > 0. and entry.time < 1., "unravel "+str(i))

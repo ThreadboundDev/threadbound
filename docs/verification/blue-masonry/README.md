@@ -2,6 +2,22 @@
 
 Choose an entrance in the integrated Godot 4.8 checkout. Walk left for Red or Yellow, right for Blue or Triune. Interact to read and again to open. The cloth holds until you cross the arch, then unravels from the hem. The background moves more slowly than the stone. All launchers use disposable profiles.
 
+## Screenshot review
+
+Use the desktop **Threadbound - Play Chamber Trial** shortcut. A previously running window keeps its old trial script. F5 compares the painting and trial in the same run. It keeps shared fixes such as the ankle seam, seat pose, portal entry, camera follow and corrected fragment text.
+
+- **1, 4, 9, 14–15, 19–24.** Walk through an open gate in both directions with a Threadling in pursuit. Check the pale player and coral enemy silhouettes behind the near arch and door, especially the sword. These use the current sprite alpha and a foreground crop. The cloth parts for nearby attackers. This is not a universal occlusion pass for arbitrary scenery. Check the rim against each lintel and the spinning seal when Triune opens. The far loom columns now fade toward their ends.
+- **2–3, 5, 12.** AB uses 3.5 units of foot inset in the trial. The review mesh carries the material boundary below the boot cuff. Sit at a Blossom and rise from it. Check the face, petals, feet and the two gold filaments. The filaments are a visual study with no navigation or story meaning.
+- **6–7, 13.** Roaming Tensioners check the full-sized body against terrain on placement and relocation. This cannot rule out a later physics jam. Watch a runner brush past Blue vines. Yellow's armillaries swing on their chains in the distance.
+- **10–11.** Try rubbing along a wall, arriving from above, and jumping straight up. The inner contact band is taller at ceiling sockets. The carving cycles through the twelve existing frames behind the brass trim. The shortcut still requires Essence.
+- **16–18.** Walk onto the island from either end. The camera should wait for entry into the shop, ease toward the interior, and return when leaving. The trial moves the Blossom inside and lowers the Follower. The shop remains walk-in.
+
+The 4.8 review used isolated profiles. The painted demo verifier passed 130 checks. The wing test passed 49 checks, including narrow and wide Tensioner placement, direct placements at all ten sockets without Interact, plus separate exit and doorway checks. Blue passed 39 underside rays, the input-driven gate crossing, return and reload. These focused tests do not constitute a complete run. The headless verifier still logs a custom-sampler diagnostic. One Blue test logged four instances and two resources on exit.
+
+**Open design questions.** Compare a compact prompt, parchment and brass tab before changing input UI (8). The first fragment now explains the Triune Door. A Red glove, Yellow boots and Blue chest reward remain proposals. Central pressure, cross-room pursuit, sanctuary rules and an interact-to-enter larger shop need a gameplay decision. The existing run still clears roaming actors between rooms.
+
+## Entrances
+
 | Start | What to look for |
 | --- | --- |
 | [Play Red.cmd](Play%20Red.cmd) | [Monarch's domain](review/dominion.png) · strained iron chains suspend the high walks above a ruined castle. Look for crown standards, braziers and torn red silk. |

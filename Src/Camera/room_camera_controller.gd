@@ -30,6 +30,11 @@ var _follow_target := Vector2.ZERO
 var _current_look_ahead := Vector2.ZERO
 var _follow_initialized := false
 var _follow_was_suspended := false
+var _workshop_blend := 0.0
+
+@onready var _workshop := get_node_or_null(
+	^"../WorldArt/PaintedChamberLayout/WayfarersLoomIsland"
+) as Area2D
 
 @onready var _player := get_node_or_null(player_path) as Node2D
 @onready var _camera_follow := get_node_or_null(
@@ -67,12 +72,28 @@ func _process(delta: float) -> void:
 	elif not retain_last_zone_between_rooms:
 		_active_zone = null
 
-	if is_instance_valid(_active_zone):
+	# The merchant camera bounds extend beyond the house. Wait for the
+	# actual reveal, and blend the clamp instead of snapping to its center.
+	if _workshop:
+		var inside := _workshop.overlaps_body(_player)
+		_workshop_blend = move_toward(_workshop_blend, 1.0 if inside else 0.0, delta / .52)
+		if _workshop_blend > 0.0:
+			var half_view := _get_world_viewport_half_size()
+			var limits := (Vector2(1105,320)-half_view).max(Vector2.ZERO)
+			var center := _workshop.global_position - Vector2(0,280)
+			var target := _follow_target.clamp(center-limits,center+limits)
+			global_position = _follow_target.lerp(target, smoothstep(0.,1.,_workshop_blend))
+			return
+	if _should_clamp():
 		_follow_target = _active_zone.clamp_camera_center(
 			_follow_target,
 			_get_world_viewport_half_size()
 		)
 	global_position = _follow_target
+
+
+func _should_clamp() -> bool:
+	return is_instance_valid(_active_zone) and (not _workshop or _active_zone.name != &"MerchantRoomCameraZone")
 
 
 func get_active_zone() -> RoomCameraZone2D:
@@ -88,7 +109,8 @@ func resume_player_follow() -> void:
 		return
 	_reset_follow_state(_player.global_position)
 	_active_zone = _find_zone_for_position(_player.global_position)
-	if is_instance_valid(_active_zone):
+	_workshop_blend = 0.0
+	if _should_clamp():
 		_follow_target = _active_zone.clamp_camera_center(
 			_follow_target,
 			_get_world_viewport_half_size()

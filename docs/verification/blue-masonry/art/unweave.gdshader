@@ -5,6 +5,8 @@ render_mode unshaded;
 // lower landing. Sample one embroidered bay, then repeat just the masonry.
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 hero;
+uniform vec2 threats[12];
+uniform int threat_count = 0;
 uniform bool masonry = false;
 uniform float drop = 0.;
 uniform vec3 silk_ink = vec3(.095,.24,.57);
@@ -68,5 +70,9 @@ void fragment() {
 	// Keep the runner visible even on a dash through the parting strands.
 	alpha *= smoothstep(0., 320., p.y);
 	alpha *= smoothstep(65., 142., length((world-hero)*vec2(1.,.78)));
+	// Nearby attackers also part the cloth before the player crosses.
+	for (int i=0; i<threat_count; i++) {
+		alpha *= smoothstep(84.,168.,length(world-threats[i]));
+	}
 	COLOR = vec4(rgb, alpha);
 }

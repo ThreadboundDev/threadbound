@@ -244,7 +244,7 @@ func _maintain_roaming(delta: float) -> void:
 		if _within_two_screens(enemy.global_position) and _room_at(enemy.global_position) == _room \
 				and chamber._room_contour(enemy.home_position) == room:
 			continue
-		var point := _find_roaming_point(enemy is Threadling, active, true)
+		var point := _find_roaming_point(enemy is Threadling, active, true, enemy is Tensioner)
 		if point.is_finite():
 			enemy.rejoin_pursuit(point, player)
 			# Stagger arrivals and bound the number of terrain probes per tick.
@@ -255,14 +255,39 @@ func _try_spawn_enemy(role: int) -> bool:
 	var active := _live_enemies(roaming)
 	if active.size() >= live_cap():
 		return false
-	var point := _find_roaming_point(role == EnemyRole.THREADLING, active, false)
+	var point := _find_roaming_point(role == EnemyRole.THREADLING, active, false, role == EnemyRole.TENSIONER)
 	if not point.is_finite():
 		return false
 	_spawn_enemy(role, point, roaming)
 	return true
 
 
-func _find_roaming_point(flying: bool, active: Array[EnemyBase], returning: bool) -> Vector2:
+var _tensioner_clearance: PhysicsShapeQueryParameters2D
+
+
+func _fits_tensioner(point: Vector2) -> bool:
+	# The player's four sample points miss overhangs and narrow notches.
+	# Sweep the largest ordinary body from placement down to its footing.
+	if not _tensioner_clearance:
+		var sample := ENEMY_SCENES[EnemyRole.TENSIONER].instantiate() as EnemyBase
+		_configure_enemy_size(sample, SIZE_VARIANTS.max())
+		var collider := sample.get_node("CollisionShape2D") as CollisionShape2D
+		_tensioner_clearance = PhysicsShapeQueryParameters2D.new()
+		_tensioner_clearance.shape = collider.shape
+		_tensioner_clearance.collision_mask = 1
+		_tensioner_clearance.exclude = [player.get_rid()]
+		_tensioner_clearance.transform = collider.transform
+		_tensioner_clearance.motion = Vector2(0, 62)
+		sample.free()
+	var probe := _tensioner_clearance
+	var rest := probe.transform
+	probe.transform = rest.translated(point)
+	var clear := get_world_2d().direct_space_state.intersect_shape(probe, 1).is_empty()
+	probe.transform = rest
+	return clear
+
+
+func _find_roaming_point(flying: bool, active: Array[EnemyBase], returning: bool, wide := false) -> Vector2:
 	var red_wing := _room == Room.RED
 	var preferred_side := 1.0 if rng.randf() < 0.5 else -1.0
 	var chamber := level as PaintedChamber
@@ -291,6 +316,8 @@ func _find_roaming_point(flying: bool, active: Array[EnemyBase], returning: bool
 			if not _within_two_screens(point) or _room_at(point) != _room or not chamber.fits_connected_route(point):
 				continue
 			if chamber._room_contour(point) != contour or _is_spawn_occupied(point, active, clearance):
+				continue
+			if wide and not _fits_tensioner(point):
 				continue
 			if returning and visible.has_point(viewport.get_canvas_transform() * point):
 				if not fallback.is_finite():
