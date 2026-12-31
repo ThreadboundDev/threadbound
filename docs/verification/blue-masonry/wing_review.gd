@@ -26,11 +26,28 @@ func _entered():
 	_check(run._fits_tensioner(Vector2(3300,-537)), "allow wide footing for Tensioner")
 	_check(not sigil.visible, "closed Triune spindle")
 	_check(mounts.size() == 10 and switches.size() == 3, "fixture count")
+	var archive: Node2D = entrances[1].gate
+	var ledge := layout.get_node("PlatformCollision/Ledge50") as CollisionPolygon2D
+	var contour := layout.get_node("TerrainCollision/RoomContour1") as CollisionPolygon2D
+	_check(near_banks.size() == 4 and veil.z_index < -11,"four foreground banks and tucked Blue veil")
+	for entry in entrances:
+		_check(entry.panel.z_index < -11, "tucked facade "+str(entry.zone))
 	active = false
 	_show_style()
+	_check(archive.global_position.x == archive_x and ledge.position.x == step_x
+			and contour.polygon == archive_route,"original archive restored")
 	_check(_fixtures_match(false), "original mounts")
 	active = true
 	_show_style()
+	_check(archive.global_position.x == ARCHIVE_X and ledge.position.x == step_x+UPPER_STEP
+			and contour.polygon == woven_route, "woven archive restored")
+	await _frames(2)
+	# Test the exit past the brass, not just the walkable middle of the arch.
+	for x in [-2945.,-2870.,-2810.,-1908.]:
+		var ray := PhysicsRayQueryParameters2D.create(Vector2(x,1500),Vector2(x,1620),1,[p.get_rid()])
+		var hit := root.world_2d.direct_space_state.intersect_ray(ray)
+		_check(not hit.is_empty() and hit.collider == contour.get_parent()
+				and absf(hit.position.y-1588.) < 5.,"archive footing "+str(x))
 	_check(_fixtures_match(true), "recessed mounts and locked shortcut")
 	for i in 3:
 		stop = [15,19,23][i]
@@ -70,7 +87,7 @@ func _entered():
 		var cover := leaf if i == 2 else near
 		var cover_z := kit.z_index+leaf.z_index if i == 2 else near.z_index
 		_check(cover.is_visible_in_tree() and cover.material == null and cover_z > normal_z
-				and far.visible and far.z_index < p.z_index and near.position.x*near_side > 0.
+				and far.visible and far.z_index > kit.z_index-10 and far.z_index < p.z_index and near.position.x*near_side > 0.
 				and (i != 2 or (near.z_index < p.z_index and leaf.global_position.x > gate.global_position.x)),
 				"opaque near leaf "+str(i))
 		await _frames(94)

@@ -2,6 +2,14 @@
 
 Choose an entrance in the integrated Godot 4.8 checkout. Walk left for Red or Yellow, right for Blue or Triune. Interact to read and again to open. The cloth holds until you cross the arch, then unravels from the hem. The background moves more slowly than the stone. All launchers use disposable profiles.
 
+## Woven gates
+
+The trial uses Yellow study H. The brass follows the cavern from the ceiling down to both feet of the arch. The library has an uneven waist, Red has a projecting shoulder, Blue widens near the roots and the Triune arch hangs over the arena. The cloth unravels behind the permanent stone. Cross the threshold slowly to check the far door leaf, the near pier and the silhouette that reveals an obscured actor.
+
+Yellow's gate, blocker and interaction area move 307 units right. The left edge stays at the archive drop, leaving about 200 units beyond the brass. The approach extends 202 units into the hall and the upper step moves 146 units right. F5 restores the original painting, gate, step and floor. Compare from a shared stretch of ground since the approaches differ.
+
+Godot 4.8 verification passed 59 wing checks, including the two styles, four footing rays, depth during crossing and the Triune lock. The Blue capture passed all 39 underside rays, the jump from the hall, gate crossing, return and reload. These tests use isolated profiles and direct placements between entrances. Shutdown still reported outstanding resources in both runs.
+
 ## Screenshot review
 
 Use the desktop **Threadbound - Play Chamber Trial** shortcut. A previously running window keeps its old trial script. F5 compares the painting and trial in the same run. It keeps shared fixes such as the ankle seam, seat pose, portal entry, camera follow and corrected fragment text.
