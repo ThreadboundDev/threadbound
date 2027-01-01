@@ -34,8 +34,29 @@ var _display_value := 0.0
 var _momentum_state: StringName = &"Low"
 var _flow_active := false
 var _flow_phase := 0.0
+var _chain := 0
+var _cost := 0.0
+var _fighter: Node
+
+
+func _ready() -> void:
+	_find_fighter.call_deferred()
+
+
+func _find_fighter() -> void:
+	var actor := get_tree().get_first_node_in_group(&"player")
+	if actor and actor.has_method("_try_horizon_cut"):
+		_fighter = actor
+		_cost = actor.get("FINISHER_COST")
+		queue_redraw()
+
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_fighter):
+		var count: int = _fighter.get("combo_hits")
+		if count != _chain:
+			_chain = count
+			queue_redraw()
 	var previous_value := _display_value
 	_display_value = move_toward(_display_value, value, smooth_fill_speed * delta)
 	if not is_equal_approx(previous_value, _display_value):
@@ -62,6 +83,18 @@ func _draw() -> void:
 	if track_texture:
 		draw_texture_rect(track_texture, fill_rect, false, track_tint)
 
+	if _cost > 0.0:
+		var ready_to_cut := value * 100.0 >= _cost
+		var text := "%d HITS" % _chain if _chain > 1 else ""
+		if ready_to_cut:
+			text += ("    " if text else "") + "X / L3   HORIZON CUT"
+		var marker := Vector2(fill_rect.position.x + fill_rect.size.x * _cost / 100.0, fill_rect.end.y + 5.0)
+		var ink := Color("ffe7ae") if ready_to_cut else Color("e9b966")
+		draw_colored_polygon(PackedVector2Array([marker, marker+Vector2(-5, 6), marker+Vector2(5, 6)]), ink)
+		if text:
+			var at := Vector2(fill_rect.position.x, marker.y + 25.0)
+			draw_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color("20131c"))
+			draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
 	if not fill_texture or _display_value <= 0.0:
 		return
 

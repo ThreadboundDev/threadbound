@@ -1,5 +1,28 @@
 # Threadbound current TODO list
 
+## Combat playtest — Horizon Cut and aerial chains
+
+Pending hands-on review in the woven Chamber. Land two ground attacks, press
+Up + Special (W + Q) as the second lands, then aim up and attack during the last
+0.14 seconds of Rising Slash. The follow-up sweeps 180 degrees. Check timing
+against light enemies and compare the limited lift on Tensioners and generals.
+
+Ordinary Momentum gain is scaled to 80%. Each confirmed swing extends a
+1.15-second chain. Changing moves earns a larger bonus. Taking damage breaks
+the chain. At 75 Momentum press X or click the left stick for Horizon Cut,
+or keep building to Flow at 100. The cut costs no AP. It marks enemies in view
+at the flash, sweeps the player up to 38% of the view (720 px maximum, stopped
+by solids) and hits once 0.18 seconds after the dash ends. Review how often
+this choice comes up in a normal run before settling the numbers.
+
+Godot 4.8 rendered verification with an isolated profile and
+`THREADBOUND_ISOLATED_DEMO_TEST=1`, using `--fixed-fps 60 --script` for each
+suite. The results were 29/29 in `res://tools/combat/verify_momentum_combat.gd`
+and 136/136 in `res://tools/environment/verify_painted_demo_run.gd`.
+The separate headless Blue Shore suite still fails 9 of 176 checks with
+both the previous and current player scripts (offers, HUD/inventory, Woven
+Momentum and story save isolation). Investigate separately.
+
 ## Local Demo 2.0 default
 
 Launch the integrated Godot 4.8 project normally. New Journey, Continue and

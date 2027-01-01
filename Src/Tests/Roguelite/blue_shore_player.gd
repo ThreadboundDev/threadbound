@@ -23,11 +23,16 @@ const SHIELD_PLANT_WINDOW := 2.0
 const SHIELD_PLANT_IMPACT := 0.14
 const SHIELD_PLANT_ARMOR_END := 0.19
 const SHIELD_PLANT_RELEASE_END := 0.40
+const HorizonCut := preload("res://Src/VFX/horizon_cut.gd")
+const FINISHER_ACTION := &"MomentumFinisher"
+const FINISHER_COST := 75.0
+const COMBO_WINDOW := 1.15
 const RISING_SLASH_HEIGHT := 1.5
 const RISING_SLASH_CONTACT_START := 0.055
 const RISING_SLASH_CONTACT_END := 0.22
 const RISING_SLASH_DURATION := 0.36
-const RISING_SLASH_REACH := 135.0
+const RISING_SLASH_REACH := 232.0
+const UP_AIR_SECTOR := 66.0
 const RISING_SLASH_ARC := 70.0
 
 enum BreakthroughState { INACTIVE, PAID_ROLL, FOLLOWUP }
@@ -86,8 +91,18 @@ var _shield_plant_facing := 1
 var _shield_plant_charge := 0
 var _shield_plant_capacity := 1
 var _shield_plant_glow: Line2D
+var combo_hits := 0
+var _combo_left := 0.0
+var _combo_move := &""
+var _combo_sequence := -1
+var _cut: HorizonCut
+var _cut_targets: Array[HurtboxComponent] = []
+var _cut_damage := 0
+var _cut_elapsed := 0.0
+var _cut_blocked := false
 var _rising_slash_active := false
 var _rising_slash_used := false
+var _aerial_buffer := Vector2.ZERO
 var _rising_slash_ascent := false
 var _base_swing_reach := 1.0
 var _tip_swing_open := false
@@ -133,6 +148,15 @@ var _attack_phase_scale := 1.0
 
 func _ready() -> void:
 	super._ready()
+	# This action belongs to the playable demo. Respect a future project binding.
+	if not InputMap.has_action(FINISHER_ACTION):
+		InputMap.add_action(FINISHER_ACTION)
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_X
+		InputMap.action_add_event(FINISHER_ACTION, key)
+		var stick := InputEventJoypadButton.new()
+		stick.button_index = JOY_BUTTON_LEFT_STICK
+		InputMap.action_add_event(FINISHER_ACTION, stick)
 	_base_ap_capacity = max_action_points
 	health_component.damaged.connect(_resolve_life_weaves_on_hit)
 	if live_3d_visual:
@@ -173,8 +197,21 @@ func _physics_process(delta: float) -> void:
 			_needle_enemy_cooldowns.erase(enemy_id)
 		else:
 			_needle_enemy_cooldowns[enemy_id] = remaining
+	if _combo_left > 0.0:
+		_combo_left -= delta
+		if _combo_left <= 0.0:
+			_drop_chain()
 	var previous_position := global_position
-	super._physics_process(delta)
+	if _cut and (save_point_interaction_active or is_instance_valid(house_door_transition_owner) or is_dead):
+		_end_cut()
+	if Input.is_action_just_pressed(FINISHER_ACTION):
+		_try_horizon_cut()
+	if _cut:
+		_process_momentum(delta)
+		_process_action_point_recharge(delta)
+		_update_cut(delta)
+	else:
+		super._physics_process(delta)
 	_update_running_stitch(delta)
 	_update_backstitch_mark()
 	if is_on_floor() and velocity.y >= 0.0:
@@ -215,6 +252,9 @@ func add_run_weave(id: StringName) -> void:
 
 
 func reset_run_weaves() -> void:
+	_end_cut()
+	_drop_chain()
+	_combo_sequence = -1
 	_run_generation += 1
 	_tip_swing_open = false
 	_tip_chain = 0
@@ -408,7 +448,7 @@ func get_dash_travel_speed(default_speed: float) -> float:
 
 
 func _get_momentum_gain_curve_multiplier() -> float:
-	return super._get_momentum_gain_curve_multiplier() * (1.0 + _weave_bonus(Weaves.RISING_THREAD))
+	return 0.80 * super._get_momentum_gain_curve_multiplier() * (1.0 + _weave_bonus(Weaves.RISING_THREAD))
 
 
 func get_momentum_damage_loss_multiplier() -> float:
@@ -577,6 +617,8 @@ func can_use_free_roll() -> bool:
 
 
 func receive_ignored_health_hit(damage: DamageData) -> void:
+	if _cut:
+		return
 	if (
 		_breakthrough_state == BreakthroughState.PAID_ROLL and _dash_iframe_timer > 0.0
 		and not god_mode_enabled and damage.amount > 0
@@ -686,6 +728,10 @@ func get_effective_resistance() -> int:
 
 
 func modify_accepted_incoming_health_hit(damage: DamageData) -> DamageData:
+	if _cut:
+		var ignored := damage.duplicate_for_hit(damage.source, damage.hit_position)
+		ignored.amount = 0
+		return ignored
 	if steady_guard_left <= 0.0 and weave_ranks.has(Weaves.STEADY_GUARD):
 		steady_guard_left = _weave_bonus(Weaves.STEADY_GUARD)
 		var absorbed := damage.duplicate_for_hit(damage.source, damage.hit_position)
@@ -716,8 +762,15 @@ func start_attack(is_special := false) -> void:
 		if can_start_attack(true) and spend_action_points(neutral_special_action_point_cost):
 			_begin_shield_plant()
 		return
+	if _rising_slash_active and not is_special and attack_timer >= RISING_SLASH_CONTACT_END:
+		_aerial_buffer = _get_attack_input_direction()
+		return
 	if is_special and Input.is_action_pressed(&"move_up") and not is_in_prototype_water():
-		if not _rising_slash_used and can_start_attack() and spend_action_points(neutral_special_action_point_cost):
+		var cancel := current_attack_uses_ground_combo and ground_combo_step < 2 and _ground_swing_landed \
+				and not is_dead and not is_hurt and not is_blocking and not is_dash_active()
+		if not _rising_slash_used and (cancel or can_start_attack()) and spend_action_points(neutral_special_action_point_cost):
+			if cancel:
+				_finish_cancelled_attack()
 			_begin_rising_slash()
 		return
 	var was_attacking := is_attacking
@@ -730,7 +783,149 @@ func start_attack(is_special := false) -> void:
 			_begin_skill_combo_weave_cast()
 
 
+func should_ignore_health_damage(damage: DamageData) -> bool:
+	return _cut != null or super.should_ignore_health_damage(damage)
+
+
+func should_ignore_enemy_contact(enemy: Node = null) -> bool:
+	# An interrupted target cannot trade passive body damage during the juggle.
+	if enemy is EnemyBase and enemy.state_machine and enemy.state_machine.current_state_name == &"Hurt":
+		return true
+	return _cut != null or super.should_ignore_enemy_contact(enemy)
+
+
+func _try_horizon_cut() -> void:
+	if _cut or momentum < FINISHER_COST or is_dead or is_hurt or is_meditating \
+			or is_ledge_hanging or is_ledge_climbing or is_in_prototype_water() or bank_dive_active \
+			or save_point_interaction_active or is_instance_valid(house_door_transition_owner) \
+			or _shield_plant_phase != ShieldPlantPhase.INACTIVE or _is_grapple_restricting() \
+			or _is_menu_close_input_guard_active() or is_dash_active() or is_blocking:
+		return
+	# Allow a confirmed basic to cancel into the finisher, never a whiff.
+	if is_attacking:
+		if _combo_sequence != _attack_sequence or combo_hits == 0 or current_attack_is_special \
+				or current_attack_uses_grapple_strike:
+			return
+		_finish_cancelled_attack()
+	elif not can_start_attack() and combo_hits == 0:
+		return
+	var direction := Input.get_axis("move_left", "move_right")
+	if absf(direction) > 0.25:
+		last_direction = int(signf(direction))
+	if current_gloves and current_gloves.has_method("cancel_for_committed_attack"):
+		current_gloves.call("cancel_for_committed_attack")
+	# Snapshot damage before the meter spend changes Flow and damage scaling.
+	current_attack_is_special = true
+	_cut_damage = roundi(5.0 * player_stats.attack_damage * player_stats.skill_damage_multiplier
+			* get_momentum_attack_damage_multiplier() * _run_damage_multiplier(false))
+	set_momentum(momentum - FINISHER_COST)
+	_drop_chain()
+	_cut_elapsed = 0.0
+	_cut_blocked = false
+	_cut = HorizonCut.new()
+	_cut.name = "HorizonCut"
+	add_child(_cut)
+	_cut.begin($CollisionShape2D.global_position - Vector2(0, 30), last_direction)
+	is_attacking = true
+	is_wall_clinging = false
+	velocity = Vector2.ZERO
+	if live_3d_visual:
+		live_3d_visual.play_ground_combo_strike(0, false, 1.0)
+	AudioManager.play_sfx(&"player_smash_swing", -6.0, 0.03)
+
+
+func _update_cut(delta: float) -> void:
+	var previous := _cut_elapsed
+	_cut_elapsed += delta
+	var windup := smoothstep(0.0, HorizonCut.START, _cut_elapsed)
+	var dash := smoothstep(HorizonCut.START, HorizonCut.STOP, _cut_elapsed)
+	var release := smoothstep(HorizonCut.IMPACT, HorizonCut.END, _cut_elapsed)
+	if live_3d_visual:
+		live_3d_visual.sample_attack_pose(0.12 + 0.35 * windup + 0.32 * dash + 0.30 * release)
+		live_3d_visual.set_rising_slash_angle(lerpf(-0.85, -2.85, windup) + 2.95 * dash - 0.65 * release)
+	if previous < HorizonCut.START and _cut_elapsed >= HorizonCut.START:
+		_mark_cut_targets()
+		AudioManager.play_sfx(&"player_attack", -2.0, 0.03)
+	var step := dash - smoothstep(HorizonCut.START, HorizonCut.STOP, previous)
+	if step > 0.0 and not _cut_blocked:
+		# Sweep the real body so walls, solid ledges and closed doors stop the dash.
+		_cut_blocked = move_and_collide(Vector2.RIGHT * last_direction * step * _cut.travel) != null
+	if previous < HorizonCut.IMPACT and _cut_elapsed >= HorizonCut.IMPACT:
+		_resolve_cut()
+	_cut.advance(_cut_elapsed, $CollisionShape2D.global_position - Vector2(0, 30))
+	if _cut_elapsed >= HorizonCut.END:
+		_end_cut()
+
+
+func _mark_cut_targets() -> void:
+	# Snapshot active hurtboxes at the flash. Camera motion cannot add victims.
+	var viewport := get_viewport()
+	var rect := viewport.get_visible_rect()
+	var inverse := viewport.get_canvas_transform().affine_inverse()
+	var box := RectangleShape2D.new()
+	box.size = inverse.basis_xform(rect.size).abs()
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = box
+	query.transform.origin = inverse * rect.get_center()
+	query.collision_mask = attack_hitbox.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var seen := {}
+	for result in get_world_2d().direct_space_state.intersect_shape(query, 256):
+		var hurtbox := result.collider as HurtboxComponent
+		if not hurtbox or not hurtbox.monitorable or not is_instance_valid(hurtbox.hurtbox_owner):
+			continue
+		var enemy := hurtbox.hurtbox_owner as Node2D
+		if not enemy or not enemy.is_in_group(&"enemies") or seen.has(enemy) \
+				or not enemy.is_visible_in_tree() or enemy.process_mode == Node.PROCESS_MODE_DISABLED:
+			continue
+		if not hurtbox.health_component or hurtbox.health_component.is_dead:
+			continue
+		seen[enemy] = true
+		_cut_targets.append(hurtbox)
+		_cut.marks.append(_get_hurtbox_feedback_position(hurtbox))
+
+
+func _resolve_cut() -> void:
+	for hurtbox in _cut_targets:
+		if not is_instance_valid(hurtbox) or not hurtbox.is_inside_tree() or not hurtbox.monitorable:
+			continue
+		var enemy := hurtbox.hurtbox_owner as Node2D
+		if not is_instance_valid(enemy) or not enemy.is_visible_in_tree() or enemy.is_queued_for_deletion() \
+				or enemy.process_mode == Node.PROCESS_MODE_DISABLED:
+			continue
+		var hit := DamageData.new()
+		hit.source = self
+		hit.amount = _cut_damage
+		hit.hit_position = _get_hurtbox_feedback_position(hurtbox)
+		hit.is_secondary = true
+		hit.hit_pause = 0.0
+		hit.use_receiver_screen_shake_fallback = false
+		hit.suppress_knockback = enemy is ProtoWeaver or enemy.is_in_group(&"bosses")
+		hit.knockback = Vector2(410.0 * last_direction, -320.0)
+		hit.hitstun = 0.40
+		hurtbox.receive_hit(hit)
+	_cut_targets.clear()
+	AudioManager.play_sfx(&"player_smash_impact", -3.0, 0.03)
+	CombatFeedback.screen_shake(self, 4.0, 0.13)
+
+
+func _end_cut() -> void:
+	if not _cut:
+		return
+	_cut.queue_free()
+	_cut = null
+	_cut_targets.clear()
+	velocity = Vector2.ZERO
+	if live_3d_visual:
+		live_3d_visual.set_rising_slash_angle(NAN)
+	_finish_cancelled_attack()
+	attack_cooldown_timer = 0.0
+	current_body_anim = ""
+
+
 func _begin_rising_slash() -> void:
+	_aerial_buffer = Vector2.ZERO
 	_begin_skill_combo_weave_cast()
 	if current_gloves and current_gloves.has_method("cancel_for_committed_attack"):
 		current_gloves.call("cancel_for_committed_attack")
@@ -797,7 +992,11 @@ func _update_rising_slash(delta: float) -> void:
 		attack_hitbox.disable()
 	_retry_active_attack_overlaps()
 	if attack_timer >= RISING_SLASH_DURATION:
+		var follow := _aerial_buffer
 		_finish_cancelled_attack()
+		if not follow.is_zero_approx() and not is_on_floor() and not is_in_prototype_water() and not is_hurt:
+			attack_cooldown_timer = 0.0
+			_begin_air_double_attack(follow)
 
 
 func _finish_cancelled_attack() -> void:
@@ -810,6 +1009,7 @@ func _clear_rising_slash() -> void:
 	if not _rising_slash_active:
 		return
 	_rising_slash_active = false
+	_aerial_buffer = Vector2.ZERO
 	if live_3d_visual:
 		live_3d_visual.set_rising_slash_angle(NAN)
 
@@ -842,6 +1042,9 @@ func get_sword_sweep_state() -> Dictionary:
 	if not _rising_slash_active:
 		var sweep := super.get_sword_sweep_state()
 		if not sweep.is_empty() and not current_attack_is_special:
+			if _is_overhead_sweep():
+				sweep.style = 0
+				sweep.arc = UP_AIR_SECTOR
 			sweep["added_reach"] = sweep.radius * (_base_swing_reach - 1.0)
 			sweep.radius *= _base_swing_reach
 		return sweep
@@ -1054,6 +1257,8 @@ func _show_shield_plant_blast(pose: Transform2D, points: PackedVector2Array) -> 
 
 
 func _on_damaged(damage: DamageData) -> void:
+	if not _last_incoming_hit_blocked and damage.amount > 0:
+		_drop_chain()
 	if not is_attacking or not current_attack_is_special or attack_active_finished \
 			or _skill_armor_spent_sequence == _attack_sequence or _last_incoming_hit_blocked \
 			or health_component.current_health <= 0:
@@ -1075,6 +1280,8 @@ func _on_damaged(damage: DamageData) -> void:
 
 
 func _on_died(damage: DamageData) -> void:
+	_end_cut()
+	_drop_chain()
 	_finish_tip_swing()
 	_clear_rising_slash()
 	_rising_slash_ascent = false
@@ -1132,7 +1339,12 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	_begin_tip_swing()
 	_attack_sequence += 1
 	_attack_pose_rate = 0.0
+	if direction.y < -0.55 and not is_in_prototype_water():
+		direction = Vector2.UP
 	super._begin_air_double_attack(direction, water_step)
+	if _is_overhead_sweep():
+		attack_collision_polygon.polygon = _build_attack_sector_polygon(UP_AIR_SECTOR, air_attack_hitbox_radius)
+		_point_overhead_sweep()
 	_apply_base_swing_reach()
 	if live_3d_visual:
 		var clip_start := live_3d_visual.get_current_action_position()
@@ -1267,12 +1479,41 @@ func _reset_skill_combo_weaves() -> void:
 	_clear_backstitch_mark()
 
 
+func _is_overhead_sweep() -> bool:
+	return current_attack_uses_air_double and attack_direction.y < -0.55 and water_combo_step < 0 and live_3d_visual != null
+
+
+func _get_air_attack_active_frames() -> Vector2i:
+	if _is_overhead_sweep():
+		return Vector2i(1, 7)
+	return super._get_air_attack_active_frames()
+
+
+func _point_overhead_sweep() -> void:
+	# Sweep from the front shoulder to the back. Only the band around the blade
+	# deals damage. A single activation prevents multiple hits at the apex.
+	var phase := clampf((live_3d_visual.get_current_action_position() * 30.0 - 1.0) / 6.0, 0.0, 1.0)
+	live_3d_visual.set_rising_slash_angle(-PI * phase)
+	var arc := PI - deg_to_rad(UP_AIR_SECTOR)
+	attack_hitbox.global_rotation = -PI * 0.5 + last_direction * (0.5 - phase) * arc
+
+
 func _update_air_double_attack() -> void:
 	_sample_attack_phases()
+	if _is_overhead_sweep():
+		_point_overhead_sweep()
 	super._update_air_double_attack()
 
 
+func _cancel_air_double_attack() -> void:
+	if _is_overhead_sweep():
+		live_3d_visual.set_rising_slash_angle(NAN)
+	super._cancel_air_double_attack()
+
+
 func _finish_air_double_attack() -> void:
+	if _is_overhead_sweep():
+		live_3d_visual.set_rising_slash_angle(NAN)
 	_finish_tip_swing()
 	super._finish_air_double_attack()
 
@@ -1917,6 +2158,31 @@ func _run_damage_multiplier(empowered: bool) -> float:
 	return 1.0 + bonus
 
 
+func _tune_launch(hit: DamageData, enemy: Node) -> void:
+	if not enemy is EnemyBase or enemy.is_in_group(&"bosses") or enemy is ProtoWeaver:
+		return
+	if not _rising_slash_active and not _is_overhead_sweep():
+		return
+	if enemy is Tensioner or enemy.get_parent().name == &"Generals":
+		hit.knockback = Vector2(80.0 * last_direction, -285.0)
+		hit.hitstun = 0.18
+		return
+	if enemy is Snagback and enemy.is_charge_armored():
+		return
+	# Let Hurt motion and the existing solid-world collision solve the flight.
+	# Grounded enemies need a stronger initial impulse than floating ones.
+	var multiplier := maxf(0.1, enemy.stats.incoming_knockback_multiplier)
+	var lift := 1700.0 if _rising_slash_active else 625.0
+	if enemy is Threadling:
+		lift = 1390.0 if _rising_slash_active else 375.0
+	var lateral := 22.0 * last_direction
+	if _rising_slash_active:
+		var offset: float = enemy.global_position.x - global_position.x
+		lateral = clampf((85.0 * last_direction - offset) * 3.5, -350.0, 350.0)
+	hit.knockback = Vector2(lateral, -lift) / multiplier
+	hit.hitstun = 0.64 if _rising_slash_active else 0.38
+
+
 func modify_outgoing_hit_damage(damage: DamageData, target_hurtbox: HurtboxComponent) -> DamageData:
 	var modified := damage
 	if _rising_slash_active and target_hurtbox:
@@ -1926,6 +2192,7 @@ func modify_outgoing_hit_damage(damage: DamageData, target_hurtbox: HurtboxCompo
 	if not target_hurtbox or not is_instance_valid(target_hurtbox.hurtbox_owner):
 		return modified
 	if target_hurtbox.hurtbox_owner.is_in_group("enemies"):
+		_tune_launch(modified, target_hurtbox.hurtbox_owner)
 		var empowered := weave_empowerment_left > 0.0
 		modified.amount = roundi(modified.amount * _run_damage_multiplier(empowered))
 		if empowered:
@@ -1933,12 +2200,55 @@ func modify_outgoing_hit_damage(damage: DamageData, target_hurtbox: HurtboxCompo
 	return modified
 
 
+func _drop_chain() -> void:
+	combo_hits = 0
+	_combo_left = 0.0
+	_combo_move = &""
+
+
+func _chain_move() -> StringName:
+	if _rising_slash_active:
+		return &"rise"
+	if current_attack_uses_air_double:
+		if attack_direction.y < -0.55:
+			return &"up"
+		return &"pogo" if attack_direction.y > 0.55 else &"forward"
+	if current_attack_uses_ground_combo:
+		return &"finish" if ground_combo_step == 2 else &"ground"
+	return &"special" if current_attack_is_special else &"grapple"
+
+
+func _credit_chain(move: StringName) -> void:
+	combo_hits += 1
+	_combo_left = COMBO_WINDOW
+	if combo_hits > 1:
+		var gain := 2.0 + minf(combo_hits - 1, 6) * 1.3
+		if move == _combo_move:
+			gain *= 0.45
+		_change_momentum(gain * _get_momentum_gain_curve_multiplier()
+				* player_stats.momentum_generation_multiplier * get_pattern_momentum_generation_multiplier())
+	_combo_move = move
+
+
 func _on_attack_hit_landed(hurtbox: HurtboxComponent, damage: DamageData) -> void:
 	if damage.has_meta(EMPOWERED_HIT):
 		_consume_weave_empowerment()
+	# Credit one contact per swing. Traversal targets still support a pogo.
+	if damage.is_secondary:
+		return
+	if not is_instance_valid(hurtbox.hurtbox_owner) or not hurtbox.hurtbox_owner.is_in_group(&"enemies"):
+		super._on_attack_hit_landed(hurtbox, damage)
+		return
+	if _combo_sequence == _attack_sequence:
+		return
+	_combo_sequence = _attack_sequence
+	var move := _chain_move()
+	# The base game penalizes a second Attack even if it lands. Confirmed hits
+	# keep their base gain here and repeated moves get less chain bonus instead.
+	_momentum_staleness.erase(MOMENTUM_CATEGORY_ATTACK)
 	super._on_attack_hit_landed(hurtbox, damage)
-	if not damage.is_secondary and is_instance_valid(hurtbox.hurtbox_owner) and hurtbox.hurtbox_owner.is_in_group(&"enemies"):
-		_recover_second_wind()
+	_credit_chain(move)
+	_recover_second_wind()
 
 
 func _try_resolve_current_grapple_strike() -> void:
@@ -1948,6 +2258,9 @@ func _try_resolve_current_grapple_strike() -> void:
 	super._try_resolve_current_grapple_strike()
 	_resolving_grapple_hit = false
 	if not already_landed and current_grapple_strike_landed:
+		if _combo_sequence != _attack_sequence:
+			_combo_sequence = _attack_sequence
+			_credit_chain(&"grapple")
 		_consume_weave_empowerment()
 		_recover_second_wind()
 

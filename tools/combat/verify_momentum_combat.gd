@@ -1,0 +1,214 @@
+extends SceneTree
+## Run with --fixed-fps 60 and an isolated profile. Optional --capture-combat writes to user://.
+const DEMO := "res://Src/Environment/World/Chamber Of The First Weave - Demo 2.0.tscn"
+const LOOM := "res://Src/Enemies/Loomkin/loomkin.tscn"
+var failures := 0
+var count := 0
+var player
+var frame := 0
+var recording := false
+var reel := "sweep"
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, detail: String) -> void:
+	count += 1
+	if not ok:
+		failures += 1
+	print("PASS " if ok else "FAIL ", detail)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+		if recording:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("user://%s%03d.jpg" % [reel, frame], 0.93)
+			frame += 1
+
+
+func _dummy(x: float) -> Node:
+	var foe: Node = load(LOOM).instantiate()
+	foe.position = player.global_position + Vector2(x, 68)
+	current_scene.add_child(foe)
+	foe.health_component.configure(500)
+	foe.state_machine.set_physics_process(false)
+	return foe
+
+
+func _run() -> void:
+	if OS.get_environment("THREADBOUND_ISOLATED_DEMO_TEST") != "1":
+		quit(2)
+		return
+	change_scene_to_file(DEMO)
+	await scene_changed
+	player = current_scene.get_node("Player")
+	var welcome = current_scene.get_node_or_null("PlaytestWelcome")
+	if welcome:
+		welcome.begin_button.pressed.emit()
+		await create_timer(0.4, true).timeout
+	current_scene.get_node("TutorialController").debug_complete_tutorial()
+	current_scene.get_node("Run").spawns_paused = true
+	player.global_position = Vector2(-250, -1295)
+	player.velocity = Vector2.ZERO
+	await _frames(65)
+	_check(player.is_on_floor(), "Player is on the Chamber floor.")
+	_check(InputMap.action_get_events(&"MomentumFinisher").size() == 2, "Keyboard and pad can trigger the cut.")
+	var bar = current_scene.get_node("HUD/CombatHUD/HUDRoot/MomentumBar")
+	_check(bar._cost == player.FINISHER_COST, "HUD shows the same cost the player spends.")
+	var first := _dummy(165.0)
+	var second := _dummy(-350.0)
+	var far := _dummy(3200.0)
+	await _frames(4)
+	player.set_momentum(74.0)
+	player._try_horizon_cut()
+	_check(not player._cut and player.momentum == 74.0, "Below threshold nothing is spent.")
+	player.set_momentum(100.0)
+	var ap: int = player.current_action_points
+	var hp: int = player.health_component.current_health
+	var start: Vector2 = player.global_position
+	player.last_direction = 1
+	recording = OS.get_cmdline_user_args().has("--capture-combat")
+	await _frames(14)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_X
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _frames(2)
+	key.pressed = false
+	Input.parse_input_event(key)
+	_check(player._cut != null and player.momentum == 25.0 and not player._flow_state_active,
+			"Spending 75 leaves the surplus and exits Flow.")
+	var incoming := DamageData.new()
+	incoming.amount = 17
+	incoming.source = first
+	player.get_node("Hurtbox").receive_hit(incoming)
+	await _frames(22)
+	_check(player.health_component.current_health == hp and not player.is_hurt, "Windup and dash are armored.")
+	_check(first.health_component.current_health == 500 and second.health_component.current_health == 500,
+			"Damage waits until after the dash.")
+	_check(player.global_position.x > start.x + 200.0, "The body swept forward.")
+	var late := _dummy(300)
+	player.get_node("Hurtbox").receive_hit(incoming)
+	await _frames(16)
+	var remaining: int = first.health_component.current_health
+	_check(remaining < 500 and remaining == second.health_component.current_health,
+			"Both sides of the visible screen are struck.")
+	_check(far.health_component.current_health == 500 and late.health_component.current_health == 500,
+			"Offscreen and newly spawned enemies are spared.")
+	_check(player.current_action_points == ap and player.combo_hits == 0 and player.momentum == 25.0,
+			"No AP spent, meter refund or chain from the ultimate.")
+	await _frames(27)
+	recording = false
+	_check(not player.is_attacking and not player._cut and first.health_component.current_health == remaining,
+			"One delayed hit and a clean exit.")
+	_check(player.health_component.current_health == hp, "No damage during the hold.")
+	player.get_node("Hurtbox").receive_hit(incoming)
+	_check(player.health_component.current_health < hp, "Vulnerability returns after the cut.")
+	for foe in [first, second, far, late]:
+		foe.queue_free()
+	await _frames(50)
+	player.global_position = start
+	player.velocity = Vector2.ZERO
+	player.set_momentum(0)
+	await _frames(12)
+	var target := _dummy(138)
+	target.state_machine.set_physics_process(true)
+	await _frames(2)
+	reel = "lift"
+	frame = 0
+	recording = OS.get_cmdline_user_args().has("--capture-combat")
+	Input.action_press("aim_right")
+	player.start_attack()
+	await _frames(5)
+	player.start_attack()
+	var first_meter := 0.0
+	for i in 110:
+		if player.combo_hits == 1:
+			first_meter = player.momentum
+		if player.combo_hits == 2:
+			break
+		await _frames(1)
+	_check(player.combo_hits == 2, "Two connected basics form a chain.")
+	_check(first_meter > 0 and player.momentum > first_meter, "Hit two builds meter even for a repeated move.")
+	var earned: float = player.momentum
+	player._on_attack_hit_landed(target.get_node("Hurtbox"), DamageData.new())
+	_check(player.momentum == earned and player.combo_hits == 2, "Crowd overlaps cannot multiply one swing's gain.")
+	Input.action_release("aim_right")
+	Input.action_press("move_up")
+	player.start_attack(true)
+	Input.action_release("move_up")
+	await _frames(8)
+	_check(player._rising_slash_active and player.live_3d_visual._current_action == &"air_attack_up",
+			"Confirmed second swing cancels into airborne rising pose.")
+	# Contact pause is timed on the wall clock. Send inputs in animation
+	# windows instead of assuming a fixed number of render frames.
+	for i in 100:
+		if player.attack_timer >= 0.27:
+			break
+		await _frames(1)
+	print("Rise ", player.global_position, " target ", target.global_position, " hits ", player.combo_hits)
+	_check(target.global_position.y < start.y - 70 and player.combo_hits >= 3, "Loomkin follows the player up.")
+	Input.action_press("aim_up")
+	player.start_attack()
+	for i in 100:
+		if not player._rising_slash_active:
+			break
+		await _frames(1)
+	print("Apex ", player.global_position, " target ", target.global_position, " hits ", player.combo_hits)
+	Input.action_release("aim_up")
+	_check(player._is_overhead_sweep(), "Buffered up air follows the launcher.")
+	for i in 100:
+		if not player.current_attack_uses_air_double:
+			break
+		await _frames(1)
+	print("Air ", player.global_position, " target ", target.global_position, " hits ", player.combo_hits, " meter ",player.momentum)
+	_check(player.combo_hits >= 4, "The sweep catches the launched target.")
+	_check(player.momentum - earned > earned, "Varied aerial follow-ups build faster than the opener.")
+	_check(is_nan(player.live_3d_visual._rising_slash_angle), "Sword orientation released.")
+	recording = false
+	target.queue_free()
+	incoming.source = null
+	await _frames(85)
+	_check(player.combo_hits == 0, "The chain expires.")
+	player._credit_chain(&"ground")
+	player.get_node("Hurtbox").receive_hit(incoming)
+	_check(player.combo_hits == 0, "Taking a hit breaks the chain.")
+	await _frames(55)
+	player.global_position = start
+	player.velocity = Vector2.ZERO
+	await _frames(8)
+	var wall := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(32, 500)
+	wall.position = start - Vector2(200, 0)
+	wall.add_child(shape)
+	current_scene.add_child(wall)
+	await _frames(3)
+	player.last_direction = -1
+	player.restore_action_points(player.max_action_points)
+	player.spend_action_points(player.max_action_points)
+	_check(player.current_action_points == 0, "All AP is on cooldown before the cut.")
+	player.set_momentum(75.0)
+	var stick := InputEventJoypadButton.new()
+	stick.button_index = JOY_BUTTON_LEFT_STICK
+	stick.pressed = true
+	Input.parse_input_event(stick)
+	await _frames(2)
+	stick.pressed = false
+	Input.parse_input_event(stick)
+	print("L3 ", player._cut, " meter ", player.momentum, " AP ", player.current_action_points)
+	_check(player._cut != null and player.momentum == 0 and player.current_action_points == 0,
+			"The exact price works with no action points.")
+	await _frames(30)
+	_check(player.global_position.x < start.x - 75 and player.global_position.x > wall.position.x,
+			"A leftward cut stops at solid terrain.")
+	player.reset_run_weaves()
+	_check(not player._cut and not player.is_attacking and not player.should_ignore_health_damage(incoming),
+			"Run reset cancels remaining damage and protection.")
+	print("MOMENTUM COMBAT ", count, " checks, ", failures, " failures")
+	quit(int(failures > 0))

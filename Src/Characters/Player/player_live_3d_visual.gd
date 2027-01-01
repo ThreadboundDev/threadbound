@@ -685,6 +685,9 @@ func _is_water_special_active() -> bool:
 	return _player.is_attacking and _player.current_attack_is_special and _player.is_in_prototype_water()
 
 func _sync_special_medium() -> void:
+	# Choreographed sword sweeps own their pose even when flagged as specials.
+	if not is_nan(_rising_slash_angle):
+		return
 	if not _player.is_attacking or not _player.current_attack_is_special:
 		return
 	# Crossing a water surface changes only presentation, not timing, AP, or hits.
