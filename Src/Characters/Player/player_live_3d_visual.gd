@@ -104,6 +104,7 @@ var _rise_grounded := false
 var _rise_load := 0.0
 var _rise_phase := -1.0
 var _twin_phase := -1.0
+var _shield_spike_phase := -1.0
 var _pelvis_rest_y := 0.0
 var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
@@ -239,7 +240,9 @@ func _process(delta: float) -> void:
 	_apply_idle_sword_clearance(delta)
 	_apply_run_sword_arm_motion()
 	_apply_shield_plant_thrust()
-	if _air_slash_active and _current_action == &"air_attack_forward" and _twin_phase < 0.0:
+	if _shield_spike_phase >= 0.0:
+		_apply_shield_spike()
+	elif _air_slash_active and _current_action == &"air_attack_forward" and _twin_phase < 0.0:
 		# Lead with the knee on the advancing cut. Pull the shield away
 		# from the mask and spread the legs to brake after extension.
 		var plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
@@ -663,6 +666,47 @@ func sample_twin_cut(phase: float) -> void:
 	_twin_phase = phase
 	if phase >= 0.0:
 		sample_attack_pose(phase * get_action_duration(&"air_attack_forward"))
+
+
+func sample_shield_spike(phase: float) -> void:
+	_shield_spike_phase = phase
+	if phase >= 0.0:
+		sample_attack_pose(lerpf(0.765, 1.0, phase) * get_action_duration(&"air_attack_forward"))
+
+
+func _apply_shield_spike() -> void:
+	var plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
+	var t := _shield_spike_phase
+	var roll := smoothstep(0.0, 0.57, t)
+	var brace := smoothstep(0.33, 0.49, t) - smoothstep(0.73, 1.0, t)
+	var drive := smoothstep(0.45, 0.64, t) - smoothstep(0.72, 1.0, t)
+	var tuck := smoothstep(0.0, 0.19, t) - smoothstep(0.44, 0.80, t)
+	# Tilt the flip into depth, then open the off arm to show the shield
+	# face before the descending rim meets the target.
+	var axis := (plane.z + plane.x * 0.22).normalized()
+	_turn_joint(&"pelvis", axis, -TAU * roll)
+	_turn_joint(&"spine", plane.z, -0.35 * tuck - 0.46 * drive)
+	_turn_joint(&"chest", plane.y, -0.42 * brace)
+	_turn_joint(&"head", plane.z, -0.30 * tuck + 0.20 * brace)
+	_turn_joint(&"thigh.R", plane.z, 1.1 * tuck)
+	_turn_joint(&"shin.R", plane.z, -1.20 * tuck)
+	_turn_joint(&"thigh.L", plane.z, 0.62 * tuck)
+	_turn_joint(&"shin.L", plane.z, -0.91 * tuck)
+	_turn_joint(&"upper_arm.R", plane.z, -1.40 * (tuck + 0.60 * brace))
+	_turn_joint(&"upper_arm.L", plane.z, -0.96 * (1.0 - smoothstep(0.0, 0.22, t)))
+	var swing := 1.15 - 1.90 * drive
+	var elbow := _skeleton.find_bone("forearm.L")
+	_aim_segment(_left_upper_arm_index, elbow, plane.x.rotated(plane.z, swing - 0.34), brace)
+	var reach := plane.x.rotated(plane.z, swing + 0.24)
+	_aim_segment(elbow, _left_hand_index, reach, brace)
+	_turn_joint(&"forearm.L", reach, 1.86 * brace)
+
+
+func _aim_segment(index: int, child_index: int, direction: Vector3, weight: float) -> void:
+	var pose := _skeleton.get_bone_global_pose(index)
+	var axis := (_skeleton.get_bone_global_pose(child_index).origin - pose.origin).normalized()
+	pose.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(axis, direction), weight)) * pose.basis
+	_skeleton.set_bone_global_pose_override(index, pose, 1.0, true)
 
 
 func set_rising_slash_angle(angle: float) -> void:
@@ -1594,6 +1638,9 @@ func _connect_attack_contact() -> void:
 
 func _on_sword_contact(hurtbox: HurtboxComponent, _damage: DamageData) -> void:
 	if not sword_smear_enabled or not filled_sweep_enabled or not is_instance_valid(hurtbox):
+		return
+	if _shield_spike_phase >= 0.0:
+		_thread_sweep.impact(_player.attack_hitbox.global_position, Vector2(0.22 * _player.last_direction, 1.0).normalized())
 		return
 	# Hit confirmation comes from the existing hitbox. Place the burst on the
 	# target's nearest collision bounds, rather than on a staged swing frame.

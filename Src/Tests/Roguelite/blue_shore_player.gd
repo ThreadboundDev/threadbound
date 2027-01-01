@@ -46,6 +46,10 @@ const RISING_SLASH_AIR_OFFSET := 2.0 / 60.0
 const RISING_SLASH_CONTACT_START := 0.078
 const RISING_SLASH_CONTACT_END := 0.218
 const RISING_SLASH_DURATION := 0.41
+enum TwinFollowup { NONE, RELAUNCH, SHIELD, SPIKING }
+const SPIKE_WINDOW := Vector2(0.51, 0.67)
+const SPIKE_DURATION := 0.38
+const SPIKE_RADIUS := 46.0
 const TWIN_DURATION := 0.35
 const TWIN_ARC := 116.0
 const TWIN_BOTH_HITS := 0b11
@@ -126,7 +130,7 @@ var _rising_slash_used := false
 var _aerial_buffer := Vector2.ZERO
 var _twin_cut := false
 var _twin_hits := 0  # Contact mask, one bit per swing.
-var _relaunch_buffer := false
+var _twin_followup := TwinFollowup.NONE
 var _rise_speed := 0.0
 var _rising_slash_ascent := false
 var _base_swing_reach := 1.0
@@ -276,6 +280,8 @@ func add_run_weave(id: StringName) -> void:
 
 
 func reset_run_weaves() -> void:
+	if _twin_cut:
+		_finish_cancelled_attack()
 	_end_cut()
 	_drop_chain()
 	_combo_sequence = -1
@@ -795,15 +801,21 @@ func start_attack(is_special := false) -> void:
 		if can_start_attack(true) and spend_action_points(neutral_special_action_point_cost):
 			_begin_shield_plant()
 		return
+	# Only a fresh press branches out of Twin Cut. The last request wins
+	# until both sword contacts are confirmed and the return window closes.
+	if _twin_cut:
+		if _twin_followup != TwinFollowup.SPIKING and not is_on_floor():
+			if not is_special:
+				_twin_followup = TwinFollowup.SHIELD
+			elif Input.is_action_pressed(&"move_up"):
+				_twin_followup = TwinFollowup.RELAUNCH
+		return
 	if _rising_slash_active and not is_special and attack_timer >= RISING_SLASH_CONTACT_END:
 		_aerial_buffer = _get_attack_input_direction()
 		return
 	if is_special and Input.is_action_pressed(&"move_up") and not is_in_prototype_water():
 		var cancel := current_attack_uses_ground_combo and ground_combo_step < 2 and _ground_swing_landed \
 				and not is_dead and not is_hurt and not is_blocking and not is_dash_active()
-		if _twin_cut and not is_on_floor():
-			_relaunch_buffer = true
-			return
 		if not _rising_slash_used and (cancel or can_start_attack()) and spend_action_points(neutral_special_action_point_cost):
 			if cancel:
 				_finish_cancelled_attack()
@@ -1064,6 +1076,8 @@ func _clear_rising_slash() -> void:
 
 
 func _get_current_gravity() -> float:
+	if _twin_followup == TwinFollowup.SPIKING:
+		return 0.0 if attack_timer < air_attack_duration * SPIKE_WINDOW.y else super._get_current_gravity()
 	if (_twin_cut and _twin_hits > 0) or (_rising_slash_active and attack_timer < RISING_SLASH_LOAD):
 		return 0.0
 	if _rising_slash_ascent and velocity.y < 0.0 and not is_in_prototype_water():
@@ -1090,6 +1104,8 @@ func _can_process_jump_input(attack_requested_this_frame: bool) -> bool:
 
 
 func get_sword_sweep_state() -> Dictionary:
+	if _twin_followup == TwinFollowup.SPIKING:
+		return {}
 	if _twin_cut:
 		var time := attack_timer / air_attack_duration
 		var second := time >= 0.43
@@ -1411,7 +1427,7 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	_twin_cut = live_3d_visual != null and not is_in_prototype_water() and absf(direction.y) <= 0.55 \
 			and absf(Input.get_axis("move_left", "move_right")) < 0.25
 	_twin_hits = 0
-	_relaunch_buffer = false
+	_twin_followup = TwinFollowup.NONE
 	super._begin_air_double_attack(direction, water_step)
 	if _twin_cut:
 		attack_collision_polygon.polygon = _build_attack_sector_polygon(TWIN_ARC, air_attack_hitbox_radius)
@@ -1612,6 +1628,9 @@ func _update_twin_cut() -> void:
 		_finish_air_double_attack()
 		return
 	var phase := clampf(attack_timer / air_attack_duration, 0.0, 1.0)
+	if _twin_followup == TwinFollowup.SPIKING:
+		_update_shield_spike(phase)
+		return
 	live_3d_visual.sample_twin_cut(phase)
 	var strike := -1
 	for i in TWIN_WINDOWS.size():
@@ -1632,11 +1651,52 @@ func _update_twin_cut() -> void:
 	_retry_active_attack_overlaps()
 	# Wait until after the return cut. Do not spend or start a skill in
 	# the physics overlap callback, or if the return cut missed.
-	if _relaunch_buffer and _twin_hits == TWIN_BOTH_HITS and phase >= 0.76 and not is_hurt and not is_dead \
-			and spend_action_points(neutral_special_action_point_cost):
-		_finish_cancelled_attack()
-		_begin_rising_slash()
-	elif phase >= 1.0:
+	if _twin_hits == TWIN_BOTH_HITS and phase >= TWIN_WINDOWS[1].y and not is_hurt and not is_dead:
+		if _twin_followup == TwinFollowup.SHIELD:
+			_begin_shield_spike()
+			return
+		if _twin_followup == TwinFollowup.RELAUNCH and spend_action_points(neutral_special_action_point_cost):
+			_finish_cancelled_attack()
+			_begin_rising_slash()
+			return
+	if phase >= 1.0:
+		_finish_air_double_attack()
+
+
+func _begin_shield_spike() -> void:
+	_twin_followup = TwinFollowup.SPIKING
+	attack_timer = 0.0
+	air_attack_duration = SPIKE_DURATION * air_attack_duration / TWIN_DURATION
+	attack_collision_polygon.polygon = _build_circle_hitbox_polygon(SPIKE_RADIUS)
+	live_3d_visual.sample_twin_cut(-1.0)
+	live_3d_visual.sample_shield_spike(0.0)
+	AudioManager.play_sfx(&"player_smash_swing", -7.0, 0.04)
+
+
+func _sync_attack_hitbox_to_anchor() -> void:
+	super._sync_attack_hitbox_to_anchor()
+	if _twin_followup == TwinFollowup.SPIKING:
+		# The shield travels down the front of the body. Keep physics
+		# independent of render rate and the mirrored 3D viewport.
+		var drop := smoothstep(0.47, 0.64, attack_timer / air_attack_duration)
+		attack_hitbox.global_position = global_position + Vector2(90.0 * last_direction, lerpf(-120.0, -18.0, drop))
+
+
+func _update_shield_spike(phase: float) -> void:
+	live_3d_visual.sample_shield_spike(phase)
+	if phase >= SPIKE_WINDOW.x and phase < SPIKE_WINDOW.y:
+		if air_attack_active_strike < 0:
+			air_attack_active_strike = 2
+			var hit := _build_attack_damage()
+			hit.hit_pause = 0.05
+			hit.screen_shake_strength = 3.0
+			attack_hitbox.damage = hit
+			attack_hitbox.enable()
+		_retry_active_attack_overlaps()
+	elif air_attack_active_strike >= 0:
+		attack_hitbox.disable()
+		air_attack_active_strike = -1
+	if phase >= 1.0:
 		_finish_air_double_attack()
 
 
@@ -1644,7 +1704,8 @@ func _clear_twin_cut() -> void:
 	if _twin_cut:
 		_twin_cut = false
 		_twin_hits = 0
-		_relaunch_buffer = false
+		_twin_followup = TwinFollowup.NONE
+		live_3d_visual.sample_shield_spike(-1.0)
 		live_3d_visual.sample_twin_cut(-1.0)
 
 
@@ -2328,6 +2389,11 @@ func _tune_launch(hit: DamageData, enemy: Node) -> void:
 		return
 	if not _rising_slash_active and not _is_overhead_sweep() and not _twin_cut:
 		return
+	if _twin_followup == TwinFollowup.SPIKING:
+		if not heavy and not (enemy is Snagback and enemy.is_charge_armored()):
+			hit.knockback = Vector2(last_direction * 190.0, 1550.0) / maxf(0.1, enemy.stats.incoming_knockback_multiplier)
+			hit.hitstun = 0.42
+		return
 	if heavy:
 		hit.knockback = Vector2(80.0 * last_direction, -285.0)
 		hit.hitstun = 0.18
@@ -2339,12 +2405,16 @@ func _tune_launch(hit: DamageData, enemy: Node) -> void:
 	var multiplier := maxf(0.1, enemy.stats.incoming_knockback_multiplier)
 	if _twin_cut:
 		var pop := 150.0 if air_attack_active_strike == 0 else 245.0
+		# Fliers coast through hitstun without gravity. Give them a small
+		# check instead of sending the return hit above the shield.
+		if enemy is Threadling:
+			pop = 60.0
 		hit.knockback = Vector2(last_direction * 22.0, -pop) / multiplier
 		hit.hitstun = 0.34
 		return
 	var lift := 1350.0 if _rising_slash_active else 625.0
 	if enemy is Threadling:
-		lift = 1390.0 if _rising_slash_active else 375.0
+		lift = 1090.0 if _rising_slash_active else 375.0
 	elif _rising_slash_active and _rise_from_air:
 		# Relaunching a suspended target starts above the original scoop.
 		# Keep the body level with the next crosscut without snapping it.
@@ -2422,9 +2492,13 @@ func _on_attack_hit_landed(hurtbox: HurtboxComponent, damage: DamageData) -> voi
 		_twin_hits |= contact
 		velocity.y = 0.0
 		_rising_slash_ascent = false
-		# Count both beats for the combo, but keep one sequence for Weaves.
+		var spiking := _twin_followup == TwinFollowup.SPIKING
+		if spiking:
+			velocity.y = -145.0
+			AudioManager.play_sfx(&"player_smash_impact", -6.0, 0.04)
+		# One chain credit per contact window, one sequence for Weaves.
 		if _combo_sequence == _attack_sequence:
-			_credit_chain(&"neutral")
+			_credit_chain(&"shield_spike" if spiking else &"neutral")
 			return
 	if _combo_sequence == _attack_sequence:
 		return

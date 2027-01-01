@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with --fixed-fps 60 and an isolated profile. Optional --capture-combat writes to user://.
 const DEMO := "res://Src/Environment/World/Chamber Of The First Weave - Demo 2.0.tscn"
+const FLIER := "res://Src/Enemies/Threadling/threadling.tscn"
 const LOOM := "res://Src/Enemies/Loomkin/loomkin.tscn"
 var failures := 0
 var count := 0
@@ -34,9 +35,9 @@ func _frames(n: int) -> void:
 			frame += 1
 
 
-func _dummy(x: float) -> Node:
-	var foe: Node = load(LOOM).instantiate()
-	foe.position = player.global_position + Vector2(x, 68)
+func _dummy(x: float, flying := false) -> Node:
+	var foe: Node = load(FLIER if flying else LOOM).instantiate()
+	foe.position = player.global_position + Vector2(x, 20 if flying else 68)
 	current_scene.add_child(foe)
 	foe.health_component.configure(500)
 	foe.state_machine.set_physics_process(false)
@@ -223,6 +224,10 @@ func _run() -> void:
 	await _verify_sword_timing(start)
 	await _verify_forward_followup(start, false)
 	await _verify_forward_followup(start, true)
+	await _verify_shield_spike(start)
+	await _verify_shield_spike(start, -1)
+	await _verify_shield_spike(start, 1, true)
+	await _verify_shield_spike(start, 1, false, true)
 	# Finish temporary hit feedback and release the render targets before exit.
 	await _frames(60)
 	current_scene.queue_free()
@@ -478,4 +483,81 @@ func _verify_forward_followup(start: Vector2, hold: bool) -> void:
 	_check(player.combo_hits == 2 and player.health_component.current_health == hp
 			and target.global_position.x > player.global_position.x + 85.0,
 			"Forward air sends a suspended Loomkin clear without trading body damage.")
+	target.queue_free()
+
+
+func _verify_shield_spike(start: Vector2, facing := 1, flying := false, miss_return := false) -> void:
+	player.reset_run_weaves()
+	player.global_position = start
+	player.velocity = Vector2.ZERO
+	player.last_direction = facing
+	player.set_momentum(0.0)
+	player.restore_action_points(player.max_action_points)
+	await _frames(40)
+	var target := _dummy(facing * 125.0, flying)
+	target.state_machine.set_physics_process(true)
+	await _frames(3)
+	frame = 0
+	reel = "shield_left" if facing < 0 else ("shield_flying" if flying else "shield")
+	recording = not miss_return and OS.get_cmdline_user_args().has("--capture-combat")
+	await _frames(6)
+	var aim := "aim_right" if facing > 0 else "aim_left"
+	Input.action_press(aim)
+	Input.action_press("move_up")
+	await _tap("SpecialAttack")
+	Input.action_release("move_up")
+	for i in 48:
+		if player._rising_slash_active and player.attack_timer >= 0.30:
+			break
+		await _frames(1)
+	await _tap("Attack")
+	Input.action_release(aim)
+	for i in 30:
+		if player._twin_hits == 1:
+			break
+		await _frames(1)
+	_check(player._twin_hits == 1, "Rising Slash sets up the optional shield branch.")
+	if facing < 0:
+		player.spend_action_points(player.current_action_points)
+	var ap: int = player.current_action_points
+	await _tap("Attack")
+	if miss_return:
+		target.queue_free()
+		await _frames(24)
+		_check(not player.is_attacking and player.combo_hits == 2 and player.live_3d_visual._shield_spike_phase < 0.0,
+				"A missed return cut drops a buffered shield spike.")
+		return
+	for i in 30:
+		if player.live_3d_visual._shield_spike_phase >= 0.0:
+			break
+		await _frames(1)
+	_check(player._twin_hits == player.TWIN_BOTH_HITS and player.combo_hits == 3,
+			"Shield windup waits for both confirmed cuts.")
+	var before: Vector2 = target.global_position
+	var contact := false
+	var aligned := true
+	for i in 38:
+		if not player._twin_cut:
+			break
+		await _frames(1)
+		if player.air_attack_active_strike == 2:
+			var hand: Vector2 = player.live_3d_visual.get_shield_plant_offset()
+			var center: Vector2 = player.attack_hitbox.global_position - player.global_position
+			aligned = aligned and player.get_sword_sweep_state().is_empty() and center.x * facing > 0.0 \
+					and center.distance_to(hand) < player.SPIKE_RADIUS
+			contact = contact or (target.velocity.y > 850.0 and target.velocity.x * facing > 0.0)
+	_check(aligned, "Active shield tracks the mirrored hand with no sword trail.")
+	_check(contact and player.combo_hits == 4, "One shield strike spikes the suspended %s." % ("Threadling" if flying else "Loomkin"))
+	_check(player.current_action_points == ap, "Shield finish costs no extra AP.")
+	_check(not player._twin_cut and player.live_3d_visual._shield_spike_phase < 0.0 and not player.attack_hitbox.active,
+			"Shield follow-through releases the rig and attack volume.")
+	# Fliers resume hovering as soon as Hurt ends. Observe the floor contact
+	# itself, even if the target has lifted off by the end of the capture.
+	var landed := false
+	for i in 38:
+		await _frames(1)
+		if target.global_position.y > before.y + 180.0 and target.is_on_floor():
+			landed = true
+	_check(landed, "Spike sends the target back to solid ground.")
+	recording = false
 	target.queue_free()

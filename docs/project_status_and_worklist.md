@@ -22,18 +22,23 @@ instead of planting. After 0.218 s on the rise clock, buffer one of these
 options for the apex.
 
 - Release horizontal movement and attack with horizontal aim for Twin Cut.
-  The pair connects on 4-6 and 13-17 in isolation. Both hits must land for
-  a buffered Up + Special to spend another 2 AP and relaunch. Test a miss
-  as well as a six-hit chain against a durable Loomkin.
+  The pair connects on 4-6 and 13-17 in isolation. Both cuts must connect
+  to unlock a follow-up. During Twin Cut, tap Attack again for Shield Spike
+  (free), or Up + Special to relaunch (2 AP). The last input wins. Holding
+  Attack alone leaves the two cuts intact.
+- Shield Spike rolls diagonally forward and drives the shield down. The
+  shield has its own moving contact circle and the player recoils on hit.
+  Heavy enemies, bosses and armored charges resist the downward launch.
+  Threadlings get less lift because they coast without gravity in hitstun.
 - Steer horizontally for forward air. Check a tap and held steering. The
   confirmed launch eases forward drift during the buffered windup. The edge
   pushes suspended light targets clear of the follow-through.
 - Aim up for the existing 180-degree sweep. Check that a heavy general
   resists lift compared with a Loomkin.
 
-Hands-on pacing and crowd review remain pending. A downward aerial
-finisher is undecided. Keep the current two-hit relaunch, forward air and
-pogo routes available while evaluating that option.
+Hands-on pacing and crowd review remain pending. Compare the shield finish
+with a six-hit relaunch chain. The verifier gives each target 500 HP to
+isolate contact timing. Early roaming enemies may die before the finisher.
 
 Ordinary Momentum gain is scaled to 80%. Each confirmed swing extends a
 1.15-second chain. Changing moves earns a larger bonus. Taking damage breaks
@@ -45,9 +50,12 @@ this choice comes up in a normal run before settling the numbers.
 
 Godot 4.8 rendered verification with an isolated profile and
 `THREADBOUND_ISOLATED_DEMO_TEST=1`, using `--fixed-fps 60 --script` for each
-suite. The results were 79/79 in `res://tools/combat/verify_momentum_combat.gd`
+suite. The results were 102/102 in `res://tools/combat/verify_momentum_combat.gd`
 and 136/136 in `res://tools/environment/verify_painted_demo_run.gd`.
-The rendered runs exited cleanly. The headless combat run still logged
+The rendered combat suite checks both facings, zero AP, a missed return cut,
+shield alignment and floor contact for a Loomkin and Threadling. A concurrent
+demo run reported resources in use at shutdown. That warning did not recur
+in the isolated rerun. The headless combat run still logged
 a shader sampler error despite passing its checks.
 The earlier headless Blue Shore suite failed 9 of 176 checks both before
 and after the Horizon Cut pass (offers, HUD/inventory, Woven
