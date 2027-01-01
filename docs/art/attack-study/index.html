@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Threadbound · Attack studies</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#11151c;--card:#1a202a;--line:#343a44;--paper:#f4ecda;--gold:#eaca89;--dim:#b4bdca;--teal:#7de0d1;--red:#ff9679}
+body{margin:auto;max-width:1460px;padding:0 4% 32px;background:var(--ink);color:var(--paper);font:15px/1.48 system-ui,sans-serif}
+header,section,nav,.row,.keys{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding:19px 0;border-bottom:1px solid #6e6049}
+.brand{display:flex;gap:14px;align-items:center;font:24px Georgia,serif;letter-spacing:.04em}
+svg{color:var(--gold)}
+h1,h2,p{margin:0}
+h1{font:clamp(29px,3vw,43px)/1.14 Georgia,serif;margin:5px 0 10px}
+h2{font:23px Georgia,serif;color:var(--paper)}
+small,.micro,summary,.num{font:600 11px/1.55 system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+button,select,.chip{font:inherit;color:var(--paper);border:1px solid #49515e;background:#1d2531;border-radius:6px;cursor:pointer;padding:6px 12px}
+select{max-width:100%}
+button:hover,a:hover,select:hover{color:white;border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button[aria-pressed=true],#play{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+#play{min-width:76px;font-weight:700}
+#filters{margin:18px 0 12px}
+#filters button,.keys button,select{font-size:14px}
+main{display:grid;grid-template-columns:195px minmax(0,1fr);align-items:start;gap:24px}
+aside{border-right:1px solid var(--line);padding-right:14px}
+nav{gap:3px}
+nav a{display:block;width:100%;text-decoration:none;padding:6px 5px;border-radius:4px;color:var(--dim);font-size:14px}
+nav a.active{color:var(--paper);background:#343037;box-shadow:inset 2px 0 var(--gold)}
+.num{color:#9b978c;font-size:10px;margin:0 9px 0 5px}
+nav a.active .num{color:var(--gold)}
+article{min-width:0}
+.hero{display:grid;grid-template-columns:minmax(265px,33%) minmax(0,1fr);gap:24px}
+.stage{position:relative;background:radial-gradient(ellipse at 55% 44%,#e9d4ac,#aa9479 85%);border-radius:9px;overflow:hidden;align-self:stretch;display:grid;place-items:center;min-height:305px;color:#302621}
+.stage:before{content:"";position:absolute;inset:9px;border:1px solid #674d3480;border-radius:4px;pointer-events:none}
+.stage span{position:absolute;bottom:17px;font:600 11px monospace;letter-spacing:.12em}
+canvas{width:100%;max-width:365px;display:block;aspect-ratio:8/9}
+#brief{padding:6px 0}
+#brief p{margin:8px 0 13px;max-width:78ch}
+#brief p:last-child{margin-bottom:0}
+#input{color:var(--teal);font-size:14px;font-weight:600}
+#controls{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:17px 0;padding:13px 16px}
+.keys{margin-bottom:7px;gap:7px}
+output{color:var(--teal);font:600 14px ui-monospace,monospace;margin-left:auto}
+input{width:100%;margin:7px 0;accent-color:var(--teal);cursor:ew-resize}
+#beats{gap:5px}
+#beats button{font:13px monospace;padding:4px 7px;color:var(--teal)}
+.row{justify-content:space-between}
+.muted,.hint,details p,li{color:var(--dim)}
+.hint{font-size:13px}
+.legend{color:var(--dim);font-size:13px;margin:8px 0 14px}
+.legend b{color:var(--paper)}
+.ref{display:grid;grid-template-columns: minmax(155px,24%) minmax(0,1fr);gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.ref strong{display:block;color:var(--gold);font-weight:600}
+.ref b{font-size:13px;font-weight:500}
+.links{font-size:13px;display:flex;gap:3px 10px;flex-wrap:wrap;margin:3px 0}
+a{color:var(--teal);text-underline-offset:3px}
+.track{height:12px;border-radius:2px;position:relative;background:repeating-linear-gradient(to right,#ffffff10 0 1px,transparent 1px var(--grid)),#252b35;margin:8px 0}
+.track i,.track em{position:absolute;top:0;height:100%}
+.track em{border-right:1px solid var(--dim);background:#ffffff18}
+.track i{background:var(--red);border-radius:1px}
+.ours i{background:var(--teal)}
+.track u{position:absolute;top:-4px;height:20px;width:2px;background:#fff;box-shadow:0 0 4px #000}
+.stats{font:13px ui-monospace,monospace;color:var(--paper)}
+.study{margin-top:16px}
+#strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0}
+#strip button{position:relative;background:#c5ac8d;min-width:0;overflow:hidden;border:0;padding:0}
+#strip canvas{width:100%;display:block}
+#strip span{position:absolute;left:0;top:0;font:12px/1.5 monospace;background:#171c22db;color:var(--paper);padding:0 5px;border-radius:0 0 5px 0}
+#strip .lit span{background:#1d514d;color:#bcfff6}
+#strip button:hover,#strip button:focus-visible{outline:2px solid var(--teal)}
+@media(max-width:680px){#strip{grid-template-columns:repeat(4,1fr)}.hero{display:contents!important}article{display:flex;flex-direction:column}.stage{order:-2;width:100%}#controls{order:-1;margin-top:0!important}#brief{margin-bottom:9px}}
+details{padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+summary{cursor:pointer}
+details p,li{max-width:95ch;margin:8px 0}
+code{color:var(--paper);overflow-wrap:anywhere}
+#picker{display:none}
+@media(max-width:1000px){
+main{display:block}aside{display:none}#picker{display:block;width:100%;margin:0 0 16px}
+.hero{gap:16px}body{padding:0 3%}
+}
+@media(max-width:680px){
+.hero,.ref{display:block}.stage{min-height:0;margin:0 auto 12px}canvas{max-width:270px}
+#filters{gap:5px}#filters button,.keys button,select{font-size:13px;padding:6px 8px}
+.brand{font-size:20px}header{padding:12px 0}header .micro{display:none}
+#controls{padding:10px}output{width:100%;margin:3px 0}#play{min-width:54px}
+.ref strong{display:inline;margin-right:10px}.links{margin:6px 0}.stats{line-height:1.5}
+}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg width="35" height="38" viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+<path d="M20 2 37 21 20 42 3 21Z M20 2V42M3 21H37M10 13Q20 30 30 13M10 30Q20 13 30 30"/>
+</svg>Threadbound</div><div class="micro">First Weave &nbsp; / &nbsp; Sword &amp; shield &nbsp; / &nbsp; Motion studies</div>
+<a href="#method" id="guide">Reading the frames ↓</a></header>
+<section id="filters" aria-label="Attack groups"></section>
+<select id="picker" aria-label="Select attack"></select>
+<main>
+<aside><nav aria-label="Attack index"></nav></aside>
+<article>
+<div class="hero">
+ <div class="stage"><canvas width="256" height="288" aria-label="Threadbound character pose"></canvas><span id="pose"></span></div>
+ <div id="brief"></div>
+</div>
+<div id="controls">
+ <div id="strip" aria-label="Key poses"></div>
+ <div class="keys">
+ <button id="play">Play</button><button id="prev" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button>
+ <select id="rate" aria-label="Playback speed"><option value=".25">¼ speed</option><option value=".5" selected>½ speed</option><option value="1">Full speed</option></select>
+ <output id="readout"></output>
+ </div>
+ <input type="range" min="1" value="1" id="scrub" aria-label="Threadbound pose tick">
+ <section id="beats" aria-label="Go to a contact"></section>
+</div>
+<div class="row"><h2>Contact windows</h2><select id="fighter" aria-label="Reference fighter"><option>All fighters</option><option>Marth</option><option>Lucina</option><option>Link</option></select></div>
+<div class="legend"><b>60 Hz</b> · Green shows our timing and active pose numbers, coral shows the study. White marks the selected tick. Grid every 5 frames.
+<b>E</b> ends our attack state. <b>I</b> is the first interruptible reference frame. <b>AC</b> begins late autocancel.</div>
+<div id="lanes"></div>
+<div class="study">
+<details open><summary>What to watch</summary>
+<p><b>Marth</b> · Follow the sword tip relative to the lead foot. Check which portion of the edge reaches a target near the limit.</p>
+<p><b>Lucina</b> · Cover the tip and follow the grip, elbow and torso instead. Ask whether the whole swing still reads. The shared Ultimate timing rows count as one comparison.</p>
+<p><b>Link</b> · Watch the shield rim, rear heel and pelvis together. Where does the off-hand go when the sword crosses center? Neutral and back air are kick studies for balance only.</p>
+<p>Open a motion link, note one principle, close it and block our own low guard, contact and recovery. Review at gameplay zoom without trails, then with effects and a moving target. Keep our joint limits, grip, mask, hit areas and intended cancels. Author fresh poses and timing from those constraints.</p></details>
+<details id="method"><summary>Clocks, capture method &amp; sources</summary>
+<p>Godot 4.8 · Demo 2.0 · gameplay revision e4c2ae59. The in-place doll is the live rig’s raw viewport before 2D rotation, facing, world travel, composite outline and VFX. These captures isolate joints and hand paths. They cannot establish exact world-space blade alignment. Use the Chamber to judge spacing.</p>
+<p>One-based inclusive windows. Tick 1 is the first physics step after starting the move. The probe reads the hitbox flag after each step. A lit bar indicates an enabled hitbox or an explicitly labeled event. Collision acceptance, hit pause, buffering and input latency require separate playtests. E is the first observed exit from is_attacking. A cooldown may last longer or a cancel may be available earlier.</p>
+<p>Fixed 60 fps, zero starting Momentum, no bonus weaves, no target except the grapple fixture. The finisher starts at 75. Shield uses forced release after a short brace. Ground steps are queued directly. Swim clips use a simulated submerged state and start on their own move clocks. The base 30 fps animation keys are zero-based and rate-scaled. Never paste these gameplay ticks into Blender as key numbers.</p>
+<p>To refresh, run the <a href="../../../tools/combat/capture_attack_study.gd">capture tool</a> from the project root on Windows with a rendered Godot 4.8 console build. Use a new disposable directory for APPDATA and LOCALAPPDATA in a child shell and set THREADBOUND_ISOLATED_DEMO_TEST=1 there. The tool advances the tutorial in that profile. Run <code>--fixed-fps 60 --disable-vsync --audio-driver Dummy --script res://tools/combat/capture_attack_study.gd -- --no-debug-feedback</code>. Review the SAMPLE lines and user:// sheets together before updating the takes table and WebPs.</p>
+<p>Reference numbers come from the linked SmashWiki timing tables. Motion opens a file page. Data opens the article. The revision number identifies the source used here, in case the wiki changes. Ultimate unless marked Melee. Treat GIF playback as visual evidence only. All art in the local viewer comes from Threadbound. The external animations stay on their source site.</p>
+<p>I uses the source’s interruptible row. The gap after a last active frame f is I − f − 1 on that clock. Anim means animation length only. Landing I runs from landing. Attack spans can include successive strength phases. They do not imply repeated damage. Smashes exclude extra charge time. Click a numbered pose to jump to it. Playback holds the last pose for 10 extra ticks between loops for review. The white marker compares equal elapsed ticks from each labeled start, even when the reference lasts longer than our take.</p>
+</details>
+</div>
+</article>
+</main>
+<script>
+const sources = {
+ "Marth_(SSBU)/Neutral_attack":{"gifs":[],"rev":"1919782"},
+ "Lucina_(SSBU)/Neutral_attack":{"gifs":[],"rev":"1919783"},
+ "Link_(SSBU)/Neutral_attack":{"gifs":[],"rev":"1932781"},
+ "Marth_(SSBU)/Forward_tilt":{"gifs":["/File:MarthFTiltSSBU.gif"],"rev":"1700416"},
+ "Lucina_(SSBU)/Forward_tilt":{"gifs":["/File:LucinaFTiltSSBU.gif"],"rev":"1700832"},
+ "Link_(SSBU)/Forward_tilt":{"gifs":["/File:LinkFTiltSSBU.gif"],"rev":"1685750"},
+ "Marth_(SSBU)/Down_tilt":{"gifs":["/File:MarthDTiltSSBU.gif"],"rev":"1915103"},
+ "Lucina_(SSBU)/Down_tilt":{"gifs":["/File:LucinaDTiltSSBU.gif"],"rev":"1700834"},
+ "Link_(SSBU)/Down_tilt":{"gifs":["/File:LinkDTiltSSBU.gif"],"rev":"1656043"},
+ "Marth_(SSBU)/Up_tilt":{"gifs":["/File:MarthUTiltSSBU.gif"],"rev":"2001842"},
+ "Lucina_(SSBU)/Up_tilt":{"gifs":["/File:LucinaUTiltSSBU.gif"],"rev":"1700833"},
+ "Link_(SSBU)/Up_tilt":{"gifs":["/File:LinkUTiltSSBU.gif"],"rev":"1450142"},
+ "Marth_(SSBU)/Dash_attack":{"gifs":["/File:MarthDashAttackSSBU.gif"],"rev":"1909161"},
+ "Lucina_(SSBU)/Dash_attack":{"gifs":["/File:LucinaDashAttackSSBU.gif"],"rev":"1969400"},
+ "Link_(SSBU)/Dash_attack":{"gifs":["/File:LinkDashAttackSSBU.gif"],"rev":"1657056"},
+ "Marth_(SSBU)/Forward_smash":{"gifs":["/File:MarthFSmashSSBU.gif"],"rev":"1700429"},
+ "Lucina_(SSBU)/Forward_smash":{"gifs":["/File:LucinaFSmashSSBU.gif"],"rev":"1700836"},
+ "Link_(SSBU)/Forward_smash":{"gifs":[],"rev":"1675791"},
+ "Marth_(SSBU)/Up_smash":{"gifs":["/File:MarthUSmashSSBU.gif"],"rev":"1700443"},
+ "Lucina_(SSBU)/Up_smash":{"gifs":["/File:LucinaUSmashSSBU.gif"],"rev":"1700837"},
+ "Link_(SSBU)/Up_smash":{"gifs":["/File:LinkUSmashSSBU.gif"],"rev":"1657166"},
+ "Marth_(SSBU)/Down_smash":{"gifs":["/File:MarthDSmashSSBU.gif"],"rev":"1700449"},
+ "Lucina_(SSBU)/Down_smash":{"gifs":["/File:LucinaDSmashSSBU.gif"],"rev":"1700838"},
+ "Link_(SSBU)/Down_smash":{"gifs":["/File:LinkDSmashSSBU.gif"],"rev":"1686097"},
+ "Marth_(SSBU)/Neutral_aerial":{"gifs":["/File:MarthNAirSSBU.gif"],"rev":"1700560"},
+ "Lucina_(SSBU)/Neutral_aerial":{"gifs":["/File:LucinaNAirSSBU.gif"],"rev":"2053725"},
+ "Link_(SSBU)/Neutral_aerial":{"gifs":["/File:LinkNAirSSBU.gif"],"rev":"1913055"},
+ "Marth_(SSBU)/Forward_aerial":{"gifs":["/File:MarthFAirSSBU.gif"],"rev":"1700561"},
+ "Lucina_(SSBU)/Forward_aerial":{"gifs":["/File:LucinaFAirSSBU.gif"],"rev":"1700846"},
+ "Link_(SSBU)/Forward_aerial":{"gifs":["/File:LinkFAirSSBU.gif"],"rev":"1696947"},
+ "Marth_(SSBU)/Back_aerial":{"gifs":["/File:MarthBAirSSBU.gif"],"rev":"1700563"},
+ "Lucina_(SSBU)/Back_aerial":{"gifs":["/File:LucinaBAirSSBU.gif"],"rev":"1700847"},
+ "Link_(SSBU)/Back_aerial":{"gifs":["/File:LinkBAirSSBU.gif"],"rev":"1696948"},
+ "Marth_(SSBU)/Up_aerial":{"gifs":["/File:MarthUAirSSBU.gif"],"rev":"1700564"},
+ "Lucina_(SSBU)/Up_aerial":{"gifs":["/File:LucinaUAirSSBU.gif"],"rev":"1700848"},
+ "Link_(SSBU)/Up_aerial":{"gifs":["/File:LinkUAirSSBU.gif"],"rev":"1696950"},
+ "Marth_(SSBU)/Down_aerial":{"gifs":["/File:MarthDAirSSBU.gif"],"rev":"1700565"},
+ "Lucina_(SSBU)/Down_aerial":{"gifs":["/File:LucinaDAirSSBU.gif"],"rev":"1700850"},
+ "Link_(SSBU)/Down_aerial":{"gifs":["/File:LinkDAirSSBU.gif"],"rev":"1696951"},
+ "Marth_(SSBU)/Up_special":{"gifs":["/File:MarthDolphinSlashGroundedSSBU.gif","/File:MarthDolphinSlashAerialSSBU.gif"],"rev":"1708229"},
+ "Lucina_(SSBU)/Up_special":{"gifs":["/File:LucinaDolphinSlashGroundedSSBU.gif","/File:LucinaDolphinSlashAerialSSBU.gif"],"rev":"2058869"},
+ "Link_(SSBU)/Up_special":{"gifs":["/File:LinkUSpecialGroundedSSBU.gif","/File:LinkUSpecialAerialSSBU.gif"],"rev":"1987976"},
+ "Marth_(SSBU)/Down_special":{"gifs":["/File:MarthDSpecialSSBU.gif","/File:MarthDSpecialAttackSSBU.gif"],"rev":"1923125"},
+ "Lucina_(SSBU)/Down_special":{"gifs":["/File:LucinaDSpecialSSBU.gif","/File:LucinaDSpecialAttackSSBU.gif"],"rev":"1923126"},
+ "Marth_(SSBU)/Neutral_special":{"gifs":["/File:MarthNSpecialUpSSBU.gif","/File:MarthNSpecialSSBU.gif","/File:MarthNSpecialDownSSBU.gif"],"rev":"2032028"},
+ "Lucina_(SSBU)/Neutral_special":{"gifs":["/File:LucinaNSpecialUpSSBU.gif","/File:LucinaNSpecialSSBU.gif","/File:LucinaNSpecialDownSSBU.gif"],"rev":"1700858"},
+ "Marth_(SSBU)/Side_special":{"gifs":["/File:MarthSSpecialHit2UpSSBU.gif","/File:MarthSSpecialHit3UpSSBU.gif","/File:MarthSSpecialHit4UpSSBU.gif","/File:MarthSSpecialHit1SSBU.gif","/File:MarthSSpecialHit2SSBU.gif","/File:MarthSSpecialHit3SSBU.gif","/File:MarthSSpecialHit4SSBU.gif","/File:MarthSSpecialHit3DownSSBU.gif","/File:MarthSSpecialHit4DownSSBU.gif"],"rev":"1708275"},
+ "Lucina_(SSBU)/Side_special":{"gifs":["/File:LucinaSSpecialHit2UpSSBU.gif","/File:LucinaSSpecialHit3UpSSBU.gif","/File:LucinaSSpecialHit4UpSSBU.gif","/File:LucinaSSpecialHit1SSBU.gif","/File:LucinaSSpecialHit2SSBU.gif","/File:LucinaSSpecialHit3SSBU.gif","/File:LucinaSSpecialHit4SSBU.gif","/File:LucinaSSpecialHit3DownSSBU.gif","/File:LucinaSSpecialHit4DownSSBU.gif"],"rev":"1708276"},
+ "Marth_(SSBU)/Grab":{"gifs":["/File:MarthGrabSSBU.gif","/File:MarthDashGrabSSBU.gif","/File:MarthPivotGrabSSBU.gif"],"rev":"1451576"},
+ "Link_(SSBU)/Grab":{"gifs":["/File:LinkGrabSSBU.gif","/File:LinkDashGrabSSBU.gif","/File:LinkPivotGrabSSBU.gif"],"rev":"1451731"},
+ "Marth_(SSBU)/Neutral_attack/Hit_1":{"gifs":["/File:MarthJab1SSBU.gif"],"rev":"1700829"},
+ "Lucina_(SSBU)/Neutral_attack/Hit_1":{"gifs":["/File:LucinaJab1SSBU.gif"],"rev":"1700830"},
+ "Link_(SSBU)/Neutral_attack/Hit_1":{"gifs":["/File:LinkJab1SSBU.gif"],"rev":"1657203"},
+ "Marth_(SSBU)/Neutral_attack/Hit_2":{"gifs":["/File:MarthJab2SSBU.gif"],"rev":"1700383"},
+ "Lucina_(SSBU)/Neutral_attack/Hit_2":{"gifs":["/File:LucinaJab2SSBU.gif"],"rev":"1700831"},
+ "Link_(SSBU)/Neutral_attack/Hit_2":{"gifs":["/File:LinkJab2SSBU.gif"],"rev":"1686095"},
+ "Link_(SSBU)/Neutral_attack/Hit_3":{"gifs":["/File:LinkJab3SSBU.gif"],"rev":"1656035"},
+ "Link_(SSBU)/Forward_smash/Hit_1":{"gifs":["/File:LinkFSmash1SSBU.gif"],"rev":"1706143"},
+ "Link_(SSBU)/Forward_smash/Hit_2":{"gifs":["/File:LinkFSmash2SSBU.gif"],"rev":"2031402"},
+ "Marth_(SSBM)/Neutral_aerial":{"gifs":["/File:Marth_Neutral_Aerial_Hitbox_Melee.gif"],"rev":"2034463"}
+};
+// Frame spans are inclusive. Each row has its own action clock.
+// [SmashWiki slug, Marth/Lucina, Link]. [spans, first I or label, detail, optional GIF indices]
+const studies = {
+ jab:["Neutral_attack",["5-6 14-15",39,"Fastest chain. Stop after one → I26."],["7-8 14-15 22-23",51,"Fastest chain. Stop after one → I24 or two → I34."]],
+ jab1:["Neutral_attack/Hit_1",["5-6",26,"Continuation window 11–30."],null],
+ jab2:["Neutral_attack/Hit_2",["4-5",29,"Clock restarts on swing two."],null],
+ side:["Forward_tilt",["8-11",34,"One horizontal reach."],["15-19",40,"Early 15, clean 16–19."]],
+ low:["Down_tilt",["7-8",24,"Short low check."],["10-11",31,"Compare how far the shield drops."]],
+ high:["Up_tilt",["6-12",34,"Late phase starts at 9."],["8-12",36,"Trace the elbow against the helmet."]],
+ dash:["Dash_attack",["13-16",50,"Late phase on 16."],["20-23",57,"Long lead into a brief strike."]],
+ heavy:["Forward_smash",["10-13",52,"Minimum charge."],["17-18",51,"Swing one, blade only. Follow-up input 23–36.",null,"Forward_smash/Hit_1"]],
+ heavy2:["Forward_smash/Hit_2",null,["10-11",61,"Separate clock for the follow-through."]],
+ lift:["Up_smash",["13-17",59,"Close scoop overlaps on 13–14."],["10-15 25-30 41-45",78,"Three distinct overhead passes."]],
+ turn:["Down_smash",["6-7 21-23",56,"Compare the pause before changing sides."],["12-13 24-25",55,"Second sweep faces the other way."]],
+ twin:["Neutral_aerial",["6-7 15-21",50,"AC 47 · landing I8."],["7-31",39,"Kick. Clean 7–8, late 9–31. AC 36 · landing I7."]],
+ melee:["Neutral_aerial",["6-7 15-21",50,"AC 25 · landing animation 15, L-cancel 7."]],
+ fair:["Forward_aerial",["6-8",38,"AC 36 · landing I11."],["16-17 24-25",52,"Two sword contacts. AC 53 · landing I12."]],
+ back:["Back_aerial",["7-11",40,"Turn on 3. AC 32 · landing I11."],["6-8 15-17",31,"Kicks. AC 29 · landing I7."]],
+ up:["Up_aerial",["5-9",46,"AC 38 · landing I9."],["11-40",60,"Clean 11–13, late 14–40. AC 43 · landing I15."]],
+ down:["Down_aerial",["9-13",60,"Clean on 11. AC 55 · landing I15."],["14-64",80,"Clean 14–19, late 20–64. AC 65 · landing I20."]],
+ rise:["Up_special",["5-11","Anim 39","Ground. Intangible 4–5. Clean 5, mid 6, late 7–11. Landing I25.",[0]],["7-39",77,"Ground spin. Uncharged. Phase starts 7, 9, 14, 24.",[0]]],
+ airrise:["Up_special",["5-11","Anim 39","Air. Intangible 1–5. Same blade phases as ground. Landing I25.",[1]],["8-9 12-13 16-17 19-20 22-23 26-27 31-32 38-39 47-49","Anim 91","Air spin. Alternating sides, finish 47–49. Landing I31.",[1]]],
+ guard:["Down_special",["6-27",65,"Counter detection only. Intangible 5–6.",[0]],null],
+ reply:["Down_special",["5-7",42,"Response clock begins on trigger.",[1]],null],
+ charge:["Neutral_special",["19-20",51,"Uncharged. Hold between 11 and 12.",[1,0,2]],null],
+ chain:["Side_special",["9-11",40,"First strike on ground. Air I30. Earliest branch 12.",[3]],null],
+ branch:["Side_special",["4-7",39,"Upward second strike on ground. Air I41.",[0]],null],
+ grab:["Grab",["6-7",35,"Standing capture.",[0]],["6-7",35,"Standing capture.",[0]]],
+ reach:["Grab",["9-10",43,"Dash capture.",[1]],["9-10",43,"Dash capture.",[1]]],
+ pivot:["Grab",["10-11",38,"Pivot capture.",[2]],["10-11",38,"Pivot capture.",[2]]]
+};
+// Clips are original Threadbound viewport captures. End tick includes the state change.
+const takes = {
+ first:["12-18",24],second:["12-18 26-29",49],ground:["12-18 26-29 56-63",74],low:["10-15",29],
+ rise:["7-15",25],airrise:["7-15",25],twin:["4-8 13-18",23],fair:["11-18",23],uair:["3-12",14],dair:["3-9",14],
+ spin:["12-34",51],burst:["28-35",72],water1:["15-22",30],water2:["4-8",31],water3:["10-18",31],
+ wetspin:["12-34",51],wetburst:["28-35",72],
+ shield:["9",25],cut:["35",53],grapple:["20",32]
+};
+// Take, group, name, input, reference keys, design observation, animation direction, review test
+const moves = [
+ ["rise","Launch","Rising Slash","Ground · Up + Special · 2 AP","rise branch lift",
+ "The doll leaves the floor before the blade starts its visible climb. At 7 the tip still points down. At 13 it is above the mask. The opening needs to read as a scoop.",
+ "Start in our low guard from slash_2 at 1.00 s. Compress over both heels. Drive the hips, lift the gaze, then let the sword elbow lead the hand up. Fold the shield against the ribs. Level the shoulders at the apex.",
+ "From hit two, cancel on contact. Check the sword clears the mask, the boots stay planted until push-off and the 70° band follows the edge. Compare a Loomkin with a heavy general."],
+ ["airrise","Launch","Aerial relaunch","Air · Up + Special · 2 AP","airrise rise high",
+ "The ground and air versions have identical attack windows here. The legs and shoulder line have to tell us which one happened.",
+ "Tuck the trailing knee toward the shield, coil the waist, then open the shin as the blade climbs. Keep the mask on the quarry. Let the shield drift a beat behind the chest.",
+ "Confirm both neutral cuts, buffer Up + Special and check the second rise. Repeat with one miss and with empty AP. A failed request should leave a readable fall."],
+ ["twin","Air","Twin Cut","Air · horizontal aim · release movement + Attack","melee twin fair back",
+ "Both our cuts and the Marth references start nine ticks apart. Our first window lasts five ticks, leaving just four clear ticks for the reversal. Try pose separation before adding speed.",
+ "Show the edge across the chest, hide it briefly beyond the shoulder, then return on a lower diagonal. Use the round shield as the pivot. Keep both arcs in front even when the torso turns.",
+ "Scrub 8 → 9 → 13. With trails off, find two distinct blade passes. Then check a front target, a rear target and a whiff. Only contact should stall the fall."],
+ ["fair","Air","Forward air","Air · steer horizontally + Attack","fair side dash",
+ "The advancing cut opens seven ticks after Twin Cut would. The sword reaches forward at 11 and is already below the knee at 15. Does the rest of the window still feel like forward reach?",
+ "Let the front knee reach before the sword. Draw the shield back across the far ribs and extend the sword shoulder beyond the mask. Stop the tip decisively, then recover the knee.",
+ "Compare a steer and a stick release at the same height. At first contact the point should be leading the knee. Check one hit at the tip and a miss just beyond it."],
+ ["uair","Air","Overhead sweep","Air · aim up + Attack","up high lift",
+ "Our moving 66° band travels through a 180° path. A sweep needs different silhouettes at entry, crown and exit. Link’s held point makes a useful contrast.",
+ "Open the armpit before the hand rises. Let the wrist clear the mask across the crown. Lower the shield to open a clean gap and let the elbow fold behind the head.",
+ "At ticks 3, 7 and 12, compare the live band with the blade. Test one target at each shoulder and directly above. One foe crossing the crown should take one hit."],
+ ["dair","Air","Down air · pogo","Air · aim down + Attack","down low",
+ "Up and down air both finish on tick 14. The first two ticks have to sell direction. The pogo can interrupt the visible follow-through.",
+ "Fold at the hips, point the mask down and brace the weapon inside the lead knee. Raise the shield away from the landing line. On contact let the knee spring open first.",
+ "Hide VFX. Identify up versus down by tick 3. Check a hit rebounds immediately and a miss has a believable landing. Test at the edge of a solid ledge."],
+ ["first","Ground","Opener","Ground · Attack once","jab1 side jab",
+ "First contact arrives on tick 12. Compare the first six ticks to a quick jab, then the reach to a longer tilt. Decide whether the wait earns its weight.",
+ "Let the front foot catch weight, expose the point past the shield rim and turn the hips under a steady mask. Recover with a loose elbow so the next swing can start from here.",
+ "Stop after one. Check stationary, forward and retreating inputs with a Threadling at chest height. Can the player see the reach before the effect fires?"],
+ ["second","Ground","Return cut","Ground · queue two attacks","jab jab2 chain branch",
+ "On the shared clock there are seven quiet ticks after contact one and nineteen after contact two before the state ends if you stop. This is the handoff into Rising Slash.",
+ "Carry the first arc down to the low guard. Wind the far shoulder while the shield comes forward, then unwind around the planted foot. Leave the tip low enough for a launch cancel.",
+ "Compare stopping, buffering a third and cancelling into the rise. Watch for a one-frame wrist reversal or the sword crossing the neck on the transition."],
+ ["ground","Ground","Full string","Ground · queue all three attacks","jab heavy heavy2 turn",
+ "The starts are 14 then 30 ticks apart. After 26 inactive ticks, the third window opens at 56. The tip is already low by 54. Check alignment before changing the rhythm.",
+ "Test a deliberate heel plant and a shield pull through the long gap. Load behind the hip, release across the body, then let the shield catch the rotation. Keep the third swing the broadest silhouette.",
+ "At normal speed tap three times against a moving Loomkin. Log whether it escapes between 29 and 56. Check that a whiff reads as commitment and a hit still allows the intended routes."],
+ ["low","Ground","Low cut","Crouch · Attack","low side",
+ "A long low silhouette can read as a standing cut if the shield covers the front knee. Compare how the reference fighters keep their point clear of the floor.",
+ "Shift the pelvis back over the heel. Keep the front shin angled, shield high and blade just above the brass lip. Push off the rear leg to recover.",
+ "Check both facings on a sloped edge and flat stone. The shield must clear the boot. Verify small targets at the end of the actual reach."],
+ ["spin","Special","Travel spin","Side + Special","rise airrise turn",
+ "The radial threat lasts 23 ticks. Link’s grounded spin is the closer spacing study. His airborne multihit is useful for tracking turns. Our spin can tag each target once.",
+ "Pull the shield to the rotation axis, show the back briefly, then let the sword pull the outside shoulder around. Plant a brake foot after the last active tick.",
+ "Test two enemies on opposite sides and one alongside a wall. Check the entry, middle and exit against the 175 px circle. The shield must stay attached throughout."],
+ ["burst","Special","Neutral burst","Special · no steering","charge lift heavy",
+ "The charge lasts almost half a second. The pose needs to communicate stored force before the burst fills the space.",
+ "Compress the silhouette around the guard. Push the shield away as the ribs open, then let the sword hand recoil. Settle onto the back heel during the long recovery.",
+ "Compare ticks 10, 27 and 28 with the effect hidden. Verify the 220 px burst at the back as well as the front. Check when movement actually returns."],
+ ["shield","Special","Shield Plant","Down + Special · release clock","guard reply side",
+ "Our two-second frontal brace can store a partial hit. Capacity releases immediately. Timeout releases stored charge or ends an empty brace. This clip begins at release.",
+ "Stack the shoulder behind the boss of the shield. Let the elbow yield, brace the heel and drive the whole forearm forward. Keep the point out of the shield face.",
+ "Compare a frontal projectile, rear strike, partial charge and empty timeout. Look for a clear blast at 140 ms and protection ending at 190 ms on the release clock."],
+ ["grapple","Special","Grapple strike","Attack with an enemy hooked","grab reach pivot dash",
+ "The tether decides the approach duration. The sample uses an attached test target 480 px to the right. Grab windows describe reach and hand timing only.",
+ "Let the hook shoulder take tension before the hips follow. Tuck the shield into the slipstream. Set the sword arm on arrival, then give the wrist a short recoil.",
+ "Test near, far, behind and a lost anchor. Mark arrival separately from damage. Ensure a miss never plays the same impact accent as an accepted strike."],
+ ["cut","Finisher","Horizon Cut","X / L3 · 75 Momentum","heavy heavy2 dash charge",
+ "Our damage resolves after the crossing. Targets are marked at 270 ms, travel stops at 390 ms and impact lands at 570 ms. The hold after the crossing is part of the attack.",
+ "Make a narrow silhouette with the sword behind the hip and shield edge-on. Keep the head level through the travel. Hold the end line still, then relax the wrist on the delayed snap.",
+ "Test a clear lane and a closed door. Compare the mark with actual victims and check the body stops at collision. Restore the slash line last and verify the late damage reads."],
+ ["water1","Water","Swim opener","Submerged · Attack","side fair",
+ "The water chain uses separate clip clocks. The first window opens later than the land opener. Without a floor, the legs and shield need to anchor the motion.",
+ "Fold the trailing leg, pull water past the shield and extend a short horizontal fan from the ribs. Preserve the swimming line through recovery.",
+ "Watch the 140° arc at the surface and deep under it. Verify no foot plant or pogo. Check the first pose of the next cut against this exit."],
+ ["water2","Water","Swim return","Submerged · second Attack","jab2 branch back",
+ "The second window begins on local tick 4. Almost all of its anticipation belongs to the previous clip.",
+ "Preload the wrist on the previous exit, scissor the legs against the return and keep the rim clear of the hand. Keep drag visible after contact.",
+ "Queue the pair and compare with stopping after one. Scrub the join at half speed. A turn should keep the second 140° fan on the intended side."],
+ ["water3","Water","Swim finish","Submerged · third Attack","turn airrise",
+ "The last hit covers a full circle. The change in coverage needs to read before the blade passes behind the body.",
+ "Draw the knees in, use the shield as a counterweight and open out of the turn with a broad kick. Recover to a swimming posture.",
+ "Place targets on either side. Check the rear contact and the silhouette at the surface. Confirm the final turn does not promise repeated hits."],
+ ["wetspin","Water","Swim spin","Submerged · Side + Special","airrise rise",
+ "The active window matches the land spin. Check that the hips and feet still explain the medium.",
+ "Trade the brake step for a wide kick, with the shield presented broadside to slow the body.",
+ "Compare against Travel spin at 12, 23 and 34. Look for clipping on the shield side and an abrupt switch to standing legs."],
+ ["wetburst","Water","Swim burst","Submerged · neutral Special","charge lift",
+ "The land and water bursts share a clock. Leg drag is the distinguishing detail during the hold.",
+ "Gather the knees, pull the shield close and release into a broad backward kick. Return to an easy float as the pulse clears.",
+ "Compare the land clip at the same ticks. Verify downward aim stays underwater and the after-pose blends cleanly into swimming."]
+];
+const $ = id => document.getElementById(id);
+const nav = document.querySelector("nav");
+const ctx = document.querySelector("canvas").getContext("2d");
+const labels = {guard:"Brace",reply:"Response",rise:"Ground",airrise:"Air",branch:"Upward 2",chain:"First",grab:"Stand",reach:"Dash",pivot:"Pivot",jab:"Fastest string"};
+const events = {grapple:"Accepted strike",cut:"Damage",shield:"Blast"};
+const wiki = "https://www.ssbwiki.com";
+const spans = raw => raw.split(" ").map(pair => pair.split("-").map(Number));
+const options = ["All",...new Set(moves.map(m=>m[1]))];
+const number = m => String(moves.indexOf(m)+1).padStart(2,"0");
+let current, group = "All", frame = 1, sheet, raf, running = false;
+const ext = (href,name) => '<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+name+'</a>';
+
+function studyRows(key){
+ const [slug,shared,link] = studies[key];
+ const filter = $("fighter").value;
+ const roster = key==="melee" ? ["Marth"] : ["Marth","Lucina","Link"];
+ const rows = [];
+ for(const name of roster){
+  if(filter!=="All fighters" && filter!==name)continue;
+  const data = name==="Link"?link:shared;
+  if(!data || (slug==="Grab" && name==="Lucina"))continue;
+  const [windows,end,detail,indices,path=slug] = data;
+  const edition = key==="melee"?"SSBM":"SSBU";
+  const page = name+"_("+edition+")/"+path;
+  const article = sources[page];
+  const motion = key==="jab" ? [1,2,3].slice(0,name==="Link"?3:2).map(i=>sources[page+"/Hit_"+i].gifs[0])
+    : indices ? indices.map(i=>article.gifs[i]) : article.gifs;
+  const links = motion.map((g,i)=>ext(wiki+g, key==="charge"?["Level","Up","Down"][i]:motion.length>1?"Hit "+(i+1):"Motion")).join("");
+  const title = path.replaceAll("_"," ").replace("/"," · ")+(labels[key]?" · "+labels[key]:"");
+  const rev = '<span class="hint">rev '+article.rev+'</span>';
+  rows.push({title,windows,end,detail,who:name+(edition==="SSBM"?" · Melee":" · Ultimate"),
+   links:links+ext(wiki+"/"+page,"Data")+rev+
+    (key==="jab" && name==="Link"?[1,2,3].map(i=>ext(wiki+"/"+page+"/Hit_"+i,"Data "+i)).join(""):"")+(key==="heavy"&&name==="Link"?ext(wiki+"/Link_(SSBU)/Forward_smash","Both hits"):"")});
+ }
+ return rows;
+}
+
+function lanes(){
+ const [id,,,,keys] = current;
+ const [windows,end] = takes[id];
+ const refs = keys.split(" ").flatMap(studyRows);
+ const rows = [{windows,end,title:current[2],who:"Threadbound",detail:events[id]||"Hitbox enabled"},...refs];
+ const stop = r => parseInt(String(r.end).split(" ").at(-1),10);
+ const max = Math.ceil(Math.max(...rows.map(stop))/5)*5;
+ $("lanes").innerHTML = rows.map((r,i)=>{
+  const hits = spans(r.windows);
+  const bars = hits.map(([a,b=a])=>'<i style="left:'+(a-1)*100/max+'%;width:'+(b-a+1)*100/max+'%"></i>').join("");
+  const endLabel = typeof r.end==="number"?(i?"I":"E")+r.end:r.end;
+  const tail = i && typeof r.end==="number" && !r.title.includes("Brace") ? " · "+(r.end-hits.at(-1).at(-1)-1)+"f after" : "";
+  return '<div class="ref '+(i?"":"ours")+'"><div><strong>'+r.who+'</strong><b>'+r.title+'</b><div class="links">'+(r.links||"")+'</div></div>'+
+   '<div><div class="stats">'+r.windows.replaceAll("-","–").replaceAll(" "," / ")+" &nbsp; · &nbsp; "+endLabel+tail+'</div>'+
+   '<div class="track" style="--grid:'+500/max+'%"><em style="width:'+stop(r)*100/max+'%"></em>'+bars+'<u data-max="'+max+'"></u></div>'+
+   '<div class="hint">'+r.detail+'</div></div></div>';
+ }).join("")+(refs.length?"":'<p>No matching comparison for this fighter. Try All fighters.</p>');
+ mark();
+}
+function mark(){
+ document.querySelectorAll(".track u").forEach(u=>u.style.left=(frame-.5)*100/Number(u.dataset.max)+"%");
+}
+const compare = {
+ rise:[1,4,7,9,11,13,15],airrise:[1,4,7,9,11,13,15],twin:[4,8,9,11,13,15,18],
+ ground:[12,26,29,48,52,54,56],second:[12,18,23,26,29,33,48],fair:[1,7,10,11,13,15,18],
+ uair:[1,3,5,7,9,11,12],dair:[1,3,4,6,9,11,13],cut:[1,12,17,24,34,35,46]
+};
+function paint(context,tick){
+ const f=tick-1;
+ context.clearRect(0,0,256,288);
+ if(sheet.complete && sheet.naturalWidth)context.drawImage(sheet,f%8*256,Math.floor(f/8)*288,256,288,0,0,256,288);
+}
+function strip(){
+ const [id]=current, [windows,end]=takes[id], hits=spans(windows);
+ const start=hits[0][0],last=hits.at(-1).at(-1);
+ const poses=compare[id] || [1,Math.ceil(start/2),start-1,start,Math.ceil((start+last)/2),last,last+1,Math.ceil((end+last)/2),end].filter((n,i,a)=>a.indexOf(n)===i);
+ if(poses.length>7)poses.splice(poses.indexOf(last+1),1);
+ if(poses.length>7)poses.splice(-2,1);
+ $("strip").replaceChildren();
+ for(const tick of poses){
+  const btn=document.createElement("button");
+  btn.className=hits.some(([a,b=a])=>tick>=a && tick<=b)?"lit":"";
+  btn.innerHTML='<canvas width="256" height="288"></canvas><span>'+tick+'</span>';
+  btn.setAttribute("aria-label","Go to tick "+tick);
+  btn.onclick=()=>seek(tick);
+  paint(btn.firstChild.getContext("2d"),tick);
+  $("strip").appendChild(btn);
+ }
+}
+function draw(tick){
+ const [id] = current, [windows,end] = takes[id];
+ frame = Math.max(1,Math.min(end,tick));
+ paint(ctx,frame);
+ const hits = spans(windows);
+ const on = hits.findIndex(([a,b=a])=>frame>=a && frame<=b);
+ $("pose").textContent = (on>=0?(events[id]||"Active "+(on+1)):frame<hits[0][0]?"Lead-in":frame<=hits.at(-1).at(-1)?"Between hits":frame===end?"Exit":"Recovery").toUpperCase();
+ $("readout").textContent = "Tick "+frame+" / "+end+"  ·  "+Math.round(frame*1000/60)+" ms";
+ $("scrub").value = frame;
+ mark();
+}
+function stop(){
+ running = false;
+ cancelAnimationFrame(raf);
+ $("play").textContent="Play";
+}
+function play(){
+ if(running){stop();return;}
+ running = true;
+ $("play").textContent="Pause";
+ const start=performance.now(), n=takes[current[0]][1];
+ const speed=Number($("rate").value);
+ const offset=frame===n?0:frame-1;
+ function animate(now){
+  if(!running)return;
+  const f=(offset+Math.floor(Math.max(0,now-start)*.06*speed))%(n+10);
+  draw(Math.min(n,1+f));
+  raf=requestAnimationFrame(animate);
+ }
+ raf=requestAnimationFrame(animate);
+}
+function seek(n){ stop();draw(n); }
+function menu(){
+ const selected = moves.filter(m=>group==="All"||m[1]===group);
+ nav.innerHTML=selected.map(m=>'<a href="#'+m[0]+'" class="'+(m===current?"active":"")+'"><span class="num">'+number(m)+'</span>'+m[2]+'</a>').join("");
+ $("picker").innerHTML=selected.map(m=>'<option value="'+m[0]+'">'+number(m)+'  /  '+m[2]+'</option>').join("");
+ $("picker").value=current[0];
+ $("filters").innerHTML=options.map(g=>'<button aria-pressed="'+(group===g)+'">'+g+'</button>').join("");
+}
+function show(){
+ stop();
+ current=moves.find(m=>m[0]===location.hash.slice(1))||moves[0];
+ const [id,family,title,input,,finding,idea,test]=current;
+ if(group!=="All"&&group!==family)group="All";
+ menu();
+ $("brief").innerHTML='<small>'+number(current)+' &nbsp; / &nbsp; '+family+'</small><h1>'+title+'</h1><div id="input">'+input+'</div><p>'+finding+'</p><small>Pose experiment</small><p>'+idea+'</p><small>Check in the Chamber</small><p>'+test+'</p>';
+ const [windows,n] = takes[id];
+ $("scrub").max=n;
+ const beats = spans(windows);
+ $("beats").innerHTML = '<span class="hint">Jump to</span>'+beats.map(([a,b],i)=>'<button data-at="'+a+'">'+(events[id]||"Hit "+(i+1))+' · '+a+'</button>'+(b?'<button data-at="'+b+'">Last · '+b+'</button>':"")).join("")+'<button data-at="'+n+'">Exit · '+n+'</button>';
+ sheet=new Image();
+ sheet.onload=()=>{strip();draw(frame);};
+ sheet.onerror=()=>{$("pose").textContent="Missing "+id+".webp";};
+ sheet.src=id+".webp";
+ lanes();
+ draw(beats[0][0]);
+}
+$("guide").onclick=e=>{e.preventDefault();$("method").open=true;$("method").scrollIntoView();};
+$("filters").onclick=e=>{
+ if(e.target.tagName!=="BUTTON")return;
+ group=e.target.textContent;
+ if(group!=="All" && current[1]!==group) location.hash=moves.find(m=>m[1]===group)[0];
+ else menu();
+};
+$("picker").onchange=e=>location.hash=e.target.value;
+$("fighter").onchange=lanes;
+$("beats").onclick=e=>{if(e.target.dataset.at)seek(Number(e.target.dataset.at));};
+$("scrub").oninput=e=>seek(Number(e.target.value));
+$("prev").onclick=()=>seek(frame-1);
+$("next").onclick=()=>seek(frame+1);
+$("rate").onchange=()=>{if(running){stop();play();}};
+$("play").onclick=play;
+window.onhashchange=()=>{show();if(window.scrollY>120)document.querySelector("main").scrollIntoView();};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
+show();
+</script>
+</body>
+</html>

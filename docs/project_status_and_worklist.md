@@ -2,6 +2,25 @@
 
 ## Combat playtest — Horizon Cut and aerial chains
 
+Open [the attack studies](art/attack-study/index.html) in a browser from the
+4.8 checkout. The 20 in-place takes cover the base sword and shield attacks,
+chain stops, launch variants, grapple, finisher and water moves at `e4c2ae59`.
+Each links to motion and timing references with a pose experiment and a
+Chamber check. Use the references to study weight transfer, spacing and
+shield clearance. Author the poses on our doll and test against its hit areas.
+
+First check the third ground swing against a moving Loomkin. At zero Momentum,
+the fully queued second window ends on tick 29. The sword is already low on
+54 and the third window starts on 56. Compare actual reach with the visible
+edge before changing speed. Then compare the forward air extension on 11
+with the low follow-through on 15 and the end of contact on 18. Keep Twin
+Cut's nine-tick beat for the first pose test. Check that both passes read
+in front with the effects hidden.
+
+These are 60 Hz physics samples from the rendered capture tool, outside
+normal input dispatch. Check the live avatar with world placement, movement,
+hit pause and hitboxes in play. The guide includes recapture instructions.
+
 Pending hands-on review in the woven Chamber. Land two ground attacks, press
 Up + Special (W + Q) as the second lands, then aim up and attack during the last
 0.14 seconds of Rising Slash. The follow-up sweeps 180 degrees. Check timing
