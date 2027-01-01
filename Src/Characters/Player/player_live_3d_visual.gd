@@ -104,7 +104,8 @@ var _rise_grounded := false
 var _rise_load := 0.0
 var _rise_phase := -1.0
 var _twin_phase := -1.0
-var _shield_spike_phase := -1.0
+var _sword_spike_phase := -1.0
+var _spike_entry := 0.0
 var _pelvis_rest_y := 0.0
 var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
@@ -240,9 +241,7 @@ func _process(delta: float) -> void:
 	_apply_idle_sword_clearance(delta)
 	_apply_run_sword_arm_motion()
 	_apply_shield_plant_thrust()
-	if _shield_spike_phase >= 0.0:
-		_apply_shield_spike()
-	elif _air_slash_active and _current_action == &"air_attack_forward" and _twin_phase < 0.0:
+	if _air_slash_active and _current_action == &"air_attack_forward" and _twin_phase < 0.0:
 		# Lead with the knee on the advancing cut. Pull the shield away
 		# from the mask and spread the legs to brake after extension.
 		var plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
@@ -668,38 +667,72 @@ func sample_twin_cut(phase: float) -> void:
 		sample_attack_pose(phase * get_action_duration(&"air_attack_forward"))
 
 
-func sample_shield_spike(phase: float) -> void:
-	_shield_spike_phase = phase
+func sample_sword_spike(phase: float) -> void:
+	if phase == 0.0:
+		# Carry the actual pose into the overhead, including late taps
+		# made just as the underhand swing starts to recover.
+		_spike_entry = _twin_phase
+	_sword_spike_phase = phase
 	if phase >= 0.0:
-		sample_attack_pose(lerpf(0.765, 1.0, phase) * get_action_duration(&"air_attack_forward"))
+		sample_twin_cut(lerpf(_spike_entry, 1.0, phase))
 
 
-func _apply_shield_spike() -> void:
-	var plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
-	var t := _shield_spike_phase
-	var roll := smoothstep(0.0, 0.57, t)
-	var brace := smoothstep(0.33, 0.49, t) - smoothstep(0.73, 1.0, t)
-	var drive := smoothstep(0.45, 0.64, t) - smoothstep(0.72, 1.0, t)
-	var tuck := smoothstep(0.0, 0.19, t) - smoothstep(0.44, 0.80, t)
-	# Tilt the flip into depth, then open the off arm to show the shield
-	# face before the descending rim meets the target.
-	var axis := (plane.z + plane.x * 0.22).normalized()
-	_turn_joint(&"pelvis", axis, -TAU * roll)
-	_turn_joint(&"spine", plane.z, -0.35 * tuck - 0.46 * drive)
-	_turn_joint(&"chest", plane.y, -0.42 * brace)
-	_turn_joint(&"head", plane.z, -0.30 * tuck + 0.20 * brace)
-	_turn_joint(&"thigh.R", plane.z, 1.1 * tuck)
-	_turn_joint(&"shin.R", plane.z, -1.20 * tuck)
-	_turn_joint(&"thigh.L", plane.z, 0.62 * tuck)
-	_turn_joint(&"shin.L", plane.z, -0.91 * tuck)
-	_turn_joint(&"upper_arm.R", plane.z, -1.40 * (tuck + 0.60 * brace))
-	_turn_joint(&"upper_arm.L", plane.z, -0.96 * (1.0 - smoothstep(0.0, 0.22, t)))
-	var swing := 1.15 - 1.90 * drive
+# A low cross-body draw, then an outside recovery beside the sword leg.
+# The underhand cut feeds straight into the high guard for the spike.
+func _pose_twin_cut(plane: Basis) -> void:
+	var t := _twin_phase
+	var draw := smoothstep(0.015, 0.32, t)
+	var open := smoothstep(0.06, 0.31, t)
+	var drop := smoothstep(0.32, 0.53, t)
+	var lift := smoothstep(0.52, 0.79, t)
+	var wind := 1.0 - draw
+	var coil := drop - lift
+	var spike := _sword_spike_phase
+	var chop := smoothstep(0.15, 0.57, spike)
+	var release := smoothstep(0.81, 1.0, t)
+	if spike >= 0.0:
+		release = smoothstep(0.81, 1.0, _spike_entry) * (1.0 - smoothstep(0.0, 0.15, spike))
+	var high := lift - chop - release
+	var follow := chop - smoothstep(0.65, 1.0, spike)
+	var recover := release + smoothstep(0.65, 1.0, spike)
+	var outside := draw - drop
+	var lead := smoothstep(0.0, 0.23, spike) - smoothstep(0.26, 0.52, spike)
+	_turn_joint(&"pelvis", plane.y, -0.48 * wind + 0.42 * outside - 0.32 * coil)
+	_turn_joint(&"spine", plane.z, -0.18 * wind - 0.20 * coil + 0.54 * high + 0.15 * lead - 0.43 * follow)
+	_turn_joint(&"chest", plane.y, -0.38 * wind + 0.36 * outside - 0.40 * coil - 0.18 * high)
+	_turn_joint(&"head", plane.z, 0.18 * coil - 0.40 * high - 0.13 * lead + 0.18 * follow)
+	_turn_joint(&"thigh.R", plane.z, 0.45 * outside + 0.72 * high + 0.26 * lead - 0.20 * coil)
+	_turn_joint(&"shin.R", plane.z, -0.66 * outside - 0.85 * high - 0.24 * lead)
+	_turn_joint(&"thigh.L", plane.z, 0.35 * coil - 0.30 * follow)
+	_turn_joint(&"upper_arm.L", plane.z, -0.92 * (1.0 - high) - 1.10 * outside)
+	var hand := 1.09 * wind - 0.54 * outside + 1.48 * coil - 1.06 * high + 1.04 * follow + 0.23 * recover
+	var blade := (0.44 * (1.0 - open) - 0.55 * (open - drop) + 1.38 * coil
+			- 1.99 * high - 0.50 * lead + 1.32 * follow - 0.62 * recover)
+	var side := 1.02 * wind - 0.86 * outside - 0.38 * coil - 0.12
+	var yaw := 2.65 * (1.0 - smoothstep(0.01, 0.22, t)) + 1.40 * sin(PI * drop)
+	_pose_sword_arm(plane, hand, side, yaw, blade)
+	var join := smoothstep(0.63, 0.79, t) * (1.0 - recover)
+	if join > 0.0:
+		_brace_sword(plane, join)
+
+
+# Fold the support elbow out around the head. Solve to the sword wrist
+# with the rig's own segment lengths so the buckler stays on the far arm.
+func _brace_sword(plane: Basis, weight: float) -> void:
 	var elbow := _skeleton.find_bone("forearm.L")
-	_aim_segment(_left_upper_arm_index, elbow, plane.x.rotated(plane.z, swing - 0.34), brace)
-	var reach := plane.x.rotated(plane.z, swing + 0.24)
-	_aim_segment(elbow, _left_hand_index, reach, brace)
-	_turn_joint(&"forearm.L", reach, 1.86 * brace)
+	var shoulder := _skeleton.get_bone_global_pose(_left_upper_arm_index).origin
+	var joint := _skeleton.get_bone_global_pose(elbow).origin
+	var wrist := _skeleton.get_bone_global_pose(_left_hand_index).origin
+	var reach := _skeleton.get_bone_global_pose(_right_hand_index).origin - shoulder - plane.z * 0.095
+	var upper := shoulder.distance_to(joint)
+	var lower := joint.distance_to(wrist)
+	var length := clampf(reach.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
+	var axis := reach.normalized()
+	var along := (upper * upper - lower * lower + length * length) / (2.0 * length)
+	var bend := (-plane.z - plane.y * 0.42).slide(axis).normalized()
+	var first := axis * along + bend * sqrt(maxf(0.0, upper * upper - along * along))
+	_aim_segment(_left_upper_arm_index, elbow, first.normalized(), weight)
+	_aim_segment(elbow, _left_hand_index, (axis * length - first).normalized(), weight)
 
 
 func _aim_segment(index: int, child_index: int, direction: Vector3, weight: float) -> void:
@@ -801,24 +834,8 @@ func _apply_aerial_pose(plane: Basis) -> void:
 			arm_yaw -= 0.6 * wind
 			hand_angle -= (1.0 - _rise_load) * 0.96
 	else:
-		# Keep both cuts level. Hide the blade behind the shoulder only
-		# between contacts, with a bent trailing knee during the pivot.
-		var lead := smoothstep(0.00, 0.25, _twin_phase)
-		var spin := smoothstep(0.25, 0.65, _twin_phase)
-		var open := smoothstep(0.43, 0.68, _twin_phase)
-		var settle := smoothstep(0.76, 1.0, _twin_phase)
-		var tuck := sin(PI * spin)
-		var rotation := TAU * spin
-		_turn_joint(&"pelvis", plane.y, rotation - 0.50 * (1.0 - lead))
-		_turn_joint(&"chest", plane.y, 0.64 * tuck - 0.28 * open * (1.0 - settle))
-		_turn_joint(&"head", plane.y, 0.40 * tuck)
-		_turn_joint(&"thigh.R", plane.z, 0.62 * tuck)
-		_turn_joint(&"shin.R", plane.z, -0.86 * tuck)
-		_turn_joint(&"upper_arm.L", plane.z, -0.96 * (lead - settle))
-		yaw = -rotation + 1.62 * (1.0 - lead) - 0.85 * (lead - open)
-		arm_yaw += rotation - 0.95 * (1.0 - lead) + 0.35 * (lead - open)
-		hand_angle = lerpf(0.37, -0.04, lead) - 0.40 * tuck + 0.20 * open - 0.17 * settle
-		blade_angle = 0.30 - 0.36 * lead - 0.56 * tuck + 0.22 * open - 0.95 * settle
+		_pose_twin_cut(plane)
+		return
 
 	_pose_sword_arm(plane, hand_angle, arm_yaw, yaw, blade_angle)
 
@@ -1639,9 +1656,6 @@ func _connect_attack_contact() -> void:
 func _on_sword_contact(hurtbox: HurtboxComponent, _damage: DamageData) -> void:
 	if not sword_smear_enabled or not filled_sweep_enabled or not is_instance_valid(hurtbox):
 		return
-	if _shield_spike_phase >= 0.0:
-		_thread_sweep.impact(_player.attack_hitbox.global_position, Vector2(0.22 * _player.last_direction, 1.0).normalized())
-		return
 	# Hit confirmation comes from the existing hitbox. Place the burst on the
 	# target's nearest collision bounds, rather than on a staged swing frame.
 	var added_reach: float = _player.get_sword_sweep_state().get("added_reach", 0.0)
@@ -1653,7 +1667,8 @@ func _on_sword_contact(hurtbox: HurtboxComponent, _damage: DamageData) -> void:
 			var bounds := shape.global_transform * shape.shape.get_rect()
 			point = blade[1].clamp(bounds.position,bounds.end)
 			break
-	_thread_sweep.impact(point,Vector2(float(_player.last_direction),0))
+	var direction := Vector2(float(_player.last_direction), 0.0)
+	_thread_sweep.impact(point, Vector2.DOWN if _sword_spike_phase >= 0.0 else direction)
 
 
 func _update_sword_smears(delta: float) -> void:

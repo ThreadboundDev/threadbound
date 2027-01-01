@@ -224,10 +224,10 @@ func _run() -> void:
 	await _verify_sword_timing(start)
 	await _verify_forward_followup(start, false)
 	await _verify_forward_followup(start, true)
-	await _verify_shield_spike(start)
-	await _verify_shield_spike(start, -1)
-	await _verify_shield_spike(start, 1, true)
-	await _verify_shield_spike(start, 1, false, true)
+	await _verify_sword_spike(start)
+	await _verify_sword_spike(start, -1)
+	await _verify_sword_spike(start, 1, true)
+	await _verify_sword_spike(start, 1, false, true)
 	# Finish temporary hit feedback and release the render targets before exit.
 	await _frames(60)
 	current_scene.queue_free()
@@ -369,6 +369,10 @@ func _verify_sword_timing(start: Vector2) -> void:
 			var hits: Array[int] = []
 			var aligned := true
 			var cancel_matches := true
+			var drew_from_hip := false
+			var first_extended := false
+			var lowered := false
+			var raised := false
 			while player.is_attacking and tick < 90:
 				if move == "ground" and player.ground_combo_step < 2 and not player.ground_combo_queued:
 					player.start_attack()
@@ -376,10 +380,21 @@ func _verify_sword_timing(start: Vector2) -> void:
 				tick += 1
 				if move == "twin" and player._is_attack_in_dash_cancel_window() == player.attack_hitbox.active:
 					cancel_matches = false
+				var points: PackedVector2Array = player.live_3d_visual._get_blade_world_points()
+				if move == "twin" and points.size() == 2:
+					var tip: Vector2 = points[1] - player.global_position
+					var grip: Vector2 = points[0] - player.global_position
+					if tick <= 2 and tip.x * facing < 0.0 and grip.y > -50.0:
+						drew_from_hip = true
+					if drew_from_hip and tick <= 8 and tip.x * facing > 100.0 and tip.y < -105.0:
+						first_extended = true
+					if first_extended and tick <= 13 and tip.y > 45.0:
+						lowered = true
+					if lowered and tip.y < -180.0 and grip.y < -120.0:
+						raised = true
 				if not player.attack_hitbox.active:
 					continue
 				hits.append(tick)
-				var points: PackedVector2Array = player.live_3d_visual._get_blade_world_points()
 				var shape := player.attack_collision_polygon as CollisionPolygon2D
 				if points.size() != 2 or not Geometry2D.is_point_in_polygon(
 						shape.to_local(points[0].lerp(points[1], 0.8)), shape.polygon):
@@ -388,6 +403,7 @@ func _verify_sword_timing(start: Vector2) -> void:
 			Input.action_release(steer)
 			if move == "twin":
 				_check(cancel_matches, "Twin Cut protects both contacts and releases the gap.")
+				_check(raised, "Twin Cut draws across the hip, extends, drops and rises overhead facing %d." % facing)
 			var expected := {
 				"ground": range(8, 12) + range(22, 26) + range(43, 49),
 				"rise": range(5, 14), "airrise": range(3, 12),
@@ -486,7 +502,7 @@ func _verify_forward_followup(start: Vector2, hold: bool) -> void:
 	target.queue_free()
 
 
-func _verify_shield_spike(start: Vector2, facing := 1, flying := false, miss_return := false) -> void:
+func _verify_sword_spike(start: Vector2, facing := 1, flying := false, miss_return := false) -> void:
 	player.reset_run_weaves()
 	player.global_position = start
 	player.velocity = Vector2.ZERO
@@ -498,7 +514,7 @@ func _verify_shield_spike(start: Vector2, facing := 1, flying := false, miss_ret
 	target.state_machine.set_physics_process(true)
 	await _frames(3)
 	frame = 0
-	reel = "shield_left" if facing < 0 else ("shield_flying" if flying else "shield")
+	reel = "chop_left" if facing < 0 else ("chop_flying" if flying else "chop")
 	recording = not miss_return and OS.get_cmdline_user_args().has("--capture-combat")
 	await _frames(6)
 	var aim := "aim_right" if facing > 0 else "aim_left"
@@ -516,7 +532,7 @@ func _verify_shield_spike(start: Vector2, facing := 1, flying := false, miss_ret
 		if player._twin_hits == 1:
 			break
 		await _frames(1)
-	_check(player._twin_hits == 1, "Rising Slash sets up the optional shield branch.")
+	_check(player._twin_hits == 1, "Rising Slash sets up the optional overhead branch.")
 	if facing < 0:
 		player.spend_action_points(player.current_action_points)
 	var ap: int = player.current_action_points
@@ -524,33 +540,43 @@ func _verify_shield_spike(start: Vector2, facing := 1, flying := false, miss_ret
 	if miss_return:
 		target.queue_free()
 		await _frames(24)
-		_check(not player.is_attacking and player.combo_hits == 2 and player.live_3d_visual._shield_spike_phase < 0.0,
-				"A missed return cut drops a buffered shield spike.")
+		_check(not player.is_attacking and player.combo_hits == 2 and player.live_3d_visual._sword_spike_phase < 0.0,
+				"A missed return cut drops a buffered sword spike.")
 		return
 	for i in 30:
-		if player.live_3d_visual._shield_spike_phase >= 0.0:
+		if player.live_3d_visual._sword_spike_phase >= 0.0:
 			break
 		await _frames(1)
 	_check(player._twin_hits == player.TWIN_BOTH_HITS and player.combo_hits == 3,
-			"Shield windup waits for both confirmed cuts.")
+			"Overhead windup waits for both confirmed cuts.")
 	var before: Vector2 = target.global_position
 	var contact := false
 	var aligned := true
+	var braced := false
+	var chopped := false
 	for i in 38:
 		if not player._twin_cut:
 			break
 		await _frames(1)
+		var blade: PackedVector2Array = player.live_3d_visual._get_blade_world_points()
+		if blade.size() == 2:
+			var support: Vector2 = player.live_3d_visual.get_shield_plant_offset()
+			var grip: Vector2 = blade[0] - player.global_position
+			if grip.y < -135.0 and support.y < -110.0 and support.distance_to(grip) < 48.0:
+				braced = true
+			if braced and blade[1].y > player.global_position.y + 35.0:
+				chopped = true
 		if player.air_attack_active_strike == 2:
-			var hand: Vector2 = player.live_3d_visual.get_shield_plant_offset()
-			var center: Vector2 = player.attack_hitbox.global_position - player.global_position
-			aligned = aligned and player.get_sword_sweep_state().is_empty() and center.x * facing > 0.0 \
-					and center.distance_to(hand) < player.SPIKE_RADIUS
+			var shape := player.attack_collision_polygon as CollisionPolygon2D
+			aligned = aligned and not player.get_sword_sweep_state().is_empty() and blade.size() == 2 \
+					and Geometry2D.is_point_in_polygon(shape.to_local(blade[0].lerp(blade[1], 0.8)), shape.polygon)
 			contact = contact or (target.velocity.y > 850.0 and target.velocity.x * facing > 0.0)
-	_check(aligned, "Active shield tracks the mirrored hand with no sword trail.")
-	_check(contact and player.combo_hits == 4, "One shield strike spikes the suspended %s." % ("Threadling" if flying else "Loomkin"))
-	_check(player.current_action_points == ap, "Shield finish costs no extra AP.")
-	_check(not player._twin_cut and player.live_3d_visual._shield_spike_phase < 0.0 and not player.attack_hitbox.active,
-			"Shield follow-through releases the rig and attack volume.")
+	_check(chopped, "Both arms gather above the head before the sword cuts down.")
+	_check(aligned, "Overhead contact follows the mirrored blade and its trail.")
+	_check(contact and player.combo_hits == 4, "One sword strike spikes the suspended %s." % ("Threadling" if flying else "Loomkin"))
+	_check(player.current_action_points == ap, "Sword finish costs no extra AP.")
+	_check(not player._twin_cut and player.live_3d_visual._sword_spike_phase < 0.0 and not player.attack_hitbox.active,
+			"Sword follow-through releases the rig and attack volume.")
 	# Fliers resume hovering as soon as Hurt ends. Observe the floor contact
 	# itself, even if the target has lifted off by the end of the capture.
 	var landed := false

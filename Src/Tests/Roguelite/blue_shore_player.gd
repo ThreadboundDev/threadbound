@@ -46,12 +46,11 @@ const RISING_SLASH_AIR_OFFSET := 2.0 / 60.0
 const RISING_SLASH_CONTACT_START := 0.078
 const RISING_SLASH_CONTACT_END := 0.218
 const RISING_SLASH_DURATION := 0.41
-enum TwinFollowup { NONE, RELAUNCH, SHIELD, SPIKING }
-const SPIKE_WINDOW := Vector2(0.51, 0.67)
-const SPIKE_DURATION := 0.38
-const SPIKE_RADIUS := 46.0
+enum TwinFollowup { NONE, RELAUNCH, OVERHEAD, SPIKING }
+const SPIKE_WINDOW := Vector2(0.335, 0.535)
+const SPIKE_DURATION := 0.32
 const TWIN_DURATION := 0.35
-const TWIN_ARC := 116.0
+const TWIN_ARC := 54.0
 const TWIN_BOTH_HITS := 0b11
 const TWIN_WINDOWS := [Vector2(0.14, 0.31), Vector2(0.55, 0.765)]
 const RISING_SLASH_REACH := 232.0
@@ -806,7 +805,7 @@ func start_attack(is_special := false) -> void:
 	if _twin_cut:
 		if _twin_followup != TwinFollowup.SPIKING and not is_on_floor():
 			if not is_special:
-				_twin_followup = TwinFollowup.SHIELD
+				_twin_followup = TwinFollowup.OVERHEAD
 			elif Input.is_action_pressed(&"move_up"):
 				_twin_followup = TwinFollowup.RELAUNCH
 		return
@@ -1104,15 +1103,15 @@ func _can_process_jump_input(attack_requested_this_frame: bool) -> bool:
 
 
 func get_sword_sweep_state() -> Dictionary:
-	if _twin_followup == TwinFollowup.SPIKING:
-		return {}
 	if _twin_cut:
 		var time := attack_timer / air_attack_duration
+		var spike := _twin_followup == TwinFollowup.SPIKING
 		var second := time >= 0.43
-		var window: Vector2 = TWIN_WINDOWS[int(second)]
+		var window: Vector2 = SPIKE_WINDOW if spike else TWIN_WINDOWS[int(second)]
 		var phase := inverse_lerp(window.x - 0.07, window.y, time)
 		return {"phase": phase, "radius": air_attack_hitbox_radius * _base_swing_reach, "arc": TWIN_ARC,
-			"pose": attack_hitbox.global_transform, "reverse": (last_direction < 0) != second, "style": int(second)}
+			"pose": attack_hitbox.global_transform, "reverse": (last_direction < 0) != spike,
+			"added_reach": air_attack_hitbox_radius * (_base_swing_reach - 1.0), "style": 2 if spike else int(second)}
 	if not _rising_slash_active:
 		var sweep := super.get_sword_sweep_state()
 		if not sweep.is_empty() and not current_attack_is_special:
@@ -1629,7 +1628,7 @@ func _update_twin_cut() -> void:
 		return
 	var phase := clampf(attack_timer / air_attack_duration, 0.0, 1.0)
 	if _twin_followup == TwinFollowup.SPIKING:
-		_update_shield_spike(phase)
+		_update_sword_spike(phase)
 		return
 	live_3d_visual.sample_twin_cut(phase)
 	var strike := -1
@@ -1652,8 +1651,8 @@ func _update_twin_cut() -> void:
 	# Wait until after the return cut. Do not spend or start a skill in
 	# the physics overlap callback, or if the return cut missed.
 	if _twin_hits == TWIN_BOTH_HITS and phase >= TWIN_WINDOWS[1].y and not is_hurt and not is_dead:
-		if _twin_followup == TwinFollowup.SHIELD:
-			_begin_shield_spike()
+		if _twin_followup == TwinFollowup.OVERHEAD:
+			_begin_sword_spike()
 			return
 		if _twin_followup == TwinFollowup.RELAUNCH and spend_action_points(neutral_special_action_point_cost):
 			_finish_cancelled_attack()
@@ -1663,27 +1662,32 @@ func _update_twin_cut() -> void:
 		_finish_air_double_attack()
 
 
-func _begin_shield_spike() -> void:
+func _begin_sword_spike() -> void:
 	_twin_followup = TwinFollowup.SPIKING
 	attack_timer = 0.0
 	air_attack_duration = SPIKE_DURATION * air_attack_duration / TWIN_DURATION
-	attack_collision_polygon.polygon = _build_circle_hitbox_polygon(SPIKE_RADIUS)
-	live_3d_visual.sample_twin_cut(-1.0)
-	live_3d_visual.sample_shield_spike(0.0)
+	live_3d_visual.sample_sword_spike(0.0)
 	AudioManager.play_sfx(&"player_smash_swing", -7.0, 0.04)
 
 
 func _sync_attack_hitbox_to_anchor() -> void:
 	super._sync_attack_hitbox_to_anchor()
+	if not _twin_cut or air_attack_duration <= 0.0:
+		return
+	# Follow the extended blade from the shoulder. The two rises and
+	# descending cut have different paths, mirrored about the facing.
+	var time := attack_timer / air_attack_duration
+	var angle := lerpf(0.54, -0.57, smoothstep(0.06, 0.31, time))
 	if _twin_followup == TwinFollowup.SPIKING:
-		# The shield travels down the front of the body. Keep physics
-		# independent of render rate and the mirrored 3D viewport.
-		var drop := smoothstep(0.47, 0.64, attack_timer / air_attack_duration)
-		attack_hitbox.global_position = global_position + Vector2(90.0 * last_direction, lerpf(-120.0, -18.0, drop))
+		angle = lerpf(-1.66, 1.00, smoothstep(0.15, 0.57, time))
+	elif time >= 0.43:
+		angle = lerpf(1.36, -1.58, smoothstep(0.52, 0.79, time))
+	attack_hitbox.global_position = global_position + Vector2.UP * 58.0
+	attack_hitbox.global_rotation = attack_direction.angle() + last_direction * angle
 
 
-func _update_shield_spike(phase: float) -> void:
-	live_3d_visual.sample_shield_spike(phase)
+func _update_sword_spike(phase: float) -> void:
+	live_3d_visual.sample_sword_spike(phase)
 	if phase >= SPIKE_WINDOW.x and phase < SPIKE_WINDOW.y:
 		if air_attack_active_strike < 0:
 			air_attack_active_strike = 2
@@ -1692,6 +1696,7 @@ func _update_shield_spike(phase: float) -> void:
 			hit.screen_shake_strength = 3.0
 			attack_hitbox.damage = hit
 			attack_hitbox.enable()
+			_play_flow_vfx_attack_swing(attack_direction, TWIN_ARC, air_attack_active_strike)
 		_retry_active_attack_overlaps()
 	elif air_attack_active_strike >= 0:
 		attack_hitbox.disable()
@@ -1705,7 +1710,7 @@ func _clear_twin_cut() -> void:
 		_twin_cut = false
 		_twin_hits = 0
 		_twin_followup = TwinFollowup.NONE
-		live_3d_visual.sample_shield_spike(-1.0)
+		live_3d_visual.sample_sword_spike(-1.0)
 		live_3d_visual.sample_twin_cut(-1.0)
 
 
@@ -2498,7 +2503,7 @@ func _on_attack_hit_landed(hurtbox: HurtboxComponent, damage: DamageData) -> voi
 			AudioManager.play_sfx(&"player_smash_impact", -6.0, 0.04)
 		# One chain credit per contact window, one sequence for Weaves.
 		if _combo_sequence == _attack_sequence:
-			_credit_chain(&"shield_spike" if spiking else &"neutral")
+			_credit_chain(&"sword_spike" if spiking else &"neutral")
 			return
 	if _combo_sequence == _attack_sequence:
 		return
