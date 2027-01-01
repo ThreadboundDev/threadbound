@@ -244,8 +244,18 @@ func _verify_twin_cut(start: Vector2) -> void:
 	var cost: int = player.neutral_special_action_point_cost
 	Input.action_press("move_up")
 	await _tap("SpecialAttack")
-	_check(player._rising_slash_active and player.is_on_floor() and player.live_3d_visual._current_action == &"crouch_1",
-			"Rising Slash loads on the floor before leaving it.")
+	_check(player._rising_slash_active and player.is_on_floor() and player.live_3d_visual._current_action == &"slash_2"
+			and absf(player.live_3d_visual.get_current_action_position() - 1.0) <= 0.05,
+			"Grounded rise loads from the low sword guard before leaving the floor.")
+	var rig: Skeleton3D = player.live_3d_visual._skeleton
+	var hips := rig.find_bone("pelvis")
+	var ankle := rig.find_bone("foot.R")
+	var hip_height := rig.get_bone_global_pose(hips).origin.y
+	var planted := rig.get_bone_global_pose(ankle).origin
+	await _frames(2)
+	_check(rig.get_bone_global_pose(hips).origin.y < hip_height - 0.04
+			and planted.distance_to(rig.get_bone_global_pose(ankle).origin) < 0.01,
+			"The hips lower while the loaded foot stays planted.")
 	for cycle in 2:
 		for i in 48:
 			if player._rising_slash_active and player.attack_timer >= 0.30:
@@ -285,6 +295,8 @@ func _verify_twin_cut(start: Vector2) -> void:
 			await _frames(1)
 		if cycle == 0:
 			_check(player._rising_slash_active and not player.is_on_floor(), "Return slash confirms an airborne relaunch.")
+			_check(player.live_3d_visual._current_action == &"jump_1" and not player.live_3d_visual._rise_grounded,
+					"Airborne relaunch keeps the legs tucked instead of planting the feet.")
 	Input.action_release("move_up")
 	_check(not player._rising_slash_active and not player._twin_cut and player.current_action_points == 0,
 			"An empty AP bar prevents the third launch.")

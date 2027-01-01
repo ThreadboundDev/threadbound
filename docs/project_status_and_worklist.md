@@ -7,9 +7,15 @@ Up + Special (W + Q) as the second lands, then aim up and attack during the last
 0.14 seconds of Rising Slash. The follow-up sweeps 180 degrees. Check timing
 against light enemies and compare the limited lift on Tensioners and generals.
 
-Rising Slash now has a short grounded crouch before takeoff. To juggle,
-release left/right, keep aim horizontal and tap Attack near the top of the
-rise. Neutral air delivers two horizontal cuts and stalls briefly on contact.
+Grounded Rising Slash loads from the low guard at 1.00 s in our `slash_2`
+clip, between the first strike and the second swing at 1.15 s. The knees
+compress over planted feet. Aerial relaunches tuck instead. Neutral air
+opens horizontally and turns through a descending return cut. This pose
+pass keeps the existing forward hit areas, AP costs and contact times.
+Check the reach during the turn and the ground-combo transition in play.
+
+To juggle, release left/right, keep aim horizontal and tap Attack near the
+top of the rise. Neutral air stalls briefly on contact.
 Press Up + Special during the pair to queue another launch. Both cuts must
 land and each launch costs the regular 2 AP. Steering still selects forward
 air. Check the timing and pose transitions in a normal run before sign-off.
@@ -25,9 +31,10 @@ this choice comes up in a normal run before settling the numbers.
 
 Godot 4.8 rendered verification with an isolated profile and
 `THREADBOUND_ISOLATED_DEMO_TEST=1`, using `--fixed-fps 60 --script` for each
-suite. The results were 46/46 in `res://tools/combat/verify_momentum_combat.gd`
+suite. The results were 48/48 in `res://tools/combat/verify_momentum_combat.gd`
 and 136/136 in `res://tools/environment/verify_painted_demo_run.gd`.
-Both rendered suites report resources still in use on shutdown.
+The rendered runs exited cleanly. The headless combat run still logged
+a shader sampler error despite passing its checks.
 The earlier headless Blue Shore suite failed 9 of 176 checks both before
 and after the Horizon Cut pass (offers, HUD/inventory, Woven
 Momentum and story save isolation). Investigate separately.
