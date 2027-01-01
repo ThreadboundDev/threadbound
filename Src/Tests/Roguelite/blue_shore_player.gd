@@ -28,9 +28,14 @@ const FINISHER_ACTION := &"MomentumFinisher"
 const FINISHER_COST := 75.0
 const COMBO_WINDOW := 1.15
 const RISING_SLASH_HEIGHT := 1.5
-const RISING_SLASH_CONTACT_START := 0.055
-const RISING_SLASH_CONTACT_END := 0.22
-const RISING_SLASH_DURATION := 0.36
+const RISING_SLASH_LOAD := 0.067
+const RISING_SLASH_CONTACT_START := 0.10
+const RISING_SLASH_CONTACT_END := 0.265
+const RISING_SLASH_DURATION := 0.41
+const TWIN_DURATION := 0.35
+const TWIN_ARC := 116.0
+const TWIN_BOTH_HITS := 0b11
+const TWIN_WINDOWS := [Vector2(0.14, 0.38), Vector2(0.58, 0.82)]
 const RISING_SLASH_REACH := 232.0
 const UP_AIR_SECTOR := 66.0
 const RISING_SLASH_ARC := 70.0
@@ -103,6 +108,10 @@ var _cut_blocked := false
 var _rising_slash_active := false
 var _rising_slash_used := false
 var _aerial_buffer := Vector2.ZERO
+var _twin_cut := false
+var _twin_hits := 0  # Contact mask, one bit per swing.
+var _relaunch_buffer := false
+var _rise_speed := 0.0
 var _rising_slash_ascent := false
 var _base_swing_reach := 1.0
 var _tip_swing_open := false
@@ -214,7 +223,7 @@ func _physics_process(delta: float) -> void:
 		super._physics_process(delta)
 	_update_running_stitch(delta)
 	_update_backstitch_mark()
-	if is_on_floor() and velocity.y >= 0.0:
+	if is_on_floor() and velocity.y >= 0.0 and not _rising_slash_active:
 		_rising_slash_used = false
 	if velocity.y >= 0.0 or is_in_prototype_water():
 		_rising_slash_ascent = false
@@ -768,6 +777,9 @@ func start_attack(is_special := false) -> void:
 	if is_special and Input.is_action_pressed(&"move_up") and not is_in_prototype_water():
 		var cancel := current_attack_uses_ground_combo and ground_combo_step < 2 and _ground_swing_landed \
 				and not is_dead and not is_hurt and not is_blocking and not is_dash_active()
+		if _twin_cut and not is_on_floor():
+			_relaunch_buffer = true
+			return
 		if not _rising_slash_used and (cancel or can_start_attack()) and spend_action_points(neutral_special_action_point_cost):
 			if cancel:
 				_finish_cancelled_attack()
@@ -932,7 +944,8 @@ func _begin_rising_slash() -> void:
 	var base_jump_speed := prototype_swim_exit_jump_speed
 	if current_boots is BaseBoots:
 		base_jump_speed = current_boots.base_jump_force
-	velocity.y = -base_jump_speed * sqrt(RISING_SLASH_HEIGHT)
+	_rise_speed = base_jump_speed * sqrt(RISING_SLASH_HEIGHT)
+	velocity.y = 0.0
 	velocity.x *= 0.46
 	coyote_timer = 0.0
 	is_wall_clinging = false
@@ -940,7 +953,7 @@ func _begin_rising_slash() -> void:
 	landing_animation_timer = 0.0
 	_rising_slash_active = true
 	_rising_slash_used = true
-	_rising_slash_ascent = true
+	_rising_slash_ascent = false
 	_attack_sequence += 1
 	is_attacking = true
 	current_attack_is_special = true
@@ -950,7 +963,9 @@ func _begin_rising_slash() -> void:
 	attack_active_finished = false
 	_stance_transition_anim = &""
 	current_body_anim = "Rising_Slash"
-	attack_collision_polygon.polygon = _build_attack_sector_polygon(RISING_SLASH_ARC, RISING_SLASH_REACH)
+	# A cancelled swing queues a deferred polygon reset. Queue this shape
+	# after it, before the first active frame, including on a relaunch.
+	attack_collision_polygon.set_deferred("polygon", _build_attack_sector_polygon(RISING_SLASH_ARC, RISING_SLASH_REACH))
 	var strike := DamageData.new()
 	strike.amount = maxi(1, roundi(player_stats.attack_damage * player_stats.skill_damage_multiplier * get_momentum_attack_damage_multiplier()))
 	strike.knockback = Vector2(65.0 * last_direction, -185.0)
@@ -961,26 +976,30 @@ func _begin_rising_slash() -> void:
 	attack_hitbox.damage = strike
 	update_equipment_facing()
 	if live_3d_visual:
-		live_3d_visual.play_rising_slash(RISING_SLASH_DURATION)
-		live_3d_visual.set_rising_slash_angle(deg_to_rad(132.0))
+		live_3d_visual.play_rising_slash(is_on_floor())
+		live_3d_visual.sample_rising_slash(0.0, 0.0, 0.50)
 	elif player_animation.sprite_frames.has_animation(&"Air_Double_Attack"):
 		player_animation.play(&"Air_Double_Attack")
-	AudioManager.play_sfx(&"player_jump", -6.0, 0.05)
 
 
 func _update_rising_slash(delta: float) -> void:
+	var previous := attack_timer
 	attack_timer += delta
+	if previous < RISING_SLASH_LOAD and attack_timer >= RISING_SLASH_LOAD:
+		velocity.y = -_rise_speed
+		_rising_slash_ascent = true
+		AudioManager.play_sfx(&"player_jump", -6.0, 0.05)
 	attack_cooldown_timer = maxf(0.0, attack_cooldown_timer - delta)
 	var progress := clampf(inverse_lerp(RISING_SLASH_CONTACT_START, RISING_SLASH_CONTACT_END, attack_timer), 0.0, 1.0)
-	var swing_angle := lerpf(43.0, -111.0, progress)
-	if attack_timer < RISING_SLASH_CONTACT_START:
-		swing_angle = lerpf(132.0, 43.0, attack_timer / RISING_SLASH_CONTACT_START)
-	elif attack_timer > RISING_SLASH_CONTACT_END:
-		var recovery := smoothstep(RISING_SLASH_CONTACT_END, RISING_SLASH_DURATION, attack_timer)
-		swing_angle = lerpf(-111.0, -75.0, recovery)
+	var load_phase := smoothstep(0.0, RISING_SLASH_LOAD, attack_timer)
+	var flight := clampf(inverse_lerp(RISING_SLASH_LOAD, RISING_SLASH_DURATION, attack_timer), 0.0, 1.0)
+	var recovery := smoothstep(RISING_SLASH_CONTACT_END, RISING_SLASH_DURATION, attack_timer)
+	var swing_angle := lerpf(48.0, -102.0, progress) + 70.0 * recovery
 	var radians := deg_to_rad(swing_angle)
 	if live_3d_visual:
-		live_3d_visual.set_rising_slash_angle(radians)
+		var blade := lerpf(26.0, 38.0, load_phase) + 24.0 * smoothstep(0.0, 0.095, flight)
+		blade += 70.0 * recovery - 164.0 * smoothstep(0.0, 1.0, progress)
+		live_3d_visual.sample_rising_slash(load_phase, flight, deg_to_rad(blade))
 	var direction := Vector2(cos(radians) * last_direction, sin(radians))
 	attack_hitbox.global_transform = Transform2D(direction.angle(), $CollisionShape2D.global_position + Vector2(14 * last_direction, -14))
 	if not attack_active_started and attack_timer >= RISING_SLASH_CONTACT_START:
@@ -997,6 +1016,7 @@ func _update_rising_slash(delta: float) -> void:
 		if not follow.is_zero_approx() and not is_on_floor() and not is_in_prototype_water() and not is_hurt:
 			attack_cooldown_timer = 0.0
 			_begin_air_double_attack(follow)
+			attack_collision_polygon.set_deferred("polygon", attack_collision_polygon.polygon)
 
 
 func _finish_cancelled_attack() -> void:
@@ -1015,6 +1035,8 @@ func _clear_rising_slash() -> void:
 
 
 func _get_current_gravity() -> float:
+	if (_twin_cut and _twin_hits > 0) or (_rising_slash_active and attack_timer < RISING_SLASH_LOAD):
+		return 0.0
 	if _rising_slash_ascent and velocity.y < 0.0 and not is_in_prototype_water():
 		return gravity
 	return super._get_current_gravity()
@@ -1039,6 +1061,12 @@ func _can_process_jump_input(attack_requested_this_frame: bool) -> bool:
 
 
 func get_sword_sweep_state() -> Dictionary:
+	if _twin_cut:
+		var time := attack_timer / air_attack_duration
+		var second := time >= 0.43
+		var phase := inverse_lerp(0.44, 0.84, time) if second else inverse_lerp(0.01, 0.40, time)
+		return {"phase": phase, "radius": air_attack_hitbox_radius * _base_swing_reach, "arc": TWIN_ARC,
+			"pose": attack_hitbox.global_transform, "reverse": (last_direction < 0) != second, "style": int(second)}
 	if not _rising_slash_active:
 		var sweep := super.get_sword_sweep_state()
 		if not sweep.is_empty() and not current_attack_is_special:
@@ -1341,7 +1369,18 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	_attack_pose_rate = 0.0
 	if direction.y < -0.55 and not is_in_prototype_water():
 		direction = Vector2.UP
+	# Horizontal aim with the movement stick released is neutral. Steering
+	# keeps the existing advancing cut, and vertical aim keeps up air / pogo.
+	_twin_cut = live_3d_visual != null and not is_in_prototype_water() and absf(direction.y) <= 0.55 \
+			and absf(Input.get_axis("move_left", "move_right")) < 0.25
+	_twin_hits = 0
+	_relaunch_buffer = false
 	super._begin_air_double_attack(direction, water_step)
+	if _twin_cut:
+		attack_collision_polygon.polygon = _build_attack_sector_polygon(TWIN_ARC, air_attack_hitbox_radius)
+		air_attack_duration = maxf(0.28, TWIN_DURATION * (1.0 - _weave_bonus(Weaves.SWIFT_FORM))
+				/ maxf(0.1, get_momentum_attack_speed_multiplier()))
+		live_3d_visual.sample_twin_cut(0.0)
 	if _is_overhead_sweep():
 		attack_collision_polygon.polygon = _build_attack_sector_polygon(UP_AIR_SECTOR, air_attack_hitbox_radius)
 		_point_overhead_sweep()
@@ -1349,7 +1388,7 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	if live_3d_visual:
 		var clip_start := live_3d_visual.get_current_action_position()
 		_echo_clip_range = Vector2(clip_start, clip_start + live_3d_visual.get_current_action_remaining_duration())
-	if not live_3d_visual or not weave_ranks.has(Weaves.SWIFT_FORM) or air_attack_duration <= 0.0:
+	if _twin_cut or not live_3d_visual or not weave_ranks.has(Weaves.SWIFT_FORM) or air_attack_duration <= 0.0:
 		return
 	var source_length := live_3d_visual.get_current_action_remaining_duration()
 	air_attack_duration = _set_attack_phases(
@@ -1498,7 +1537,51 @@ func _point_overhead_sweep() -> void:
 	attack_hitbox.global_rotation = -PI * 0.5 + last_direction * (0.5 - phase) * arc
 
 
+func _update_twin_cut() -> void:
+	if is_in_prototype_water() or is_on_floor():
+		_finish_air_double_attack()
+		return
+	var phase := clampf(attack_timer / air_attack_duration, 0.0, 1.0)
+	live_3d_visual.sample_twin_cut(phase)
+	var strike := -1
+	for i in TWIN_WINDOWS.size():
+		var window: Vector2 = TWIN_WINDOWS[i]
+		if phase >= window.x and phase < window.y:
+			strike = i
+	if strike != air_attack_active_strike:
+		attack_hitbox.disable()
+		air_attack_active_strike = strike
+		if strike >= 0:
+			var hit := _build_attack_damage()
+			hit.amount = maxi(1, roundi(hit.amount * 0.62))
+			hit.hit_pause = 0.018
+			attack_hitbox.damage = hit
+			attack_hitbox.enable()
+			_play_double_attack_strike_audio(strike)
+			_play_flow_vfx_attack_swing(attack_direction, TWIN_ARC, strike)
+	_retry_active_attack_overlaps()
+	# Wait until after the return cut. Do not spend or start a skill in
+	# the physics overlap callback, or if the return cut missed.
+	if _relaunch_buffer and _twin_hits == TWIN_BOTH_HITS and phase >= 0.76 and not is_hurt and not is_dead \
+			and spend_action_points(neutral_special_action_point_cost):
+		_finish_cancelled_attack()
+		_begin_rising_slash()
+	elif phase >= 1.0:
+		_finish_air_double_attack()
+
+
+func _clear_twin_cut() -> void:
+	if _twin_cut:
+		_twin_cut = false
+		_twin_hits = 0
+		_relaunch_buffer = false
+		live_3d_visual.sample_twin_cut(-1.0)
+
+
 func _update_air_double_attack() -> void:
+	if _twin_cut:
+		_update_twin_cut()
+		return
 	_sample_attack_phases()
 	if _is_overhead_sweep():
 		_point_overhead_sweep()
@@ -1506,12 +1589,14 @@ func _update_air_double_attack() -> void:
 
 
 func _cancel_air_double_attack() -> void:
+	_clear_twin_cut()
 	if _is_overhead_sweep():
 		live_3d_visual.set_rising_slash_angle(NAN)
 	super._cancel_air_double_attack()
 
 
 func _finish_air_double_attack() -> void:
+	_clear_twin_cut()
 	if _is_overhead_sweep():
 		live_3d_visual.set_rising_slash_angle(NAN)
 	_finish_tip_swing()
@@ -2161,7 +2246,7 @@ func _run_damage_multiplier(empowered: bool) -> float:
 func _tune_launch(hit: DamageData, enemy: Node) -> void:
 	if not enemy is EnemyBase or enemy.is_in_group(&"bosses") or enemy is ProtoWeaver:
 		return
-	if not _rising_slash_active and not _is_overhead_sweep():
+	if not _rising_slash_active and not _is_overhead_sweep() and not _twin_cut:
 		return
 	if enemy is Tensioner or enemy.get_parent().name == &"Generals":
 		hit.knockback = Vector2(80.0 * last_direction, -285.0)
@@ -2172,7 +2257,12 @@ func _tune_launch(hit: DamageData, enemy: Node) -> void:
 	# Let Hurt motion and the existing solid-world collision solve the flight.
 	# Grounded enemies need a stronger initial impulse than floating ones.
 	var multiplier := maxf(0.1, enemy.stats.incoming_knockback_multiplier)
-	var lift := 1700.0 if _rising_slash_active else 625.0
+	if _twin_cut:
+		var pop := 150.0 if air_attack_active_strike == 0 else 245.0
+		hit.knockback = Vector2(last_direction * 22.0, -pop) / multiplier
+		hit.hitstun = 0.34
+		return
+	var lift := 1350.0 if _rising_slash_active else 625.0
 	if enemy is Threadling:
 		lift = 1390.0 if _rising_slash_active else 375.0
 	var lateral := 22.0 * last_direction
@@ -2207,6 +2297,8 @@ func _drop_chain() -> void:
 
 
 func _chain_move() -> StringName:
+	if _twin_cut:
+		return &"neutral"
 	if _rising_slash_active:
 		return &"rise"
 	if current_attack_uses_air_double:
@@ -2239,6 +2331,17 @@ func _on_attack_hit_landed(hurtbox: HurtboxComponent, damage: DamageData) -> voi
 	if not is_instance_valid(hurtbox.hurtbox_owner) or not hurtbox.hurtbox_owner.is_in_group(&"enemies"):
 		super._on_attack_hit_landed(hurtbox, damage)
 		return
+	if _twin_cut and air_attack_active_strike >= 0:
+		var contact := 1 << air_attack_active_strike
+		if _twin_hits & contact:
+			return
+		_twin_hits |= contact
+		velocity.y = 0.0
+		_rising_slash_ascent = false
+		# Count both beats for the combo, but keep one sequence for Weaves.
+		if _combo_sequence == _attack_sequence:
+			_credit_chain(&"neutral")
+			return
 	if _combo_sequence == _attack_sequence:
 		return
 	_combo_sequence = _attack_sequence

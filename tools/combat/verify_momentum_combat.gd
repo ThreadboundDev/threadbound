@@ -24,6 +24,10 @@ func _check(ok: bool, detail: String) -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await physics_frame
+		# Hit pause ends on wall time. Fast headless runs can otherwise spend
+		# dozens of simulated frames inside one 50 ms contact pause.
+		if not recording and Engine.time_scale < 0.2:
+			OS.delay_msec(16)
 		if recording:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("user://%s%03d.jpg" % [reel, frame], 0.93)
@@ -142,7 +146,7 @@ func _run() -> void:
 	player.start_attack(true)
 	Input.action_release("move_up")
 	await _frames(8)
-	_check(player._rising_slash_active and player.live_3d_visual._current_action == &"air_attack_up",
+	_check(player._rising_slash_active and player.live_3d_visual._current_action == &"jump_1",
 			"Confirmed second swing cancels into airborne rising pose.")
 	# Contact pause is timed on the wall clock. Send inputs in animation
 	# windows instead of assuming a fixed number of render frames.
@@ -210,5 +214,102 @@ func _run() -> void:
 	player.reset_run_weaves()
 	_check(not player._cut and not player.is_attacking and not player.should_ignore_health_damage(incoming),
 			"Run reset cancels remaining damage and protection.")
+	wall.queue_free()
+	await _verify_twin_cut(start)
 	print("MOMENTUM COMBAT ", count, " checks, ", failures, " failures")
 	quit(int(failures > 0))
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await _frames(2)
+	Input.action_release(action)
+
+
+func _verify_twin_cut(start: Vector2) -> void:
+	player.global_position = start
+	player.velocity = Vector2.ZERO
+	player.last_direction = 1
+	player.set_momentum(0.0)
+	player.restore_action_points(player.max_action_points)
+	await _frames(20)
+	var target := _dummy(125.0)
+	target.state_machine.set_physics_process(true)
+	await _frames(3)
+	frame = 0
+	reel = "juggle"
+	recording = OS.get_cmdline_user_args().has("--capture-combat")
+	await _frames(6)
+	var initial_ap: int = player.current_action_points
+	var cost: int = player.neutral_special_action_point_cost
+	Input.action_press("move_up")
+	await _tap("SpecialAttack")
+	_check(player._rising_slash_active and player.is_on_floor() and player.live_3d_visual._current_action == &"crouch_1",
+			"Rising Slash loads on the floor before leaving it.")
+	for cycle in 2:
+		for i in 48:
+			if player._rising_slash_active and player.attack_timer >= 0.30:
+				break
+			await _frames(1)
+		_check(player._rising_slash_active and player.current_action_points == initial_ap - (cycle + 1) * cost,
+				"Each rising cut spends the regular AP price.")
+		Input.action_press("aim_right")
+		await _tap("Attack")
+		Input.action_release("aim_right")
+		for i in 24:
+			if player._twin_cut:
+				break
+			await _frames(1)
+		_check(player._twin_cut, "A horizontal attack without steering starts neutral air.")
+		for i in 14:
+			if player._twin_hits > 0:
+				break
+			await _frames(1)
+		_check(absf(target.global_position.y - player.global_position.y - 45.0) < 85.0,
+				"Neutral cuts reach the body of the launched target.")
+		print("First ", player.global_position, " target ", target.global_position, " hits ", player.combo_hits)
+		_check(player._twin_hits == 1 and is_zero_approx(player.velocity.y), "First contact briefly suspends the player.")
+		if cycle == 1:
+			player.spend_action_points(player.current_action_points)
+		await _tap("SpecialAttack")
+		for i in 20:
+			if player._twin_hits == player.TWIN_BOTH_HITS:
+				break
+			await _frames(1)
+		print("Second ", player.global_position, " target ", target.global_position, " hits ", player.combo_hits)
+		_check(player._twin_hits == player.TWIN_BOTH_HITS and player.combo_hits == (cycle + 1) * 3,
+				"Two distinct hits connect in each neutral air.")
+		for i in 14:
+			if not player._twin_cut:
+				break
+			await _frames(1)
+		if cycle == 0:
+			_check(player._rising_slash_active and not player.is_on_floor(), "Return slash confirms an airborne relaunch.")
+	Input.action_release("move_up")
+	_check(not player._rising_slash_active and not player._twin_cut and player.current_action_points == 0,
+			"An empty AP bar prevents the third launch.")
+	await _frames(30)
+	recording = false
+	target.queue_free()
+	await _frames(65)
+	_check(player.is_on_floor() and player.live_3d_visual._twin_phase < 0.0, "The fighter lands and releases the arm pose.")
+	player.restore_action_points(player.max_action_points)
+	Input.action_press("move_up")
+	await _tap("SpecialAttack")
+	await _frames(18)
+	Input.action_press("aim_right")
+	await _tap("Attack")
+	await _frames(9)
+	_check(player._twin_cut and player._twin_hits == 0 and not is_zero_approx(player.velocity.y),
+			"A missed neutral air never suspends the player.")
+	var ap_left: int = player.current_action_points
+	await _tap("SpecialAttack")
+	await _frames(16)
+	_check(not player._rising_slash_active and player.current_action_points == ap_left, "A miss cannot buy a relaunch.")
+	Input.action_release("move_up")
+	Input.action_press("move_right")
+	await _tap("Attack")
+	_check(player.current_attack_uses_air_double and not player._twin_cut, "Steering preserves forward air.")
+	Input.action_release("move_right")
+	Input.action_release("aim_right")
+	await _frames(60)

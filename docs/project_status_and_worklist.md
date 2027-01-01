@@ -7,6 +7,14 @@ Up + Special (W + Q) as the second lands, then aim up and attack during the last
 0.14 seconds of Rising Slash. The follow-up sweeps 180 degrees. Check timing
 against light enemies and compare the limited lift on Tensioners and generals.
 
+Rising Slash now has a short grounded crouch before takeoff. To juggle,
+release left/right, keep aim horizontal and tap Attack near the top of the
+rise. Neutral air delivers two horizontal cuts and stalls briefly on contact.
+Press Up + Special during the pair to queue another launch. Both cuts must
+land and each launch costs the regular 2 AP. Steering still selects forward
+air. Check the timing and pose transitions in a normal run before sign-off.
+The six-hit test uses a high-health Loomkin to survive both cycles.
+
 Ordinary Momentum gain is scaled to 80%. Each confirmed swing extends a
 1.15-second chain. Changing moves earns a larger bonus. Taking damage breaks
 the chain. At 75 Momentum press X or click the left stick for Horizon Cut,
@@ -17,10 +25,11 @@ this choice comes up in a normal run before settling the numbers.
 
 Godot 4.8 rendered verification with an isolated profile and
 `THREADBOUND_ISOLATED_DEMO_TEST=1`, using `--fixed-fps 60 --script` for each
-suite. The results were 29/29 in `res://tools/combat/verify_momentum_combat.gd`
+suite. The results were 46/46 in `res://tools/combat/verify_momentum_combat.gd`
 and 136/136 in `res://tools/environment/verify_painted_demo_run.gd`.
-The separate headless Blue Shore suite still fails 9 of 176 checks with
-both the previous and current player scripts (offers, HUD/inventory, Woven
+Both rendered suites report resources still in use on shutdown.
+The earlier headless Blue Shore suite failed 9 of 176 checks both before
+and after the Horizon Cut pass (offers, HUD/inventory, Woven
 Momentum and story save isolation). Investigate separately.
 
 ## Local Demo 2.0 default

@@ -98,6 +98,8 @@ var _shield_plant_thrust := -1.0
 var _right_upper_arm_index := -1
 var _right_hand_index := -1
 var _rising_slash_angle := NAN
+var _rise_phase := -1.0
+var _twin_phase := -1.0
 var _pelvis_rest_y := 0.0
 var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
@@ -612,23 +614,107 @@ func play_air_attack(playback_speed: float) -> float:
 	return get_action_duration(action) / maxf(playback_speed, 0.01)
 
 
-func play_rising_slash(duration: float) -> void:
+func play_rising_slash(grounded: bool) -> void:
 	_cancel_upper_body_overlay()
 	_logical_animation = &"Rising_Slash"
 	_idle_elapsed = 0.0
-	var rate := get_action_duration(&"air_attack_up") / maxf(duration * base_playback_speed, 0.01)
-	# Reuse the aerial weight shift and drive the sword arm through its own sweep.
-	_play_action(&"air_attack_up", &"", 0.0, true, rate, 0.02)
+	_air_slash_active = false
+	_play_action(&"crouch_1" if grounded else &"jump_1", &"", 0.0, true, 1.0, 0.0)
+	_rise_phase = 0.0
+
+
+func sample_rising_slash(load_phase: float, flight: float, angle: float) -> void:
+	_rising_slash_angle = angle
+	_rise_phase = flight
+	if _current_action == &"crouch_1" and load_phase < 1.0:
+		sample_attack_pose(0.36 * load_phase)
+		return
+	if _current_action != &"jump_1":
+		_play_action(&"jump_1", &"", 0.0, true, 1.0, 0.0)
+	sample_attack_pose(0.025 + 0.42 * flight)
+
+
+func sample_twin_cut(phase: float) -> void:
+	_twin_phase = phase
+	if phase >= 0.0:
+		sample_attack_pose(phase * get_action_duration(&"air_attack_forward"))
 
 
 func set_rising_slash_angle(angle: float) -> void:
 	_rising_slash_angle = angle
+	if is_nan(angle):
+		_rise_phase = -1.0
+
+
+func _turn_joint(bone: StringName, axis: Vector3, angle: float) -> void:
+	var index := _skeleton.find_bone(bone)
+	if index < 0:
+		return
+	var pose := _skeleton.get_bone_global_pose(index)
+	pose.basis = Basis(axis, angle) * pose.basis
+	_skeleton.set_bone_global_pose_override(index, pose, 1.0, true)
+
+
+# The shoulder leads the elbow and the point trails the fist. Rotate in
+# skeleton space so the mirrored viewport and fitted gear follow the same arc.
+func _apply_aerial_pose(plane: Basis) -> void:
+	var hand_angle: float
+	var blade_angle: float
+	var yaw := 0.0
+	if _rise_phase >= 0.0:
+		var lift := smoothstep(0.0, 0.53, _rise_phase)
+		var settle := smoothstep(0.57, 1.0, _rise_phase)
+		var look := lift * (1.0 - settle)
+		_turn_joint(&"spine", plane.z, 0.34 * look)
+		_turn_joint(&"chest", plane.z, 0.20 * look)
+		_turn_joint(&"head", plane.z, 0.40 * look + 0.10 * lift)
+		_turn_joint(&"clavicle.R", plane.z, 0.24 * look)
+		_turn_joint(&"upper_arm.L", plane.z, -0.95 * look - 0.28 * lift)
+		hand_angle = lerpf(1.26, -1.22, lift) + 0.96 * settle
+		blade_angle = _rising_slash_angle
+	else:
+		# Two opposing horizontal cuts. The first passes chest-high and the
+		# return travels under it, winding the torso back into guard.
+		var out := smoothstep(0.01, 0.40, _twin_phase)
+		var back := smoothstep(0.44, 0.84, _twin_phase)
+		var settle := smoothstep(0.83, 1.0, _twin_phase)
+		yaw = (1.65 - 3.34 * (out - back)) * (1.0 - settle)
+		_turn_joint(&"chest", plane.y, yaw * 0.32)
+		_turn_joint(&"head", plane.y, -yaw * 0.28)
+		hand_angle = -0.18 + 0.54 * out - 0.32 * back
+		blade_angle = -0.32 + 0.64 * out - 0.48 * back - 0.50 * settle
+
+	var shoulder := _skeleton.get_bone_global_pose(_right_upper_arm_index).origin
+	var elbow_index := _skeleton.find_bone("forearm.R")
+	var elbow := _skeleton.get_bone_global_pose(elbow_index).origin
+	var wrist := _skeleton.get_bone_global_pose(_right_hand_index).origin
+	var bend := 0.23 + 0.19 * absf(yaw)
+	var reach := plane.x.rotated(plane.y, -0.44 * yaw - 0.23)
+	var upper := reach * cos(hand_angle + bend) - plane.y * sin(hand_angle + bend)
+	var fore := reach * cos(hand_angle - bend) - plane.y * sin(hand_angle - bend)
+	var swing := Basis(Quaternion((elbow - shoulder).normalized(), upper.normalized()))
+	var arm := _skeleton.get_bone_global_pose(_right_upper_arm_index)
+	arm.basis = swing * arm.basis
+	_skeleton.set_bone_global_pose_override(_right_upper_arm_index, arm, 1.0, true)
+	var lower := _skeleton.get_bone_global_pose(elbow_index)
+	lower.basis = Basis(Quaternion((swing * (wrist - elbow)).normalized(), fore.normalized())) * lower.basis
+	_skeleton.set_bone_global_pose_override(elbow_index, lower, 1.0, true)
+	var blade := _get_blade_model_points()
+	if blade.size() == 2:
+		var hand := _skeleton.get_bone_global_pose(_right_hand_index)
+		var axis := (_skeleton.global_basis.inverse() * (blade[1] - blade[0])).normalized()
+		var aim := plane.x.rotated(plane.y, -yaw) * cos(blade_angle) - plane.y * sin(blade_angle)
+		hand.basis = Basis(Quaternion(axis, aim.normalized())) * hand.basis
+		_skeleton.set_bone_global_pose_override(_right_hand_index, hand, 1.0, true)
 
 
 func _apply_rising_slash_sword() -> void:
-	if is_nan(_rising_slash_angle) or _right_upper_arm_index < 0 or _right_hand_index < 0:
+	if (is_nan(_rising_slash_angle) and _twin_phase < 0.0) or _right_upper_arm_index < 0 or _right_hand_index < 0:
 		return
 	var camera_plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
+	if _rise_phase >= 0.0 or _twin_phase >= 0.0:
+		_apply_aerial_pose(camera_plane)
+		return
 	var shoulder := _skeleton.get_bone_global_pose(_right_upper_arm_index)
 	var offset := _skeleton.get_bone_global_pose(_right_hand_index).origin - shoulder.origin
 	# Chamber with the hand by the knee, then let the wrist carry the blade
