@@ -89,6 +89,13 @@ main{display:block}aside{display:none}#picker{display:block;width:100%;margin:0 
 #controls{padding:10px}output{width:100%;margin:3px 0}#play{min-width:54px}
 .ref strong{display:inline;margin-right:10px}.links{margin:6px 0}.stats{line-height:1.5}
 }
+.stage[hidden]{display:none}
+.stage label{position:absolute;top:16px;letter-spacing:.12em;font:600 11px system-ui}
+#pair{display:flex;gap:6px}
+#pair .stage{width:100%;flex:1;min-width:0}
+.hero.both{grid-template-columns:minmax(380px,52%) minmax(0,1fr)}
+@media(max-width:1120px){.hero.both{display:block}.both #pair{margin-bottom:12px}}
+@media(max-width:680px){#pair{order:-2}.both .stage{min-height:220px}.stage label,.stage span{font-size:10px}}
 </style>
 </head>
 <body>
@@ -102,7 +109,10 @@ main{display:block}aside{display:none}#picker{display:block;width:100%;margin:0 
 <aside><nav aria-label="Attack index"></nav></aside>
 <article>
 <div class="hero">
- <div class="stage"><canvas width="256" height="288" aria-label="Threadbound character pose"></canvas><span id="pose"></span></div>
+ <div id="pair">
+ <div class="stage"><label id="version">CURRENT</label><canvas width="256" height="288" aria-label="Threadbound character pose"></canvas><span id="pose"></span></div>
+ <div class="stage" id="oldstage" hidden><label>BEFORE</label><canvas width="256" height="288" id="oldview" aria-label="Previous pose"></canvas><span id="oldpose"></span></div>
+ </div>
  <div id="brief"></div>
 </div>
 <div id="controls">
@@ -126,10 +136,10 @@ main{display:block}aside{display:none}#picker{display:block;width:100%;margin:0 
 <p><b>Link</b> · Watch the shield rim, rear heel and pelvis together. Where does the off-hand go when the sword crosses center? Neutral and back air are kick studies for balance only.</p>
 <p>Open a motion link, note one principle, close it and block our own low guard, contact and recovery. Review at gameplay zoom without trails, then with effects and a moving target. Keep our joint limits, grip, mask, hit areas and intended cancels. Author fresh poses and timing from those constraints.</p></details>
 <details id="method"><summary>Clocks, capture method &amp; sources</summary>
-<p>Godot 4.8 · Demo 2.0 · gameplay revision e4c2ae59. The in-place doll is the live rig’s raw viewport before 2D rotation, facing, world travel, composite outline and VFX. These captures isolate joints and hand paths. They cannot establish exact world-space blade alignment. Use the Chamber to judge spacing.</p>
+<p>Godot 4.8 · Demo 2.0 · baseline e4c2ae59. The seven paired takes use the revised combat timing. Scrub both from the same start. A shorter take holds on its exit pose. The numbered strip shows the current pass. The in-place doll is the live rig’s raw viewport before 2D rotation, facing, world travel, composite outline and VFX. These captures isolate joints and hand paths. They cannot establish exact world-space blade alignment. Use the Chamber to judge spacing.</p>
 <p>One-based inclusive windows. Tick 1 is the first physics step after starting the move. The probe reads the hitbox flag after each step. A lit bar indicates an enabled hitbox or an explicitly labeled event. Collision acceptance, hit pause, buffering and input latency require separate playtests. E is the first observed exit from is_attacking. A cooldown may last longer or a cancel may be available earlier.</p>
 <p>Fixed 60 fps, zero starting Momentum, no bonus weaves, no target except the grapple fixture. The finisher starts at 75. Shield uses forced release after a short brace. Ground steps are queued directly. Swim clips use a simulated submerged state and start on their own move clocks. The base 30 fps animation keys are zero-based and rate-scaled. Never paste these gameplay ticks into Blender as key numbers.</p>
-<p>To refresh, run the <a href="../../../tools/combat/capture_attack_study.gd">capture tool</a> from the project root on Windows with a rendered Godot 4.8 console build. Use a new disposable directory for APPDATA and LOCALAPPDATA in a child shell and set THREADBOUND_ISOLATED_DEMO_TEST=1 there. The tool advances the tutorial in that profile. Run <code>--fixed-fps 60 --disable-vsync --audio-driver Dummy --script res://tools/combat/capture_attack_study.gd -- --no-debug-feedback</code>. Review the SAMPLE lines and user:// sheets together before updating the takes table and WebPs.</p>
+<p>To refresh, run the <a href="../../../tools/combat/capture_attack_study.gd">capture tool</a> from the project root on Windows with a rendered Godot 4.8 console build. Use a new disposable directory for APPDATA and LOCALAPPDATA in a child shell and set THREADBOUND_ISOLATED_DEMO_TEST=1 there. The tool advances the tutorial in that profile. Run <code>--fixed-fps 60 --disable-vsync --audio-driver Dummy --script res://tools/combat/capture_attack_study.gd -- --no-debug-feedback</code>. Review the SAMPLE lines and user:// sheets together before updating the revised table and timing/ WebPs. Keep the baseline sheets at the top level.</p>
 <p>Reference numbers come from the linked SmashWiki timing tables. Motion opens a file page. Data opens the article. The revision number identifies the source used here, in case the wiki changes. Ultimate unless marked Melee. Treat GIF playback as visual evidence only. All art in the local viewer comes from Threadbound. The external animations stay on their source site.</p>
 <p>I uses the source’s interruptible row. The gap after a last active frame f is I − f − 1 on that clock. Anim means animation length only. Landing I runs from landing. Attack spans can include successive strength phases. They do not imply repeated damage. Smashes exclude extra charge time. Click a numbered pose to jump to it. Playback holds the last pose for 10 extra ticks between loops for review. The white marker compares equal elapsed ticks from each labeled start, even when the reference lasts longer than our take.</p>
 </details>
@@ -231,31 +241,38 @@ const studies = {
  pivot:["Grab",["10-11",38,"Pivot capture.",[2]],["10-11",38,"Pivot capture.",[2]]]
 };
 // Clips are original Threadbound viewport captures. End tick includes the state change.
-const takes = {
+const original = {
  first:["12-18",24],second:["12-18 26-29",49],ground:["12-18 26-29 56-63",74],low:["10-15",29],
  rise:["7-15",25],airrise:["7-15",25],twin:["4-8 13-18",23],fair:["11-18",23],uair:["3-12",14],dair:["3-9",14],
  spin:["12-34",51],burst:["28-35",72],water1:["15-22",30],water2:["4-8",31],water3:["10-18",31],
  wetspin:["12-34",51],wetburst:["28-35",72],
  shield:["9",25],cut:["35",53],grapple:["20",32]
 };
+const revised = {
+ first:["8-11",18],second:["8-11 22-25",38],ground:["8-11 22-25 43-48",62],
+ rise:["5-13",25],airrise:["3-11",23],twin:["4-6 13-17",23],fair:["8-12",23]
+};
+const takes = {...original,...revised};
+let oldSheet;
+const duration = id=>Math.max(original[id][1],takes[id][1]);
 // Take, group, name, input, reference keys, design observation, animation direction, review test
 const moves = [
  ["rise","Launch","Rising Slash","Ground · Up + Special · 2 AP","rise branch lift",
- "The doll leaves the floor before the blade starts its visible climb. At 7 the tip still points down. At 13 it is above the mask. The opening needs to read as a scoop.",
+ "Up Special is the launcher. Four planted ticks lead into a low catch at 5. Follow the sword past the shoulder at 8 and above the mask at 13.",
  "Start in our low guard from slash_2 at 1.00 s. Compress over both heels. Drive the hips, lift the gaze, then let the sword elbow lead the hand up. Fold the shield against the ribs. Level the shoulders at the apex.",
  "From hit two, cancel on contact. Check the sword clears the mask, the boots stay planted until push-off and the 70° band follows the edge. Compare a Loomkin with a heavy general."],
  ["airrise","Launch","Aerial relaunch","Air · Up + Special · 2 AP","airrise rise high",
- "The ground and air versions have identical attack windows here. The legs and shoulder line have to tell us which one happened.",
+ "The tucked aerial version skips two ticks of the grounded load. It also gives suspended ground enemies a smaller lift to keep the next horizontal pair in reach.",
  "Tuck the trailing knee toward the shield, coil the waist, then open the shin as the blade climbs. Keep the mask on the quarry. Let the shield drift a beat behind the chest.",
  "Confirm both neutral cuts, buffer Up + Special and check the second rise. Repeat with one miss and with empty AP. A failed request should leave a readable fall."],
  ["twin","Air","Twin Cut","Air · horizontal aim · release movement + Attack","melee twin fair back",
- "Both our cuts and the Marth references start nine ticks apart. Our first window lasts five ticks, leaving just four clear ticks for the reversal. Try pose separation before adding speed.",
+ "Both our cuts and the Marth references start nine ticks apart. The first contact now lasts three ticks. The six clear ticks between contacts let the pivot finish before the return.",
  "Show the edge across the chest, hide it briefly beyond the shoulder, then return on a lower diagonal. Use the round shield as the pivot. Keep both arcs in front even when the torso turns.",
- "Scrub 8 → 9 → 13. With trails off, find two distinct blade passes. Then check a front target, a rear target and a whiff. Only contact should stall the fall."],
+ "Scrub 6, 10 and 13. With trails off, find two distinct blade passes. Then check a front target, a rear target and a whiff. Only contact should stall the fall."],
  ["fair","Air","Forward air","Air · steer horizontally + Attack","fair side dash",
- "The advancing cut opens seven ticks after Twin Cut would. The sword reaches forward at 11 and is already below the knee at 15. Does the rest of the window still feel like forward reach?",
+ "The advancing cut opens four ticks later than Twin Cut. It has a single contact window across the forward extension. Watch the lead knee and follow the shield as the blade drops.",
  "Let the front knee reach before the sword. Draw the shield back across the far ribs and extend the sword shoulder beyond the mask. Stop the tip decisively, then recover the knee.",
- "Compare a steer and a stick release at the same height. At first contact the point should be leading the knee. Check one hit at the tip and a miss just beyond it."],
+ "Compare a steer and a stick release at the same height. After Up Special try releasing movement at contact, then holding it through recovery. Watch the horizontal push on a suspended Loomkin. Also test a whiff."],
  ["uair","Air","Overhead sweep","Air · aim up + Attack","up high lift",
  "Our moving 66° band travels through a 180° path. A sweep needs different silhouettes at entry, crown and exit. Link’s held point makes a useful contrast.",
  "Open the armpit before the hand rises. Let the wrist clear the mask across the crown. Lower the shield to open a clean gap and let the elbow fold behind the head.",
@@ -265,17 +282,17 @@ const moves = [
  "Fold at the hips, point the mask down and brace the weapon inside the lead knee. Raise the shield away from the landing line. On contact let the knee spring open first.",
  "Hide VFX. Identify up versus down by tick 3. Check a hit rebounds immediately and a miss has a believable landing. Test at the edge of a solid ledge."],
  ["first","Ground","Opener","Ground · Attack once","jab1 side jab",
- "First contact arrives on tick 12. Compare the first six ticks to a quick jab, then the reach to a longer tilt. Decide whether the wait earns its weight.",
+ "First contact moved from tick 12 to 8. Check how the point clears the shield before the hit. Compare that reach with the open stance of a tilt.",
  "Let the front foot catch weight, expose the point past the shield rim and turn the hips under a steady mask. Recover with a loose elbow so the next swing can start from here.",
  "Stop after one. Check stationary, forward and retreating inputs with a Threadling at chest height. Can the player see the reach before the effect fires?"],
  ["second","Ground","Return cut","Ground · queue two attacks","jab jab2 chain branch",
- "On the shared clock there are seven quiet ticks after contact one and nineteen after contact two before the state ends if you stop. This is the handoff into Rising Slash.",
+ "There are ten clear ticks between the two basic attacks. The second stays grounded. A confirmed hit can cancel into Up Special if you choose to spend AP.",
  "Carry the first arc down to the low guard. Wind the far shoulder while the shield comes forward, then unwind around the planted foot. Leave the tip low enough for a launch cancel.",
  "Compare stopping, buffering a third and cancelling into the rise. Watch for a one-frame wrist reversal or the sword crossing the neck on the transition."],
  ["ground","Ground","Full string","Ground · queue all three attacks","jab heavy heavy2 turn",
- "The starts are 14 then 30 ticks apart. After 26 inactive ticks, the third window opens at 56. The tip is already low by 54. Check alignment before changing the rhythm.",
+ "The starts are 14 then 21 ticks apart. Swing three now opens at 43, while the point is descending. Compare the previous active start at 56, after the blade had settled.",
  "Test a deliberate heel plant and a shield pull through the long gap. Load behind the hip, release across the body, then let the shield catch the rotation. Keep the third swing the broadest silhouette.",
- "At normal speed tap three times against a moving Loomkin. Log whether it escapes between 29 and 56. Check that a whiff reads as commitment and a hit still allows the intended routes."],
+ "At normal speed tap three times against a moving Loomkin. Log whether it escapes between 25 and 43. Check that a whiff reads as commitment and a hit still allows the intended routes."],
  ["low","Ground","Low cut","Crouch · Attack","low side",
  "A long low silhouette can read as a standing cut if the shield covers the front knee. Compare how the reference fighters keep their point clear of the floor.",
  "Shift the pelvis back over the heel. Keep the front shin angled, shield high and blade just above the brass lip. Push off the rear leg to recover.",
@@ -363,14 +380,15 @@ function lanes(){
  const [windows,end] = takes[id];
  const refs = keys.split(" ").flatMap(studyRows);
  const rows = [{windows,end,title:current[2],who:"Threadbound",detail:events[id]||"Hitbox enabled"},...refs];
+ if(revised[id])rows.splice(1,0,{title:current[2],who:"Before",windows:original[id][0],end:original[id][1],detail:"Previous timing",baseline:true});
  const stop = r => parseInt(String(r.end).split(" ").at(-1),10);
  const max = Math.ceil(Math.max(...rows.map(stop))/5)*5;
  $("lanes").innerHTML = rows.map((r,i)=>{
   const hits = spans(r.windows);
   const bars = hits.map(([a,b=a])=>'<i style="left:'+(a-1)*100/max+'%;width:'+(b-a+1)*100/max+'%"></i>').join("");
-  const endLabel = typeof r.end==="number"?(i?"I":"E")+r.end:r.end;
-  const tail = i && typeof r.end==="number" && !r.title.includes("Brace") ? " · "+(r.end-hits.at(-1).at(-1)-1)+"f after" : "";
-  return '<div class="ref '+(i?"":"ours")+'"><div><strong>'+r.who+'</strong><b>'+r.title+'</b><div class="links">'+(r.links||"")+'</div></div>'+
+  const endLabel = typeof r.end==="number"?(i&&!r.baseline?"I":"E")+r.end:r.end;
+  const tail = i && !r.baseline && typeof r.end==="number" && !r.title.includes("Brace") ? " · "+(r.end-hits.at(-1).at(-1)-1)+"f after" : "";
+  return '<div class="ref '+(i&&!r.baseline?"":"ours")+'"><div><strong>'+r.who+'</strong><b>'+r.title+'</b><div class="links">'+(r.links||"")+'</div></div>'+
    '<div><div class="stats">'+r.windows.replaceAll("-","–").replaceAll(" "," / ")+" &nbsp; · &nbsp; "+endLabel+tail+'</div>'+
    '<div class="track" style="--grid:'+500/max+'%"><em style="width:'+stop(r)*100/max+'%"></em>'+bars+'<u data-max="'+max+'"></u></div>'+
    '<div class="hint">'+r.detail+'</div></div></div>';
@@ -381,14 +399,14 @@ function mark(){
  document.querySelectorAll(".track u").forEach(u=>u.style.left=(frame-.5)*100/Number(u.dataset.max)+"%");
 }
 const compare = {
- rise:[1,4,7,9,11,13,15],airrise:[1,4,7,9,11,13,15],twin:[4,8,9,11,13,15,18],
- ground:[12,26,29,48,52,54,56],second:[12,18,23,26,29,33,48],fair:[1,7,10,11,13,15,18],
+ rise:[1,4,5,7,9,13,20],airrise:[1,3,5,7,10,14,19],twin:[4,6,8,10,13,15,17],
+ ground:[8,11,22,25,41,43,48],second:[8,11,17,20,22,25,31],fair:[1,5,7,8,10,12,15],
  uair:[1,3,5,7,9,11,12],dair:[1,3,4,6,9,11,13],cut:[1,12,17,24,34,35,46]
 };
-function paint(context,tick){
+function paint(context,tick,source=sheet){
  const f=tick-1;
  context.clearRect(0,0,256,288);
- if(sheet.complete && sheet.naturalWidth)context.drawImage(sheet,f%8*256,Math.floor(f/8)*288,256,288,0,0,256,288);
+ if(source.complete && source.naturalWidth)context.drawImage(source,f%8*256,Math.floor(f/8)*288,256,288,0,0,256,288);
 }
 function strip(){
  const [id]=current, [windows,end]=takes[id], hits=spans(windows);
@@ -409,12 +427,18 @@ function strip(){
 }
 function draw(tick){
  const [id] = current, [windows,end] = takes[id];
- frame = Math.max(1,Math.min(end,tick));
- paint(ctx,frame);
+ frame = Math.max(1,Math.min(duration(id),tick));
+ paint(ctx,Math.min(end,frame));
+ if(revised[id]){
+  const [prior,n]=original[id];
+  paint($("oldview").getContext("2d"),Math.min(n,frame),oldSheet);
+  const index=spans(prior).findIndex(([a,b=a])=>frame>=a && frame<=b);
+  $("oldpose").textContent=index>=0?"ACTIVE "+(index+1):frame>=n?"EXIT":"INACTIVE";
+ }
  const hits = spans(windows);
  const on = hits.findIndex(([a,b=a])=>frame>=a && frame<=b);
- $("pose").textContent = (on>=0?(events[id]||"Active "+(on+1)):frame<hits[0][0]?"Lead-in":frame<=hits.at(-1).at(-1)?"Between hits":frame===end?"Exit":"Recovery").toUpperCase();
- $("readout").textContent = "Tick "+frame+" / "+end+"  ·  "+Math.round(frame*1000/60)+" ms";
+ $("pose").textContent = (on>=0?(events[id]||"Active "+(on+1)):frame<hits[0][0]?"Lead-in":frame<=hits.at(-1).at(-1)?"Between hits":frame>=end?"Exit":"Recovery").toUpperCase();
+ $("readout").textContent = "Tick "+frame+" / "+duration(id)+"  ·  "+Math.round(frame*1000/60)+" ms";
  $("scrub").value = frame;
  mark();
 }
@@ -427,7 +451,7 @@ function play(){
  if(running){stop();return;}
  running = true;
  $("play").textContent="Pause";
- const start=performance.now(), n=takes[current[0]][1];
+ const start=performance.now(), n=duration(current[0]);
  const speed=Number($("rate").value);
  const offset=frame===n?0:frame-1;
  function animate(now){
@@ -454,13 +478,21 @@ function show(){
  menu();
  $("brief").innerHTML='<small>'+number(current)+' &nbsp; / &nbsp; '+family+'</small><h1>'+title+'</h1><div id="input">'+input+'</div><p>'+finding+'</p><small>Pose experiment</small><p>'+idea+'</p><small>Check in the Chamber</small><p>'+test+'</p>';
  const [windows,n] = takes[id];
- $("scrub").max=n;
+ $("scrub").max=duration(id);
+ $("oldstage").hidden=!revised[id];
+ document.querySelector(".hero").classList.toggle("both",!!revised[id]);
+ $("version").textContent=revised[id]?"CURRENT":"THREADBOUND";
  const beats = spans(windows);
  $("beats").innerHTML = '<span class="hint">Jump to</span>'+beats.map(([a,b],i)=>'<button data-at="'+a+'">'+(events[id]||"Hit "+(i+1))+' · '+a+'</button>'+(b?'<button data-at="'+b+'">Last · '+b+'</button>':"")).join("")+'<button data-at="'+n+'">Exit · '+n+'</button>';
  sheet=new Image();
  sheet.onload=()=>{strip();draw(frame);};
  sheet.onerror=()=>{$("pose").textContent="Missing "+id+".webp";};
- sheet.src=id+".webp";
+ if(revised[id]){
+  oldSheet=new Image();
+  oldSheet.onload=()=>draw(frame);
+  oldSheet.src=id+".webp";
+ }
+ sheet.src=(revised[id]?"timing/":"")+id+".webp";
  lanes();
  draw(beats[0][0]);
 }

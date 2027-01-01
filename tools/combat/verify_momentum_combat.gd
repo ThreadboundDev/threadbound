@@ -56,6 +56,10 @@ func _run() -> void:
 		await create_timer(0.4, true).timeout
 	current_scene.get_node("TutorialController").debug_complete_tutorial()
 	current_scene.get_node("Run").spawns_paused = true
+	# The combat suite only needs swing and hit cues. Release the chamber
+	# loops while the dummy audio mixer still has time to drain playback.
+	root.get_node("AudioManager").stop_all_loops()
+	root.get_node("AudioManager").stop_music()
 	player.global_position = Vector2(-250, -1295)
 	player.velocity = Vector2.ZERO
 	await _frames(65)
@@ -216,6 +220,13 @@ func _run() -> void:
 			"Run reset cancels remaining damage and protection.")
 	wall.queue_free()
 	await _verify_twin_cut(start)
+	await _verify_sword_timing(start)
+	await _verify_forward_followup(start, false)
+	await _verify_forward_followup(start, true)
+	# Finish temporary hit feedback and release the render targets before exit.
+	await _frames(60)
+	current_scene.queue_free()
+	await _frames(8)
 	print("MOMENTUM COMBAT ", count, " checks, ", failures, " failures")
 	quit(int(failures > 0))
 
@@ -325,3 +336,146 @@ func _verify_twin_cut(start: Vector2) -> void:
 	Input.action_release("move_right")
 	Input.action_release("aim_right")
 	await _frames(60)
+
+
+# Check the projected weapon after the draw, just before the next physics step.
+# Sample inside the blade so reach bonuses and the sector's chord don't change
+# the result. This also catches a paused crossfade silently freezing the sword.
+func _verify_sword_timing(start: Vector2) -> void:
+	for facing in [1, -1]:
+		for move in ["ground", "rise", "airrise", "twin", "fair"]:
+			player.global_position = start
+			player.velocity = Vector2.ZERO
+			await _frames(20)
+			player.last_direction = facing
+			player.set_momentum(0.0)
+			if move in ["airrise", "twin", "fair"]:
+				player.global_position.y -= 520.0
+				await physics_frame
+			var steer := &"move_right" if facing == 1 else &"move_left"
+			match move:
+				"ground": player._begin_ground_combo_attack(&"forward")
+				"rise", "airrise": player._begin_rising_slash()
+				"fair", "twin":
+					if move == "fair":
+						Input.action_press(steer)
+					player._begin_air_double_attack(Vector2(facing, 0))
+			var tick := 0
+			var hits: Array[int] = []
+			var aligned := true
+			var cancel_matches := true
+			while player.is_attacking and tick < 90:
+				if move == "ground" and player.ground_combo_step < 2 and not player.ground_combo_queued:
+					player.start_attack()
+				await physics_frame
+				tick += 1
+				if move == "twin" and player._is_attack_in_dash_cancel_window() == player.attack_hitbox.active:
+					cancel_matches = false
+				if not player.attack_hitbox.active:
+					continue
+				hits.append(tick)
+				var points: PackedVector2Array = player.live_3d_visual._get_blade_world_points()
+				var shape := player.attack_collision_polygon as CollisionPolygon2D
+				if points.size() != 2 or not Geometry2D.is_point_in_polygon(
+						shape.to_local(points[0].lerp(points[1], 0.8)), shape.polygon):
+					print("Blade mismatch ", move, " ", facing, " tick ", tick, " ", points)
+					aligned = false
+			Input.action_release(steer)
+			if move == "twin":
+				_check(cancel_matches, "Twin Cut protects both contacts and releases the gap.")
+			var expected := {
+				"ground": range(8, 12) + range(22, 26) + range(43, 49),
+				"rise": range(5, 14), "airrise": range(3, 12),
+				"twin": range(4, 7) + range(13, 18), "fair": range(8, 13)
+			}
+			_check(tick < 90 and hits == expected[move], "%s facing %d active ticks %s" % [move, facing, hits])
+			_check(aligned and not hits.is_empty(), "%s facing %d covers the visible edge." % [move, facing])
+
+	player.global_position = start
+	player.velocity = Vector2.ZERO
+	player.last_direction = 1
+	player.set_momentum(0.0)
+	await _frames(30)
+	var enemy := _dummy(125)
+	enemy.state_machine.set_physics_process(true)
+	await _frames(3)
+	var ap: int = player.current_action_points
+	reel = "ground"
+	frame = 0
+	recording = OS.get_cmdline_user_args().has("--capture-combat")
+	Input.action_press("aim_right")
+	player.start_attack()
+	for i in 120:
+		if not player.is_attacking:
+			break
+		if player.ground_combo_step < 2 and player.attack_timer > 0.08 and not player.ground_combo_queued:
+			player.start_attack()
+		await _frames(1)
+	Input.action_release("aim_right")
+	recording = false
+	_check(player.combo_hits == 3, "A queued ground string lands all three swings against a moving Loomkin.")
+	_check(player.is_on_floor() and player.current_action_points == ap and not player._rising_slash_active,
+			"Basic attacks stay grounded and spend no launch AP.")
+	enemy.queue_free()
+	await _frames(30)
+
+	# Speed upgrades should shorten a full chain without skipping its edge
+	# contacts or squeezing out the follow-up input windows.
+	player.add_run_weave(&"swift_form")
+	player.add_run_weave(&"quick_stitch")
+	player.set_momentum(95.0)
+	player._begin_ground_combo_attack(&"forward")
+	var counts := [0, 0, 0]
+	var total := 0
+	var safe := true
+	while player.is_attacking and total < 90:
+		if player.ground_combo_step < 2 and not player.ground_combo_queued:
+			player.start_attack()
+		safe = safe and player.ground_combo_attack_duration >= player.MIN_GROUND_COMBO_SEGMENT_TIME - 0.0001
+		await physics_frame
+		total += 1
+		if player.attack_hitbox.active:
+			counts[player.ground_combo_step] += 1
+	_check(safe and total < 62 and counts.min() >= 3, "Speed weaves preserve three readable contacts %s." % [counts])
+	player.reset_run_weaves()
+
+
+func _verify_forward_followup(start: Vector2, hold: bool) -> void:
+	player.global_position = start
+	player.velocity = Vector2.ZERO
+	player.last_direction = 1
+	player.set_momentum(0.0)
+	player.restore_action_points(player.max_action_points)
+	await _frames(40)
+	var target := _dummy(155)
+	target.state_machine.set_physics_process(true)
+	await _frames(10)
+	var hp: int = player.health_component.current_health
+	Input.action_press("aim_right")
+	Input.action_press("move_up")
+	player.start_attack(true)
+	Input.action_release("move_up")
+	for i in 60:
+		if player._rising_slash_active and player.attack_timer >= 0.28:
+			break
+		await _frames(1)
+	Input.action_press("move_right")
+	player.start_attack()
+	for i in 42:
+		if player.current_attack_uses_air_double:
+			break
+		await _frames(1)
+	_check(player._is_forward_air(), "Steering during the launch buffer selects forward air.")
+	await _frames(7)
+	_check(target.global_position.x - player.global_position.x > 80.0,
+			"Buffered steering leaves room for the edge to extend before contact.")
+	if not hold:
+		Input.action_release("move_right")
+	await _frames(24)
+	Input.action_release("move_right")
+	Input.action_release("aim_right")
+	print("Forward hold=", hold, " separation=", target.global_position.x - player.global_position.x, " hp=", player.health_component.current_health)
+	_check(player.combo_hits == 2 and player.health_component.current_health == hp
+			and target.global_position.x > player.global_position.x + 85.0,
+			"Forward air sends a suspended Loomkin clear without trading body damage.")
+	target.queue_free()

@@ -11,6 +11,18 @@ const FALLBACK_ATTACK_SPEED_CAP := 1.5
 const MIN_ATTACK_HIT_TIME := 0.05
 const MIN_FINISHER_QUEUE_TIME := 0.17
 const ATTACK_SOURCE_FPS := 30.0
+const CHAMBER_AIR_RATE := 1.5
+const CHAMBER_GROUND_RATE := 2.5 * 1.25  # Scene playback x live rig rate.
+# Inclusive source frames with the edge in front of the doll. The phase
+# budgets below are lead, contact and recovery in seconds at 1x speed.
+const GROUND_CONTACTS := [Vector2i(22, 24), Vector2i(38, 41), Vector2i(75, 77)]
+const GROUND_PHASES := [
+	Vector3(0.115, 0.064, 0.095),
+	Vector3(0.052, 0.068, 0.182),
+	Vector3(0.078, 0.086, 0.211)
+]
+const FORWARD_AIR_CONTACT := Vector2i(7, 9)
+const FORWARD_AIR_PHASES := Vector3(0.115, 0.078, 0.157)
 const GROUND_COMBO_FINISHER_DAMAGE := 30.0
 const BASE_ROLL_COOLDOWN := 1.0
 const GROUND_ROLL_DURATION := 0.46
@@ -29,13 +41,15 @@ const FINISHER_COST := 75.0
 const COMBO_WINDOW := 1.15
 const RISING_SLASH_HEIGHT := 1.5
 const RISING_SLASH_LOAD := 0.067
-const RISING_SLASH_CONTACT_START := 0.10
-const RISING_SLASH_CONTACT_END := 0.265
+# The aerial gather skips the first two planted ticks of the load.
+const RISING_SLASH_AIR_OFFSET := 2.0 / 60.0
+const RISING_SLASH_CONTACT_START := 0.078
+const RISING_SLASH_CONTACT_END := 0.218
 const RISING_SLASH_DURATION := 0.41
 const TWIN_DURATION := 0.35
 const TWIN_ARC := 116.0
 const TWIN_BOTH_HITS := 0b11
-const TWIN_WINDOWS := [Vector2(0.14, 0.38), Vector2(0.58, 0.82)]
+const TWIN_WINDOWS := [Vector2(0.14, 0.31), Vector2(0.55, 0.765)]
 const RISING_SLASH_REACH := 232.0
 const UP_AIR_SECTOR := 66.0
 const RISING_SLASH_ARC := 70.0
@@ -106,6 +120,8 @@ var _cut_damage := 0
 var _cut_elapsed := 0.0
 var _cut_blocked := false
 var _rising_slash_active := false
+var _rise_from_air := false
+var _rise_follow_sequence := -1
 var _rising_slash_used := false
 var _aerial_buffer := Vector2.ZERO
 var _twin_cut := false
@@ -149,8 +165,7 @@ var _ground_swing_landed := false
 var _consecutive_combo_hits := 0
 # Start of clip segment, start of contact, end of contact, and end of segment.
 var _attack_pose_bounds := Vector4.ZERO
-var _attack_pose_rate := 0.0
-var _attack_phase_scale := 1.0
+var _attack_phase_times := Vector3.ZERO
 @onready var _roll_hurt_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
 @onready var _poison := RunPoison.new(self, weave_ranks)
 
@@ -313,6 +328,7 @@ func reset_run_weaves() -> void:
 		current_chest.stop_dash_on_enemy_contact()
 		current_chest.dash_cooldown_timer = 0.0
 	_attack_sequence = 0
+	_rise_follow_sequence = -1
 	_last_mending_attack = -1
 	_follow_through_hits = 0
 	_last_follow_through_attack = -1
@@ -326,7 +342,7 @@ func reset_run_weaves() -> void:
 	_reset_skill_combo_weaves()
 	_ground_swing_landed = false
 	_consecutive_combo_hits = 0
-	_attack_pose_rate = 0.0
+	_attack_phase_times = Vector3.ZERO
 	if _weave_base_health > 0:
 		_set_run_max_health(_weave_base_health)
 		_weave_base_health = 0
@@ -680,6 +696,14 @@ func _resolve_life_weaves_on_hit(damage: DamageData) -> void:
 
 func get_momentum_move_speed_multiplier() -> float:
 	var steering := 0.46 if _rising_slash_active else 1.0
+	# Holding forward selects the follow-up. Leave space for the sword
+	# until it extends, without braking retreat or an unassisted aerial.
+	if is_attacking and Input.get_axis("move_left", "move_right") * last_direction > 0.0:
+		if _rising_slash_active and _combo_sequence == _attack_sequence \
+				and _aerial_buffer.x * last_direction > 0.55 and absf(_aerial_buffer.y) <= 0.55:
+			steering = 0.16
+		elif _rise_follow_sequence == _attack_sequence and _is_forward_air():
+			steering = lerpf(0.16, 1.0, smoothstep(_attack_phase_times.x, _attack_phase_times.y, attack_timer))
 	return super.get_momentum_move_speed_multiplier() * (1.0 + _move_speed_weave_bonus()) * steering
 
 
@@ -951,13 +975,14 @@ func _begin_rising_slash() -> void:
 	is_wall_clinging = false
 	wall_cling_timer = 0.0
 	landing_animation_timer = 0.0
+	_rise_from_air = not is_on_floor()
 	_rising_slash_active = true
 	_rising_slash_used = true
 	_rising_slash_ascent = false
 	_attack_sequence += 1
 	is_attacking = true
 	current_attack_is_special = true
-	attack_timer = 0.0
+	attack_timer = RISING_SLASH_AIR_OFFSET if _rise_from_air else 0.0
 	attack_cooldown_timer = player_stats.attack_cooldown
 	attack_active_started = false
 	attack_active_finished = false
@@ -976,7 +1001,7 @@ func _begin_rising_slash() -> void:
 	attack_hitbox.damage = strike
 	update_equipment_facing()
 	if live_3d_visual:
-		live_3d_visual.play_rising_slash(is_on_floor())
+		live_3d_visual.play_rising_slash(not _rise_from_air)
 		live_3d_visual.sample_rising_slash(0.0, 0.0, 0.50)
 	elif player_animation.sprite_frames.has_animation(&"Air_Double_Attack"):
 		player_animation.play(&"Air_Double_Attack")
@@ -994,11 +1019,12 @@ func _update_rising_slash(delta: float) -> void:
 	var load_phase := smoothstep(0.0, RISING_SLASH_LOAD, attack_timer)
 	var flight := clampf(inverse_lerp(RISING_SLASH_LOAD, RISING_SLASH_DURATION, attack_timer), 0.0, 1.0)
 	var recovery := smoothstep(RISING_SLASH_CONTACT_END, RISING_SLASH_DURATION, attack_timer)
-	var swing_angle := lerpf(48.0, -102.0, progress) + 70.0 * recovery
-	var radians := deg_to_rad(swing_angle)
+	# The wrist and contact fan travel together from low in front to the crown.
+	# The hand leads the tip slightly through the middle of the arc.
+	var arc := smoothstep(0.0, 1.0, progress)
+	var radians := deg_to_rad(lerpf(27.0, -92.0, arc) + 67.0 * recovery)
 	if live_3d_visual:
-		var blade := lerpf(26.0, 38.0, load_phase) + 24.0 * smoothstep(0.0, 0.095, flight)
-		blade += 70.0 * recovery - 164.0 * smoothstep(0.0, 1.0, progress)
+		var blade := lerpf(45.0, -103.0, arc) + 79.0 * recovery
 		live_3d_visual.sample_rising_slash(load_phase, flight, deg_to_rad(blade))
 	var direction := Vector2(cos(radians) * last_direction, sin(radians))
 	attack_hitbox.global_transform = Transform2D(direction.angle(), $CollisionShape2D.global_position + Vector2(14 * last_direction, -14))
@@ -1015,7 +1041,10 @@ func _update_rising_slash(delta: float) -> void:
 		_finish_cancelled_attack()
 		if not follow.is_zero_approx() and not is_on_floor() and not is_in_prototype_water() and not is_hurt:
 			attack_cooldown_timer = 0.0
+			var caught := _combo_sequence == _attack_sequence
 			_begin_air_double_attack(follow)
+			if caught and _is_forward_air():
+				_rise_follow_sequence = _attack_sequence
 			attack_collision_polygon.set_deferred("polygon", attack_collision_polygon.polygon)
 
 
@@ -1064,12 +1093,19 @@ func get_sword_sweep_state() -> Dictionary:
 	if _twin_cut:
 		var time := attack_timer / air_attack_duration
 		var second := time >= 0.43
-		var phase := inverse_lerp(0.44, 0.84, time) if second else inverse_lerp(0.01, 0.40, time)
+		var window: Vector2 = TWIN_WINDOWS[int(second)]
+		var phase := inverse_lerp(window.x - 0.07, window.y, time)
 		return {"phase": phase, "radius": air_attack_hitbox_radius * _base_swing_reach, "arc": TWIN_ARC,
 			"pose": attack_hitbox.global_transform, "reverse": (last_direction < 0) != second, "style": int(second)}
 	if not _rising_slash_active:
 		var sweep := super.get_sword_sweep_state()
 		if not sweep.is_empty() and not current_attack_is_special:
+			# The legacy smear used separate third-hit and air timings.
+			# Lead by two source frames to include the approach to contact.
+			if _is_forward_air() or (current_attack_uses_ground_combo and not current_attack_started_crouched):
+				var frames: Vector2i = FORWARD_AIR_CONTACT if _is_forward_air() else GROUND_CONTACTS[ground_combo_step]
+				var source := live_3d_visual.get_current_action_position() * ATTACK_SOURCE_FPS
+				sweep.phase = inverse_lerp(float(frames.x - 2), float(frames.y + 1), source)
 			if _is_overhead_sweep():
 				sweep.style = 0
 				sweep.arc = UP_AIR_SECTOR
@@ -1338,7 +1374,7 @@ func _begin_ground_combo_attack(family: StringName, visual_mode_override: String
 	_attack_sequence += 1
 	var previous_swing_landed := _ground_swing_landed
 	_ground_swing_landed = false
-	_attack_pose_rate = 0.0
+	_attack_phase_times = Vector3.ZERO
 	super._begin_ground_combo_attack(family, visual_mode_override)
 	_apply_base_swing_reach()
 	if live_3d_visual:
@@ -1352,21 +1388,22 @@ func _begin_ground_combo_attack(family: StringName, visual_mode_override: String
 	else:
 		_consecutive_combo_hits = 0
 	var acceleration := _weave_bonus(Weaves.ACCELERANDO) * _consecutive_combo_hits
-	if not live_3d_visual or (is_zero_approx(acceleration) and not weave_ranks.has(Weaves.SWIFT_FORM)):
+	if not live_3d_visual or (current_attack_started_crouched and is_zero_approx(acceleration) and not weave_ranks.has(Weaves.SWIFT_FORM)):
 		return
 	var source_length := live_3d_visual.get_ground_combo_segment_duration(ground_combo_step, current_attack_started_crouched)
 	var source_rate := _uncapped_attack_speed() * (1.0 + acceleration)
 	source_rate *= ground_combo_playback_speed * live_3d_visual.base_playback_speed
 	ground_combo_attack_duration = _set_attack_phases(
 		_get_ground_combo_strike_frames(), source_length, source_rate,
-		MIN_GROUND_COMBO_SEGMENT_TIME, ground_combo_attack_duration
+		MIN_GROUND_COMBO_SEGMENT_TIME, ground_combo_attack_duration,
+		Vector3.ZERO if current_attack_started_crouched else GROUND_PHASES[ground_combo_step]
 	)
 
 
 func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	_begin_tip_swing()
 	_attack_sequence += 1
-	_attack_pose_rate = 0.0
+	_attack_phase_times = Vector3.ZERO
 	if direction.y < -0.55 and not is_in_prototype_water():
 		direction = Vector2.UP
 	# Horizontal aim with the movement stick released is neutral. Steering
@@ -1388,11 +1425,15 @@ func _begin_air_double_attack(direction: Vector2, water_step := 0) -> void:
 	if live_3d_visual:
 		var clip_start := live_3d_visual.get_current_action_position()
 		_echo_clip_range = Vector2(clip_start, clip_start + live_3d_visual.get_current_action_remaining_duration())
-	if _twin_cut or not live_3d_visual or not weave_ranks.has(Weaves.SWIFT_FORM) or air_attack_duration <= 0.0:
+	if _twin_cut or not live_3d_visual or air_attack_duration <= 0.0:
+		return
+	var forward_air := _is_forward_air()
+	if not forward_air and not weave_ranks.has(Weaves.SWIFT_FORM):
 		return
 	var source_length := live_3d_visual.get_current_action_remaining_duration()
 	air_attack_duration = _set_attack_phases(
-		[_get_air_attack_active_frames()], source_length, source_length / air_attack_duration, 0.0, air_attack_duration
+		[_get_air_attack_active_frames()], source_length, source_length / air_attack_duration, 0.0, air_attack_duration,
+		FORWARD_AIR_PHASES if forward_air else Vector3.ZERO
 	)
 
 
@@ -1410,7 +1451,7 @@ func _apply_base_swing_reach() -> void:
 
 func _set_attack_phases(
 	hit_windows: Array[Vector2i], source_length: float, requested_rate: float,
-	minimum_duration: float, default_duration: float
+	minimum_duration: float, default_duration: float, budget: Vector3
 ) -> float:
 	var start := live_3d_visual.get_current_action_position()
 	var end := start + source_length
@@ -1422,30 +1463,45 @@ func _set_attack_phases(
 			hit_end = maxf(hit_end, minf(end, (window.y + 1) / ATTACK_SOURCE_FPS))
 	if hit_end <= hit_start:
 		return default_duration
-	_attack_phase_scale = 1.0 - _weave_bonus(Weaves.SWIFT_FORM)
 	_attack_pose_bounds = Vector4(start, hit_start, hit_end, end)
-	var contact_length := hit_end - hit_start
-	var adjusted_length := contact_length + (source_length - contact_length) * _attack_phase_scale
-	_attack_pose_rate = minf(requested_rate, contact_length / MIN_ATTACK_HIT_TIME)
+	var times := Vector3(hit_start - start, hit_end - hit_start, end - hit_end)
+	if budget != Vector3.ZERO:
+		# Preserve the scene's playback tuning and attack-speed weaves. Slow
+		# across contact and compress the long turns between the authored cuts.
+		var base_rate := CHAMBER_AIR_RATE if current_attack_uses_air_double else CHAMBER_GROUND_RATE
+		times = budget * base_rate
+	var scale := 1.0 - _weave_bonus(Weaves.SWIFT_FORM)
+	times *= Vector3(scale, 1.0, scale)
+	var rate := minf(requested_rate, times.y / MIN_ATTACK_HIT_TIME)
 	if minimum_duration > 0.0:
-		_attack_pose_rate = minf(_attack_pose_rate, adjusted_length / minimum_duration)
+		rate = minf(rate, (times.x + times.y + times.z) / minimum_duration)
+	times /= maxf(rate, 0.01)
+	_attack_phase_times = Vector3(times.x, times.x + times.y, times.x + times.y + times.z)
 	live_3d_visual.sample_attack_pose(start)
-	return adjusted_length / _attack_pose_rate
+	return _attack_phase_times.z
 
 
 func _sample_attack_phases() -> void:
-	if _attack_pose_rate <= 0.0:
+	var times := _attack_phase_times
+	if times.z <= 0.0:
 		return
 	var bounds := _attack_pose_bounds
-	var remaining := attack_timer * _attack_pose_rate
-	var windup := (bounds.y - bounds.x) * _attack_phase_scale
-	var contact := bounds.z - bounds.y
-	var position := bounds.x + remaining / _attack_phase_scale
-	if remaining >= windup + contact:
-		position = bounds.z + (remaining - windup - contact) / _attack_phase_scale
-	elif remaining >= windup:
-		position = bounds.y + remaining - windup
-	live_3d_visual.sample_attack_pose(minf(position, bounds.w))
+	var position: float
+	if attack_timer < times.x:
+		position = remap(attack_timer, 0.0, times.x, bounds.x, bounds.y)
+	elif attack_timer < times.y:
+		position = remap(attack_timer, times.x, times.y, bounds.y, bounds.z)
+	elif attack_timer < times.z:
+		position = remap(attack_timer, times.y, times.z, bounds.z, bounds.w)
+	else:
+		position = bounds.w
+	live_3d_visual.sample_attack_pose(position)
+
+
+func _get_ground_combo_strike_frames() -> Array[Vector2i]:
+	if live_3d_visual and current_attack_uses_ground_combo and not current_attack_started_crouched:
+		return [GROUND_CONTACTS[ground_combo_step], Vector2i(-1, -1)]
+	return super._get_ground_combo_strike_frames()
 
 
 func _update_ground_combo_attack() -> void:
@@ -1522,7 +1578,21 @@ func _is_overhead_sweep() -> bool:
 	return current_attack_uses_air_double and attack_direction.y < -0.55 and water_combo_step < 0 and live_3d_visual != null
 
 
+func _is_attack_in_dash_cancel_window() -> bool:
+	# The inherited single-window check reads forward air's source frames.
+	if _twin_cut:
+		return air_attack_active_strike < 0
+	return super._is_attack_in_dash_cancel_window()
+
+
+func _is_forward_air() -> bool:
+	return current_attack_uses_air_double and not _twin_cut and water_combo_step < 0 \
+			and absf(attack_direction.y) <= 0.55 and live_3d_visual != null
+
+
 func _get_air_attack_active_frames() -> Vector2i:
+	if _is_forward_air():
+		return FORWARD_AIR_CONTACT
 	if _is_overhead_sweep():
 		return Vector2i(1, 7)
 	return super._get_air_attack_active_frames()
@@ -2246,9 +2316,19 @@ func _run_damage_multiplier(empowered: bool) -> float:
 func _tune_launch(hit: DamageData, enemy: Node) -> void:
 	if not enemy is EnemyBase or enemy.is_in_group(&"bosses") or enemy is ProtoWeaver:
 		return
+	var heavy: bool = enemy is Tensioner or enemy.get_parent().name == &"Generals"
+	if _is_forward_air():
+		# Carrying forward momentum into a suspended foe can leave the two
+		# bodies overlapping as hurt expires. Send light targets clear of
+		# the follow-through while preserving armor and normal ground hits.
+		if not heavy and not enemy.is_on_floor() and not (enemy is Snagback and enemy.is_charge_armored()):
+			var push := clampf(velocity.x * last_direction + 425.0, 550.0, 950.0)
+			hit.knockback.x = last_direction * maxf(absf(hit.knockback.x), push)
+			hit.hitstun = maxf(hit.hitstun, 0.27)
+		return
 	if not _rising_slash_active and not _is_overhead_sweep() and not _twin_cut:
 		return
-	if enemy is Tensioner or enemy.get_parent().name == &"Generals":
+	if heavy:
 		hit.knockback = Vector2(80.0 * last_direction, -285.0)
 		hit.hitstun = 0.18
 		return
@@ -2265,6 +2345,10 @@ func _tune_launch(hit: DamageData, enemy: Node) -> void:
 	var lift := 1350.0 if _rising_slash_active else 625.0
 	if enemy is Threadling:
 		lift = 1390.0 if _rising_slash_active else 375.0
+	elif _rising_slash_active and _rise_from_air:
+		# Relaunching a suspended target starts above the original scoop.
+		# Keep the body level with the next crosscut without snapping it.
+		lift -= 115.0
 	var lateral := 22.0 * last_direction
 	if _rising_slash_active:
 		var offset: float = enemy.global_position.x - global_position.x

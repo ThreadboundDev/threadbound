@@ -239,6 +239,15 @@ func _process(delta: float) -> void:
 	_apply_idle_sword_clearance(delta)
 	_apply_run_sword_arm_motion()
 	_apply_shield_plant_thrust()
+	if _air_slash_active and _current_action == &"air_attack_forward" and _twin_phase < 0.0:
+		# Lead with the knee on the advancing cut. Pull the shield away
+		# from the mask and spread the legs to brake after extension.
+		var plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
+		var key := get_current_action_position() * 30.0
+		var reach := smoothstep(1.0, 7.0, key) * (1.0 - smoothstep(9.0, 15.0, key))
+		_turn_joint(&"thigh.L", plane.z, 0.44 * reach)
+		_turn_joint(&"shin.L", plane.z, -0.32 * reach)
+		_turn_joint(&"upper_arm.L", plane.z, -0.65 * reach)
 	_apply_rising_slash_sword()
 	_seat_master_wrists()
 	if _skeleton and _pelvis_index >= 0:
@@ -613,8 +622,12 @@ func play_air_attack(playback_speed: float) -> float:
 		action = &"air_attack_down"
 	elif _player.attack_direction.y < -0.55:
 		action = &"air_attack_up"
-	# Authored clips are already timed at 30fps; don't apply locomotion speed.
-	_play_action(action, &"", 0.0, true, playback_speed / base_playback_speed, 0.01 if action in [&"air_attack_up", &"air_attack_down"] else 0.04)
+	# A paused, manually sampled attack cannot advance a crossfade. Even
+	# with a moving clip clock it would keep the entire outgoing idle pose.
+	var blend := 0.01 if action in [&"air_attack_up", &"air_attack_down"] else 0.04
+	if action == &"air_attack_forward":
+		blend = 0.0
+	_play_action(action, &"", 0.0, true, playback_speed / base_playback_speed, blend)
 	return get_action_duration(action) / maxf(playback_speed, 0.01)
 
 
@@ -712,23 +725,31 @@ func _apply_aerial_pose(plane: Basis) -> void:
 		if _rise_grounded and _rise_load < 1.0:
 			_compress_rise_guard(0.125 * _rise_load)
 			_turn_joint(&"spine", plane.z, -0.13 * _rise_load)
-			_turn_joint(&"head", plane.z, 0.23 * _rise_load)
+			_turn_joint(&"head", plane.z, 0.32 * _rise_load)
+			# Start clearing the back hip before the legs extend. Otherwise
+			# the fist traverses the full width of the doll on takeoff.
+			var draw := smoothstep(0.42, 1.0, _rise_load)
+			_turn_joint(&"chest", plane.y, 0.38 * draw)
+			if draw > 0.0:
+				_pose_sword_arm(plane, lerpf(1.65, 1.0, draw), -0.65,
+						lerpf(3.0, 1.70, draw), 0.38)
 			return
-		var wind := 1.0 - smoothstep(0.0, 0.17, _rise_phase)
-		var lift := smoothstep(0.035, 0.47, _rise_phase)
-		var settle := smoothstep(0.57, 1.0, _rise_phase)
-		var look := lift * (1.0 - settle)
+		var wind := 1.0 - smoothstep(0.0, 0.16, _rise_phase)
+		var lift := smoothstep(0.0, 0.435, _rise_phase)
+		var settle := smoothstep(0.52, 0.96, _rise_phase)
+		# Lead with the gaze, open the chest, then level out for the aerial.
+		var look := smoothstep(0.0, 0.30, _rise_phase) * (1.0 - settle)
 		_turn_joint(&"spine", plane.z, 0.34 * look)
 		_turn_joint(&"chest", plane.z, 0.20 * look)
 		_turn_joint(&"head", plane.z, 0.40 * look + 0.10 * lift)
 		_turn_joint(&"clavicle.R", plane.z, 0.24 * look)
 		_turn_joint(&"upper_arm.L", plane.z, -0.95 * look - 0.28 * lift)
-		hand_angle = lerpf(1.12, -1.30, lift) + 1.04 * settle
+		hand_angle = lerpf(0.86, -1.33, lift) + 1.20 * settle
 		blade_angle = _rising_slash_angle
 		if _rise_grounded:
 			_turn_joint(&"chest", plane.y, 0.8 * wind)
-			yaw = 1.82 * wind
-			arm_yaw -= 0.94 * wind
+			yaw = 1.37 * wind
+			arm_yaw -= 0.68 * wind
 		else:
 			_turn_joint(&"thigh.R", plane.z, 0.50 * wind)
 			_turn_joint(&"upper_arm.L", plane.z, -0.65 * wind)
@@ -736,12 +757,12 @@ func _apply_aerial_pose(plane: Basis) -> void:
 			arm_yaw -= 0.6 * wind
 			hand_angle -= (1.0 - _rise_load) * 0.96
 	else:
-		# Let the hips follow the first crosscut. Tuck during the turn,
-		# then open the shield and drive the return down across the target.
-		var lead := smoothstep(0.00, 0.29, _twin_phase)
-		var spin := smoothstep(0.22, 0.74, _twin_phase)
-		var open := smoothstep(0.49, 0.79, _twin_phase)
-		var settle := smoothstep(0.79, 1.0, _twin_phase)
+		# Keep both cuts level. Hide the blade behind the shoulder only
+		# between contacts, with a bent trailing knee during the pivot.
+		var lead := smoothstep(0.00, 0.25, _twin_phase)
+		var spin := smoothstep(0.25, 0.65, _twin_phase)
+		var open := smoothstep(0.43, 0.68, _twin_phase)
+		var settle := smoothstep(0.76, 1.0, _twin_phase)
 		var tuck := sin(PI * spin)
 		var rotation := TAU * spin
 		_turn_joint(&"pelvis", plane.y, rotation - 0.50 * (1.0 - lead))
@@ -752,9 +773,13 @@ func _apply_aerial_pose(plane: Basis) -> void:
 		_turn_joint(&"upper_arm.L", plane.z, -0.96 * (lead - settle))
 		yaw = -rotation + 1.62 * (1.0 - lead) - 0.85 * (lead - open)
 		arm_yaw += rotation - 0.95 * (1.0 - lead) + 0.35 * (lead - open)
-		hand_angle = lerpf(0.39, -0.12, lead) - 0.62 * tuck + 0.51 * open - 0.22 * settle
-		blade_angle = 0.33 - 0.41 * lead - 0.94 * tuck + 0.77 * open - 1.38 * settle
+		hand_angle = lerpf(0.37, -0.04, lead) - 0.40 * tuck + 0.20 * open - 0.17 * settle
+		blade_angle = 0.30 - 0.36 * lead - 0.56 * tuck + 0.22 * open - 0.95 * settle
 
+	_pose_sword_arm(plane, hand_angle, arm_yaw, yaw, blade_angle)
+
+
+func _pose_sword_arm(plane: Basis, hand_angle: float, arm_yaw: float, yaw: float, blade_angle: float) -> void:
 	var shoulder := _skeleton.get_bone_global_pose(_right_upper_arm_index).origin
 	var elbow_index := _skeleton.find_bone("forearm.R")
 	var elbow := _skeleton.get_bone_global_pose(elbow_index).origin

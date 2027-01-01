@@ -2,43 +2,38 @@
 
 ## Combat playtest — Horizon Cut and aerial chains
 
-Open [the attack studies](art/attack-study/index.html) in a browser from the
-4.8 checkout. The 20 in-place takes cover the base sword and shield attacks,
-chain stops, launch variants, grapple, finisher and water moves at `e4c2ae59`.
-Each links to motion and timing references with a pose experiment and a
-Chamber check. Use the references to study weight transfer, spacing and
-shield clearance. Author the poses on our doll and test against its hit areas.
+Open [the attack studies](art/attack-study/index.html) from the 4.8 checkout.
+Seven of the 20 takes now compare the current pass with `e4c2ae59` on the
+same clock. Select Full string, Rising Slash, Aerial relaunch, Twin Cut and
+Forward air. The viewer isolates the rig. Use the Chamber for travel, effects,
+contact pause and enemy spacing. The guide links to the motion studies and
+explains how to refresh the captures.
 
-First check the third ground swing against a moving Loomkin. At zero Momentum,
-the fully queued second window ends on tick 29. The sword is already low on
-54 and the third window starts on 56. Compare actual reach with the visible
-edge before changing speed. Then compare the forward air extension on 11
-with the low follow-through on 15 and the end of contact on 18. Keep Twin
-Cut's nine-tick beat for the first pose test. Check that both passes read
-in front with the effects hidden.
+At zero Momentum and 60 Hz, the fully queued string connects on ticks
+8-11, 22-25 and 43-48. Its previous windows were 12-18, 26-29 and 56-63.
+These are enabled hitboxes in a controlled whiff, counted from the first
+simulated tick. Speed upgrades and contact pause can change the cadence.
 
-These are 60 Hz physics samples from the rendered capture tool, outside
-normal input dispatch. Check the live avatar with world placement, movement,
-hit pause and hitboxes in play. The guide includes recapture instructions.
+**Up Special is the launcher.** Hit two stays grounded. After confirming the
+first or second swing, press Up + Special (W + Q) to cancel into Rising Slash
+for 2 AP. The planted load draws from the low guard in `slash_2`. Ground
+contact starts on tick 5, airborne on tick 3. The aerial version tucks
+instead of planting. After 0.218 s on the rise clock, buffer one of these
+options for the apex.
 
-Pending hands-on review in the woven Chamber. Land two ground attacks, press
-Up + Special (W + Q) as the second lands, then aim up and attack during the last
-0.14 seconds of Rising Slash. The follow-up sweeps 180 degrees. Check timing
-against light enemies and compare the limited lift on Tensioners and generals.
+- Release horizontal movement and attack with horizontal aim for Twin Cut.
+  The pair connects on 4-6 and 13-17 in isolation. Both hits must land for
+  a buffered Up + Special to spend another 2 AP and relaunch. Test a miss
+  as well as a six-hit chain against a durable Loomkin.
+- Steer horizontally for forward air. Check a tap and held steering. The
+  confirmed launch eases forward drift during the buffered windup. The edge
+  pushes suspended light targets clear of the follow-through.
+- Aim up for the existing 180-degree sweep. Check that a heavy general
+  resists lift compared with a Loomkin.
 
-Grounded Rising Slash loads from the low guard at 1.00 s in our `slash_2`
-clip, between the first strike and the second swing at 1.15 s. The knees
-compress over planted feet. Aerial relaunches tuck instead. Neutral air
-opens horizontally and turns through a descending return cut. This pose
-pass keeps the existing forward hit areas, AP costs and contact times.
-Check the reach during the turn and the ground-combo transition in play.
-
-To juggle, release left/right, keep aim horizontal and tap Attack near the
-top of the rise. Neutral air stalls briefly on contact.
-Press Up + Special during the pair to queue another launch. Both cuts must
-land and each launch costs the regular 2 AP. Steering still selects forward
-air. Check the timing and pose transitions in a normal run before sign-off.
-The six-hit test uses a high-health Loomkin to survive both cycles.
+Hands-on pacing and crowd review remain pending. A downward aerial
+finisher is undecided. Keep the current two-hit relaunch, forward air and
+pogo routes available while evaluating that option.
 
 Ordinary Momentum gain is scaled to 80%. Each confirmed swing extends a
 1.15-second chain. Changing moves earns a larger bonus. Taking damage breaks
@@ -50,7 +45,7 @@ this choice comes up in a normal run before settling the numbers.
 
 Godot 4.8 rendered verification with an isolated profile and
 `THREADBOUND_ISOLATED_DEMO_TEST=1`, using `--fixed-fps 60 --script` for each
-suite. The results were 48/48 in `res://tools/combat/verify_momentum_combat.gd`
+suite. The results were 79/79 in `res://tools/combat/verify_momentum_combat.gd`
 and 136/136 in `res://tools/environment/verify_painted_demo_run.gd`.
 The rendered runs exited cleanly. The headless combat run still logged
 a shader sampler error despite passing its checks.
