@@ -107,6 +107,9 @@ var _rise_phase := -1.0
 var _twin_phase := -1.0
 var _sword_spike_phase := -1.0
 var _spike_entry := 0.0
+# Authored frames 1–37 use the attack clock. The last 12 belong to the fall.
+const SPIKE_END := 36.0 / 60.0
+var _spin_recovery := -1.0
 var _pelvis_rest_y := 0.0
 var _display: Sprite2D
 var _display_rest_position := Vector2.ZERO
@@ -187,6 +190,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if not enabled or not _display:
+		_spin_recovery = -1.0
 		return
 	_hide_legacy_visuals()
 	if Engine.is_editor_hint():
@@ -199,6 +203,7 @@ func _process(delta: float) -> void:
 		var gloves = _player.get("current_gloves")
 		equipment_visuals.set_grapple_stowed(not gloves or gloves.grapple_state == BaseGloves.GrappleState.STOWED)
 	if _door_active:
+		_spin_recovery = -1.0
 		if equipment_visuals and equipment_visuals.cloth_motion:
 			equipment_visuals.cloth_motion.reset()
 		_seat_master_wrists()
@@ -252,6 +257,8 @@ func _process(delta: float) -> void:
 		_turn_joint(&"shin.L", plane.z, -0.32 * reach)
 		_turn_joint(&"upper_arm.L", plane.z, -0.65 * reach)
 	_apply_rising_slash_sword()
+	if _spin_recovery >= 0.0:
+		_continue_sword_spin(delta)
 	_seat_master_wrists()
 	if _skeleton and _pelvis_index >= 0:
 		var pelvis_displacement := (
@@ -677,9 +684,38 @@ func sample_twin_cut(phase: float) -> void:
 func sample_sword_spike(phase: float) -> void:
 	if phase == 0.0:
 		_spike_entry = get_current_action_position()
+		_spin_recovery = -1.0
 	_sword_spike_phase = phase
 	if phase >= 0.0:
-		sample_attack_pose(lerpf(_spike_entry, NEUTRAL_AIR.length, phase))
+		sample_attack_pose(lerpf(_spike_entry, SPIKE_END, phase))
+		if phase >= 1.0:
+			_spin_recovery = SPIKE_END
+
+
+func _continue_sword_spin(delta: float) -> void:
+	# The ordinary fall keeps playing underneath. Never own the controls,
+	# the hitbox, or the animation player during the somersault.
+	if _player.is_attacking or _player.is_hurt or _player.is_dead or _player.is_on_floor() \
+			or _player.is_in_prototype_water() or _upper_body_overlay_active \
+			or _current_action not in [&"neutral_air", &"jump_1"] or _logical_animation == &"Double_Jump":
+		_spin_recovery = -1.0
+		return
+	_spin_recovery += delta
+	if _spin_recovery >= NEUTRAL_AIR.length:
+		_spin_recovery = -1.0
+		return
+	var weight := 1.0 - smoothstep(44.0 / 60.0, NEUTRAL_AIR.length, _spin_recovery)
+	for track in NEUTRAL_AIR.get_track_count():
+		var bone := _skeleton.find_bone(NEUTRAL_AIR.track_get_path(track).get_subname(0))
+		if bone < 0:
+			continue
+		match NEUTRAL_AIR.track_get_type(track):
+			Animation.TYPE_ROTATION_3D:
+				var turn := NEUTRAL_AIR.rotation_track_interpolate(track, _spin_recovery)
+				_skeleton.set_bone_pose_rotation(bone, _skeleton.get_bone_pose_rotation(bone).slerp(turn, weight))
+			Animation.TYPE_POSITION_3D:
+				var offset := NEUTRAL_AIR.position_track_interpolate(track, _spin_recovery)
+				_skeleton.set_bone_pose_position(bone, _skeleton.get_bone_pose_position(bone).lerp(offset, weight))
 
 
 func set_rising_slash_angle(angle: float) -> void:

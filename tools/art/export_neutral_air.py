@@ -12,7 +12,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "ArtSource/Player/Blender/ManualAttacks/Neutral_Air.blend"
 OUTPUT = ROOT / "Src/Characters/Player/Animations/neutral_air.tres"
-FIRST, LAST, FPS = 1, 37, 60
+FIRST, LAST, FPS = 1, 49, 60
 ACTION = "NAir | Draw - Lift - Chop"
 # Match PlayerLive3DVisual.MASTER_WRIST_SEATS. The doll's ball centers are
 # offset from the hand bone origins. Godot solves these positions at runtime.
@@ -30,6 +30,8 @@ def bake():
     rig = bpy.data.objects["Threadborne_Rig"]
     if rig.animation_data.action.name != ACTION or scene.render.fps != FPS:
         raise ValueError("Expected the 60 fps neutral air action on Threadborne_Rig.")
+    if rig.animation_data.action.frame_range[1] < LAST:
+        raise ValueError("The spin needs the falling recovery through frame 49.")
     # The master and the modular doll share local joint frames. Convert only
     # the root from Blender's Z-up coordinates. Keep fitted rest offsets.
     up = Matrix.Rotation(-math.pi / 2, 4, "X")

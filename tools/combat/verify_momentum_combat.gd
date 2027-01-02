@@ -603,10 +603,25 @@ func _verify_sword_spike(start: Vector2, facing := 1, flying := false, miss_retu
 	# Fliers resume hovering as soon as Hurt ends. Observe the floor contact
 	# itself, even if the target has lifted off by the end of the capture.
 	var landed := false
+	var inverted := false
+	var visual = player.live_3d_visual
+	var rig: Skeleton3D = visual._skeleton
 	for i in 38:
 		await _frames(1)
+		if visual._spin_recovery >= 0.0:
+			var head := rig.get_bone_global_pose(rig.find_bone("head")).origin
+			var pelvis := rig.get_bone_global_pose(rig.find_bone("pelvis")).origin
+			if head.y < pelvis.y - 0.22 and player.velocity.y > 0.0 and not player.is_attacking and not player.attack_hitbox.active:
+				inverted = true
+		if flying and i == 3:
+			Input.action_press("move_right")
+			await _tap("Attack")
+			Input.action_release("move_right")
+			_check(player.is_attacking and not player._twin_cut and visual._spin_recovery < 0.0,
+					"Forward air can take over during the airborne spin.")
 		if target.global_position.y > before.y + 180.0 and target.is_on_floor():
 			landed = true
+	_check(inverted and visual._spin_recovery < 0.0, "The somersault carries through the fall and releases the pose.")
 	_check(landed, "Spike sends the target back to solid ground.")
 	recording = false
 	target.queue_free()

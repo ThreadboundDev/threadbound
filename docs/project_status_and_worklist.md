@@ -46,7 +46,8 @@ in Blender 5.2 with Load UI enabled. The action is `NAir | Draw - Lift - Chop`.
 The left viewport shows depth and the right shows the gameplay angle.
 Select the gold sword ring in Pose Mode. Use G to move, R to rotate, G then
 X for depth and G then Z for height. Green controls the chest and hips.
-Blue controls the free hand and follows the pommel from frame 20 through 30.
+Blue controls the free hand. Both wrists have their own keys through the
+two-handed grip. Adjust both rings when moving the sword overhead.
 Both rings show the seated wrist ball. Use R to turn the grip in place.
 If G moves a target beyond arm's reach, move it back toward the shoulder
 until the elbow bends again. The arm never stretches to catch the target.
@@ -57,9 +58,13 @@ Auto Key is on. Up and Down jump between keys on the selected control.
 | Draw from shield hip | 1 | 5 | 8 |
 | Lower and turn the wrist, no hit | 8 | 11 | 14 |
 | Uppercut from sword hip | 14 | 17 | 20 |
-| Brace and chop | 22 | 27 | 31 |
+| Brace and chop | 22 | 28 | 32 |
+| Forward spin and recovery | 33 | 39 | 49 |
 
-Frame 37 recovers. Save this same file with Ctrl+S. To refresh the game,
+The active take has 49 frames. The Action Editor also holds Chase's hand
+pass, the first cleanup and the full-body chop for comparison. Switch back
+to `NAir | Draw - Lift - Chop` before saving for export.
+Save this same file with Ctrl+S. To refresh the game,
 run the following from the 4.8 project root, then restart the scene.
 
 ```powershell
@@ -97,11 +102,11 @@ what trails it. A few examples from neutral air follow.
   level at contact, then straighten it as the arms extend downward. Inspect
   the pommel grip and the elbow from the front as well as in profile.
 
-The forward spin is a preview. The enemy drops on contact and the doll
-tucks into a forward somersault as gravity takes over. In the study, frames
-38–49 continue the rotation during the fall. A new attack can interrupt
-that motion. Keep the playable 37-frame export separate while reviewing
-the longer take. Stretching the attack to fit the flip would move the hits.
+The enemy drops on contact and the doll tucks into a forward somersault as
+gravity takes over. The attack clock ends at frame 37. Frames 38–49 continue
+the rotation over the normal fall, blending out to guard. Landing, taking
+damage or starting another attack interrupts the spin. This keeps the same
+hit windows and leaves the player free to act during recovery.
 
 ### Combat follow-up
 
