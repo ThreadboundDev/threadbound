@@ -90,8 +90,18 @@ what trails it. A few examples from neutral air follow.
   the player to see what hits. A turn straight into the camera can hide it.
 - **Throw downward.** Reach both hands above the crown. Drive the hips
   forward while the tip still hangs back. Curl the chest over the lead
-  knee, let the other leg trail, then carry the tip below the feet. Show
-  the low pose before pulling back to guard.
+  knee, let the other leg trail, then carry the tip below the feet.
+- **Check the sword wrist.** A seated ball can still leave a kink in the
+  hand. Compare the forearm with the line from the ball to the middle
+  knuckle. Let the wrist rest at the apex, flex it down to bring the blade
+  level at contact, then straighten it as the arms extend downward. Inspect
+  the pommel grip and the elbow from the front as well as in profile.
+
+The forward spin is a preview. The enemy drops on contact and the doll
+tucks into a forward somersault as gravity takes over. In the study, frames
+38–49 continue the rotation during the fall. A new attack can interrupt
+that motion. Keep the playable 37-frame export separate while reviewing
+the longer take. Stretching the attack to fit the flip would move the hits.
 
 ### Combat follow-up
 
