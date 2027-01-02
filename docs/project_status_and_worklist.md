@@ -70,6 +70,29 @@ The bake writes `Src/Characters/Player/Animations/neutral_air.tres`.
 Recheck the contact windows and both facings when changing poses or timing.
 Keep the source and bake together in Git. The character master is unchanged.
 
+### Describing a swing
+
+Start with the side view facing right. A front view helps explain which
+arm passes across the body. In either view, use **sword side** and
+**shield side** for the doll's sides. Use **forward** toward the target,
+**back** away from it, **near** toward the gameplay camera and **far**
+away from the camera. Say **screen left** or **screen right** for a
+direction in the picture.
+
+Describe the start, contact and finish. Name the body part that leads and
+what trails it. A few examples from neutral air follow.
+
+- **Cross over.** Start the sword hand at the shield hip. Pull the grip
+  across the front of the belt to the sword side. Let the tip trail the
+  hand, then sweep up and out. Check the crossing from the front.
+- **Give it depth.** Let the sword shoulder come toward the camera as the
+  shield shoulder recedes. Keep enough of the edge visible in profile for
+  the player to see what hits. A turn straight into the camera can hide it.
+- **Throw downward.** Reach both hands above the crown. Drive the hips
+  forward while the tip still hangs back. Curl the chest over the lead
+  knee, let the other leg trail, then carry the tip below the feet. Show
+  the low pose before pulling back to guard.
+
 ### Combat follow-up
 
 Hands-on pacing and crowd review remain pending. Compare the overhead finish

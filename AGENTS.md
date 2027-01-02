@@ -280,6 +280,21 @@ changes still follow the approval requirements above.
 Do not merge, rewrite history, or publish a build merely to satisfy a Git
 checkpoint. Follow review and release approval requirements separately.
 
+## Describing character animation
+
+Use the side view facing screen right by default. Chase can describe motion
+from either view. Keep the character's sword side (right hand) and shield
+side (left hand) fixed when the camera or facing changes. Use screen left
+and screen right for the picture, forward for the direction of attack, and
+near or far for distance from the gameplay camera.
+
+For a crossover, specify which part crosses the body's centerline, where it
+starts and where it finishes. Track the grip and blade tip separately.
+For depth, turn the hips and shoulders and show the weapon passing in front
+of or behind the torso. Check the arc face-on and the silhouette from the
+gameplay camera in both facings. See the posing examples in
+`docs/project_status_and_worklist.md` under "Describing a swing".
+
 ## Blender working files
 
 Reuse one working .blend for an active art pass. Edit the open Blender file
