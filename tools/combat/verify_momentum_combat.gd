@@ -375,6 +375,7 @@ func _verify_sword_timing(start: Vector2) -> void:
 			var first_extended := false
 			var lowered := false
 			var raised := false
+			var wrist_error := 0.0
 			while player.is_attacking and tick < 90:
 				if move == "ground" and player.ground_combo_step < 2 and not player.ground_combo_queued:
 					player.start_attack()
@@ -387,6 +388,12 @@ func _verify_sword_timing(start: Vector2) -> void:
 					var tip: Vector2 = points[1] - player.global_position
 					var grip: Vector2 = points[0] - player.global_position
 					var rig: Skeleton3D = player.live_3d_visual._skeleton
+					var seats: Dictionary = player.live_3d_visual.MASTER_WRIST_SEATS
+					for side: String in seats:
+						var offsets: Array = seats[side]
+						var center: Vector3 = rig.get_bone_global_pose(rig.find_bone("hand." + side)) * offsets[0]
+						var seat: Vector3 = rig.get_bone_global_pose(rig.find_bone("forearm." + side)) * offsets[1]
+						wrist_error = maxf(wrist_error, center.distance_to(seat))
 					var wrist := rig.get_bone_global_pose(rig.find_bone("hand.R")).origin
 					var head := rig.get_bone_global_pose(rig.find_bone("head")).origin
 					var hip := rig.get_bone_global_pose(rig.find_bone("thigh.L")).origin
@@ -415,6 +422,7 @@ func _verify_sword_timing(start: Vector2) -> void:
 					aligned = false
 			Input.action_release(steer)
 			if move == "twin":
+				_check(wrist_error < 0.0001, "Both wrists seated facing %d (max %.5f mm)." % [facing, wrist_error * 1000.0])
 				_check(cancel_matches, "Twin Cut protects both contacts and releases the gap.")
 				_check(extended_high, "Draw finishes above the head on the sword side.")
 				_check(clean_reset, "Outside windup carries no damage or swing trail.")

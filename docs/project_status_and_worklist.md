@@ -47,6 +47,9 @@ The left viewport shows depth and the right shows the gameplay angle.
 Select the gold sword ring in Pose Mode. Use G to move, R to rotate, G then
 X for depth and G then Z for height. Green controls the chest and hips.
 Blue controls the free hand and follows the pommel from frame 20 through 30.
+Both rings show the seated wrist ball. Use R to turn the grip in place.
+If G moves a target beyond arm's reach, move it back toward the shoulder
+until the elbow bends again. The arm never stretches to catch the target.
 Auto Key is on. Up and Down jump between keys on the selected control.
 
 | Motion | Start | Middle | End |

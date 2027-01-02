@@ -7,13 +7,19 @@ import math
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "ArtSource/Player/Blender/ManualAttacks/Neutral_Air.blend"
 OUTPUT = ROOT / "Src/Characters/Player/Animations/neutral_air.tres"
 FIRST, LAST, FPS = 1, 37, 60
 ACTION = "NAir | Draw - Lift - Chop"
+# Match PlayerLive3DVisual.MASTER_WRIST_SEATS. The doll's ball centers are
+# offset from the hand bone origins. Godot solves these positions at runtime.
+WRIST_SEATS = {
+    "L": (Vector((-0.013156, -0.002788, 0.026796)), Vector((-0.006148, 0.255651, -0.010572))),
+    "R": (Vector((0.013163, -0.003584, 0.026722)), Vector((0.004329, 0.268128, -0.026755))),
+}
 
 
 def bake():
@@ -32,10 +38,15 @@ def bake():
     for frame in range(FIRST, LAST + 1):
         scene.frame_set(frame)
         evaluated = rig.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        for side, (ball, socket) in WRIST_SEATS.items():
+            center = evaluated.pose.bones["hand." + side].matrix @ ball
+            seat = evaluated.pose.bones["forearm." + side].matrix @ socket
+            if (center - seat).length > 0.0001:
+                raise ValueError(f"Wrist {side} unseated at frame {frame}. Check the wrist constraints.")
         for bone in evaluated.pose.bones:
             if bone.name != "root" and (not bone.parent or "_target." in bone.name):
                 continue
-            if bone.name == "Pommel":
+            if bone.name == "Pommel" or bone.name.startswith(("WristSeat.", "WristOffset.")):
                 continue
             local = (bone.parent.matrix.inverted() if bone.parent else up) @ bone.matrix
             q = local.to_quaternion().normalized()
