@@ -17,10 +17,11 @@ simulated tick. Speed upgrades and contact pause can change the cadence.
 
 **Up Special is the launcher.** Hit two stays grounded. After confirming the
 first or second swing, press Up + Special (W + Q) to cancel into Rising Slash
-for 2 AP. The planted load draws from the low guard in `slash_2`. Ground
-contact starts on tick 5, airborne on tick 3. The aerial version tucks
-instead of planting. After 0.218 s on the rise clock, buffer one of these
-options for the apex.
+for 2 AP. Ground contact runs on ticks 5–13 and airborne contact on 3–11.
+On the ground, check the shift over the shield leg with both feet planted.
+In the air, the legs gather without a second dip. Watch for the sword
+shoulder to lead up and the shield to trail as the front knee rises.
+After 0.218 s on the rise clock, buffer one of these options for the apex.
 
 - Release horizontal movement and attack with horizontal aim for Twin Cut.
   At 60 Hz, the pair connects on ticks 3-6 and 16-19 in isolation. Both cuts must connect
@@ -30,7 +31,8 @@ options for the apex.
 - The first cut draws diagonally from the opposite hip. The sword drops
   beside the leg and sweeps underhand into a high guard. Both arms rise
   for the overhead finish. Each contact follows the blade, with the shield
-  on the support arm. The player recoils on the third hit.
+  on the support arm. The third hit carries into a full forward spin during
+  the fall. Landing or taking another action interrupts the follow-through.
   Heavy enemies, bosses and armored charges resist the downward launch.
   Threadlings get less lift because they coast without gravity in hitstun.
 - Steer horizontally for forward air. Check a tap and held steering. The
@@ -38,6 +40,22 @@ options for the apex.
   pushes suspended light targets clear of the follow-through.
 - Aim up for the existing 180-degree sweep. Check that a heavy general
   resists lift compared with a Loomkin.
+
+### Rebuilding Rising Slash
+
+The live 3D player uses two 60 Hz clips. Edit the body, hands and leg beats in
+[`bake_rising_slash.py`](../tools/art/bake_rising_slash.py). The script reads
+the fitted Neutral Air rig and its grip in background Blender. It writes
+`rise_ground.tres` and `rise_air.tres` without saving the Blender file.
+Both clips use the attack timer in seconds. The airborne start skips two ticks.
+
+```powershell
+& "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1 --python tools/art/bake_rising_slash.py
+```
+
+Use `tools/combat/verify_momentum_combat.gd` in an isolated profile at 60 Hz
+to check foot placement, wrist pivots, lead knee, blade contact and follow-ups.
+The Chamber pass still needs hands-on review for feel.
 
 ### Editing neutral air
 

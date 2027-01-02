@@ -151,7 +151,8 @@ func _run() -> void:
 	player.start_attack(true)
 	Input.action_release("move_up")
 	await _frames(8)
-	_check(player._rising_slash_active and player.live_3d_visual._current_action == &"jump_1",
+	_check(player._rising_slash_active and not player.is_on_floor()
+			and player.live_3d_visual._current_action == &"rise_ground",
 			"Confirmed second swing cancels into airborne rising pose.")
 	# Contact pause is timed on the wall clock. Send inputs in animation
 	# windows instead of assuming a fixed number of render frames.
@@ -260,18 +261,24 @@ func _verify_twin_cut(start: Vector2) -> void:
 	var cost: int = player.neutral_special_action_point_cost
 	Input.action_press("move_up")
 	await _tap("SpecialAttack")
-	_check(player._rising_slash_active and player.is_on_floor() and player.live_3d_visual._current_action == &"slash_2"
-			and absf(player.live_3d_visual.get_current_action_position() - 1.0) <= 0.05,
+	_check(player._rising_slash_active and player.is_on_floor() and player.live_3d_visual._current_action == &"rise_ground"
+			and absf(player.live_3d_visual.get_current_action_position() - player.attack_timer) < 0.001,
 			"Grounded rise loads from the low sword guard before leaving the floor.")
 	var rig: Skeleton3D = player.live_3d_visual._skeleton
 	var hips := rig.find_bone("pelvis")
 	var ankle := rig.find_bone("foot.R")
-	var hip_height := rig.get_bone_global_pose(hips).origin.y
+	var initial_hips := rig.get_bone_global_pose(hips).origin
+	var lead := rig.find_bone("foot.L")
+	var lead_plant := rig.get_bone_global_pose(lead).origin
 	var planted := rig.get_bone_global_pose(ankle).origin
 	await _frames(2)
-	_check(rig.get_bone_global_pose(hips).origin.y < hip_height - 0.04
+	_check(rig.get_bone_global_pose(hips).origin.y < initial_hips.y - 0.04
 			and planted.distance_to(rig.get_bone_global_pose(ankle).origin) < 0.01,
 			"The hips lower while the loaded foot stays planted.")
+	var loaded_hips := rig.get_bone_global_pose(hips).origin
+	_check(lead_plant.distance_to(rig.get_bone_global_pose(lead).origin) < 0.01
+			and absf(loaded_hips.z - lead_plant.z) < absf(initial_hips.z - lead_plant.z) - 0.04,
+			"Weight moves over the planted shield leg before takeoff.")
 	for cycle in 2:
 		for i in 48:
 			if player._rising_slash_active and player.attack_timer >= 0.30:
@@ -311,7 +318,7 @@ func _verify_twin_cut(start: Vector2) -> void:
 			await _frames(1)
 		if cycle == 0:
 			_check(player._rising_slash_active and not player.is_on_floor(), "Return slash confirms an airborne relaunch.")
-			_check(player.live_3d_visual._current_action == &"jump_1" and not player.live_3d_visual._rise_grounded,
+			_check(player.live_3d_visual._current_action == &"rise_air",
 					"Airborne relaunch keeps the legs tucked instead of planting the feet.")
 	Input.action_release("move_up")
 	_check(not player._rising_slash_active and not player._twin_cut and player.current_action_points == 0,
@@ -384,9 +391,7 @@ func _verify_sword_timing(start: Vector2) -> void:
 				if move == "twin" and player._is_attack_in_dash_cancel_window() == player.attack_hitbox.active:
 					cancel_matches = false
 				var points: PackedVector2Array = player.live_3d_visual._get_blade_world_points()
-				if move == "twin" and points.size() == 2:
-					var tip: Vector2 = points[1] - player.global_position
-					var grip: Vector2 = points[0] - player.global_position
+				if move in ["rise", "airrise", "twin"]:
 					var rig: Skeleton3D = player.live_3d_visual._skeleton
 					var seats: Dictionary = player.live_3d_visual.MASTER_WRIST_SEATS
 					for side: String in seats:
@@ -394,6 +399,22 @@ func _verify_sword_timing(start: Vector2) -> void:
 						var center: Vector3 = rig.get_bone_global_pose(rig.find_bone("hand." + side)) * offsets[0]
 						var seat: Vector3 = rig.get_bone_global_pose(rig.find_bone("forearm." + side)) * offsets[1]
 						wrist_error = maxf(wrist_error, center.distance_to(seat))
+					if move == "airrise" and tick == 1:
+						var tucked := rig.get_bone_global_pose(rig.find_bone("foot.R")).origin
+						var hips := rig.get_bone_global_pose(rig.find_bone("pelvis")).origin
+						_check(hips.y > 0.90 and tucked.y > 0.50,
+								"Airborne gather tucks the back leg without a ground dip facing %d." % facing)
+					if move != "twin" and tick == (12 if move == "rise" else 10):
+						var hand := rig.get_bone_global_pose(rig.find_bone("hand.R")).origin
+						var mask := rig.get_bone_global_pose(rig.find_bone("head")).origin
+						var front := rig.get_bone_global_pose(rig.find_bone("foot.L")).origin
+						var back := rig.get_bone_global_pose(rig.find_bone("foot.R")).origin
+						_check(hand.y > mask.y + 0.22 and front.y > back.y + 0.24 and absf(front.z - back.z) > 0.25,
+								"%s reaches overhead with a distinct lead knee facing %d." % [move, facing])
+				if move == "twin" and points.size() == 2:
+					var tip: Vector2 = points[1] - player.global_position
+					var grip: Vector2 = points[0] - player.global_position
+					var rig: Skeleton3D = player.live_3d_visual._skeleton
 					var wrist := rig.get_bone_global_pose(rig.find_bone("hand.R")).origin
 					var head := rig.get_bone_global_pose(rig.find_bone("head")).origin
 					var hip := rig.get_bone_global_pose(rig.find_bone("thigh.L")).origin
@@ -421,8 +442,9 @@ func _verify_sword_timing(start: Vector2) -> void:
 					print("Blade mismatch ", move, " ", facing, " tick ", tick, " ", points)
 					aligned = false
 			Input.action_release(steer)
+			if move in ["rise", "airrise", "twin"]:
+				_check(wrist_error < 0.0001, "%s both wrists seated facing %d (max %.5f mm)." % [move, facing, wrist_error * 1000.0])
 			if move == "twin":
-				_check(wrist_error < 0.0001, "Both wrists seated facing %d (max %.5f mm)." % [facing, wrist_error * 1000.0])
 				_check(cancel_matches, "Twin Cut protects both contacts and releases the gap.")
 				_check(extended_high, "Draw finishes above the head on the sword side.")
 				_check(clean_reset, "Outside windup carries no damage or swing trail.")

@@ -1013,7 +1013,7 @@ func _begin_rising_slash() -> void:
 	update_equipment_facing()
 	if live_3d_visual:
 		live_3d_visual.play_rising_slash(not _rise_from_air)
-		live_3d_visual.sample_rising_slash(0.0, 0.0, 0.50)
+		live_3d_visual.sample_attack_pose(attack_timer)
 	elif player_animation.sprite_frames.has_animation(&"Air_Double_Attack"):
 		player_animation.play(&"Air_Double_Attack")
 
@@ -1027,16 +1027,14 @@ func _update_rising_slash(delta: float) -> void:
 		AudioManager.play_sfx(&"player_jump", -6.0, 0.05)
 	attack_cooldown_timer = maxf(0.0, attack_cooldown_timer - delta)
 	var progress := clampf(inverse_lerp(RISING_SLASH_CONTACT_START, RISING_SLASH_CONTACT_END, attack_timer), 0.0, 1.0)
-	var load_phase := smoothstep(0.0, RISING_SLASH_LOAD, attack_timer)
-	var flight := clampf(inverse_lerp(RISING_SLASH_LOAD, RISING_SLASH_DURATION, attack_timer), 0.0, 1.0)
 	var recovery := smoothstep(RISING_SLASH_CONTACT_END, RISING_SLASH_DURATION, attack_timer)
 	# The wrist and contact fan travel together from low in front to the crown.
 	# The hand leads the tip slightly through the middle of the arc.
 	var arc := smoothstep(0.0, 1.0, progress)
 	var radians := deg_to_rad(lerpf(27.0, -92.0, arc) + 67.0 * recovery)
 	if live_3d_visual:
-		var blade := lerpf(45.0, -103.0, arc) + 79.0 * recovery
-		live_3d_visual.sample_rising_slash(load_phase, flight, deg_to_rad(blade))
+		# Both Blender clips use the same attack clock, including hit pause.
+		live_3d_visual.sample_attack_pose(attack_timer)
 	var direction := Vector2(cos(radians) * last_direction, sin(radians))
 	attack_hitbox.global_transform = Transform2D(direction.angle(), $CollisionShape2D.global_position + Vector2(14 * last_direction, -14))
 	if not attack_active_started and attack_timer >= RISING_SLASH_CONTACT_START:

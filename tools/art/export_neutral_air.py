@@ -32,13 +32,18 @@ def bake():
         raise ValueError("Expected the 60 fps neutral air action on Threadborne_Rig.")
     if rig.animation_data.action.frame_range[1] < LAST:
         raise ValueError("The spin needs the falling recovery through frame 49.")
+    write_clip(rig, scene.frame_set, OUTPUT, LAST, "Neutral air")
+
+
+def write_clip(rig, sample, output, last, label):
+    """Bake a pose callback on the fitted rig, checking both wrist pivots."""
     # The master and the modular doll share local joint frames. Convert only
     # the root from Blender's Z-up coordinates. Keep fitted rest offsets.
     up = Matrix.Rotation(-math.pi / 2, 4, "X")
     rotations = {}
     hips = []
-    for frame in range(FIRST, LAST + 1):
-        scene.frame_set(frame)
+    for frame in range(FIRST, last + 1):
+        sample(frame)
         evaluated = rig.evaluated_get(bpy.context.evaluated_depsgraph_get())
         for side, (ball, socket) in WRIST_SEATS.items():
             center = evaluated.pose.bones["hand." + side].matrix @ ball
@@ -60,7 +65,7 @@ def bake():
                 hips.append(local.translation.copy())
 
     lines = ['[gd_resource type="Animation" format=3]', '', '[resource]',
-             'resource_name = "Neutral air"', f'length = {(LAST-FIRST)/FPS:g}']
+             f'resource_name = "{label}"', f'length = {(last-FIRST)/FPS:g}']
     tracks = [("pelvis", "position_3d", hips)]
     for name, values in rotations.items():
         if all(abs(values[0].dot(q)) > 0.9999999 for q in values):
@@ -76,8 +81,8 @@ def bake():
             f'type = "{kind}"', 'imported = true', 'enabled = true',
             f'path = NodePath("Threadborne_Rig/Skeleton3D:{name}")',
             'interp = 1', 'loop_wrap = false', f'keys = PackedFloat32Array({keys})'))
-    OUTPUT.write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
-    print(f"{ACTION} | {len(tracks)} tracks | {OUTPUT}")
+    output.write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
+    print(f"{label} | {len(tracks)} tracks | {output}")
 
 
 if __name__ == "__main__":
