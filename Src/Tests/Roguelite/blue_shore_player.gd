@@ -47,12 +47,12 @@ const RISING_SLASH_CONTACT_START := 0.078
 const RISING_SLASH_CONTACT_END := 0.218
 const RISING_SLASH_DURATION := 0.41
 enum TwinFollowup { NONE, RELAUNCH, OVERHEAD, SPIKING }
-const SPIKE_WINDOW := Vector2(0.335, 0.535)
-const SPIKE_DURATION := 0.32
-const TWIN_DURATION := 0.35
+const SPIKE_WINDOW := Vector2(0.385, 0.585)
+const SPIKE_DURATION := 17.0 / 60.0
+const TWIN_DURATION := 24.0 / 60.0
 const TWIN_ARC := 54.0
 const TWIN_BOTH_HITS := 0b11
-const TWIN_WINDOWS := [Vector2(0.14, 0.31), Vector2(0.55, 0.765)]
+const TWIN_WINDOWS := [Vector2(0.115, 0.24), Vector2(0.60, 0.78)]
 const RISING_SLASH_REACH := 232.0
 const UP_AIR_SECTOR := 66.0
 const RISING_SLASH_ARC := 70.0
@@ -1108,7 +1108,8 @@ func get_sword_sweep_state() -> Dictionary:
 		var spike := _twin_followup == TwinFollowup.SPIKING
 		var second := time >= 0.43
 		var window: Vector2 = SPIKE_WINDOW if spike else TWIN_WINDOWS[int(second)]
-		var phase := inverse_lerp(window.x - 0.07, window.y, time)
+		var lead := 0.025 if second and not spike else 0.07
+		var phase := inverse_lerp(window.x - lead, window.y, time)
 		return {"phase": phase, "radius": air_attack_hitbox_radius * _base_swing_reach, "arc": TWIN_ARC,
 			"pose": attack_hitbox.global_transform, "reverse": (last_direction < 0) != spike,
 			"added_reach": air_attack_hitbox_radius * (_base_swing_reach - 1.0), "style": 2 if spike else int(second)}
@@ -1658,7 +1659,9 @@ func _update_twin_cut() -> void:
 			_finish_cancelled_attack()
 			_begin_rising_slash()
 			return
-	if phase >= 1.0:
+	# Only a confirmed pair needs the extra three ticks of overhead hold
+	# to choose a follow-up. Retain the original recovery on a miss.
+	if phase >= 1.0 or (_twin_hits != TWIN_BOTH_HITS and phase >= 21.0 / 24.0):
 		_finish_air_double_attack()
 
 
@@ -1677,11 +1680,11 @@ func _sync_attack_hitbox_to_anchor() -> void:
 	# Follow the extended blade from the shoulder. The two rises and
 	# descending cut have different paths, mirrored about the facing.
 	var time := attack_timer / air_attack_duration
-	var angle := lerpf(0.54, -0.57, smoothstep(0.06, 0.31, time))
+	var angle := lerpf(0.40, -1.25, smoothstep(0.055, 0.30, time))
 	if _twin_followup == TwinFollowup.SPIKING:
-		angle = lerpf(-1.66, 1.00, smoothstep(0.15, 0.57, time))
+		angle = lerpf(-1.65, 1.00, smoothstep(0.18, 0.68, time))
 	elif time >= 0.43:
-		angle = lerpf(1.36, -1.58, smoothstep(0.52, 0.79, time))
+		angle = lerpf(1.38, -1.47, smoothstep(0.55, 0.80, time))
 	attack_hitbox.global_position = global_position + Vector2.UP * 58.0
 	attack_hitbox.global_rotation = attack_direction.angle() + last_direction * angle
 

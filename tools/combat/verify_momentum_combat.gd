@@ -370,6 +370,8 @@ func _verify_sword_timing(start: Vector2) -> void:
 			var aligned := true
 			var cancel_matches := true
 			var drew_from_hip := false
+			var extended_high := false
+			var clean_reset := true
 			var first_extended := false
 			var lowered := false
 			var raised := false
@@ -384,13 +386,24 @@ func _verify_sword_timing(start: Vector2) -> void:
 				if move == "twin" and points.size() == 2:
 					var tip: Vector2 = points[1] - player.global_position
 					var grip: Vector2 = points[0] - player.global_position
-					if tick <= 2 and tip.x * facing < 0.0 and grip.y > -50.0:
+					var rig: Skeleton3D = player.live_3d_visual._skeleton
+					var wrist := rig.get_bone_global_pose(rig.find_bone("hand.R")).origin
+					var head := rig.get_bone_global_pose(rig.find_bone("head")).origin
+					var hip := rig.get_bone_global_pose(rig.find_bone("thigh.L")).origin
+					if tick <= 2 and tip.x * facing < 0.0 and grip.y > -50.0 and wrist.x > 0 and wrist.distance_to(hip) < 0.31:
 						drew_from_hip = true
+					if tick <= 9 and wrist.y > head.y + 0.1 and wrist.x < -0.25:
+						extended_high = true
+					if tick in range(8, 15):
+						var sweep: Dictionary = player.get_sword_sweep_state()
+						var active_trail: bool = not sweep.is_empty() and sweep.phase >= 0.0 and sweep.phase <= 1.0
+						if player.attack_hitbox.active or active_trail:
+							clean_reset = false
 					if drew_from_hip and tick <= 8 and tip.x * facing > 100.0 and tip.y < -105.0:
 						first_extended = true
-					if first_extended and tick <= 13 and tip.y > 45.0:
+					if first_extended and tick <= 15 and tip.y > 45.0 and wrist.x < -0.18:
 						lowered = true
-					if lowered and tip.y < -180.0 and grip.y < -120.0:
+					if lowered and tip.y < -180.0 and grip.y < -120.0 and absf(tip.x - grip.x) < 15.0:
 						raised = true
 				if not player.attack_hitbox.active:
 					continue
@@ -403,11 +416,13 @@ func _verify_sword_timing(start: Vector2) -> void:
 			Input.action_release(steer)
 			if move == "twin":
 				_check(cancel_matches, "Twin Cut protects both contacts and releases the gap.")
+				_check(extended_high, "Draw finishes above the head on the sword side.")
+				_check(clean_reset, "Outside windup carries no damage or swing trail.")
 				_check(raised, "Twin Cut draws across the hip, extends, drops and rises overhead facing %d." % facing)
 			var expected := {
 				"ground": range(8, 12) + range(22, 26) + range(43, 49),
 				"rise": range(5, 14), "airrise": range(3, 12),
-				"twin": range(4, 7) + range(13, 18), "fair": range(8, 13)
+				"twin": range(3, 7) + range(16, 20), "fair": range(8, 13)
 			}
 			_check(tick < 90 and hits == expected[move], "%s facing %d active ticks %s" % [move, facing, hits])
 			_check(aligned and not hits.is_empty(), "%s facing %d covers the visible edge." % [move, facing])

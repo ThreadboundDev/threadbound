@@ -5,6 +5,7 @@ extends Node2D
 const MODEL := preload("res://Assets/Threadborne/Player/Equipped3DTest/threadborne_equipped_combat_swings.glb")
 const DOLL_PREVIEW_PATH := "res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_equipped.glb"
 const MODULAR_DOLL_PATH := "res://Assets/Threadborne/Player/LocalDoll/threadborne_doll_modular.glb"
+const NEUTRAL_AIR := preload("res://Src/Characters/Player/Animations/neutral_air.tres")
 const APPROVED_IDLE := preload("res://Src/Characters/Player/Animations/approved_idle_4.tres")
 const APPROVED_IDLE_VARIATION := preload("res://Src/Characters/Player/Animations/approved_idle_2.tres")
 const APPROVED_IDLE_CLIP := &"approved/idle_4"
@@ -661,85 +662,24 @@ func sample_rising_slash(load_phase: float, flight: float, angle: float) -> void
 	sample_attack_pose(0.025 + 0.42 * flight + tuck)
 
 
+# Neutral_Air.blend has one continuous action. Frame 20 is the vertical
+# handoff. Late follow-up taps continue from the current overhead pose.
 func sample_twin_cut(phase: float) -> void:
 	_twin_phase = phase
-	if phase >= 0.0:
-		sample_attack_pose(phase * get_action_duration(&"air_attack_forward"))
+	if phase < 0.0:
+		return
+	if _current_action != &"neutral_air":
+		_play_action(&"neutral_air", &"", 0.0, true, 1.0, 0.0)
+	var tick := phase * 24.0
+	sample_attack_pose((minf(tick, 19.0) + maxf(tick - 19.0, 0.0) * 0.4) / 60.0)
 
 
 func sample_sword_spike(phase: float) -> void:
 	if phase == 0.0:
-		# Carry the actual pose into the overhead, including late taps
-		# made just as the underhand swing starts to recover.
-		_spike_entry = _twin_phase
+		_spike_entry = get_current_action_position()
 	_sword_spike_phase = phase
 	if phase >= 0.0:
-		sample_twin_cut(lerpf(_spike_entry, 1.0, phase))
-
-
-# A low cross-body draw, then an outside recovery beside the sword leg.
-# The underhand cut feeds straight into the high guard for the spike.
-func _pose_twin_cut(plane: Basis) -> void:
-	var t := _twin_phase
-	var draw := smoothstep(0.015, 0.32, t)
-	var open := smoothstep(0.06, 0.31, t)
-	var drop := smoothstep(0.32, 0.53, t)
-	var lift := smoothstep(0.52, 0.79, t)
-	var wind := 1.0 - draw
-	var coil := drop - lift
-	var spike := _sword_spike_phase
-	var chop := smoothstep(0.15, 0.57, spike)
-	var release := smoothstep(0.81, 1.0, t)
-	if spike >= 0.0:
-		release = smoothstep(0.81, 1.0, _spike_entry) * (1.0 - smoothstep(0.0, 0.15, spike))
-	var high := lift - chop - release
-	var follow := chop - smoothstep(0.65, 1.0, spike)
-	var recover := release + smoothstep(0.65, 1.0, spike)
-	var outside := draw - drop
-	var lead := smoothstep(0.0, 0.23, spike) - smoothstep(0.26, 0.52, spike)
-	_turn_joint(&"pelvis", plane.y, -0.48 * wind + 0.42 * outside - 0.32 * coil)
-	_turn_joint(&"spine", plane.z, -0.18 * wind - 0.20 * coil + 0.54 * high + 0.15 * lead - 0.43 * follow)
-	_turn_joint(&"chest", plane.y, -0.38 * wind + 0.36 * outside - 0.40 * coil - 0.18 * high)
-	_turn_joint(&"head", plane.z, 0.18 * coil - 0.40 * high - 0.13 * lead + 0.18 * follow)
-	_turn_joint(&"thigh.R", plane.z, 0.45 * outside + 0.72 * high + 0.26 * lead - 0.20 * coil)
-	_turn_joint(&"shin.R", plane.z, -0.66 * outside - 0.85 * high - 0.24 * lead)
-	_turn_joint(&"thigh.L", plane.z, 0.35 * coil - 0.30 * follow)
-	_turn_joint(&"upper_arm.L", plane.z, -0.92 * (1.0 - high) - 1.10 * outside)
-	var hand := 1.09 * wind - 0.54 * outside + 1.48 * coil - 1.06 * high + 1.04 * follow + 0.23 * recover
-	var blade := (0.44 * (1.0 - open) - 0.55 * (open - drop) + 1.38 * coil
-			- 1.99 * high - 0.50 * lead + 1.32 * follow - 0.62 * recover)
-	var side := 1.02 * wind - 0.86 * outside - 0.38 * coil - 0.12
-	var yaw := 2.65 * (1.0 - smoothstep(0.01, 0.22, t)) + 1.40 * sin(PI * drop)
-	_pose_sword_arm(plane, hand, side, yaw, blade)
-	var join := smoothstep(0.63, 0.79, t) * (1.0 - recover)
-	if join > 0.0:
-		_brace_sword(plane, join)
-
-
-# Fold the support elbow out around the head. Solve to the sword wrist
-# with the rig's own segment lengths so the buckler stays on the far arm.
-func _brace_sword(plane: Basis, weight: float) -> void:
-	var elbow := _skeleton.find_bone("forearm.L")
-	var shoulder := _skeleton.get_bone_global_pose(_left_upper_arm_index).origin
-	var joint := _skeleton.get_bone_global_pose(elbow).origin
-	var wrist := _skeleton.get_bone_global_pose(_left_hand_index).origin
-	var reach := _skeleton.get_bone_global_pose(_right_hand_index).origin - shoulder - plane.z * 0.095
-	var upper := shoulder.distance_to(joint)
-	var lower := joint.distance_to(wrist)
-	var length := clampf(reach.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
-	var axis := reach.normalized()
-	var along := (upper * upper - lower * lower + length * length) / (2.0 * length)
-	var bend := (-plane.z - plane.y * 0.42).slide(axis).normalized()
-	var first := axis * along + bend * sqrt(maxf(0.0, upper * upper - along * along))
-	_aim_segment(_left_upper_arm_index, elbow, first.normalized(), weight)
-	_aim_segment(elbow, _left_hand_index, (axis * length - first).normalized(), weight)
-
-
-func _aim_segment(index: int, child_index: int, direction: Vector3, weight: float) -> void:
-	var pose := _skeleton.get_bone_global_pose(index)
-	var axis := (_skeleton.get_bone_global_pose(child_index).origin - pose.origin).normalized()
-	pose.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(axis, direction), weight)) * pose.basis
-	_skeleton.set_bone_global_pose_override(index, pose, 1.0, true)
+		sample_attack_pose(lerpf(_spike_entry, NEUTRAL_AIR.length, phase))
 
 
 func set_rising_slash_angle(angle: float) -> void:
@@ -798,44 +738,40 @@ func _apply_aerial_pose(plane: Basis) -> void:
 	var blade_angle: float
 	var yaw := 0.0
 	var arm_yaw := -0.23
-	if _rise_phase >= 0.0:
-		if _rise_grounded and _rise_load < 1.0:
-			_compress_rise_guard(0.125 * _rise_load)
-			_turn_joint(&"spine", plane.z, -0.13 * _rise_load)
-			_turn_joint(&"head", plane.z, 0.32 * _rise_load)
-			# Start clearing the back hip before the legs extend. Otherwise
-			# the fist traverses the full width of the doll on takeoff.
-			var draw := smoothstep(0.42, 1.0, _rise_load)
-			_turn_joint(&"chest", plane.y, 0.38 * draw)
-			if draw > 0.0:
-				_pose_sword_arm(plane, lerpf(1.65, 1.0, draw), -0.65,
-						lerpf(3.0, 1.70, draw), 0.38)
-			return
-		var wind := 1.0 - smoothstep(0.0, 0.16, _rise_phase)
-		var lift := smoothstep(0.0, 0.435, _rise_phase)
-		var settle := smoothstep(0.52, 0.96, _rise_phase)
-		# Lead with the gaze, open the chest, then level out for the aerial.
-		var look := smoothstep(0.0, 0.30, _rise_phase) * (1.0 - settle)
-		_turn_joint(&"spine", plane.z, 0.34 * look)
-		_turn_joint(&"chest", plane.z, 0.20 * look)
-		_turn_joint(&"head", plane.z, 0.40 * look + 0.10 * lift)
-		_turn_joint(&"clavicle.R", plane.z, 0.24 * look)
-		_turn_joint(&"upper_arm.L", plane.z, -0.95 * look - 0.28 * lift)
-		hand_angle = lerpf(0.86, -1.33, lift) + 1.20 * settle
-		blade_angle = _rising_slash_angle
-		if _rise_grounded:
-			_turn_joint(&"chest", plane.y, 0.8 * wind)
-			yaw = 1.37 * wind
-			arm_yaw -= 0.68 * wind
-		else:
-			_turn_joint(&"thigh.R", plane.z, 0.50 * wind)
-			_turn_joint(&"upper_arm.L", plane.z, -0.65 * wind)
-			yaw = 1.05 * wind * _rise_load
-			arm_yaw -= 0.6 * wind
-			hand_angle -= (1.0 - _rise_load) * 0.96
-	else:
-		_pose_twin_cut(plane)
+	if _rise_grounded and _rise_load < 1.0:
+		_compress_rise_guard(0.125 * _rise_load)
+		_turn_joint(&"spine", plane.z, -0.13 * _rise_load)
+		_turn_joint(&"head", plane.z, 0.32 * _rise_load)
+		# Start clearing the back hip before the legs extend. Otherwise
+		# the fist traverses the full width of the doll on takeoff.
+		var draw := smoothstep(0.42, 1.0, _rise_load)
+		_turn_joint(&"chest", plane.y, 0.38 * draw)
+		if draw > 0.0:
+			_pose_sword_arm(plane, lerpf(1.65, 1.0, draw), -0.65,
+					lerpf(3.0, 1.70, draw), 0.38)
 		return
+	var wind := 1.0 - smoothstep(0.0, 0.16, _rise_phase)
+	var lift := smoothstep(0.0, 0.435, _rise_phase)
+	var settle := smoothstep(0.52, 0.96, _rise_phase)
+	# Lead with the gaze, open the chest, then level out for the aerial.
+	var look := smoothstep(0.0, 0.30, _rise_phase) * (1.0 - settle)
+	_turn_joint(&"spine", plane.z, 0.34 * look)
+	_turn_joint(&"chest", plane.z, 0.20 * look)
+	_turn_joint(&"head", plane.z, 0.40 * look + 0.10 * lift)
+	_turn_joint(&"clavicle.R", plane.z, 0.24 * look)
+	_turn_joint(&"upper_arm.L", plane.z, -0.95 * look - 0.28 * lift)
+	hand_angle = lerpf(0.86, -1.33, lift) + 1.20 * settle
+	blade_angle = _rising_slash_angle
+	if _rise_grounded:
+		_turn_joint(&"chest", plane.y, 0.8 * wind)
+		yaw = 1.37 * wind
+		arm_yaw -= 0.68 * wind
+	else:
+		_turn_joint(&"thigh.R", plane.z, 0.50 * wind)
+		_turn_joint(&"upper_arm.L", plane.z, -0.65 * wind)
+		yaw = 1.05 * wind * _rise_load
+		arm_yaw -= 0.6 * wind
+		hand_angle -= (1.0 - _rise_load) * 0.96
 
 	_pose_sword_arm(plane, hand_angle, arm_yaw, yaw, blade_angle)
 
@@ -866,10 +802,10 @@ func _pose_sword_arm(plane: Basis, hand_angle: float, arm_yaw: float, yaw: float
 
 
 func _apply_rising_slash_sword() -> void:
-	if (is_nan(_rising_slash_angle) and _twin_phase < 0.0) or _right_upper_arm_index < 0 or _right_hand_index < 0:
+	if is_nan(_rising_slash_angle) or _right_upper_arm_index < 0 or _right_hand_index < 0:
 		return
 	var camera_plane := (_skeleton.global_basis.inverse() * _camera.global_basis).orthonormalized()
-	if _rise_phase >= 0.0 or _twin_phase >= 0.0:
+	if _rise_phase >= 0.0:
 		_apply_aerial_pose(camera_plane)
 		return
 	var shoulder := _skeleton.get_bone_global_pose(_right_upper_arm_index)
@@ -1285,6 +1221,10 @@ func _build_viewport() -> void:
 	_install_authored_attacks(_animation_player, _skeleton)
 	_install_water_combo(_animation_player, _skeleton)
 	_index_clips()
+	var aerial_library := AnimationLibrary.new()
+	aerial_library.add_animation(&"neutral_air", NEUTRAL_AIR)
+	_animation_player.add_animation_library(&"aerial", aerial_library)
+	_clips[&"neutral_air"] = &"aerial/neutral_air"
 	_clips.merge(_install_upright_idles(_animation_player, _skeleton), true)
 	if _install_approved_idle(_animation_player):
 		_clips[&"idle_4"] = APPROVED_IDLE_CLIP

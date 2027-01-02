@@ -23,7 +23,7 @@ instead of planting. After 0.218 s on the rise clock, buffer one of these
 options for the apex.
 
 - Release horizontal movement and attack with horizontal aim for Twin Cut.
-  The pair connects on 4-6 and 13-17 in isolation. Both cuts must connect
+  At 60 Hz, the pair connects on ticks 3-6 and 16-19 in isolation. Both cuts must connect
   to unlock a follow-up. During Twin Cut, tap Attack again for a free
   overhead sword spike, or Up + Special to relaunch (2 AP). The last input
   wins. Holding Attack alone leaves the two cuts intact.
@@ -39,6 +39,36 @@ options for the apex.
 - Aim up for the existing 180-degree sweep. Check that a heavy general
   resists lift compared with a Loomkin.
 
+### Editing neutral air
+
+Open [Neutral_Air.blend](../ArtSource/Player/Blender/ManualAttacks/Neutral_Air.blend)
+in Blender 5.2 with Load UI enabled. The action is `NAir | Draw - Lift - Chop`.
+The left viewport shows depth and the right shows the gameplay angle.
+Select the gold sword ring in Pose Mode. Use G to move, R to rotate, G then
+X for depth and G then Z for height. Green controls the chest and hips.
+Blue controls the free hand and follows the pommel from frame 20 through 30.
+Auto Key is on. Up and Down jump between keys on the selected control.
+
+| Motion | Start | Middle | End |
+| --- | --- | --- | --- |
+| Draw from shield hip | 1 | 5 | 8 |
+| Lower and turn the wrist, no hit | 8 | 11 | 14 |
+| Uppercut from sword hip | 14 | 17 | 20 |
+| Brace and chop | 22 | 27 | 31 |
+
+Frame 37 recovers. Save this same file with Ctrl+S. To refresh the game,
+run the following from the 4.8 project root, then restart the scene.
+
+```powershell
+& "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python-exit-code 1 --python tools/art/export_neutral_air.py
+```
+
+The bake writes `Src/Characters/Player/Animations/neutral_air.tres`.
+Recheck the contact windows and both facings when changing poses or timing.
+Keep the source and bake together in Git. The character master is unchanged.
+
+### Combat follow-up
+
 Hands-on pacing and crowd review remain pending. Compare the overhead finish
 with a six-hit relaunch chain. The verifier gives each target 500 HP to
 isolate contact timing. Early roaming enemies may die before the finisher.
@@ -53,14 +83,12 @@ this choice comes up in a normal run before settling the numbers.
 
 Godot 4.8 rendered verification with an isolated profile and
 `THREADBOUND_ISOLATED_DEMO_TEST=1`, using `--fixed-fps 60 --script` for each
-suite. The results were 107/107 in `res://tools/combat/verify_momentum_combat.gd`
+suite. The results were 111/111 in `res://tools/combat/verify_momentum_combat.gd`
 and 136/136 in `res://tools/environment/verify_painted_demo_run.gd`.
 The rendered combat suite checks both facings, zero AP, a missed return cut,
-the hip draw, low recovery, both arms bracing overhead, blade alignment
-and floor contact for a Loomkin and Threadling. The demo verifier reported
-six audio resources still in use at shutdown. The verbose rerun identified
-music, ambience, UI, death and weapon streams. The rendered combat suite
-exited cleanly. The headless combat run still logged
+the two hip positions in depth, the high extension, the inactive wrist
+turn, both arms overhead, blade alignment and floor contact for a Loomkin
+and Threadling. Both rendered runs exited cleanly. The headless combat run still logged
 a shader sampler error despite passing its checks.
 The earlier headless Blue Shore suite failed 9 of 176 checks both before
 and after the Horizon Cut pass (offers, HUD/inventory, Woven
